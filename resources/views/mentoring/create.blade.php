@@ -174,7 +174,7 @@
                         return;
                     }
 
-                    if (!this.selectedEndTime || this.timeToMinutes(this.selectedEndTime) <= this.timeToMinutes(this.selectedTime)) {
+                    if (this.isLecturer && (!this.selectedEndTime || this.timeToMinutes(this.selectedEndTime) <= this.timeToMinutes(this.selectedTime))) {
                         window.sibimaToast('Jam selesai bimbingan wajib diisi dan harus lebih akhir dari jam mulai.', 'warning', 'Rentang Waktu Tidak Valid');
                         return;
                     }
@@ -352,11 +352,13 @@
                 },
 
                 isSlotInRange(slot) {
+                    if (!this.isLecturer) return false;
                     const s = this.timeToMinutes(slot);
                     return s > this.timeToMinutes(this.selectedTime) && s < this.timeToMinutes(this.selectedEndTime);
                 },
 
                 isSlotEnd(slot) {
+                    if (!this.isLecturer) return false;
                     return slot === this.selectedEndTime;
                 },
 
@@ -415,7 +417,9 @@
                 <!-- Hidden inputs for backend compatibility -->
                 <input type="hidden" name="scheduled_hour" :value="selectedHour">
                 <input type="hidden" name="scheduled_minute" :value="selectedMinute">
-                <input type="hidden" name="scheduled_end_time" :value="selectedEndTime">
+                @if(in_array(Auth::user()->role, ['dosen', 'admin', 'kaprodi']))
+                    <input type="hidden" name="scheduled_end_time" :value="selectedEndTime">
+                @endif
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     @if(in_array(Auth::user()->role, ['admin', 'kaprodi']))
@@ -624,11 +628,15 @@
                                 </label>
                                 <span class="inline-flex items-center gap-1 text-xs font-black text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-500/15 px-2.5 py-1 rounded-lg border border-orange-200/60 dark:border-orange-500/25 whitespace-nowrap shadow-xs">
                                     <span x-text="selectedTime"></span>
-                                    <span class="text-orange-400">–</span>
-                                    <span x-text="selectedEndTime"></span>
+                                    @if(in_array(Auth::user()->role, ['dosen', 'admin', 'kaprodi']))
+                                        <span class="text-orange-400">–</span>
+                                        <span x-text="selectedEndTime"></span>
+                                    @endif
                                     <span class="text-[11px] text-orange-500/90 font-bold">WIB</span>
                                 </span>
-                                <span x-show="formattedDuration" class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700" x-text="formattedDuration"></span>
+                                @if(in_array(Auth::user()->role, ['dosen', 'admin', 'kaprodi']))
+                                    <span x-show="formattedDuration" class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700" x-text="formattedDuration"></span>
+                                @endif
                             </div>
                             <button type="button" @click="customTimeMode = !customTimeMode" class="text-xs font-bold text-slate-500 hover:text-orange-600 dark:text-slate-400 dark:hover:text-orange-400 inline-flex items-center gap-1 transition-colors self-start sm:self-auto cursor-pointer">
                                 <span x-text="customTimeMode ? '← Kembali ke Slot Waktu' : 'Input Manual / Kustom'"></span>
@@ -637,7 +645,8 @@
 
                         <!-- Modern Well-Spaced Slot Container -->
                         <div x-show="!customTimeMode" class="bg-slate-50/70 dark:bg-slate-900/40 p-4 sm:p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 space-y-5">
-                            <!-- Duration & End Time Bar (Required) -->
+                            @if(in_array(Auth::user()->role, ['dosen', 'admin', 'kaprodi']))
+                            <!-- Duration & End Time Bar (Required for Dosen/Admin/Kaprodi) -->
                             <div class="p-3.5 bg-white dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700/80 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                                 <div class="space-y-1.5">
                                     <div class="flex items-center gap-1.5">
@@ -667,6 +676,7 @@
                                            class="w-32 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 py-1.5 px-2.5 text-slate-900 dark:text-slate-100 shadow-2xs focus:border-orange-500 focus:ring-1 focus:ring-orange-500 text-xs font-bold">
                                 </div>
                             </div>
+                            @endif
 
                             @php
                                 $slotGroups = [
@@ -706,8 +716,10 @@
                             @endforeach
 
                             <div class="pt-3 border-t border-slate-200/70 dark:border-slate-800 flex flex-wrap items-center gap-4 sm:gap-6 text-[11px] text-slate-600 dark:text-slate-300">
-                                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-orange-600 inline-block shadow-sm"></span> <span class="font-medium">Jam Mulai</span></span>
-                                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-orange-100 dark:bg-orange-950 border border-orange-400 inline-block shadow-sm"></span> <span class="font-medium">Rentang Selesai</span></span>
+                                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-orange-600 inline-block shadow-sm"></span> <span class="font-medium">{{ in_array(Auth::user()->role, ['dosen', 'admin', 'kaprodi']) ? 'Jam Mulai' : 'Jam Dipilih' }}</span></span>
+                                @if(in_array(Auth::user()->role, ['dosen', 'admin', 'kaprodi']))
+                                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-orange-100 dark:bg-orange-950 border border-orange-400 inline-block shadow-sm"></span> <span class="font-medium">Rentang Selesai</span></span>
+                                @endif
                                 <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 inline-block shadow-sm"></span> <span class="font-medium text-slate-700 dark:text-slate-200">Tersedia</span></span>
                                 <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-slate-200 dark:bg-slate-700/80 border border-slate-300 dark:border-slate-600 inline-block"></span> <span class="font-medium text-slate-500 dark:text-slate-400 line-through">Terlewat</span></span>
                             </div>
@@ -715,8 +727,8 @@
 
                         <!-- Fallback Custom Time Picker -->
                         <div x-show="customTimeMode" class="bg-slate-50/60 dark:bg-slate-900/40 p-4 rounded-xl border border-slate-200/80 dark:border-slate-800">
-                            <p class="text-xs font-bold text-slate-600 dark:text-slate-400 mb-3">Input Rentang Waktu Kustom (Jam Mulai &amp; Jam Selesai):</p>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-md">
+                            <p class="text-xs font-bold text-slate-600 dark:text-slate-400 mb-3">{{ in_array(Auth::user()->role, ['dosen', 'admin', 'kaprodi']) ? 'Input Rentang Waktu Kustom (Jam Mulai & Jam Selesai):' : 'Input Jam Mulai Bimbingan Kustom:' }}</p>
+                            <div class="grid grid-cols-1 {{ in_array(Auth::user()->role, ['dosen', 'admin', 'kaprodi']) ? 'sm:grid-cols-2 max-w-md' : 'max-w-xs' }} gap-4">
                                 <div>
                                     <label for="custom_start_time" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Jam Mulai <span class="text-orange-600">*</span></label>
                                     <input type="time" 
@@ -726,6 +738,7 @@
                                            required
                                            class="block w-full rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 py-2 px-3 text-slate-900 dark:text-slate-100 shadow-sm focus:border-orange-500 focus:ring-1 focus:ring-orange-500 text-sm font-bold">
                                 </div>
+                                @if(in_array(Auth::user()->role, ['dosen', 'admin', 'kaprodi']))
                                 <div>
                                     <label for="custom_end_time" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Jam Selesai <span class="text-orange-600">*</span></label>
                                     <input type="time" 
@@ -735,6 +748,7 @@
                                            required
                                            class="block w-full rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 py-2 px-3 text-slate-900 dark:text-slate-100 shadow-sm focus:border-orange-500 focus:ring-1 focus:ring-orange-500 text-sm font-bold">
                                 </div>
+                                @endif
                             </div>
                         </div>
                     </div>
@@ -954,8 +968,12 @@
                                         <div class="text-right">
                                             <div class="font-bold text-slate-800 dark:text-slate-200" x-text="formattedScheduledDate"></div>
                                             <div class="text-orange-600 dark:text-orange-400 font-extrabold font-mono text-[11px] mt-0.5">
-                                                <span x-text="selectedTime"></span> – <span x-text="selectedEndTime"></span> WIB
-                                                <span x-show="formattedDuration" class="font-sans font-semibold text-slate-500 dark:text-slate-400 ml-1" x-text="'(' + formattedDuration + ')'"></span>
+                                                @if(in_array(Auth::user()->role, ['dosen', 'admin', 'kaprodi']))
+                                                    <span x-text="selectedTime"></span> – <span x-text="selectedEndTime"></span> WIB
+                                                    <span x-show="formattedDuration" class="font-sans font-semibold text-slate-500 dark:text-slate-400 ml-1" x-text="'(' + formattedDuration + ')'"></span>
+                                                @else
+                                                    <span x-text="selectedTime"></span> WIB
+                                                @endif
                                             </div>
                                         </div>
                                     </div>

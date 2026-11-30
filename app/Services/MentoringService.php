@@ -161,11 +161,13 @@ class MentoringService
 
     /**
      * Cari sesi bimbingan aktif milik dosen yang bentrok pada rentang [startAt, endAt).
+     * Jika $endAt bernilai null (pengajuan titik waktu oleh mahasiswa tanpa durasi),
+     * cek apakah $startAt jatuh di dalam rentang aktif dosen atau tepat sama dengan sesi titik lainnya.
      */
     private function findDosenConflict(
         int $dosenId,
         string $startAt,
-        string $endAt,
+        ?string $endAt,
         array $excludeSessionIds = []
     ): ?MentoringSession {
         $query = MentoringSession::with('dosen')
@@ -176,7 +178,22 @@ class MentoringService
             $query->whereNotIn('id', $excludeSessionIds);
         }
 
-        return $this->applyTimeOverlapScope($query, $startAt, $endAt)
+        if ($endAt !== null) {
+            return $this->applyTimeOverlapScope($query, $startAt, $endAt)
+                ->orderBy('scheduled_at')
+                ->first();
+        }
+
+        return $query->where(function ($q) use ($startAt) {
+            $q->where(function ($q1) use ($startAt) {
+                $q1->whereNotNull('scheduled_end_at')
+                   ->where('scheduled_at', '<=', $startAt)
+                   ->where('scheduled_end_at', '>', $startAt);
+            })->orWhere(function ($q2) use ($startAt) {
+                $q2->whereNull('scheduled_end_at')
+                   ->where('scheduled_at', '=', $startAt);
+            });
+        })
             ->orderBy('scheduled_at')
             ->first();
     }
@@ -258,7 +275,9 @@ class MentoringService
         }
 
         $scheduledAt = \Carbon\Carbon::parse($data['scheduled_at'])->format('Y-m-d H:i:00');
-        $scheduledEndAt = \Carbon\Carbon::parse($data['scheduled_end_at'])->format('Y-m-d H:i:00');
+        $scheduledEndAt = !empty($data['scheduled_end_at'])
+            ? \Carbon\Carbon::parse($data['scheduled_end_at'])->format('Y-m-d H:i:00')
+            : null;
         $data['scheduled_at'] = $scheduledAt;
         $data['scheduled_end_at'] = $scheduledEndAt;
         $targetDosenId = $session->dosen_id ?? Auth::id();
@@ -385,7 +404,8 @@ class MentoringService
         }
 
         $oldDate = $session->compact_date_time;
-        $newDateRange = \Carbon\Carbon::parse($scheduledAt)->format('d/m/Y H:i') . ' - ' . \Carbon\Carbon::parse($scheduledEndAt)->format('H:i');
+        $newDateRange = \Carbon\Carbon::parse($scheduledAt)->format('d/m/Y H:i')
+            . ($scheduledEndAt ? ' - ' . \Carbon\Carbon::parse($scheduledEndAt)->format('H:i') : '');
         $shouldUpdateExisting = $detailsChanged || $thesesToAdd->isEmpty();
         $rescheduleNotifications = [];
         $addedNotifications = [];
@@ -503,7 +523,9 @@ class MentoringService
     {
         $user = Auth::user();
         $scheduledAt = \Carbon\Carbon::parse($data['scheduled_at'])->format('Y-m-d H:i:00');
-        $scheduledEndAt = \Carbon\Carbon::parse($data['scheduled_end_at'])->format('Y-m-d H:i:00');
+        $scheduledEndAt = !empty($data['scheduled_end_at'])
+            ? \Carbon\Carbon::parse($data['scheduled_end_at'])->format('Y-m-d H:i:00')
+            : null;
         $data['scheduled_at'] = $scheduledAt;
         $data['scheduled_end_at'] = $scheduledEndAt;
 
@@ -626,7 +648,9 @@ class MentoringService
         }
         
         $scheduledAt = \Carbon\Carbon::parse($data['scheduled_at'])->format('Y-m-d H:i:00');
-        $scheduledEndAt = \Carbon\Carbon::parse($data['scheduled_end_at'])->format('Y-m-d H:i:00');
+        $scheduledEndAt = !empty($data['scheduled_end_at'])
+            ? \Carbon\Carbon::parse($data['scheduled_end_at'])->format('Y-m-d H:i:00')
+            : null;
 
         $existingStudentSession = $this->findStudentConflict(
             (int) Auth::id(),

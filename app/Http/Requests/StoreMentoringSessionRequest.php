@@ -53,7 +53,7 @@ class StoreMentoringSessionRequest extends FormRequest
 
         return [
             'scheduled_at' => 'required|date|after:now',
-            'scheduled_end_at' => 'required|date|after:scheduled_at',
+            'scheduled_end_at' => $isStaff ? 'required|date|after:scheduled_at' : 'nullable|date|after:scheduled_at',
             'topic' => 'required|string|max:255',
             'type' => 'required|in:offline,online',
             'location' => 'nullable|string|max:255',

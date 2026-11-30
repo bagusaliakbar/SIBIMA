@@ -269,4 +269,88 @@ class MentoringConflictLogicTest extends TestCase
         ])->assertRedirect(route('mentoring-sessions.index'))
             ->assertSessionHasNoErrors();
     }
+
+    public function test_student_booking_without_duration_hides_duration_ui_and_enforces_exact_and_range_conflicts(): void
+    {
+        Notification::fake();
+
+        ['p1' => $p1, 'p2' => $p2, 'student' => $student, 'thesis' => $thesis] = $this->createStudentSetup();
+        $date = now()->addDays(7)->format('Y-m-d');
+
+        // 1. Student create form does NOT render Durasi / Batas Selesai or scheduled_end_time input
+        $studentForm = $this->actingAs($student)->get(route('mentoring-sessions.create'));
+        $studentForm->assertOk();
+        $studentForm->assertDontSee('Durasi / Batas Selesai');
+        $studentForm->assertDontSee('name="scheduled_end_time"', false);
+
+        // 2. Dosen create form STILL renders Durasi / Batas Selesai and scheduled_end_time input
+        $dosenForm = $this->actingAs($p1)->get(route('mentoring-sessions.create'));
+        $dosenForm->assertOk();
+        $dosenForm->assertSee('Durasi / Batas Selesai');
+        $dosenForm->assertSee('name="scheduled_end_time"', false);
+
+        // 3. Student submits booking with start time ONLY (14:30) — succeeds with scheduled_end_at = null
+        $this->actingAs($student)->post(route('mentoring-sessions.store'), [
+            'dosen_id' => $p1->id,
+            'scheduled_date' => $date,
+            'scheduled_hour' => '14',
+            'scheduled_minute' => '30',
+            'topic' => 'Pengajuan Bimbingan P1',
+            'type' => 'offline',
+        ])->assertRedirect(route('dashboard'))
+            ->assertSessionHasNoErrors();
+
+        $firstSession = MentoringSession::where('thesis_id', $thesis->id)->where('dosen_id', $p1->id)->first();
+        $this->assertNotNull($firstSession);
+        $this->assertNull($firstSession->scheduled_end_at);
+        $this->assertSame('14:30 WIB', $firstSession->time_range);
+
+        // 4. Student cannot book exact same time (14:30) with P2
+        $this->actingAs($student)->post(route('mentoring-sessions.store'), [
+            'dosen_id' => $p2->id,
+            'scheduled_date' => $date,
+            'scheduled_hour' => '14',
+            'scheduled_minute' => '30',
+            'topic' => 'Bentrok Jam Sama P2',
+            'type' => 'offline',
+        ])->assertSessionHasErrors('scheduled_at');
+
+        // 5. Student CAN book different hour on same date (15:00) with P2 without duration obstruction
+        $this->actingAs($student)->post(route('mentoring-sessions.store'), [
+            'dosen_id' => $p2->id,
+            'scheduled_date' => $date,
+            'scheduled_hour' => '15',
+            'scheduled_minute' => '00',
+            'topic' => 'Bimbingan P2 Jam Berbeda',
+            'type' => 'offline',
+        ])->assertRedirect(route('dashboard'))
+            ->assertSessionHasNoErrors();
+
+        // 6. Student point-in-time booking inside a dosen's active range (10:00 - 12:00) is STILL blocked
+        $otherStudent = User::factory()->create(['role' => 'mahasiswa']);
+        $otherThesis = Thesis::create([
+            'student_id' => $otherStudent->id,
+            'pembimbing1_id' => $p2->id,
+            'title' => 'Skripsi Lain',
+            'status' => 'active',
+        ]);
+        MentoringSession::create([
+            'thesis_id' => $otherThesis->id,
+            'dosen_id' => $p2->id,
+            'scheduled_at' => "{$date} 10:00:00",
+            'scheduled_end_at' => "{$date} 12:00:00",
+            'topic' => 'Sesi Rentang Dosen P2',
+            'type' => 'offline',
+            'status' => 'approved',
+        ]);
+
+        $this->actingAs($student)->post(route('mentoring-sessions.store'), [
+            'dosen_id' => $p2->id,
+            'scheduled_date' => $date,
+            'scheduled_hour' => '10',
+            'scheduled_minute' => '30',
+            'topic' => 'Menabrak Rentang Dosen P2',
+            'type' => 'offline',
+        ])->assertSessionHasErrors('scheduled_at');
+    }
 }
