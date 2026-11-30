@@ -353,4 +353,318 @@ class MentoringConflictLogicTest extends TestCase
             'type' => 'offline',
         ])->assertSessionHasErrors('scheduled_at');
     }
+
+    public function test_slot_availability_for_student_shows_other_advisor_arrival_slot_and_protects_privacy(): void
+    {
+        ['p1' => $p1, 'p2' => $p2, 'student' => $student, 'thesis' => $thesis] = $this->createStudentSetup();
+        $unrelatedDosen = User::factory()->create(['role' => 'dosen', 'name' => 'Dr. Dosen Lain']);
+        $date = now()->addDays(8)->format('Y-m-d');
+
+        // Student has P1 wide range 09:00-15:00 with confirmed arrival at 10:30 (locks 10:30-11:00 only)
+        MentoringSession::create([
+            'thesis_id' => $thesis->id,
+            'dosen_id' => $p1->id,
+            'scheduled_at' => "{$date} 09:00:00",
+            'scheduled_end_at' => "{$date} 15:00:00",
+            'topic' => 'Bimbingan P1',
+            'type' => 'offline',
+            'status' => 'approved',
+            'student_attendance_status' => 'attending',
+            'student_arrival_time' => '10:30',
+        ]);
+
+        // Permission & completed sessions must NOT appear as student conflicts
+        MentoringSession::create([
+            'thesis_id' => $thesis->id,
+            'dosen_id' => $p1->id,
+            'scheduled_at' => "{$date} 13:00:00",
+            'scheduled_end_at' => "{$date} 14:00:00",
+            'topic' => 'Sesi Izin',
+            'type' => 'offline',
+            'status' => 'approved',
+            'student_attendance_status' => 'permission',
+        ]);
+        MentoringSession::create([
+            'thesis_id' => $thesis->id,
+            'dosen_id' => $p1->id,
+            'scheduled_at' => "{$date} 16:00:00",
+            'scheduled_end_at' => "{$date} 17:00:00",
+            'topic' => 'Sesi Selesai',
+            'type' => 'offline',
+            'status' => 'completed',
+        ]);
+
+        // P2 has a group session with 2 OTHER students at 14:00-15:00 (must be deduplicated & privacy-redacted)
+        foreach (['Mahasiswa Rahasia 1', 'Mahasiswa Rahasia 2'] as $name) {
+            $otherStudent = User::factory()->create(['role' => 'mahasiswa', 'name' => $name]);
+            $otherThesis = Thesis::create([
+                'student_id' => $otherStudent->id,
+                'pembimbing1_id' => $p2->id,
+                'title' => "Skripsi {$name}",
+                'status' => 'active',
+            ]);
+            MentoringSession::create([
+                'thesis_id' => $otherThesis->id,
+                'dosen_id' => $p2->id,
+                'scheduled_at' => "{$date} 14:00:00",
+                'scheduled_end_at' => "{$date} 15:00:00",
+                'topic' => 'Topik Rahasia Mhs Lain',
+                'type' => 'offline',
+                'status' => 'approved',
+            ]);
+        }
+
+        // Unrelated lecturer has a session at 08:00-09:00
+        $otherUnrelatedStudent = User::factory()->create(['role' => 'mahasiswa']);
+        $otherUnrelatedThesis = Thesis::create([
+            'student_id' => $otherUnrelatedStudent->id,
+            'pembimbing1_id' => $unrelatedDosen->id,
+            'title' => 'Skripsi Unrelated',
+            'status' => 'active',
+        ]);
+        MentoringSession::create([
+            'thesis_id' => $otherUnrelatedThesis->id,
+            'dosen_id' => $unrelatedDosen->id,
+            'scheduled_at' => "{$date} 08:00:00",
+            'scheduled_end_at' => "{$date} 09:00:00",
+            'topic' => 'Sesi Dosen Lain',
+            'type' => 'offline',
+            'status' => 'approved',
+        ]);
+
+        // Student queries availability for P2
+        $res = $this->actingAs($student)->getJson(route('mentoring-sessions.slot-availability', [
+            'date' => $date,
+            'dosen_id' => $p2->id,
+        ]));
+
+        $res->assertOk();
+        $res->assertJsonCount(1, 'student_schedules');
+        $res->assertJsonPath('student_schedules.0.advisor_code', 'P1');
+        $res->assertJsonPath('student_schedules.0.dosen_name', 'Dr. Pembimbing Satu, M.Kom');
+        $res->assertJsonPath('student_schedules.0.busy_start', '10:30');
+        $res->assertJsonPath('student_schedules.0.busy_end', '11:00');
+        $res->assertJsonPath('student_schedules.0.start_min', 630);
+        $res->assertJsonPath('student_schedules.0.end_min', 660);
+        $res->assertJsonPath('student_schedules.0.is_arrival_window', true);
+
+        // P2 busy slot is deduplicated to 1 entry and leaks NO private info
+        $res->assertJsonCount(1, 'dosen_schedules');
+        $res->assertJsonPath('dosen_schedules.0.start_min', 840);
+        $res->assertJsonPath('dosen_schedules.0.end_min', 900);
+        $res->assertJsonPath('dosen_schedules.0.topic', null);
+        $res->assertJsonPath('dosen_schedules.0.student_count', null);
+        $this->assertStringNotContainsString('Topik Rahasia Mhs Lain', $res->getContent());
+        $this->assertStringNotContainsString('Mahasiswa Rahasia', $res->getContent());
+
+        // Student probing unrelated lecturer gets empty dosen_schedules
+        $probe = $this->actingAs($student)->getJson(route('mentoring-sessions.slot-availability', [
+            'date' => $date,
+            'dosen_id' => $unrelatedDosen->id,
+        ]));
+        $probe->assertOk();
+        $probe->assertJsonCount(0, 'dosen_schedules');
+    }
+
+    public function test_slot_availability_for_dosen_kaprodi_and_admin_scopes_correctly(): void
+    {
+        ['p1' => $p1, 'p2' => $p2, 'student' => $student, 'thesis' => $thesis] = $this->createStudentSetup();
+        $kaprodi = User::factory()->create(['role' => 'kaprodi', 'name' => 'Kaprodi TI']);
+        $admin = User::factory()->create(['role' => 'admin', 'name' => 'Admin Akademik']);
+        $otherDosen = User::factory()->create(['role' => 'dosen', 'name' => 'Dr. Dosen C']);
+        $date = now()->addDays(9)->format('Y-m-d');
+
+        // Unrelated student (not advised by P2)
+        $unrelatedStudent = User::factory()->create(['role' => 'mahasiswa', 'name' => 'Mahasiswa Luar']);
+        $unrelatedThesis = Thesis::create([
+            'student_id' => $unrelatedStudent->id,
+            'pembimbing1_id' => $otherDosen->id,
+            'title' => 'Skripsi Luar',
+            'status' => 'active',
+        ]);
+        MentoringSession::create([
+            'thesis_id' => $unrelatedThesis->id,
+            'dosen_id' => $otherDosen->id,
+            'scheduled_at' => "{$date} 08:00:00",
+            'scheduled_end_at' => "{$date} 09:00:00",
+            'topic' => 'Sesi Luar',
+            'type' => 'offline',
+            'status' => 'approved',
+        ]);
+
+        // Lia has P1 session 10:00-12:00, and point-in-time request with P2 at 14:30
+        MentoringSession::create([
+            'thesis_id' => $thesis->id,
+            'dosen_id' => $p1->id,
+            'scheduled_at' => "{$date} 10:00:00",
+            'scheduled_end_at' => "{$date} 12:00:00",
+            'topic' => 'Bimbingan P1',
+            'type' => 'offline',
+            'status' => 'approved',
+        ]);
+        MentoringSession::create([
+            'thesis_id' => $thesis->id,
+            'dosen_id' => $p2->id,
+            'scheduled_at' => "{$date} 14:30:00",
+            'scheduled_end_at' => null,
+            'topic' => 'Ajuan Titik P2',
+            'type' => 'offline',
+            'status' => 'pending',
+        ]);
+
+        // P2 queries with Lia + spoofed unrelatedThesis
+        $dosenRes = $this->actingAs($p2)->getJson(route('mentoring-sessions.slot-availability', [
+            'date' => $date,
+            'selection_mode' => 'multiple',
+            'thesis_ids' => [$thesis->id, $unrelatedThesis->id],
+        ]));
+        $dosenRes->assertOk();
+        // Only Lia's P1 schedule appears in student_schedules (unrelated student excluded, P2 own session moved to dosen_schedules)
+        $dosenRes->assertJsonCount(1, 'student_schedules');
+        $dosenRes->assertJsonPath('student_schedules.0.student_name', 'Lia Kartika');
+        $dosenRes->assertJsonPath('student_schedules.0.advisor_code', 'P1');
+        $dosenRes->assertJsonPath('student_schedules.0.start_min', 600);
+        $dosenRes->assertJsonPath('student_schedules.0.end_min', 720);
+        // P2's own 14:30 point-in-time session appears in dosen_schedules
+        $dosenRes->assertJsonCount(1, 'dosen_schedules');
+        $dosenRes->assertJsonPath('dosen_schedules.0.start_min', 870);
+        $dosenRes->assertJsonPath('dosen_schedules.0.end_min', null);
+        $dosenRes->assertJsonPath('dosen_schedules.0.student_count', 1);
+
+        // Kaprodi queries P2 with selection_mode=all
+        $kaprodiRes = $this->actingAs($kaprodi)->getJson(route('mentoring-sessions.slot-availability', [
+            'date' => $date,
+            'dosen_id' => (string) $p2->id,
+            'selection_mode' => 'all',
+        ]));
+        $kaprodiRes->assertOk();
+        $kaprodiRes->assertJsonCount(1, 'student_schedules');
+        $kaprodiRes->assertJsonCount(1, 'dosen_schedules');
+
+        // Admin queries with auto-P1 (dosen_id empty) for Lia: resolves P1 as effective lecturer
+        $adminRes = $this->actingAs($admin)->getJson(route('mentoring-sessions.slot-availability', [
+            'date' => $date,
+            'dosen_id' => '',
+            'selection_mode' => 'multiple',
+            'thesis_ids' => [$thesis->id],
+        ]));
+        $adminRes->assertOk();
+        $adminRes->assertJsonCount(1, 'student_schedules');
+        $adminRes->assertJsonPath('student_schedules.0.advisor_code', 'P2');
+        $adminRes->assertJsonPath('student_schedules.0.start_min', 870);
+        $adminRes->assertJsonCount(1, 'dosen_schedules');
+        $adminRes->assertJsonPath('dosen_schedules.0.start_min', 600);
+    }
+
+    public function test_slot_availability_in_edit_mode_excludes_current_session_and_checks_staged_students(): void
+    {
+        ['p1' => $p1, 'p2' => $p2, 'student' => $lia, 'thesis' => $liaThesis] = $this->createStudentSetup();
+        $date = now()->addDays(10)->format('Y-m-d');
+
+        // Peer student B in same group session with P2
+        $studentB = User::factory()->create(['role' => 'mahasiswa', 'name' => 'Budi Peer']);
+        $thesisB = Thesis::create([
+            'student_id' => $studentB->id,
+            'pembimbing1_id' => $p1->id,
+            'pembimbing2_id' => $p2->id,
+            'title' => 'Skripsi Budi',
+            'status' => 'active',
+        ]);
+
+        // Missed student C who has a P1 session at 13:00-14:00
+        $studentC = User::factory()->create(['role' => 'mahasiswa', 'name' => 'Citra Susulan']);
+        $thesisC = Thesis::create([
+            'student_id' => $studentC->id,
+            'pembimbing1_id' => $p1->id,
+            'pembimbing2_id' => $p2->id,
+            'title' => 'Skripsi Citra',
+            'status' => 'active',
+        ]);
+
+        // Group session of P2 at 10:00-12:00 (Lia & Budi)
+        $sessionLia = MentoringSession::create([
+            'thesis_id' => $liaThesis->id,
+            'dosen_id' => $p2->id,
+            'scheduled_at' => "{$date} 10:00:00",
+            'scheduled_end_at' => "{$date} 12:00:00",
+            'topic' => 'Bimbingan Grup P2',
+            'type' => 'offline',
+            'status' => 'approved',
+        ]);
+        MentoringSession::create([
+            'thesis_id' => $thesisB->id,
+            'dosen_id' => $p2->id,
+            'scheduled_at' => "{$date} 10:00:00",
+            'scheduled_end_at' => "{$date} 12:00:00",
+            'topic' => 'Bimbingan Grup P2',
+            'type' => 'offline',
+            'status' => 'approved',
+        ]);
+
+        // Another P2 session at 15:00-16:00
+        MentoringSession::create([
+            'thesis_id' => $thesisC->id,
+            'dosen_id' => $p2->id,
+            'scheduled_at' => "{$date} 15:00:00",
+            'scheduled_end_at' => "{$date} 16:00:00",
+            'topic' => 'Sesi P2 Sore',
+            'type' => 'offline',
+            'status' => 'approved',
+        ]);
+
+        // Citra has a P1 session at 13:00-14:00
+        MentoringSession::create([
+            'thesis_id' => $thesisC->id,
+            'dosen_id' => $p1->id,
+            'scheduled_at' => "{$date} 13:00:00",
+            'scheduled_end_at' => "{$date} 14:00:00",
+            'topic' => 'Bimbingan Citra P1',
+            'type' => 'offline',
+            'status' => 'approved',
+        ]);
+
+        // Edit page renders cleanly with live availability endpoint wired
+        $this->actingAs($p2)->get(route('mentoring-sessions.edit', $sessionLia))
+            ->assertOk()
+            ->assertSee('mentoring-sessions-slot-availability')
+            ->assertSee('Mahasiswa Ada Jadwal Lain');
+
+        // Edit availability with apply_to_group=1 and Citra staged: excludes 10:00-12:00, shows 15:00-16:00 & Citra's 13:00-14:00
+        $editGroupRes = $this->actingAs($p2)->getJson(route('mentoring-sessions.slot-availability', [
+            'date' => $date,
+            'editing_session_id' => $sessionLia->id,
+            'apply_to_group' => 1,
+            'add_thesis_ids' => [$thesisC->id],
+        ]));
+        $editGroupRes->assertOk();
+        $editGroupRes->assertJsonCount(1, 'dosen_schedules');
+        $editGroupRes->assertJsonPath('dosen_schedules.0.start_min', 900); // 15:00
+        $editGroupRes->assertJsonCount(1, 'student_schedules');
+        $editGroupRes->assertJsonPath('student_schedules.0.student_name', 'Citra Susulan');
+        $editGroupRes->assertJsonPath('student_schedules.0.start_min', 780); // 13:00
+
+        // Edit availability with apply_to_group=0: sibling Budi's 10:00-12:00 session now shows as dosen busy
+        $editSingleRes = $this->actingAs($p2)->getJson(route('mentoring-sessions.slot-availability', [
+            'date' => $date,
+            'editing_session_id' => $sessionLia->id,
+            'apply_to_group' => 0,
+        ]));
+        $editSingleRes->assertOk();
+        $editSingleRes->assertJsonCount(2, 'dosen_schedules');
+        $editSingleRes->assertJsonPath('dosen_schedules.0.start_min', 600); // 10:00 sibling
+        $editSingleRes->assertJsonPath('dosen_schedules.1.start_min', 900); // 15:00
+
+        // Unauthorized student or unrelated lecturer cannot probe editing_session_id
+        $unrelatedDosen = User::factory()->create(['role' => 'dosen', 'name' => 'Dr. Tidak Terkait']);
+
+        $this->actingAs($lia)->getJson(route('mentoring-sessions.slot-availability', [
+            'date' => $date,
+            'editing_session_id' => $sessionLia->id,
+        ]))->assertForbidden();
+
+        $this->actingAs($unrelatedDosen)->getJson(route('mentoring-sessions.slot-availability', [
+            'date' => $date,
+            'editing_session_id' => $sessionLia->id,
+        ]))->assertForbidden();
+    }
 }

@@ -1170,4 +1170,409 @@ class MentoringService
             'students' => $theses->map(fn($t) => $t->student->name)->implode(', '),
         ];
     }
+
+    /**
+     * Proyeksikan rentang waktu [start, end) ke menit dalam satu hari (0..1440).
+     * Mengembalikan null jika sesi tidak menyentuh tanggal target.
+     */
+    private function projectWindowToDay(
+        \Carbon\Carbon $dayStart,
+        \Carbon\Carbon $dayEnd,
+        \Carbon\Carbon $start,
+        ?\Carbon\Carbon $end
+    ): ?array {
+        if ($end !== null) {
+            if (!$start->lt($dayEnd) || !$end->gt($dayStart)) {
+                return null;
+            }
+
+            $clampedStart = $start->lt($dayStart) ? $dayStart->copy() : $start->copy();
+            $clampedEnd = $end->gt($dayEnd) ? $dayEnd->copy() : $end->copy();
+            $startMin = (int) $dayStart->diffInMinutes($clampedStart, false);
+            $endMin = (int) $dayStart->diffInMinutes($clampedEnd, false);
+
+            if ($endMin <= $startMin) {
+                return null;
+            }
+
+            return [
+                'start_min' => $startMin,
+                'end_min' => $endMin,
+                'busy_start' => $clampedStart->format('H:i'),
+                'busy_end' => $endMin >= 1440 ? '24:00' : $clampedEnd->format('H:i'),
+            ];
+        }
+
+        if (!$start->isSameDay($dayStart)) {
+            return null;
+        }
+
+        return [
+            'start_min' => (int) $dayStart->diffInMinutes($start, false),
+            'end_min' => null,
+            'busy_start' => $start->format('H:i'),
+            'busy_end' => null,
+        ];
+    }
+
+    /**
+     * Tentukan kode dan label pembimbing (P1 / P2) berdasarkan relasi thesis.
+     *
+     * @return array{0: ?string, 1: string}
+     */
+    private function resolveAdvisorMeta(?Thesis $thesis, ?int $dosenId): array
+    {
+        if ($thesis && $dosenId) {
+            if ((int) $thesis->pembimbing1_id === $dosenId) {
+                return ['P1', 'Pembimbing 1'];
+            }
+            if ((int) $thesis->pembimbing2_id === $dosenId) {
+                return ['P2', 'Pembimbing 2'];
+            }
+        }
+
+        return [null, 'Dosen Pembimbing'];
+    }
+
+    /**
+     * Ambil ringkasan ketersediaan slot & jadwal bentrok pada tanggal tertentu
+     * untuk form Buat maupun Edit/Reschedule bimbingan (lintas role dengan RBAC ketat).
+     */
+    public function getSlotAvailability(User $user, array $params): array
+    {
+        $dateStr = (string) $params['date'];
+        $dayStart = \Carbon\Carbon::parse($dateStr)->startOfDay();
+        $dayEnd = $dayStart->copy()->addDay();
+        $queryFrom = $dayStart->copy()->subDay()->startOfDay();
+        $queryTo = $dayStart->copy()->endOfDay();
+
+        /** @var ?MentoringSession $editingSession */
+        $editingSession = $params['editing_session'] ?? null;
+        $excludeSessionIds = [];
+        $checkedTheses = collect();
+        $effectiveDosenId = null;
+        $ownStudentThesisId = null;
+        $isStudentView = ($user->role === 'mahasiswa');
+
+        if ($editingSession) {
+            $effectiveDosenId = $editingSession->dosen_id ? (int) $editingSession->dosen_id : (int) $user->id;
+            $applyToGroup = (bool) ($params['apply_to_group'] ?? true);
+
+            if ($applyToGroup) {
+                $targetSessions = MentoringSession::where('dosen_id', $effectiveDosenId)
+                    ->where('scheduled_at', $editingSession->scheduled_at)
+                    ->where('status', '!=', 'completed')
+                    ->with('thesis.student')
+                    ->get();
+
+                if (!$targetSessions->contains('id', $editingSession->id)) {
+                    $targetSessions->push($editingSession);
+                }
+            } else {
+                $targetSessions = collect([$editingSession]);
+            }
+
+            $excludeSessionIds = $targetSessions->pluck('id')
+                ->map(fn ($id) => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
+
+            $enrolledTheses = $targetSessions->pluck('thesis')
+                ->filter()
+                ->unique('id')
+                ->values();
+
+            $rawAddIds = array_values(array_unique(array_filter(array_map('intval', $params['add_thesis_ids'] ?? []))));
+            $enrolledThesisIds = $enrolledTheses->pluck('id')->map(fn ($id) => (int) $id)->all();
+            $candidateAddIds = array_values(array_diff($rawAddIds, $enrolledThesisIds));
+
+            $addedTheses = collect();
+            if (!empty($candidateAddIds)) {
+                $addQuery = Thesis::with('student')
+                    ->whereIn('id', $candidateAddIds)
+                    ->where('status', 'active');
+
+                if ($user->role === 'dosen') {
+                    $addQuery->where(function ($q) use ($user) {
+                        $q->where('pembimbing1_id', $user->id)
+                          ->orWhere('pembimbing2_id', $user->id);
+                    });
+                } elseif (in_array($user->role, ['admin', 'kaprodi'], true) && $effectiveDosenId) {
+                    $addQuery->where(function ($q) use ($effectiveDosenId) {
+                        $q->where('pembimbing1_id', $effectiveDosenId)
+                          ->orWhere('pembimbing2_id', $effectiveDosenId);
+                    });
+                }
+
+                $addedTheses = $addQuery->get();
+            }
+
+            $checkedTheses = $enrolledTheses->merge($addedTheses)->unique('id')->values();
+        } elseif ($isStudentView) {
+            $thesis = Thesis::with(['student', 'pembimbing1', 'pembimbing2'])
+                ->where('student_id', $user->id)
+                ->where('status', 'active')
+                ->first();
+
+            if (!$thesis) {
+                return [
+                    'date' => $dateStr,
+                    'student_schedules' => [],
+                    'dosen_schedules' => [],
+                ];
+            }
+
+            $checkedTheses = collect([$thesis]);
+            $ownStudentThesisId = (int) $thesis->id;
+
+            $allowedAdvisorIds = array_values(array_filter([
+                $thesis->pembimbing1_id ? (int) $thesis->pembimbing1_id : null,
+                $thesis->pembimbing2_id ? (int) $thesis->pembimbing2_id : null,
+            ]));
+
+            $rawDosen = $params['dosen_id'] ?? null;
+            if (is_numeric($rawDosen) && in_array((int) $rawDosen, $allowedAdvisorIds, true)) {
+                $effectiveDosenId = (int) $rawDosen;
+            }
+        } else {
+            // Staff (dosen / admin / kaprodi) on create page
+            $rawDosen = (string) ($params['dosen_id'] ?? '');
+            $targetDosenId = ($user->role === 'dosen')
+                ? (int) $user->id
+                : ((is_numeric($rawDosen) && (int) $rawDosen > 0) ? (int) $rawDosen : null);
+
+            $rawThesisIds = array_values(array_filter(array_map('strval', (array) ($params['thesis_ids'] ?? []))));
+            $selectionMode = (($params['selection_mode'] ?? 'multiple') === 'all' || in_array('all', $rawThesisIds, true))
+                ? 'all'
+                : 'multiple';
+
+            $thesesQuery = Thesis::with(['student', 'pembimbing1', 'pembimbing2'])
+                ->where('status', 'active');
+
+            if ($user->role === 'dosen') {
+                $thesesQuery->where(function ($q) use ($user) {
+                    $q->where('pembimbing1_id', $user->id)
+                      ->orWhere('pembimbing2_id', $user->id);
+                });
+            } elseif (in_array($user->role, ['admin', 'kaprodi'], true)) {
+                if ($rawDosen === 'p2') {
+                    $thesesQuery->whereNotNull('pembimbing2_id');
+                } elseif ($targetDosenId) {
+                    $thesesQuery->where(function ($q) use ($targetDosenId) {
+                        $q->where('pembimbing1_id', $targetDosenId)
+                          ->orWhere('pembimbing2_id', $targetDosenId);
+                    });
+                }
+            }
+
+            if ($selectionMode === 'all') {
+                $checkedTheses = $thesesQuery->get();
+            } else {
+                $intIds = array_values(array_unique(array_filter(array_map('intval', $rawThesisIds))));
+                $checkedTheses = !empty($intIds)
+                    ? $thesesQuery->whereIn('id', $intIds)->get()
+                    : collect();
+            }
+
+            if ($targetDosenId !== null) {
+                $effectiveDosenId = $targetDosenId;
+            } elseif ($checkedTheses->isNotEmpty()) {
+                $resolvedLecturerIds = $checkedTheses
+                    ->map(fn ($t) => ($rawDosen === 'p2') ? $t->pembimbing2_id : $t->pembimbing1_id)
+                    ->filter()
+                    ->map(fn ($id) => (int) $id)
+                    ->unique()
+                    ->values();
+
+                if ($resolvedLecturerIds->count() === 1) {
+                    $effectiveDosenId = $resolvedLecturerIds->first();
+                }
+            }
+        }
+
+        // 1. Active schedules of checked students on target date (synced with findStudentConflict rules)
+        $studentSchedules = [];
+        $checkedStudentIds = $checkedTheses->pluck('student_id')
+            ->filter()
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+
+        $thesisByStudentId = $checkedTheses->keyBy(fn ($t) => (int) $t->student_id);
+
+        if (!empty($checkedStudentIds)) {
+            $studentQuery = MentoringSession::with(['dosen', 'thesis.student'])
+                ->whereHas('thesis', function ($q) use ($checkedStudentIds) {
+                    $q->whereIn('student_id', $checkedStudentIds);
+                })
+                ->whereNotIn('status', ['rejected', 'completed'])
+                ->where(function ($q) {
+                    $q->whereNull('student_attendance_status')
+                      ->orWhere('student_attendance_status', '!=', 'permission');
+                })
+                ->where('scheduled_at', '>=', $queryFrom)
+                ->where('scheduled_at', '<=', $queryTo);
+
+            if (!empty($excludeSessionIds)) {
+                $studentQuery->whereNotIn('id', $excludeSessionIds);
+            }
+
+            // For staff with a specific target lecturer, sessions with that SAME lecturer are already
+            // shown clearly in dosen_schedules ('Terisi'), so student_schedules highlights OTHER advisors.
+            if (!$isStudentView && $effectiveDosenId !== null) {
+                $studentQuery->where(function ($q) use ($effectiveDosenId) {
+                    $q->whereNull('dosen_id')
+                      ->orWhere('dosen_id', '!=', $effectiveDosenId);
+                });
+            }
+
+            $sessions = $studentQuery->orderBy('scheduled_at')->get();
+
+            foreach ($sessions as $session) {
+                if (!$session->scheduled_at) {
+                    continue;
+                }
+
+                [$busyStart, $busyEnd, $isArrivalWindow] = $this->getStudentSessionBusyWindow($session);
+                $projected = $this->projectWindowToDay($dayStart, $dayEnd, $busyStart, $busyEnd);
+
+                if (!$projected) {
+                    continue;
+                }
+
+                $studentId = (int) ($session->thesis?->student_id ?? 0);
+                $studentThesis = $thesisByStudentId->get($studentId) ?? $session->thesis;
+                [$advisorCode, $advisorLabel] = $this->resolveAdvisorMeta(
+                    $studentThesis,
+                    $session->dosen_id ? (int) $session->dosen_id : null
+                );
+
+                $isWideWithoutArrival = !$isArrivalWindow
+                    && $session->scheduled_end_at
+                    && $session->scheduled_at->diffInMinutes($session->scheduled_end_at) > self::STUDENT_ARRIVAL_SLOT_MINUTES
+                    && in_array($session->status, ['pending', 'approved'], true);
+
+                $studentSchedules[] = [
+                    'session_id' => (int) $session->id,
+                    'student_id' => $studentId,
+                    'student_name' => $session->thesis?->student?->name ?? 'Mahasiswa',
+                    'dosen_id' => $session->dosen_id ? (int) $session->dosen_id : null,
+                    'dosen_name' => $session->dosen?->name ?? 'Dosen Pembimbing',
+                    'advisor_code' => $advisorCode,
+                    'advisor_label' => $advisorLabel,
+                    'status' => $session->status,
+                    'status_label' => $this->formatStatusLabel($session->status),
+                    'time_range' => $session->time_range,
+                    'busy_start' => $projected['busy_start'],
+                    'busy_end' => $projected['busy_end'],
+                    'start_min' => $projected['start_min'],
+                    'end_min' => $projected['end_min'],
+                    'is_arrival_window' => $isArrivalWindow,
+                    'arrival_time' => $isArrivalWindow ? $busyStart->format('H:i') : null,
+                    'is_wide_range_without_arrival' => $isWideWithoutArrival,
+                    'is_same_selected_dosen' => $effectiveDosenId !== null && (int) $session->dosen_id === $effectiveDosenId,
+                ];
+            }
+
+            usort($studentSchedules, fn ($a, $b) => ($a['start_min'] <=> $b['start_min']) ?: strcmp($a['student_name'], $b['student_name']));
+        }
+
+        // 2. Active schedules of the target lecturer on target date (deduplicated & privacy-scoped)
+        $dosenSchedules = [];
+        if ($effectiveDosenId !== null) {
+            $dosenQuery = MentoringSession::with('dosen')
+                ->where('dosen_id', $effectiveDosenId)
+                ->whereNotIn('status', ['rejected', 'completed'])
+                ->where('scheduled_at', '>=', $queryFrom)
+                ->where('scheduled_at', '<=', $queryTo);
+
+            if (!empty($excludeSessionIds)) {
+                $dosenQuery->whereNotIn('id', $excludeSessionIds);
+            }
+
+            $dosenSessions = $dosenQuery->orderBy('scheduled_at')->get();
+            $groupedDosen = [];
+            $ownSameDosenExactKeys = [];
+
+            if ($isStudentView) {
+                foreach ($studentSchedules as $ss) {
+                    if (!empty($ss['is_same_selected_dosen'])) {
+                        $ownSameDosenExactKeys[$ss['start_min'] . '|' . ($ss['end_min'] ?? 'null')] = true;
+                    }
+                }
+            }
+
+            foreach ($dosenSessions as $session) {
+                if (!$session->scheduled_at) {
+                    continue;
+                }
+
+                $projected = $this->projectWindowToDay(
+                    $dayStart,
+                    $dayEnd,
+                    $session->scheduled_at->copy(),
+                    $session->scheduled_end_at ? $session->scheduled_end_at->copy() : null
+                );
+
+                if (!$projected) {
+                    continue;
+                }
+
+                $groupKey = $projected['start_min'] . '|' . ($projected['end_min'] ?? 'null');
+
+                if (!isset($groupedDosen[$groupKey])) {
+                    $groupedDosen[$groupKey] = [
+                        'start_time' => $projected['busy_start'],
+                        'end_time' => $projected['busy_end'],
+                        'start_min' => $projected['start_min'],
+                        'end_min' => $projected['end_min'],
+                        'time_range' => $session->time_range,
+                        'status' => $session->status,
+                        'status_label' => $this->formatStatusLabel($session->status),
+                        'dosen_name' => $session->dosen?->name ?? 'Dosen Pembimbing',
+                        'topic' => $isStudentView ? null : $session->topic,
+                        'student_count' => $isStudentView ? null : 1,
+                        '_thesis_ids' => [(int) $session->thesis_id],
+                    ];
+                } else {
+                    if (!in_array((int) $session->thesis_id, $groupedDosen[$groupKey]['_thesis_ids'], true)) {
+                        $groupedDosen[$groupKey]['_thesis_ids'][] = (int) $session->thesis_id;
+                        if (!$isStudentView) {
+                            $groupedDosen[$groupKey]['student_count'] = count($groupedDosen[$groupKey]['_thesis_ids']);
+                        }
+                    }
+                    if ($session->status === 'approved') {
+                        $groupedDosen[$groupKey]['status'] = 'approved';
+                        $groupedDosen[$groupKey]['status_label'] = $this->formatStatusLabel('approved');
+                    }
+                }
+            }
+
+            foreach ($groupedDosen as $groupKey => $item) {
+                // Skip exact duplicate of the student's own session with the same lecturer
+                if (
+                    $isStudentView
+                    && $ownStudentThesisId !== null
+                    && isset($ownSameDosenExactKeys[$groupKey])
+                    && count($item['_thesis_ids']) === 1
+                    && $item['_thesis_ids'][0] === $ownStudentThesisId
+                ) {
+                    continue;
+                }
+
+                unset($item['_thesis_ids']);
+                $dosenSchedules[] = $item;
+            }
+
+            usort($dosenSchedules, fn ($a, $b) => $a['start_min'] <=> $b['start_min']);
+        }
+
+        return [
+            'date' => $dateStr,
+            'student_schedules' => $studentSchedules,
+            'dosen_schedules' => $dosenSchedules,
+        ];
+    }
 }

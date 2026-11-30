@@ -612,6 +612,48 @@ class MentoringSessionController extends Controller
     }
 
     /**
+     * Return live slot availability & conflicting schedules for the time-slot picker
+     * on mentoring create & edit forms (scoped strictly by authenticated user role).
+     */
+    public function slotAvailability(Request $request)
+    {
+        $validated = $request->validate([
+            'date' => 'required|date_format:Y-m-d',
+            'dosen_id' => 'nullable|string|max:32',
+            'selection_mode' => 'nullable|in:multiple,all',
+            'thesis_ids' => 'nullable|array',
+            'thesis_ids.*' => 'nullable|string|max:32',
+            'editing_session_id' => 'nullable|integer|exists:mentoring_sessions,id',
+            'apply_to_group' => 'nullable',
+            'add_thesis_ids' => 'nullable|array',
+            'add_thesis_ids.*' => 'nullable|integer',
+        ]);
+
+        $user = Auth::user();
+        $editingSession = null;
+
+        if (!empty($validated['editing_session_id'])) {
+            $editingSession = MentoringSession::with(['thesis.student', 'dosen'])
+                ->findOrFail((int) $validated['editing_session_id']);
+            $this->authorize('update', $editingSession);
+        } elseif (!in_array($user->role, ['mahasiswa', 'dosen', 'admin', 'kaprodi'], true)) {
+            abort(403);
+        }
+
+        $payload = $this->mentoringService->getSlotAvailability($user, [
+            'date' => $validated['date'],
+            'dosen_id' => $validated['dosen_id'] ?? null,
+            'selection_mode' => $validated['selection_mode'] ?? 'multiple',
+            'thesis_ids' => $validated['thesis_ids'] ?? [],
+            'editing_session' => $editingSession,
+            'apply_to_group' => $request->boolean('apply_to_group', true),
+            'add_thesis_ids' => $validated['add_thesis_ids'] ?? [],
+        ]);
+
+        return response()->json($payload);
+    }
+
+    /**
      * Cancel / Delete a mentoring session.
      */
     public function destroy(Request $request, MentoringSession $mentoringSession)

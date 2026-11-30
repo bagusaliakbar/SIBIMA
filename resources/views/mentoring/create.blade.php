@@ -105,6 +105,16 @@
                     { label: '+2 Jam', minutes: 120 },
                     { label: '+3 Jam', minutes: 180 }
                 ],
+
+                // Live Slot Availability & Conflict State
+                availabilityUrl: '{{ route('mentoring-sessions.slot-availability') }}',
+                studentSchedules: [],
+                dosenSchedules: [],
+                availabilityLoading: false,
+                availabilityTimer: null,
+                availabilityController: null,
+                availabilityRequestSeq: 0,
+                showAllDaySchedules: false,
                 
                 timeSlots: {
                     'Pagi': ['07:30', '08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '11:30'],
@@ -179,6 +189,12 @@
                         return;
                     }
 
+                    if (!this.isLecturer && this.hasSelectedConflict) {
+                        const firstMsg = this.getSelectedConflictSummary();
+                        window.sibimaToast(firstMsg || 'Waktu yang dipilih bentrok dengan jadwal aktif. Silakan pilih jam lain yang tersedia.', 'warning', 'Waktu Bentrok');
+                        return;
+                    }
+
                     this.showConfirmModal = true;
                 },
 
@@ -190,6 +206,290 @@
                 init() {
                     this.detectPresetDuration();
                     this.validateAndAdjustTime();
+                    this.$watch('scheduledDate', () => this.scheduleAvailabilityFetch());
+                    this.$watch('selectedDosenId', () => this.scheduleAvailabilityFetch());
+                    if (this.isLecturer) {
+                        this.$watch('selectionMode', () => this.scheduleAvailabilityFetch());
+                        this.$watch('selectedThesisIds', () => this.scheduleAvailabilityFetch());
+                    }
+                    this.fetchSlotAvailability();
+                },
+
+                scheduleAvailabilityFetch() {
+                    if (this.availabilityTimer) clearTimeout(this.availabilityTimer);
+                    this.availabilityTimer = setTimeout(() => {
+                        this.fetchSlotAvailability();
+                    }, 150);
+                },
+
+                async fetchSlotAvailability() {
+                    if (!this.scheduledDate || !/^\d{4}-\d{2}-\d{2}$/.test(this.scheduledDate)) {
+                        this.studentSchedules = [];
+                        this.dosenSchedules = [];
+                        return;
+                    }
+
+                    if (this.availabilityController) {
+                        this.availabilityController.abort();
+                    }
+                    this.availabilityController = new AbortController();
+                    const seq = ++this.availabilityRequestSeq;
+                    this.availabilityLoading = true;
+
+                    try {
+                        const params = new URLSearchParams();
+                        params.append('date', this.scheduledDate);
+                        if (this.selectedDosenId) {
+                            params.append('dosen_id', this.selectedDosenId);
+                        }
+                        if (this.isLecturer) {
+                            params.append('selection_mode', this.selectionMode);
+                            if (this.selectionMode === 'multiple') {
+                                this.selectedThesisIds.forEach(id => params.append('thesis_ids[]', id));
+                            }
+                        }
+
+                        const res = await fetch(`${this.availabilityUrl}?${params.toString()}`, {
+                            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                            signal: this.availabilityController.signal,
+                        });
+
+                        if (!res.ok) return;
+                        const data = await res.json();
+                        if (seq !== this.availabilityRequestSeq) return;
+
+                        this.studentSchedules = Array.isArray(data.student_schedules) ? data.student_schedules : [];
+                        this.dosenSchedules = Array.isArray(data.dosen_schedules) ? data.dosen_schedules : [];
+                        this.showAllDaySchedules = false;
+                    } catch (e) {
+                        if (e && e.name === 'AbortError') return;
+                    } finally {
+                        if (seq === this.availabilityRequestSeq) {
+                            this.availabilityLoading = false;
+                        }
+                    }
+                },
+
+                intervalsOverlapMin(startA, endA, startB, endB) {
+                    if (endA !== null && endB !== null) {
+                        return startA < endB && endA > startB;
+                    }
+                    if (endA === null && endB !== null) {
+                        return startA >= startB && startA < endB;
+                    }
+                    if (endA !== null && endB === null) {
+                        return startB >= startA && startB < endA;
+                    }
+                    return startA === startB;
+                },
+
+                getSlotStudentConflicts(slot) {
+                    const m = this.timeToMinutes(slot);
+                    return this.studentSchedules.filter(item =>
+                        this.intervalsOverlapMin(m, null, item.start_min, item.end_min)
+                    );
+                },
+
+                getSlotDosenConflicts(slot) {
+                    const m = this.timeToMinutes(slot);
+                    return this.dosenSchedules.filter(item =>
+                        this.intervalsOverlapMin(m, null, item.start_min, item.end_min)
+                    );
+                },
+
+                get selectedStudentConflicts() {
+                    const startMin = this.timeToMinutes(this.selectedTime);
+                    const endMin = this.isLecturer ? this.timeToMinutes(this.selectedEndTime) : null;
+                    if (this.isLecturer && endMin <= startMin) return [];
+                    return this.studentSchedules.filter(item =>
+                        this.intervalsOverlapMin(startMin, endMin, item.start_min, item.end_min)
+                    );
+                },
+
+                get selectedDosenConflicts() {
+                    const startMin = this.timeToMinutes(this.selectedTime);
+                    const endMin = this.isLecturer ? this.timeToMinutes(this.selectedEndTime) : null;
+                    if (this.isLecturer && endMin <= startMin) return [];
+                    return this.dosenSchedules.filter(item =>
+                        this.intervalsOverlapMin(startMin, endMin, item.start_min, item.end_min)
+                    );
+                },
+
+                get hasSelectedConflict() {
+                    return this.selectedStudentConflicts.length > 0 || this.selectedDosenConflicts.length > 0;
+                },
+
+                get hasWideRangeHint() {
+                    return !this.isLecturer && this.selectedStudentConflicts.some(c => c.is_wide_range_without_arrival);
+                },
+
+                get totalDaySchedulesCount() {
+                    return this.studentSchedules.length + this.dosenSchedules.length;
+                },
+
+                get combinedDaySchedules() {
+                    const rows = [];
+                    this.studentSchedules.forEach((s, idx) => {
+                        rows.push({
+                            key: 's-' + (s.session_id || idx),
+                            kind: 'student',
+                            sortMin: s.start_min,
+                            ...s,
+                        });
+                    });
+                    this.dosenSchedules.forEach((d, idx) => {
+                        rows.push({
+                            key: 'd-' + idx + '-' + d.start_min,
+                            kind: 'dosen',
+                            sortMin: d.start_min,
+                            ...d,
+                        });
+                    });
+                    rows.sort((a, b) => a.sortMin - b.sortMin);
+                    return rows;
+                },
+
+                get visibleDaySchedules() {
+                    return this.showAllDaySchedules ? this.combinedDaySchedules : this.combinedDaySchedules.slice(0, 4);
+                },
+
+                getSelectedConflictSummary() {
+                    if (this.selectedStudentConflicts.length > 0) {
+                        const c = this.selectedStudentConflicts[0];
+                        const timeText = c.is_arrival_window
+                            ? `slot kedatangan ${c.busy_start}–${c.busy_end} WIB`
+                            : c.time_range;
+                        return `Anda sudah memiliki jadwal dengan ${c.advisor_label} (${c.dosen_name}) pada ${timeText}.`;
+                    }
+                    if (this.selectedDosenConflicts.length > 0) {
+                        const c = this.selectedDosenConflicts[0];
+                        return `${c.dosen_name} sudah memiliki jadwal bimbingan lain pada ${c.time_range}.`;
+                    }
+                    return '';
+                },
+
+                getSlotSublabel(slot) {
+                    if (this.isSlotDisabled(slot)) return '';
+                    const sConflicts = this.getSlotStudentConflicts(slot);
+                    const dConflicts = this.getSlotDosenConflicts(slot);
+
+                    if (!this.isLecturer) {
+                        if (sConflicts.length > 0) {
+                            const first = sConflicts[0];
+                            return first.advisor_code ? `Jadwal ${first.advisor_code}` : 'Ada Jadwal';
+                        }
+                        if (dConflicts.length > 0) {
+                            return 'Dosen Sibuk';
+                        }
+                        return '';
+                    }
+
+                    if (dConflicts.length > 0 && sConflicts.length > 0) {
+                        const uniqueStudents = new Set(sConflicts.map(c => c.student_id)).size;
+                        return `Terisi • ${uniqueStudents} mhs`;
+                    }
+                    if (dConflicts.length > 0) {
+                        return 'Terisi';
+                    }
+                    if (sConflicts.length > 0) {
+                        const uniqueStudents = new Set(sConflicts.map(c => c.student_id)).size;
+                        return uniqueStudents === 1 ? '1 mhs' : `${uniqueStudents} mhs`;
+                    }
+                    return '';
+                },
+
+                getSlotTooltip(slot) {
+                    if (this.isSlotDisabled(slot)) return 'Waktu telah terlewat';
+                    const parts = [];
+                    const sConflicts = this.getSlotStudentConflicts(slot);
+                    const dConflicts = this.getSlotDosenConflicts(slot);
+
+                    sConflicts.forEach(c => {
+                        const timeText = c.is_arrival_window
+                            ? `slot kedatangan ${c.busy_start}–${c.busy_end} WIB (dari ${c.time_range})`
+                            : c.time_range;
+                        if (this.isLecturer) {
+                            parts.push(`${c.student_name} ada jadwal dengan ${c.advisor_label} (${c.dosen_name}) ${timeText} [${c.status_label}]`);
+                        } else {
+                            parts.push(`Anda sudah ada jadwal dengan ${c.advisor_label} (${c.dosen_name}) ${timeText} [${c.status_label}]`);
+                        }
+                    });
+
+                    dConflicts.forEach(c => {
+                        if (this.isLecturer) {
+                            const countText = c.student_count ? ` (${c.student_count} mahasiswa)` : '';
+                            parts.push(`Jadwal ${c.dosen_name} terisi ${c.time_range}${countText} [${c.status_label}]`);
+                        } else {
+                            parts.push(`${c.dosen_name} sudah memiliki jadwal lain pada ${c.time_range} [${c.status_label}]`);
+                        }
+                    });
+
+                    if (parts.length > 0) {
+                        return parts.join('\n');
+                    }
+
+                    return this.isLecturer ? `Pilih jam mulai ${slot} WIB` : `Pilih jam bimbingan ${slot} WIB`;
+                },
+
+                getSlotClasses(slot) {
+                    const isPast = this.isSlotDisabled(slot);
+                    const isSelected = this.selectedTime === slot;
+                    const sConflicts = isPast ? [] : this.getSlotStudentConflicts(slot);
+                    const dConflicts = isPast ? [] : this.getSlotDosenConflicts(slot);
+                    const hasStudentConflict = sConflicts.length > 0;
+                    const hasDosenConflict = dConflicts.length > 0;
+
+                    if (isPast) {
+                        return 'bg-slate-100 dark:bg-slate-900/60 text-slate-300 dark:text-slate-600 border-slate-200/40 dark:border-slate-800 cursor-not-allowed line-through opacity-40';
+                    }
+
+                    if (isSelected) {
+                        if (hasDosenConflict || hasStudentConflict) {
+                            return 'bg-orange-600 text-white font-black border-rose-500 shadow-md shadow-rose-500/25 ring-2 ring-rose-400/70 scale-[1.03]';
+                        }
+                        return 'bg-orange-600 text-white font-black border-orange-600 shadow-md shadow-orange-500/25 ring-2 ring-orange-500/30 scale-[1.03]';
+                    }
+
+                    const inRange = this.isSlotInRange(slot);
+
+                    if (!this.isLecturer && hasStudentConflict) {
+                        return 'bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-700/70 hover:border-amber-400 dark:hover:border-amber-500 hover:bg-amber-100/70 dark:hover:bg-amber-950/60 shadow-2xs';
+                    }
+
+                    if (hasDosenConflict) {
+                        return inRange
+                            ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-900 dark:text-rose-200 border-rose-400 dark:border-rose-500 ring-2 ring-rose-400/50 shadow-sm'
+                            : 'bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 border-rose-200 dark:border-rose-800/70 hover:border-rose-400 dark:hover:border-rose-600 hover:bg-rose-100/70 dark:hover:bg-rose-950/60 shadow-2xs';
+                    }
+
+                    if (hasStudentConflict) {
+                        return inRange
+                            ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 border-amber-400 dark:border-amber-500 ring-2 ring-amber-400/50 shadow-sm'
+                            : 'bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-700/70 hover:border-amber-400 dark:hover:border-amber-500 hover:bg-amber-100/70 dark:hover:bg-amber-950/60 shadow-2xs';
+                    }
+
+                    if (this.isSlotEnd(slot)) {
+                        return 'bg-orange-100 dark:bg-orange-950/70 text-orange-800 dark:text-orange-200 border-orange-400 dark:border-orange-500 ring-1 ring-orange-400/40 shadow-sm';
+                    }
+
+                    if (inRange) {
+                        return 'bg-orange-50/90 dark:bg-orange-950/35 text-orange-700 dark:text-orange-300 border-orange-200 dark:border-orange-800/70 shadow-2xs';
+                    }
+
+                    return 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-orange-500 hover:text-orange-600 dark:hover:border-orange-400 dark:hover:text-orange-400 hover:bg-orange-50/50 shadow-sm';
+                },
+
+                getSlotSublabelClass(slot) {
+                    if (this.selectedTime === slot) {
+                        return 'text-orange-100';
+                    }
+                    if (!this.isLecturer && this.getSlotStudentConflicts(slot).length > 0) {
+                        return 'text-amber-700 dark:text-amber-300';
+                    }
+                    if (this.getSlotDosenConflicts(slot).length > 0) {
+                        return 'text-rose-700 dark:text-rose-300';
+                    }
+                    return 'text-amber-700 dark:text-amber-300';
                 },
 
                 get availableTheses() {
@@ -255,7 +555,7 @@
                     if (this.selectedThesisIds.includes(id)) {
                         this.selectedThesisIds = this.selectedThesisIds.filter(x => x !== id);
                     } else {
-                        this.selectedThesisIds.push(id);
+                        this.selectedThesisIds = [...this.selectedThesisIds, id];
                     }
                 },
 
@@ -364,6 +664,18 @@
 
                 selectTimeSlot(slot) {
                     if (this.isSlotDisabled(slot)) return;
+
+                    if (!this.isLecturer) {
+                        const sConflicts = this.getSlotStudentConflicts(slot);
+                        const dConflicts = this.getSlotDosenConflicts(slot);
+                        if (sConflicts.length > 0 || dConflicts.length > 0) {
+                            if (typeof window.sibimaToast === 'function') {
+                                window.sibimaToast(this.getSlotTooltip(slot).split('\n')[0], 'warning', 'Slot Tidak Tersedia');
+                            }
+                            return;
+                        }
+                    }
+
                     this.selectedTime = slot;
                     this.syncEndTimeFromStart();
                 },
@@ -697,31 +1009,35 @@
                                             <button type="button" 
                                                     @click="selectTimeSlot('{{ $slot }}')" 
                                                     :disabled="isSlotDisabled('{{ $slot }}')"
-                                                    :title="isSlotDisabled('{{ $slot }}') ? 'Waktu telah terlewat' : 'Pilih jam mulai {{ $slot }} WIB'"
-                                                    :class="selectedTime === '{{ $slot }}' 
-                                                        ? 'bg-orange-600 text-white font-black border-orange-600 shadow-md shadow-orange-500/25 ring-2 ring-orange-500/30 scale-[1.03]' 
-                                                        : (isSlotDisabled('{{ $slot }}') 
-                                                            ? 'bg-slate-100 dark:bg-slate-900/60 text-slate-300 dark:text-slate-600 border-slate-200/40 dark:border-slate-800 cursor-not-allowed line-through opacity-40' 
-                                                            : (isSlotEnd('{{ $slot }}')
-                                                                ? 'bg-orange-100 dark:bg-orange-950/70 text-orange-800 dark:text-orange-200 border-orange-400 dark:border-orange-500 ring-1 ring-orange-400/40 shadow-sm'
-                                                                : (isSlotInRange('{{ $slot }}')
-                                                                    ? 'bg-orange-50/90 dark:bg-orange-950/35 text-orange-700 dark:text-orange-300 border-orange-200 dark:border-orange-800/70 shadow-2xs'
-                                                                    : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-orange-500 hover:text-orange-600 dark:hover:border-orange-400 dark:hover:text-orange-400 hover:bg-orange-50/50 shadow-sm')))"
-                                                    class="w-full py-2.5 px-2 rounded-xl border text-xs font-bold transition-all text-center flex items-center justify-center cursor-pointer">
+                                                    :title="getSlotTooltip('{{ $slot }}')"
+                                                    :class="getSlotClasses('{{ $slot }}')"
+                                                    class="w-full min-h-[46px] py-1.5 px-1.5 rounded-xl border text-xs font-bold transition-all text-center flex flex-col items-center justify-center leading-tight cursor-pointer">
                                                 <span>{{ $slot }}</span>
+                                                <span x-show="getSlotSublabel('{{ $slot }}')"
+                                                      x-text="getSlotSublabel('{{ $slot }}')"
+                                                      :class="getSlotSublabelClass('{{ $slot }}')"
+                                                      class="text-[9px] font-bold leading-none mt-1 truncate max-w-full"></span>
                                             </button>
                                         @endforeach
                                     </div>
                                 </div>
                             @endforeach
 
-                            <div class="pt-3 border-t border-slate-200/70 dark:border-slate-800 flex flex-wrap items-center gap-4 sm:gap-6 text-[11px] text-slate-600 dark:text-slate-300">
-                                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-orange-600 inline-block shadow-sm"></span> <span class="font-medium">{{ in_array(Auth::user()->role, ['dosen', 'admin', 'kaprodi']) ? 'Jam Mulai' : 'Jam Dipilih' }}</span></span>
-                                @if(in_array(Auth::user()->role, ['dosen', 'admin', 'kaprodi']))
-                                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-orange-100 dark:bg-orange-950 border border-orange-400 inline-block shadow-sm"></span> <span class="font-medium">Rentang Selesai</span></span>
-                                @endif
-                                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 inline-block shadow-sm"></span> <span class="font-medium text-slate-700 dark:text-slate-200">Tersedia</span></span>
-                                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-slate-200 dark:bg-slate-700/80 border border-slate-300 dark:border-slate-600 inline-block"></span> <span class="font-medium text-slate-500 dark:text-slate-400 line-through">Terlewat</span></span>
+                            <div class="pt-3 border-t border-slate-200/70 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-[11px] text-slate-600 dark:text-slate-300">
+                                <div class="flex flex-wrap items-center gap-x-4 gap-y-2 sm:gap-x-5">
+                                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-orange-600 inline-block shadow-sm"></span> <span class="font-medium">{{ in_array(Auth::user()->role, ['dosen', 'admin', 'kaprodi']) ? 'Jam Mulai' : 'Jam Dipilih' }}</span></span>
+                                    @if(in_array(Auth::user()->role, ['dosen', 'admin', 'kaprodi']))
+                                        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-orange-100 dark:bg-orange-950 border border-orange-400 inline-block shadow-sm"></span> <span class="font-medium">Rentang Selesai</span></span>
+                                    @endif
+                                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-amber-100 dark:bg-amber-950 border border-amber-400 dark:border-amber-600 inline-block shadow-sm"></span> <span class="font-medium">{{ in_array(Auth::user()->role, ['dosen', 'admin', 'kaprodi']) ? 'Mahasiswa Ada Jadwal Lain' : 'Jadwal Anda (Pembimbing Lain)' }}</span></span>
+                                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-rose-100 dark:bg-rose-950 border border-rose-300 dark:border-rose-700 inline-block shadow-sm"></span> <span class="font-medium">{{ in_array(Auth::user()->role, ['dosen', 'admin', 'kaprodi']) ? 'Jadwal Dosen Terisi' : 'Dosen Sibuk' }}</span></span>
+                                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 inline-block shadow-sm"></span> <span class="font-medium text-slate-700 dark:text-slate-200">Tersedia</span></span>
+                                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-slate-200 dark:bg-slate-700/80 border border-slate-300 dark:border-slate-600 inline-block"></span> <span class="font-medium text-slate-500 dark:text-slate-400 line-through">Terlewat</span></span>
+                                </div>
+                                <span x-show="availabilityLoading" x-cloak class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                                    <svg class="animate-spin h-3.5 w-3.5 text-orange-600 dark:text-orange-400" fill="none" viewBox="0 0 24 24" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                                    <span>Memeriksa jadwal...</span>
+                                </span>
                             </div>
                         </div>
 
@@ -749,6 +1065,147 @@
                                            class="block w-full rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 py-2 px-3 text-slate-900 dark:text-slate-100 shadow-sm focus:border-orange-500 focus:ring-1 focus:ring-orange-500 text-sm font-bold">
                                 </div>
                                 @endif
+                            </div>
+                        </div>
+
+                        <!-- Active Selected-Time Conflict Warning Banner -->
+                        <div x-show="hasSelectedConflict" x-cloak class="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 space-y-2">
+                            <div class="flex items-start gap-2.5">
+                                <svg class="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                                <div class="min-w-0 flex-1 space-y-1.5">
+                                    <p class="text-xs font-bold text-rose-800 dark:text-rose-200">
+                                        @if(in_array(Auth::user()->role, ['dosen', 'admin', 'kaprodi']))
+                                            Rentang waktu <span class="font-mono" x-text="selectedTime + ' – ' + selectedEndTime + ' WIB'"></span> bentrok dengan jadwal aktif:
+                                        @else
+                                            Jam <span class="font-mono" x-text="selectedTime + ' WIB'"></span> tidak tersedia karena bentrok dengan jadwal aktif:
+                                        @endif
+                                    </p>
+                                    <ul class="space-y-1 text-xs text-rose-700 dark:text-rose-300 list-disc pl-4">
+                                        <template x-for="(c, idx) in selectedStudentConflicts.slice(0, 5)" :key="'sc-' + (c.session_id || idx)">
+                                            <li>
+                                                <template x-if="isLecturer">
+                                                    <span>
+                                                        <strong x-text="c.student_name"></strong> sudah ada jadwal dengan
+                                                        <span class="font-semibold" x-text="c.advisor_label + ' (' + c.dosen_name + ')'"></span>
+                                                        pukul <span class="font-mono font-semibold" x-text="c.is_arrival_window ? (c.busy_start + '–' + c.busy_end + ' WIB') : c.time_range"></span>
+                                                        <span class="text-[11px] opacity-85" x-text="'(' + c.status_label + ')'"></span>
+                                                    </span>
+                                                </template>
+                                                <template x-if="!isLecturer">
+                                                    <span>
+                                                        Anda sudah ada jadwal dengan
+                                                        <span class="font-semibold" x-text="c.advisor_label + ' (' + c.dosen_name + ')'"></span>
+                                                        pukul <span class="font-mono font-semibold" x-text="c.is_arrival_window ? (c.busy_start + '–' + c.busy_end + ' WIB') : c.time_range"></span>
+                                                        <span class="text-[11px] opacity-85" x-text="'(' + c.status_label + ')'"></span>
+                                                    </span>
+                                                </template>
+                                            </li>
+                                        </template>
+                                        <template x-if="selectedStudentConflicts.length > 5">
+                                            <li class="font-semibold" x-text="'...dan ' + (selectedStudentConflicts.length - 5) + ' jadwal mahasiswa lainnya.'"></li>
+                                        </template>
+                                        <template x-for="(d, idx) in selectedDosenConflicts.slice(0, 3)" :key="'dc-' + idx + '-' + d.start_min">
+                                            <li>
+                                                <template x-if="isLecturer">
+                                                    <span>
+                                                        Jadwal <strong x-text="d.dosen_name"></strong> sudah terisi pada
+                                                        <span class="font-mono font-semibold" x-text="d.time_range"></span>
+                                                        <span x-show="d.student_count" x-text="'(' + d.student_count + ' mahasiswa)'"></span>
+                                                        <span class="text-[11px] opacity-85" x-text="'[' + d.status_label + ']'"></span>
+                                                    </span>
+                                                </template>
+                                                <template x-if="!isLecturer">
+                                                    <span>
+                                                        <strong x-text="d.dosen_name"></strong> sudah memiliki jadwal bimbingan lain pada
+                                                        <span class="font-mono font-semibold" x-text="d.time_range"></span>
+                                                        <span class="text-[11px] opacity-85" x-text="'(' + d.status_label + ')'"></span>
+                                                    </span>
+                                                </template>
+                                            </li>
+                                        </template>
+                                    </ul>
+                                    <p x-show="hasWideRangeHint" class="text-[11px] text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800/60 rounded-lg px-2.5 py-1.5 mt-1.5">
+                                        Tip: Pilih <strong>jam kedatangan</strong> pada jadwal rentang panjang tersebut di halaman Daftar Bimbingan agar jam lainnya dapat diajukan ke pembimbing lain.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Daily Schedule Overview Panel (Visible on mobile & desktop whenever schedules exist on selected date) -->
+                        <div x-show="totalDaySchedulesCount > 0" x-cloak class="p-3.5 sm:p-4 rounded-xl bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700/80 space-y-2.5 shadow-2xs">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex items-center gap-2">
+                                    <svg class="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                    <span class="text-xs font-bold text-slate-700 dark:text-slate-200">
+                                        Info Jadwal Terdaftar pada <span x-text="formattedScheduledDate"></span>
+                                    </span>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span x-show="studentSchedules.length > 0" class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">
+                                        <span x-text="studentSchedules.length + (isLecturer ? ' Jadwal Mahasiswa' : ' Jadwal Anda')"></span>
+                                    </span>
+                                    <span x-show="dosenSchedules.length > 0" class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-50 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60">
+                                        <span x-text="dosenSchedules.length + (isLecturer ? ' Jadwal Dosen' : ' Slot Dosen Sibuk')"></span>
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div class="space-y-1.5">
+                                <template x-for="item in visibleDaySchedules" :key="item.key">
+                                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 px-3 py-2 rounded-lg border text-xs"
+                                         :class="item.kind === 'student'
+                                             ? 'bg-amber-50/60 dark:bg-amber-950/25 border-amber-200/80 dark:border-amber-800/50'
+                                             : 'bg-rose-50/60 dark:bg-rose-950/25 border-rose-200/80 dark:border-rose-800/50'">
+                                        <div class="flex items-start sm:items-center gap-2 min-w-0">
+                                            <span class="w-2 h-2 rounded-full shrink-0 mt-1 sm:mt-0"
+                                                  :class="item.kind === 'student' ? 'bg-amber-500' : 'bg-rose-500'"></span>
+                                            <div class="min-w-0">
+                                                <template x-if="item.kind === 'student'">
+                                                    <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-slate-700 dark:text-slate-200">
+                                                        <span class="font-mono font-bold text-amber-900 dark:text-amber-200" x-text="item.is_arrival_window ? (item.busy_start + '–' + item.busy_end + ' WIB') : item.time_range"></span>
+                                                        <span x-show="item.is_arrival_window" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200" x-text="'Slot kedatangan dari ' + item.time_range"></span>
+                                                        <span class="text-slate-400">•</span>
+                                                        <template x-if="isLecturer">
+                                                            <span><strong class="text-slate-900 dark:text-slate-100" x-text="item.student_name"></strong> dengan <span class="font-semibold" x-text="item.advisor_label + ': ' + item.dosen_name"></span></span>
+                                                        </template>
+                                                        <template x-if="!isLecturer">
+                                                            <span class="font-semibold" x-text="item.advisor_label + ': ' + item.dosen_name"></span>
+                                                        </template>
+                                                    </div>
+                                                </template>
+                                                <template x-if="item.kind === 'dosen'">
+                                                    <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-slate-700 dark:text-slate-200">
+                                                        <span class="font-mono font-bold text-rose-800 dark:text-rose-200" x-text="item.time_range"></span>
+                                                        <span class="text-slate-400">•</span>
+                                                        <template x-if="isLecturer">
+                                                            <span>
+                                                                <strong class="text-slate-900 dark:text-slate-100" x-text="item.dosen_name"></strong>
+                                                                <span x-show="item.topic" class="text-slate-600 dark:text-slate-300" x-text="'— ' + item.topic"></span>
+                                                                <span x-show="item.student_count" class="text-[11px] font-semibold text-rose-700 dark:text-rose-300" x-text="'(' + item.student_count + ' mhs)'"></span>
+                                                            </span>
+                                                        </template>
+                                                        <template x-if="!isLecturer">
+                                                            <span><strong class="text-slate-900 dark:text-slate-100" x-text="item.dosen_name"></strong> sedang memiliki jadwal bimbingan lain</span>
+                                                        </template>
+                                                    </div>
+                                                </template>
+                                            </div>
+                                        </div>
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold border self-start sm:self-center shrink-0"
+                                              :class="item.status === 'approved'
+                                                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60'
+                                                  : 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60'"
+                                              x-text="item.status_label"></span>
+                                    </div>
+                                </template>
+                            </div>
+
+                            <div x-show="combinedDaySchedules.length > 4" class="pt-0.5">
+                                <button type="button"
+                                        @click="showAllDaySchedules = !showAllDaySchedules"
+                                        class="text-xs font-bold text-orange-600 dark:text-orange-400 hover:underline cursor-pointer">
+                                    <span x-text="showAllDaySchedules ? 'Tampilkan lebih ringkas' : 'Lihat semua jadwal (' + combinedDaySchedules.length + ')'"></span>
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -1009,6 +1466,12 @@
                                             </div>
                                         </div>
                                     </template>
+                                </div>
+
+                                <!-- Conflict Warning inside Modal (Staff) -->
+                                <div x-show="hasSelectedConflict" x-cloak class="mt-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800/70 text-rose-800 dark:text-rose-200 text-[11px] flex items-start gap-2">
+                                    <svg class="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                                    <span><strong>Perhatian:</strong> Rentang waktu ini terdeteksi bentrok dengan jadwal aktif. Sebaiknya periksa kembali jam/durasi atau daftar mahasiswa sebelum menyimpan.</span>
                                 </div>
 
                                 <!-- Info Alert -->

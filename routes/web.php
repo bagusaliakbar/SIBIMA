@@ -185,6 +185,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/mentoring-sessions-student', [App\Http\Controllers\MentoringSessionController::class, 'index'])->name('mentoring.student_index');
     Route::post('/mentoring-sessions/{session}/add-students', [App\Http\Controllers\MentoringSessionController::class, 'addStudents'])->name('mentoring-sessions.add-students');
     Route::get('/mentoring-sessions-live-attendance', [App\Http\Controllers\MentoringSessionController::class, 'liveAttendance'])->name('mentoring-sessions.live-attendance');
+    Route::get('/mentoring-sessions-slot-availability', [App\Http\Controllers\MentoringSessionController::class, 'slotAvailability'])->name('mentoring-sessions.slot-availability');
     Route::patch('/mentoring-sessions/{session}/status', [App\Http\Controllers\MentoringSessionController::class, 'updateStatus'])->name('mentoring-sessions.status');
     Route::post('/mentoring-sessions/bulk-status', [App\Http\Controllers\MentoringSessionController::class, 'bulkStatus'])->name('mentoring-sessions.bulk-status');
     Route::post('/mentoring-sessions/{session}/upload-document', [App\Http\Controllers\MentoringSessionController::class, 'uploadDocument'])->name('mentoring-sessions.upload-document');
