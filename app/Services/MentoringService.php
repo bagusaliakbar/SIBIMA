@@ -17,6 +17,12 @@ use Illuminate\Support\Facades\Storage;
 class MentoringService
 {
     /**
+     * Durasi kunci slot kedatangan mahasiswa (menit) saat mahasiswa sudah memilih
+     * jam kedatangan pada sesi bimbingan berdurasi panjang.
+     */
+    private const STUDENT_ARRIVAL_SLOT_MINUTES = 30;
+
+    /**
      * Store a new mentoring session.
      */
     public function storeSession(array $data)
@@ -47,6 +53,195 @@ class MentoringService
                    ->where('scheduled_at', '<', $endAt);
             });
         });
+    }
+
+    /**
+     * Hitung rentang sibuk efektif seorang mahasiswa pada sesi bimbingan tertentu.
+     * Jika mahasiswa sudah konfirmasi Hadir & memilih jam kedatangan (student_arrival_time)
+     * pada sesi yang memiliki rentang waktu (misal 09:00 - 15:00), maka hanya slot 30 menit
+     * sejak jam kedatangan yang dikunci agar jam lain tetap bisa diajukan ke dosen lain.
+     *
+     * @return array{0: \Carbon\Carbon, 1: ?\Carbon\Carbon, 2: bool} [busyStart, busyEnd, isArrivalWindow]
+     */
+    private function getStudentSessionBusyWindow(MentoringSession $session): array
+    {
+        $sessionStart = $session->scheduled_at->copy();
+        $sessionEnd = $session->scheduled_end_at ? $session->scheduled_end_at->copy() : null;
+
+        if (
+            $session->student_attendance_status === 'attending'
+            && !empty($session->student_arrival_time)
+            && $sessionEnd
+            && $sessionEnd->gt($sessionStart)
+        ) {
+            $arrivalStart = $sessionStart->copy()->setTimeFromTimeString($session->student_arrival_time);
+            $arrivalEnd = $arrivalStart->copy()->addMinutes(self::STUDENT_ARRIVAL_SLOT_MINUTES);
+
+            if ($arrivalStart->lt($sessionEnd) && $arrivalEnd->gt($sessionEnd)) {
+                $arrivalEnd = $sessionEnd->copy();
+            }
+
+            return [$arrivalStart, $arrivalEnd, true];
+        }
+
+        return [$sessionStart, $sessionEnd, false];
+    }
+
+    /**
+     * Cek apakah rentang waktu [startA, endA) beririsan dengan [startB, endB).
+     * Mendukung sesi legacy tanpa scheduled_end_at (end = null).
+     */
+    private function intervalsOverlap(
+        \Carbon\Carbon $startA,
+        ?\Carbon\Carbon $endA,
+        \Carbon\Carbon $startB,
+        ?\Carbon\Carbon $endB
+    ): bool {
+        if ($endA !== null && $endB !== null) {
+            return $startA->lt($endB) && $endA->gt($startB);
+        }
+
+        if ($endA === null && $endB !== null) {
+            return $startA->gte($startB) && $startA->lt($endB);
+        }
+
+        if ($endA !== null && $endB === null) {
+            return $startB->gte($startA) && $startB->lt($endA);
+        }
+
+        return $startA->equalTo($startB);
+    }
+
+    /**
+     * Cari sesi bimbingan aktif milik mahasiswa yang bentrok pada rentang [startAt, endAt).
+     * Mengecualikan sesi berstatus rejected, completed, maupun izin (permission),
+     * serta memperhitungkan slot jam kedatangan 30 menit jika sudah dipilih mahasiswa.
+     */
+    private function findStudentConflict(
+        int $studentId,
+        string $startAt,
+        ?string $endAt,
+        array $excludeSessionIds = []
+    ): ?MentoringSession {
+        $reqStart = \Carbon\Carbon::parse($startAt);
+        $reqEnd = $endAt ? \Carbon\Carbon::parse($endAt) : null;
+
+        $query = MentoringSession::with('dosen')
+            ->whereHas('thesis', function ($q) use ($studentId) {
+                $q->where('student_id', $studentId);
+            })
+            ->whereNotIn('status', ['rejected', 'completed'])
+            ->where(function ($q) {
+                $q->whereNull('student_attendance_status')
+                  ->orWhere('student_attendance_status', '!=', 'permission');
+            })
+            ->where('scheduled_at', '>=', $reqStart->copy()->subDay()->startOfDay())
+            ->where('scheduled_at', '<=', ($reqEnd ?? $reqStart)->copy()->endOfDay());
+
+        if (!empty($excludeSessionIds)) {
+            $query->whereNotIn('id', $excludeSessionIds);
+        }
+
+        $candidates = $query->orderBy('scheduled_at')->get();
+
+        foreach ($candidates as $candidate) {
+            if (!$candidate->scheduled_at) {
+                continue;
+            }
+
+            [$busyStart, $busyEnd] = $this->getStudentSessionBusyWindow($candidate);
+
+            if ($this->intervalsOverlap($busyStart, $busyEnd, $reqStart, $reqEnd)) {
+                return $candidate;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Cari sesi bimbingan aktif milik dosen yang bentrok pada rentang [startAt, endAt).
+     */
+    private function findDosenConflict(
+        int $dosenId,
+        string $startAt,
+        string $endAt,
+        array $excludeSessionIds = []
+    ): ?MentoringSession {
+        $query = MentoringSession::with('dosen')
+            ->where('dosen_id', $dosenId)
+            ->whereNotIn('status', ['rejected', 'completed']);
+
+        if (!empty($excludeSessionIds)) {
+            $query->whereNotIn('id', $excludeSessionIds);
+        }
+
+        return $this->applyTimeOverlapScope($query, $startAt, $endAt)
+            ->orderBy('scheduled_at')
+            ->first();
+    }
+
+    private function formatStatusLabel(?string $status): string
+    {
+        return match ($status) {
+            'approved' => 'Disetujui',
+            'pending' => 'Menunggu Persetujuan',
+            'completed' => 'Selesai',
+            'rejected' => 'Ditolak',
+            default => ucfirst((string) $status),
+        };
+    }
+
+    private function formatStudentConflictMessage(
+        MentoringSession $conflict,
+        bool $isSelf,
+        ?string $studentName = null
+    ): string {
+        $dosenName = $conflict->dosen?->name ?? 'Dosen Pembimbing';
+        $dateStr = $conflict->scheduled_at->format('d/m/Y');
+        $statusLabel = $this->formatStatusLabel($conflict->status);
+        [$busyStart, $busyEnd, $isArrivalWindow] = $this->getStudentSessionBusyWindow($conflict);
+
+        $timeInfo = $isArrivalWindow
+            ? "pada {$dateStr} (slot kedatangan {$busyStart->format('H:i')} - {$busyEnd->format('H:i')} WIB dari jadwal {$conflict->time_range})"
+            : "pada {$dateStr} pukul {$conflict->time_range}";
+
+        if ($isSelf) {
+            $msg = "Anda sudah memiliki jadwal bimbingan lain dengan {$dosenName} {$timeInfo} (Status: {$statusLabel}).";
+
+            if (
+                !$isArrivalWindow
+                && $conflict->scheduled_end_at
+                && $conflict->scheduled_at->diffInMinutes($conflict->scheduled_end_at) > self::STUDENT_ARRIVAL_SLOT_MINUTES
+                && $conflict->status === 'approved'
+            ) {
+                $msg .= ' Silakan konfirmasi jam kedatangan Anda terlebih dahulu pada sesi tersebut agar jam lainnya dapat digunakan untuk bimbingan dengan dosen lain.';
+            }
+
+            return $msg;
+        }
+
+        $displayStudent = $studentName ?: 'Mahasiswa';
+
+        return "Mahasiswa {$displayStudent} sudah memiliki jadwal bimbingan lain dengan {$dosenName} {$timeInfo} (Status: {$statusLabel}).";
+    }
+
+    private function formatDosenConflictMessage(
+        MentoringSession $conflict,
+        string $context,
+        ?string $fallbackDosenName = null
+    ): string {
+        $dosenName = $conflict->dosen?->name ?? $fallbackDosenName ?? 'Dosen yang dipilih';
+        $dateStr = $conflict->scheduled_at->format('d/m/Y');
+        $statusLabel = $this->formatStatusLabel($conflict->status);
+        $detail = "pada {$dateStr} pukul {$conflict->time_range} (Status: {$statusLabel})";
+
+        return match ($context) {
+            'student_booking' => "Dosen pembimbing ({$dosenName}) sudah memiliki jadwal bimbingan lain {$detail}. Silakan pilih waktu di luar rentang tersebut.",
+            'dosen_self' => "Anda sudah memiliki jadwal bimbingan lain yang bentrok {$detail}.",
+            'update_dosen' => "Terdapat jadwal bimbingan lain yang bentrok untuk dosen pembimbing ini {$detail}.",
+            default => "{$dosenName} sudah memiliki jadwal bimbingan lain yang bentrok {$detail}.",
+        };
     }
 
     /**
@@ -141,17 +336,16 @@ class MentoringService
         }
 
         // 1. Check Dosen conflict at the new time range (excluding target sessions)
-        $existingDosenSession = $this->applyTimeOverlapScope(
-            MentoringSession::where('dosen_id', $targetDosenId)
-                ->whereNotIn('id', $targetSessionIds)
-                ->where('status', '!=', 'rejected'),
+        $existingDosenSession = $this->findDosenConflict(
+            (int) $targetDosenId,
             $scheduledAt,
-            $scheduledEndAt
-        )->first();
+            $scheduledEndAt,
+            $targetSessionIds
+        );
 
         if ($existingDosenSession) {
             throw \Illuminate\Validation\ValidationException::withMessages([
-                'scheduled_at' => 'Terdapat jadwal bimbingan lain yang bentrok pada rentang waktu tersebut untuk dosen pembimbing ini.',
+                'scheduled_at' => $this->formatDosenConflictMessage($existingDosenSession, 'update_dosen'),
             ]);
         }
 
@@ -159,19 +353,16 @@ class MentoringService
         foreach ($targetSessions as $existingSession) {
             $stThesis = $existingSession->thesis;
             if ($stThesis) {
-                $existingStudentSession = $this->applyTimeOverlapScope(
-                    MentoringSession::whereHas('thesis', function ($q) use ($stThesis) {
-                            $q->where('student_id', $stThesis->student_id);
-                        })
-                        ->whereNotIn('id', $targetSessionIds)
-                        ->where('status', '!=', 'rejected'),
+                $existingStudentSession = $this->findStudentConflict(
+                    (int) $stThesis->student_id,
                     $scheduledAt,
-                    $scheduledEndAt
-                )->first();
+                    $scheduledEndAt,
+                    $targetSessionIds
+                );
 
                 if ($existingStudentSession) {
                     throw \Illuminate\Validation\ValidationException::withMessages([
-                        'scheduled_at' => "Mahasiswa {$stThesis->student->name} sudah memiliki jadwal bimbingan lain pada rentang waktu tersebut.",
+                        'scheduled_at' => $this->formatStudentConflictMessage($existingStudentSession, false, $stThesis->student?->name),
                     ]);
                 }
             }
@@ -179,19 +370,16 @@ class MentoringService
 
         // 3. Check Student conflict for each newly added student at the new time range
         foreach ($thesesToAdd as $thesis) {
-            $existingStudentSession = $this->applyTimeOverlapScope(
-                MentoringSession::whereHas('thesis', function ($q) use ($thesis) {
-                        $q->where('student_id', $thesis->student_id);
-                    })
-                    ->where('status', '!=', 'rejected'),
+            $existingStudentSession = $this->findStudentConflict(
+                (int) $thesis->student_id,
                 $scheduledAt,
                 $scheduledEndAt
-            )->first();
+            );
 
             if ($existingStudentSession) {
                 $studentName = $thesis->student->name ?? 'Mahasiswa';
                 throw \Illuminate\Validation\ValidationException::withMessages([
-                    'add_thesis_ids' => "Mahasiswa {$studentName} sudah memiliki jadwal bimbingan lain pada rentang waktu tersebut.",
+                    'add_thesis_ids' => $this->formatStudentConflictMessage($existingStudentSession, false, $studentName),
                 ]);
             }
         }
@@ -358,19 +546,20 @@ class MentoringService
         }
 
         if ($targetDosenId) {
-            $existingDosenSession = $this->applyTimeOverlapScope(
-                MentoringSession::where('dosen_id', $targetDosenId)
-                    ->where('status', '!=', 'rejected'),
+            $existingDosenSession = $this->findDosenConflict(
+                (int) $targetDosenId,
                 $scheduledAt,
                 $scheduledEndAt
-            )->first();
+            );
 
             if ($existingDosenSession) {
                 $dosenName = User::find($targetDosenId)?->name ?? 'Dosen yang dipilih';
                 throw \Illuminate\Validation\ValidationException::withMessages([
-                    'scheduled_at' => ($user->role === 'dosen') 
-                        ? 'Anda sudah memiliki jadwal bimbingan lain yang bentrok pada rentang waktu tersebut.' 
-                        : "{$dosenName} sudah memiliki jadwal bimbingan lain yang bentrok pada rentang waktu tersebut.",
+                    'scheduled_at' => $this->formatDosenConflictMessage(
+                        $existingDosenSession,
+                        $user->role === 'dosen' ? 'dosen_self' : 'dosen_other',
+                        $dosenName
+                    ),
                 ]);
             }
         }
@@ -381,18 +570,15 @@ class MentoringService
                 throw new \Exception("Akses ditolak untuk skripsi mahasiswa {$thesis->student->name}.", 403);
             }
 
-            $existingStudentSession = $this->applyTimeOverlapScope(
-                MentoringSession::whereHas('thesis', function($q) use ($thesis) {
-                        $q->where('student_id', $thesis->student_id);
-                    })
-                    ->where('status', '!=', 'rejected'),
+            $existingStudentSession = $this->findStudentConflict(
+                (int) $thesis->student_id,
                 $scheduledAt,
                 $scheduledEndAt
-            )->first();
+            );
 
             if ($existingStudentSession) {
                 throw \Illuminate\Validation\ValidationException::withMessages([
-                    'scheduled_at' => "Mahasiswa {$thesis->student->name} sudah memiliki jadwal bimbingan lain pada rentang waktu tersebut.",
+                    'scheduled_at' => $this->formatStudentConflictMessage($existingStudentSession, false, $thesis->student?->name),
                 ]);
             }
         }
@@ -442,31 +628,28 @@ class MentoringService
         $scheduledAt = \Carbon\Carbon::parse($data['scheduled_at'])->format('Y-m-d H:i:00');
         $scheduledEndAt = \Carbon\Carbon::parse($data['scheduled_end_at'])->format('Y-m-d H:i:00');
 
-        $existingStudentSession = $this->applyTimeOverlapScope(
-            MentoringSession::whereHas('thesis', function($q) {
-                    $q->where('student_id', Auth::id());
-                })
-                ->where('status', '!=', 'rejected'),
+        $existingStudentSession = $this->findStudentConflict(
+            (int) Auth::id(),
             $scheduledAt,
             $scheduledEndAt
-        )->first();
+        );
 
         if ($existingStudentSession) {
             throw \Illuminate\Validation\ValidationException::withMessages([
-                'scheduled_at' => 'Anda sudah memiliki jadwal bimbingan lain yang bentrok pada rentang waktu tersebut.',
+                'scheduled_at' => $this->formatStudentConflictMessage($existingStudentSession, true),
             ]);
         }
 
-        $existingDosenSession = $this->applyTimeOverlapScope(
-            MentoringSession::where('dosen_id', $data['dosen_id'])
-                ->where('status', '!=', 'rejected'),
+        $existingDosenSession = $this->findDosenConflict(
+            (int) $data['dosen_id'],
             $scheduledAt,
             $scheduledEndAt
-        )->first();
+        );
 
         if ($existingDosenSession) {
+            $targetDosenName = User::find($data['dosen_id'])?->name ?? 'Dosen yang dipilih';
             throw \Illuminate\Validation\ValidationException::withMessages([
-                'scheduled_at' => 'Dosen pembimbing yang Anda pilih sudah memiliki jadwal bimbingan lain pada rentang waktu tersebut.',
+                'scheduled_at' => $this->formatDosenConflictMessage($existingDosenSession, 'student_booking', $targetDosenName),
             ]);
         }
 
@@ -539,6 +722,33 @@ class MentoringService
         $status = $data['status']; // 'attending' or 'permission'
         $reason = $status === 'permission' ? ($data['reason'] ?? null) : null;
         $arrivalTime = $status === 'attending' ? ($data['arrival_time'] ?? null) : null;
+
+        if ($status === 'attending' && $arrivalTime && $session->scheduled_at) {
+            $session->loadMissing('thesis');
+            $studentId = $session->thesis?->student_id ?? Auth::id();
+            $arrivalStart = $session->scheduled_at->copy()->setTimeFromTimeString($arrivalTime);
+            $arrivalEnd = $arrivalStart->copy()->addMinutes(self::STUDENT_ARRIVAL_SLOT_MINUTES);
+
+            if ($session->scheduled_end_at && $arrivalStart->lt($session->scheduled_end_at) && $arrivalEnd->gt($session->scheduled_end_at)) {
+                $arrivalEnd = $session->scheduled_end_at->copy();
+            }
+
+            $conflict = $this->findStudentConflict(
+                (int) $studentId,
+                $arrivalStart->format('Y-m-d H:i:00'),
+                $arrivalEnd->format('Y-m-d H:i:00'),
+                [$session->id]
+            );
+
+            if ($conflict) {
+                $dosenName = $conflict->dosen?->name ?? 'Dosen Pembimbing';
+                $dateStr = $conflict->scheduled_at->format('d/m/Y');
+                $statusLabel = $this->formatStatusLabel($conflict->status);
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'arrival_time' => "Jam kedatangan {$arrivalTime} WIB bentrok dengan jadwal bimbingan Anda bersama {$dosenName} pada {$dateStr} pukul {$conflict->time_range} (Status: {$statusLabel}). Silakan pilih jam kedatangan lain.",
+                ]);
+            }
+        }
 
         $session->update([
             'student_attendance_status' => $status,
@@ -880,19 +1090,21 @@ class MentoringService
             throw new \Exception('Mahasiswa yang dipilih tidak valid atau tidak aktif sebagai mahasiswa bimbingan Anda.');
         }
 
-        // Check conflicts for each student at scheduled_at
+        // Check conflicts for each student at session's scheduled time range
+        $sessionStart = $session->scheduled_at->format('Y-m-d H:i:00');
+        $sessionEnd = $session->scheduled_end_at ? $session->scheduled_end_at->format('Y-m-d H:i:00') : null;
+
         foreach ($theses as $thesis) {
-            $existingStudentSession = MentoringSession::whereHas('thesis', function ($q) use ($thesis) {
-                    $q->where('student_id', $thesis->student_id);
-                })
-                ->where('scheduled_at', $session->scheduled_at)
-                ->where('status', '!=', 'rejected')
-                ->first();
+            $existingStudentSession = $this->findStudentConflict(
+                (int) $thesis->student_id,
+                $sessionStart,
+                $sessionEnd
+            );
 
             if ($existingStudentSession) {
                 $studentName = $thesis->student->name ?? 'Mahasiswa';
                 throw \Illuminate\Validation\ValidationException::withMessages([
-                    'thesis_ids' => "Mahasiswa {$studentName} sudah memiliki jadwal bimbingan lain pada tanggal dan jam tersebut.",
+                    'thesis_ids' => $this->formatStudentConflictMessage($existingStudentSession, false, $studentName),
                 ]);
             }
         }
