@@ -1,14 +1,33 @@
 <?php
 
 return [
-    'current_version' => 'v2.6.0',
+    'current_version' => 'v2.7.0',
 
     'releases' => [
         [
-            'version' => 'v2.6.0',
-            'date' => '19–23 Nov 2026',
+            'version' => 'v2.7.0',
+            'date' => '27 Nov – 1 Des 2026',
             'badge' => 'Terbaru',
             'badge_type' => 'emerald',
+            'categories' => ['feature', 'ux'],
+            'title' => 'Formulir Digital Seminar/Sidang, Date Picker SIBIMA, Slot Bimbingan Cerdas & Turnstile Modern',
+            'items' => [
+                'Formulir Pendaftaran Digital Seminar & Sidang Skripsi: pengisian formulir resmi secara digital lengkap dengan cetak PDF otomatis, blok tanda tangan pembimbing terpusat, posisi kolom materai presisi, serta footer verifikasi keaslian dokumen ber-kode integritas HMAC.',
+                'Audit & Peningkatan UI/UX Menyeluruh Halaman Seminar & Sidang: penyempurnaan 10 halaman pendaftaran & validasi (mahasiswa & admin), kartu syarat berkas yang seimbang, fitur pembatalan mandiri mahasiswa untuk perbaikan berkas, modal validasi admin yang terstruktur, serta penempatan badge gelombang aktif dan pernyataan kesiapan yang lebih rapi.',
+                'Komponen Date Picker SIBIMA Seragam: penggantian seluruh input tanggal bawaan browser di seluruh aplikasi dengan pemilih tanggal kustom (dukungan penuh Light/Dark Mode, penandaan hari Minggu berwarna merah, navigasi bulan/tahun cepat, dan popover anti-terpotong).',
+                'Penyederhanaan Form Pengajuan Bimbingan Mahasiswa: mahasiswa cukup memilih tanggal dan jam mulai (tanpa wajib mengisi durasi/jam selesai) sehingga lebih fleksibel mengajukan bimbingan dengan Pembimbing 1 & 2 di tanggal yang sama, sementara rentang durasi tetap aktif untuk penjadwalan Dosen, Kaprodi, dan Admin.',
+                'Indikator Real-Time Jadwal Bentrok pada Pill Waktu (Buat & Edit/Reschedule): penandaan langsung slot bentrok mahasiswa dengan pembimbing lain (Amber) serta slot jadwal dosen yang sudah terisi (Rose), dilengkapi banner peringatan rentang terpilih, panel ringkasan jadwal harian, serta pembatasan privasi & hak akses lintas peran.',
+                'Perbaikan & Penyempurnaan Cek Bentrok Bimbingan: sesi berstatus Selesai, Ditolak, maupun Izin tidak lagi memblokir jadwal baru; penguncian cerdas berbasis slot kedatangan 30 menit agar jam lain pada hari yang sama terbuka untuk dosen berbeda; pesan bentrok rinci (dosen, tanggal, jam, status); perbaikan duplikasi baris merah pada sesi grup yang sama; serta tautan langsung ke halaman Daftar Bimbingan di kotak tips.',
+                'Modal Pilih Jam Kedatangan 2 Kolom & Detail Peserta Per Slot: pelebaran modal konfirmasi hadir mahasiswa dilengkapi indikator kepadatan antrean per 30 menit, daftar nama & jam hadir teman bimbingan per slot (termasuk input jam manual) yang aman secara privasi (tanpa NPM/kontak/judul), serta tombol lihat semua slot.',
+                'Peningkatan Tampilan Cloudflare Turnstile pada Login & Registrasi: penggunaan mode resmi interaction-only dengan Security Status Bar kustom berikon awan Cloudflare dua warna, sinkronisasi otomatis tema Light/Dark Mode SIBIMA, proteksi tombol submit hingga token siap, serta tombol pemulihan otomatis jika token kedaluwarsa.',
+                'Perbaikan Bug & Kerapian Antarmuka: pemindahan tombol Pencarian Cepat (Ctrl + K) menjadi ikon ringkas di sebelah kiri toggle Dark/Light Mode pada topbar, serta perbaikan tombol Akan Hadir dan Izin (tabel bimbingan mahasiswa, dropdown notifikasi, & halaman notifikasi) agar selalu sejajar satu baris dengan tinggi seragam.',
+            ],
+        ],
+        [
+            'version' => 'v2.6.0',
+            'date' => '19–23 Nov 2026',
+            'badge' => 'Keamanan & Performa',
+            'badge_type' => 'blue',
             'categories' => ['feature', 'ux', 'perf'],
             'title' => 'Keamanan Mendalam, Mode Pemeliharaan, Pencarian Cepat & Optimasi Performa',
             'items' => [
