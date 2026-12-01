@@ -3,24 +3,69 @@
 return [
     'current_version' => 'v2.7.0',
 
+    'section_meta' => [
+        'added' => [
+            'label' => 'Added',
+            'description' => 'Fitur baru',
+            'tone' => 'emerald',
+        ],
+        'changed' => [
+            'label' => 'Changed',
+            'description' => 'Perubahan & peningkatan',
+            'tone' => 'blue',
+        ],
+        'fixed' => [
+            'label' => 'Fixed',
+            'description' => 'Perbaikan bug',
+            'tone' => 'amber',
+        ],
+        'security' => [
+            'label' => 'Security',
+            'description' => 'Keamanan',
+            'tone' => 'rose',
+        ],
+        'dependencies' => [
+            'label' => 'Dependencies',
+            'description' => 'Dependensi & infrastruktur',
+            'tone' => 'slate',
+        ],
+    ],
+
     'releases' => [
         [
             'version' => 'v2.7.0',
             'date' => '27 Nov – 1 Des 2026',
             'badge' => 'Terbaru',
             'badge_type' => 'emerald',
-            'categories' => ['feature', 'ux'],
             'title' => 'Formulir Digital Seminar/Sidang, Date Picker SIBIMA, Slot Bimbingan Cerdas & Turnstile Modern',
-            'items' => [
-                'Formulir Pendaftaran Digital Seminar & Sidang Skripsi: pengisian formulir resmi secara digital lengkap dengan cetak PDF otomatis, blok tanda tangan pembimbing terpusat, posisi kolom materai presisi, serta footer verifikasi keaslian dokumen ber-kode integritas HMAC.',
-                'Audit & Peningkatan UI/UX Menyeluruh Halaman Seminar & Sidang: penyempurnaan 10 halaman pendaftaran & validasi (mahasiswa & admin), kartu syarat berkas yang seimbang, fitur pembatalan mandiri mahasiswa untuk perbaikan berkas, modal validasi admin yang terstruktur, serta penempatan badge gelombang aktif dan pernyataan kesiapan yang lebih rapi.',
-                'Komponen Date Picker SIBIMA Seragam: penggantian seluruh input tanggal bawaan browser di seluruh aplikasi dengan pemilih tanggal kustom (dukungan penuh Light/Dark Mode, penandaan hari Minggu berwarna merah, navigasi bulan/tahun cepat, dan popover anti-terpotong).',
-                'Penyederhanaan Form Pengajuan Bimbingan Mahasiswa: mahasiswa cukup memilih tanggal dan jam mulai (tanpa wajib mengisi durasi/jam selesai) sehingga lebih fleksibel mengajukan bimbingan dengan Pembimbing 1 & 2 di tanggal yang sama, sementara rentang durasi tetap aktif untuk penjadwalan Dosen, Kaprodi, dan Admin.',
-                'Indikator Real-Time Jadwal Bentrok pada Pill Waktu (Buat & Edit/Reschedule): penandaan langsung slot bentrok mahasiswa dengan pembimbing lain (Amber) serta slot jadwal dosen yang sudah terisi (Rose), dilengkapi banner peringatan rentang terpilih, panel ringkasan jadwal harian, serta pembatasan privasi & hak akses lintas peran.',
-                'Perbaikan & Penyempurnaan Cek Bentrok Bimbingan: sesi berstatus Selesai, Ditolak, maupun Izin tidak lagi memblokir jadwal baru; penguncian cerdas berbasis slot kedatangan 30 menit agar jam lain pada hari yang sama terbuka untuk dosen berbeda; pesan bentrok rinci (dosen, tanggal, jam, status); perbaikan duplikasi baris merah pada sesi grup yang sama; serta tautan langsung ke halaman Daftar Bimbingan di kotak tips.',
-                'Modal Pilih Jam Kedatangan 2 Kolom & Detail Peserta Per Slot: pelebaran modal konfirmasi hadir mahasiswa dilengkapi indikator kepadatan antrean per 30 menit, daftar nama & jam hadir teman bimbingan per slot (termasuk input jam manual) yang aman secara privasi (tanpa NPM/kontak/judul), serta tombol lihat semua slot.',
-                'Peningkatan Tampilan Cloudflare Turnstile pada Login & Registrasi: penggunaan mode resmi interaction-only dengan Security Status Bar kustom berikon awan Cloudflare dua warna, sinkronisasi otomatis tema Light/Dark Mode SIBIMA, proteksi tombol submit hingga token siap, serta tombol pemulihan otomatis jika token kedaluwarsa.',
-                'Perbaikan Bug & Kerapian Antarmuka: pemindahan tombol Pencarian Cepat (Ctrl + K) menjadi ikon ringkas di sebelah kiri toggle Dark/Light Mode pada topbar, serta perbaikan tombol Akan Hadir dan Izin (tabel bimbingan mahasiswa, dropdown notifikasi, & halaman notifikasi) agar selalu sejajar satu baris dengan tinggi seragam.',
+            'sections' => [
+                'added' => [
+                    'Formulir Pendaftaran Digital Seminar & Sidang Skripsi lengkap dengan cetak PDF resmi otomatis, blok tanda tangan pembimbing terpusat, serta posisi kolom materai presisi.',
+                    'Komponen Date Picker SIBIMA seragam (dukungan penuh Light/Dark Mode, penandaan hari Minggu berwarna merah, navigasi bulan/tahun cepat, dan popover anti-terpotong) menggantikan seluruh input tanggal native browser.',
+                    'Indikator real-time jadwal bentrok pada pill waktu di halaman Buat & Edit/Reschedule bimbingan (Amber untuk jadwal mahasiswa dengan pembimbing lain, Rose untuk jadwal dosen yang sudah terisi) lengkap dengan banner peringatan rentang terpilih dan panel ringkasan jadwal harian.',
+                    'Fitur pembatalan mandiri pendaftaran seminar/sidang bagi mahasiswa agar dapat memperbaiki berkas, serta modal validasi berkas terstruktur untuk Admin/Kaprodi.',
+                    'Rincian daftar nama & jam hadir teman bimbingan per slot 30 menit (termasuk jam input manual) dan tombol Lihat Semua Slot pada modal Pilih Jam Kedatangan.',
+                ],
+                'changed' => [
+                    'Audit & peningkatan UI/UX menyeluruh pada 10 halaman pendaftaran dan validasi Seminar & Sidang (mahasiswa & admin), termasuk kartu syarat berkas seimbang, posisi badge gelombang aktif, dan pernyataan kesiapan.',
+                    'Penyederhanaan form pengajuan bimbingan mahasiswa: durasi/jam selesai tidak lagi diwajibkan untuk mahasiswa (cukup tanggal & jam mulai tunggal), sementara rentang durasi tetap wajib untuk penjadwalan Dosen, Kaprodi, dan Admin.',
+                    'Pelebaran modal Pilih Jam Kedatangan mahasiswa menjadi layout 2 kolom (max-w-3xl) dengan indikator kepadatan antrean per slot.',
+                    'Pemindahan tombol Pencarian Cepat (Ctrl + K) di topbar menjadi ikon ringkas di sebelah kiri toggle Dark/Light Mode.',
+                    'Peningkatan tampilan Cloudflare Turnstile pada halaman Login & Registrasi ke mode resmi interaction-only dengan Security Status Bar kustom berikon awan Cloudflare dua warna, ikon ceklis verifikasi, sinkronisasi otomatis Light/Dark Mode SIBIMA, dan smart submit button.',
+                ],
+                'fixed' => [
+                    'Perbaikan logika cek bentrok bimbingan: sesi berstatus Selesai, Ditolak, maupun Izin tidak lagi memblokir pengajuan baru, serta penguncian cerdas berbasis slot kedatangan 30 menit agar jam lain pada hari yang sama terbuka untuk pembimbing berbeda.',
+                    'Pesan error bentrok bimbingan kini menampilkan detail lengkap (nama dosen, tanggal, rentang/slot waktu, status) beserta tautan langsung ke halaman Daftar Bimbingan pada kotak tips.',
+                    'Penghapusan duplikasi baris merah ("sedang memiliki jadwal bimbingan lain") saat mahasiswa sudah terdaftar pada sesi grup dengan dosen & rentang waktu yang sama.',
+                    'Perbaikan tombol Akan Hadir dan Izin (tabel bimbingan mahasiswa, dropdown notifikasi, & halaman notifikasi) agar selalu sejajar satu baris dengan tinggi seragam dan teks tidak terpotong.',
+                ],
+                'security' => [
+                    'Penambahan footer verifikasi keaslian dokumen dan kode integritas HMAC pada PDF formulir pendaftaran Seminar & Sidang.',
+                    'Pembatasan privasi & RBAC ketat pada endpoint ketersediaan slot bimbingan dan modal jam kedatangan (tidak membocorkan NPM, kontak, topik, maupun judul skripsi mahasiswa lain).',
+                ],
+                'dependencies' => [
+                    'Migrasi integrasi skrip Cloudflare Turnstile ke Explicit Rendering API (render=explicit) dengan lifecycle callback resmi (interaction-only & auto-refresh token).',
+                ],
             ],
         ],
         [
@@ -28,19 +73,32 @@ return [
             'date' => '19–23 Nov 2026',
             'badge' => 'Keamanan & Performa',
             'badge_type' => 'blue',
-            'categories' => ['feature', 'ux', 'perf'],
             'title' => 'Keamanan Mendalam, Mode Pemeliharaan, Pencarian Cepat & Optimasi Performa',
-            'items' => [
-                'Penguatan keamanan menyeluruh (Audit OWASP): pengetatan kontrol akses SK/Surat Tugas Pembimbing, pengajuan skripsi & bimbingan, daftar pengguna online, cek ketersediaan dosen, pemulihan database khusus Administrator, serta pembatasan eksposur data sensitif pengguna pada respons JSON.',
-                'Perlindungan aplikasi & jaringan berlapis: sanitasi tampilan dinamis (Live Chat, Online Users, Laporan Bug, Preview WhatsApp, Katalog E-Book) anti-XSS, validasi ketat skema tautan HTTP/HTTPS & avatar, validasi DNS IPv4/IPv6 & redirect aman anti-SSRF, Trusted Proxies khusus Cloudflare, HSTS, rate limiting verifikasi QR, Cloudflare Turnstile pada registrasi, serta enkripsi sesi otomatis.',
-                'Penerapan batas sesi idle seragam 60 menit (server & client) lengkap dengan modal peringatan hitung mundur 2 menit, tombol perpanjang sesi, sinkronisasi multi-tab, serta auto-logout otomatis.',
-                'Penanganan ramah halaman kedaluwarsa (419 Page Expired) melalui redirect otomatis dengan pembaruan token CSRF, refresh token otomatis di halaman login, serta jeda polling latar belakang (notifikasi & status online) saat tab tersembunyi/idle.',
-                'Penambahan fitur Login As (Impersonation) aman untuk Admin & Kaprodi guna meninjau tampilan Mahasiswa/Dosen secara langsung, lengkap dengan banner pengingat, tombol kembali ke akun utama, proteksi kredensial, dan pencatatan audit otomatis.',
-                'Penambahan menu Mode Pemeliharaan Sistem (mode Banner & Layar Kunci Penuh 503 beranimasi proyek konstruksi) dilengkapi hitung mundur (countdown) real-time, filter target peran, opsi kunci halaman sebelum login, dan jalur masuk URL Rahasia khusus Admin & Kaprodi.',
-                'Pembaruan alur jadwal bimbingan: input wajib rentang jam selesai di penjadwalan, reschedule, kalender, dan notifikasi; pilihan jam kedatangan mahasiswa (slot interval 30 menit + input manual) pada halaman jadwal maupun konfirmasi cepat dropdown notifikasi; perbaikan staging tambah mahasiswa saat reschedule serta tampilan kartu jadwal terbaru dosen.',
-                'Pencarian Cepat Global (Command Palette Ctrl + K) di topbar berbasis hak akses role (skripsi, mahasiswa, pengguna, dokumen, pustaka, FAQ, & menu), perluasan Pusat Bantuan menjadi 32 FAQ lengkap, serta kolom nama sticky pada tabel lebar di layar kecil/tablet.',
-                'Standardisasi penuh antarmuka Clean Enterprise & Mobile Card View responsif di seluruh tabel operasional, penggantian seluruh emoji UI menjadi ikon SVG Heroicons, peningkatan kontras WCAG AA (Light/Dark Mode & breadcrumb), serta modularisasi halaman Blade besar.',
-                'Optimasi performa menyeluruh: pemangkasan bundle CSS sebesar 80% (1,24 MB → 251 KB), lazy-load Echo/Pusher (-46% JS awal), pembersihan 89 MB aset build lawas dengan sinkronisasi otomatis, eliminasi query N+1 di Dashboard Dosen/Admin & detail jadwal ujian, indeks cache user online, caching analitik historis & badge sidebar, serta perbaikan status gelombang arsip di dashboard.',
+            'sections' => [
+                'added' => [
+                    'Fitur Login As (Impersonation) aman untuk Admin & Kaprodi guna meninjau tampilan Mahasiswa/Dosen secara langsung lengkap dengan banner pengingat, tombol kembali ke akun utama, dan audit log.',
+                    'Menu Mode Pemeliharaan Sistem (mode Banner & Layar Kunci Penuh 503 beranimasi proyek konstruksi) dengan countdown real-time, filter target peran, kunci sebelum login, dan jalur URL Rahasia.',
+                    'Pencarian Cepat Global (Command Palette Ctrl + K) di topbar berbasis hak akses peran (skripsi, mahasiswa, pengguna, dokumen, pustaka, FAQ, & menu) serta perluasan Pusat Bantuan menjadi 32 FAQ.',
+                    'Pilihan jam kedatangan mahasiswa (slot interval 30 menit + input manual) pada halaman jadwal maupun konfirmasi cepat dropdown notifikasi.',
+                ],
+                'changed' => [
+                    'Standardisasi penuh antarmuka Clean Enterprise & Mobile Card View responsif di seluruh tabel operasional, penggantian emoji UI ke ikon SVG Heroicons, kontras WCAG AA, kolom nama sticky di layar kecil, serta modularisasi Blade.',
+                    'Pembaruan alur jadwal bimbingan: rentang jam selesai pada penjadwalan, reschedule, kalender, dan notifikasi; penyempurnaan kartu jadwal terbaru dosen.',
+                    'Optimasi performa menyeluruh: pemangkasan bundle CSS sebesar 80% (1,24 MB → 251 KB), pembersihan 89 MB aset build lawas, eliminasi query N+1 di Dashboard & detail jadwal ujian, indeks cache user online, serta caching analitik & badge sidebar.',
+                ],
+                'fixed' => [
+                    'Penanganan ramah halaman kedaluwarsa (419 Page Expired) lewat redirect otomatis dengan pembaruan token CSRF, refresh token di halaman login, serta jeda polling latar belakang saat tab tersembunyi/idle.',
+                    'Perbaikan alur staging tambah mahasiswa susulan saat reschedule agar berjalan atomik bersama pembaruan jadwal.',
+                    'Perbaikan filter status gelombang arsip pada dashboard dosen dan mahasiswa.',
+                ],
+                'security' => [
+                    'Audit keamanan menyeluruh (OWASP): pengetatan kontrol akses SK/Surat Tugas, pengajuan skripsi & bimbingan, daftar pengguna online, cek ketersediaan dosen, pemulihan database khusus Admin, serta pembatasan eksposur JSON.',
+                    'Perlindungan berlapis: sanitasi tampilan dinamis anti-XSS, validasi ketat skema tautan & avatar, validasi DNS IPv4/IPv6 anti-SSRF, Trusted Proxies Cloudflare, HSTS, rate limiting QR, Turnstile pada registrasi, dan enkripsi sesi.',
+                    'Batas sesi idle seragam 60 menit (server & client) dengan modal peringatan hitung mundur 2 menit, tombol perpanjang sesi, sinkronisasi multi-tab, dan auto-logout otomatis.',
+                ],
+                'dependencies' => [
+                    'Lazy-loading library Laravel Echo & Pusher JS (-46% ukuran JavaScript awal) serta sinkronisasi otomatis direktori public/build → build pada skrip build Vite.',
+                ],
             ],
         ],
         [
@@ -48,14 +106,17 @@ return [
             'date' => '13–18 Nov 2026',
             'badge' => 'Rilis Fitur',
             'badge_type' => 'blue',
-            'categories' => ['feature', 'ux'],
             'title' => 'Kartu Bimbingan Digital, Footer & Penyempurnaan UX',
-            'items' => [
-                'Penambahan Kartu Bimbingan Digital bergaya kartu pengenal/KTM (sisi depan, kartu kendali 8 sesi, QR verifikasi, & cetak kartu) di halaman Profil.',
-                'Penyempurnaan tampilan jadwal bimbingan dosen & mahasiswa, logbook bimbingan, daftar mahasiswa bimbingan, dan jadwal penguji seminar/sidang.',
-                'Pengaturan On/Off oleh Kaprodi & Admin untuk widget kapsul melayang (Floating Lapor Bug) pada menu Manajemen Laporan Bug.',
-                'Penyesuaian label pemberi persetujuan "Kaprodi (Bypass ACC)" pada notifikasi WhatsApp & in-app saat Kaprodi/Admin melakukan bypass ACC.',
-                'Penambahan footer tipis non-intrusif lengkap dengan riwayat catatan versi dari v1.0.0 hingga terbaru.',
+            'sections' => [
+                'added' => [
+                    'Kartu Bimbingan Digital bergaya kartu pengenal/KTM (sisi depan, kartu kendali 8 sesi, QR verifikasi, & cetak kartu) pada halaman Profil.',
+                    'Pengaturan On/Off oleh Kaprodi & Admin untuk widget kapsul melayang (Floating Lapor Bug) pada menu Manajemen Laporan Bug.',
+                    'Footer tipis non-intrusif lengkap dengan modal riwayat catatan versi dari v1.0.0 hingga versi terbaru.',
+                ],
+                'changed' => [
+                    'Penyempurnaan tampilan jadwal bimbingan dosen & mahasiswa, logbook bimbingan, daftar mahasiswa bimbingan, dan jadwal penguji seminar/sidang.',
+                    'Penyesuaian label pemberi persetujuan "Kaprodi (Bypass ACC)" pada notifikasi WhatsApp & in-app saat Kaprodi/Admin melakukan bypass ACC.',
+                ],
             ],
         ],
         [
@@ -63,13 +124,16 @@ return [
             'date' => '07–12 Nov 2026',
             'badge' => 'Rilis Fitur',
             'badge_type' => 'blue',
-            'categories' => ['feature', 'perf'],
             'title' => 'Stepper 3D Mahasiswa & Papan Ucapan Ulang Tahun',
-            'items' => [
-                'Visualisasi stepper 3D isometrik tahapan skripsi pada dashboard mahasiswa.',
-                'Papan ucapan ulang tahun civitas akademika di dashboard lengkap dengan pengiriman doa/ucapan & notifikasi WhatsApp.',
-                'Penggunaan ikon Google Meet dan Google Drive pada tautan pertemuan serta berkas draft bimbingan.',
-                'Optimasi query jadwal bimbingan dan penyempurnaan label peran pembimbing/penguji pada ruang diskusi revisi.',
+            'sections' => [
+                'added' => [
+                    'Visualisasi stepper 3D isometrik tahapan skripsi pada dashboard mahasiswa.',
+                    'Papan ucapan ulang tahun civitas akademika di dashboard lengkap dengan pengiriman doa/ucapan & notifikasi WhatsApp.',
+                ],
+                'changed' => [
+                    'Penggunaan ikon Google Meet dan Google Drive pada tautan pertemuan serta berkas draft bimbingan.',
+                    'Optimasi query jadwal bimbingan dan penyempurnaan label peran pembimbing/penguji pada ruang diskusi revisi.',
+                ],
             ],
         ],
         [
@@ -77,13 +141,16 @@ return [
             'date' => '16–31 Okt 2026',
             'badge' => 'UI/UX & Revisi',
             'badge_type' => 'indigo',
-            'categories' => ['feature', 'ux'],
             'title' => 'Ruang Revisi 2 Kolom, Penilaian Interaktif & Desain Enterprise',
-            'items' => [
-                'Penerapan sistem desain Clean Enterprise pada dashboard 3 peran, logbook, yudisium/SKL, serta navigasi bawah mobile PWA.',
-                'Ruang revisi seminar & sidang 2 kolom dengan pratinjau dokumen langsung dan status terbaca (read receipt centang dua).',
-                'Builder poin revisi terstruktur, kartu penilaian penguji, ekspor lembar revisi PDF & batch ZIP, serta pengarsipan skripsi otomatis saat kelulusan.',
-                'Broadcast WhatsApp tertarget untuk penguji yang belum mengirimkan catatan revisi.',
+            'sections' => [
+                'added' => [
+                    'Ruang revisi seminar & sidang 2 kolom dengan pratinjau dokumen langsung dan status terbaca (read receipt centang dua).',
+                    'Builder poin revisi terstruktur, kartu penilaian penguji, ekspor lembar revisi PDF & batch ZIP, serta pengarsipan skripsi otomatis saat kelulusan.',
+                    'Broadcast WhatsApp tertarget untuk penguji yang belum mengirimkan catatan revisi.',
+                ],
+                'changed' => [
+                    'Penerapan sistem desain Clean Enterprise pada dashboard 3 peran, logbook, yudisium/SKL, serta navigasi bawah mobile PWA.',
+                ],
             ],
         ],
         [
@@ -91,13 +158,19 @@ return [
             'date' => '01–15 Okt 2026',
             'badge' => 'Penjadwalan & Performa',
             'badge_type' => 'amber',
-            'categories' => ['feature', 'perf'],
             'title' => 'Simulasi Jadwal, Ekspor Massal & Optimasi Performa Global',
-            'items' => [
-                'Simulasi penjadwalan seminar & sidang otomatis, import jadwal via Excel, cetak batch seluruh ruangan PDF, serta ekspor Word.',
-                'Validasi pendaftaran seminar & sidang dengan modal pratinjau berkas dan ekspor rekap pembayaran PDF/Word.',
-                'Penyatuan menu Mahasiswa Bimbingan & Logbook dosen untuk alur pemantauan yang lebih ringkas.',
-                'Proteksi anti-ban WhatsApp (rate limiting, staggering, & circuit breaker) serta optimasi query N+1, indeks database, dan aset lokal.',
+            'sections' => [
+                'added' => [
+                    'Simulasi penjadwalan seminar & sidang otomatis, import jadwal via Excel, cetak batch seluruh ruangan PDF, serta ekspor Word.',
+                    'Validasi pendaftaran seminar & sidang dengan modal pratinjau berkas dan ekspor rekap pembayaran PDF/Word.',
+                ],
+                'changed' => [
+                    'Penyatuan menu Mahasiswa Bimbingan & Logbook dosen untuk alur pemantauan yang lebih ringkas.',
+                    'Optimasi query N+1, penambahan indeks database, dan pengalihan aset statis ke lokal.',
+                ],
+                'security' => [
+                    'Proteksi anti-ban WhatsApp melalui rate limiting, jeda pengiriman bertahap (staggering), dan circuit breaker.',
+                ],
             ],
         ],
         [
@@ -105,13 +178,17 @@ return [
             'date' => 'September 2026',
             'badge' => 'Katalog Ilmiah & Analitik',
             'badge_type' => 'blue',
-            'categories' => ['feature'],
             'title' => 'Pustaka Jurnal AI, PDF Reader Naskah & Widget Lapor Bug',
-            'items' => [
-                'Katalog Ilmiah terintegrasi (OpenAlex, Jurnal GLOBAL FASILKOM UNSUB, GARUDA, DOAJ, Crossref, Google Scholar) dilengkapi Smart AI Rekomendasi/TL;DR, filter SINTA, dan ekspor sitasi .RIS/Word.',
-                'In-app PDF Reader naskah BAB I–VI dengan zoom, navigasi bab, pencarian teks, dan proteksi mode baca.',
-                'Dashboard Analitik Chart.js, monitoring bimbingan mingguan, pusat dokumen panduan, dan katalog e-book Sistem Informasi.',
-                'Sistem tiket Laporan Bug & Usulan Fitur lengkap dengan widget kapsul melayang serta dukungan logbook untuk 2 dosen pembimbing.',
+            'sections' => [
+                'added' => [
+                    'Katalog Ilmiah terintegrasi (OpenAlex, Jurnal GLOBAL FASILKOM UNSUB, GARUDA, DOAJ, Crossref, Google Scholar) dengan Smart AI Rekomendasi/TL;DR, filter SINTA, dan ekspor sitasi .RIS/Word.',
+                    'In-app PDF Reader naskah BAB I–VI dengan zoom, navigasi bab, pencarian teks, dan proteksi mode baca.',
+                    'Dashboard Analitik Chart.js, monitoring bimbingan mingguan, pusat dokumen panduan, dan katalog e-book Sistem Informasi.',
+                    'Sistem tiket Laporan Bug & Usulan Fitur lengkap dengan widget kapsul melayang serta dukungan logbook untuk 2 dosen pembimbing.',
+                ],
+                'dependencies' => [
+                    'Integrasi Chart.js untuk visualisasi analitik dan layanan API jurnal ilmiah (OpenAlex, Crossref, DOAJ, GARUDA).',
+                ],
             ],
         ],
         [
@@ -119,13 +196,19 @@ return [
             'date' => 'Juli–Agustus 2026',
             'badge' => 'Rilis Besar v2',
             'badge_type' => 'emerald',
-            'categories' => ['feature', 'ux'],
             'title' => 'Modernisasi SIBIMA v2, Real-time Chat & Gateway WhatsApp',
-            'items' => [
-                'Pembaruan antarmuka SIBIMA v2 berbasis Laravel 12 + Tailwind + Alpine.js lengkap dengan Dark Mode dan sidebar responsif.',
-                'Fitur Chat real-time antar dosen dan mahasiswa menggunakan Laravel Reverb beserta indikator status online.',
-                'Otomatisasi notifikasi WhatsApp via Fonnte dengan manajemen template & pratinjau langsung.',
-                'Pengajuan judul dengan deteksi kemiripan real-time, Kanban board skripsi, Tanda Tangan Digital terenkripsi & QR verifikasi, serta kalender akademik.',
+            'sections' => [
+                'added' => [
+                    'Fitur Chat real-time antar dosen dan mahasiswa lengkap dengan indikator status online.',
+                    'Otomatisasi notifikasi WhatsApp via Fonnte dengan manajemen template & pratinjau langsung.',
+                    'Pengajuan judul dengan deteksi kemiripan real-time, Kanban board skripsi, Tanda Tangan Digital terenkripsi & QR verifikasi, serta kalender akademik.',
+                ],
+                'changed' => [
+                    'Modernisasi menyeluruh antarmuka SIBIMA v2 lengkap dengan Dark Mode dan sidebar responsif.',
+                ],
+                'dependencies' => [
+                    'Upgrade fondasi ke Laravel 12, Tailwind CSS v4, Vite v7, Alpine.js v3, Laravel Reverb, Laravel Echo, Pusher JS, FullCalendar, dan Simple QrCode.',
+                ],
             ],
         ],
         [
@@ -133,11 +216,14 @@ return [
             'date' => 'Juni 2026',
             'badge' => 'Rilis Fitur',
             'badge_type' => 'slate',
-            'categories' => ['feature', 'ux'],
             'title' => 'Alur Seminar, Sidang Skripsi & Dukungan Mobile',
-            'items' => [
-                'Implementasi manajemen pendaftaran Seminar Proposal, Sidang Akhir, penjadwalan penguji, dan pembuatan berita acara.',
-                'Penyempurnaan tata letak responsif untuk perangkat mobile di seluruh halaman utama.',
+            'sections' => [
+                'added' => [
+                    'Manajemen pendaftaran Seminar Proposal, Sidang Akhir, penjadwalan penguji, dan pembuatan berita acara.',
+                ],
+                'changed' => [
+                    'Penyempurnaan tata letak responsif untuk perangkat mobile di seluruh halaman utama.',
+                ],
             ],
         ],
         [
@@ -145,12 +231,19 @@ return [
             'date' => 'Mei 2026',
             'badge' => 'Rilis Perdana',
             'badge_type' => 'slate',
-            'categories' => ['perf'],
             'title' => 'Peluncuran Awal Platform SIBIMA FASILKOM UNSUB',
-            'items' => [
-                'Fondasi sistem manajemen skripsi: pengajuan judul, penjadwalan bimbingan, logbook, dan penilaian sidang.',
-                'Generator SK Pembimbing & Surat Tugas Penguji otomatis dengan Kop Surat resmi dan manajemen pengaturan surat.',
-                'Smart Distribution pembimbing (pemetaan beban bimbingan & topik), import/export data Excel, proteksi XSS, private storage, dan audit trail.',
+            'sections' => [
+                'added' => [
+                    'Fondasi sistem manajemen skripsi: pengajuan judul, penjadwalan bimbingan, logbook, dan penilaian sidang.',
+                    'Generator SK Pembimbing & Surat Tugas Penguji otomatis dengan Kop Surat resmi dan manajemen pengaturan surat.',
+                    'Smart Distribution pembimbing (pemetaan beban bimbingan & topik) serta import/export data Excel.',
+                ],
+                'security' => [
+                    'Proteksi dasar XSS, penyimpanan berkas privat (private storage), dan pencatatan jejak aktivitas (audit trail).',
+                ],
+                'dependencies' => [
+                    'Fondasi paket ekspor & dokumen: Laravel DomPDF, PhpOffice PhpWord, dan Maatwebsite Excel.',
+                ],
             ],
         ],
     ],
