@@ -31,9 +31,16 @@
         <!-- Progressive Web App (PWA) Meta & Service Worker -->
         <x-pwa-meta />
 
-        <!-- Cloudflare Turnstile Script -->
+        <!-- Cloudflare Turnstile Script (Explicit Rendering for interaction-only & theme sync) -->
         @if(config('services.turnstile.site_key'))
-            <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+            <script>
+                window.__sibimaTurnstileReady = false;
+                window.onSibimaTurnstileLoad = function () {
+                    window.__sibimaTurnstileReady = true;
+                    window.dispatchEvent(new CustomEvent('sibima:turnstile-ready'));
+                };
+            </script>
+            <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onSibimaTurnstileLoad" async defer></script>
         @endif
 
         <style>

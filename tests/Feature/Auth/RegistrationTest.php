@@ -16,6 +16,19 @@ class RegistrationTest extends TestCase
         $response->assertStatus(200);
     }
 
+    public function test_registration_screen_renders_interaction_only_turnstile_security_bar_when_configured(): void
+    {
+        config(['services.turnstile.site_key' => '0x4AAAAAAATestSiteKey123']);
+
+        $response = $this->get('/register');
+
+        $response->assertOk()
+            ->assertSee('render=explicit&onload=onSibimaTurnstileLoad', false)
+            ->assertSee("appearance: 'interaction-only'", false)
+            ->assertSee('Keamanan Terverifikasi')
+            ->assertSee('Dilindungi Cloudflare Turnstile');
+    }
+
     public function test_new_users_can_register(): void
     {
         $response = $this->post('/register', [

@@ -85,7 +85,15 @@
         </div>
     @endif
 
-    <form method="POST" action="{{ route('login') }}" class="space-y-4 sm:space-y-5" x-data="{ showPassword: false }">
+    <form method="POST"
+          action="{{ route('login') }}"
+          class="space-y-4 sm:space-y-5"
+          x-data="{
+              showPassword: false,
+              turnstileReady: {{ config('services.turnstile.site_key') ? 'false' : 'true' }},
+              turnstileStatus: '{{ config('services.turnstile.site_key') ? 'verifying' : 'verified' }}'
+          }"
+          @turnstile-change="turnstileReady = $event.detail.ready; turnstileStatus = $event.detail.status">
         @csrf
 
         <!-- Username / NPM / NIDN -->
@@ -150,25 +158,31 @@
             </label>
         </div>
 
-        <!-- Cloudflare Turnstile Verification -->
-        @if(config('services.turnstile.site_key'))
-            <div class="pt-1 flex flex-col items-center justify-center">
-                <div class="cf-turnstile" 
-                     data-sitekey="{{ config('services.turnstile.site_key') }}" 
-                     data-theme="auto"
-                     data-size="flexible"></div>
-                <x-input-error :messages="$errors->get('cf-turnstile-response')" class="mt-1.5 text-center" />
-            </div>
-        @endif
+        <!-- Cloudflare Turnstile Verification (Interaction-Only + Custom Security Bar) -->
+        <x-turnstile-widget action="login" />
 
         <!-- Submit Button -->
         <div class="pt-1.5 sm:pt-2">
-            <button type="submit" 
-                class="w-full py-3.5 sm:py-4 px-6 rounded-xl bg-orange-600 hover:bg-orange-700 active:bg-orange-800 text-white text-sm sm:text-base font-bold tracking-wide shadow-lg shadow-orange-600/25 hover:shadow-orange-600/35 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer">
-                <span>Masuk ke Dashboard</span>
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
-                </svg>
+            <button type="submit"
+                :disabled="!turnstileReady"
+                class="w-full py-3.5 sm:py-4 px-6 rounded-xl bg-orange-600 hover:bg-orange-700 active:bg-orange-800 disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm sm:text-base font-bold tracking-wide shadow-lg shadow-orange-600/25 hover:shadow-orange-600/35 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer">
+                <template x-if="!turnstileReady && turnstileStatus === 'verifying'">
+                    <span class="inline-flex items-center gap-2">
+                        <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-80" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <span>Menyiapkan Keamanan...</span>
+                    </span>
+                </template>
+                <template x-if="turnstileReady || turnstileStatus !== 'verifying'">
+                    <span class="inline-flex items-center gap-2">
+                        <span>Masuk ke Dashboard</span>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+                        </svg>
+                    </span>
+                </template>
             </button>
         </div>
 

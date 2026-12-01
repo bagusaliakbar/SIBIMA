@@ -17,6 +17,19 @@ class AuthenticationTest extends TestCase
         $response->assertStatus(200);
     }
 
+    public function test_login_screen_renders_interaction_only_turnstile_security_bar_when_configured(): void
+    {
+        config(['services.turnstile.site_key' => '0x4AAAAAAATestSiteKey123']);
+
+        $response = $this->get('/login');
+
+        $response->assertOk()
+            ->assertSee('render=explicit&onload=onSibimaTurnstileLoad', false)
+            ->assertSee("appearance: 'interaction-only'", false)
+            ->assertSee('Keamanan Terverifikasi')
+            ->assertSee('Dilindungi Cloudflare Turnstile');
+    }
+
     public function test_users_can_authenticate_using_the_login_screen(): void
     {
         $user = User::factory()->create(['identifier' => '1234567890']);
