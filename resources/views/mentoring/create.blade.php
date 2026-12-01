@@ -1125,7 +1125,9 @@
                                         </template>
                                     </ul>
                                     <p x-show="hasWideRangeHint" class="text-[11px] text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800/60 rounded-lg px-2.5 py-1.5 mt-1.5">
-                                        Tip: Pilih <strong>jam kedatangan</strong> pada jadwal rentang panjang tersebut di halaman Daftar Bimbingan agar jam lainnya dapat diajukan ke pembimbing lain.
+                                        Tip: Pilih <strong>jam kedatangan</strong> pada jadwal rentang panjang tersebut di
+                                        <a href="{{ route('mentoring.student_index') }}" class="font-bold underline decoration-amber-500/70 underline-offset-2 hover:text-amber-950 dark:hover:text-amber-100 transition-colors">halaman Daftar Bimbingan</a>
+                                        agar jam lainnya dapat diajukan ke pembimbing lain.
                                     </p>
                                 </div>
                             </div>

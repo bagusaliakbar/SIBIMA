@@ -1551,13 +1551,12 @@ class MentoringService
             }
 
             foreach ($groupedDosen as $groupKey => $item) {
-                // Skip exact duplicate of the student's own session with the same lecturer
+                // Skip exact duplicate when the student is already enrolled in this exact session with the same lecturer
                 if (
                     $isStudentView
                     && $ownStudentThesisId !== null
                     && isset($ownSameDosenExactKeys[$groupKey])
-                    && count($item['_thesis_ids']) === 1
-                    && $item['_thesis_ids'][0] === $ownStudentThesisId
+                    && in_array($ownStudentThesisId, $item['_thesis_ids'], true)
                 ) {
                     continue;
                 }

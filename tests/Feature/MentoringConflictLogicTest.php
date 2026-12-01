@@ -464,6 +464,44 @@ class MentoringConflictLogicTest extends TestCase
         ]));
         $probe->assertOk();
         $probe->assertJsonCount(0, 'dosen_schedules');
+
+        // Group session with same selected lecturer without arrival time does not duplicate into dosen_schedules
+        $groupDate = now()->addDays(12)->format('Y-m-d');
+        $groupPeer = User::factory()->create(['role' => 'mahasiswa', 'name' => 'Teman Grup']);
+        $groupPeerThesis = Thesis::create([
+            'student_id' => $groupPeer->id,
+            'pembimbing1_id' => $p2->id,
+            'title' => 'Skripsi Teman Grup',
+            'status' => 'active',
+        ]);
+        MentoringSession::create([
+            'thesis_id' => $thesis->id,
+            'dosen_id' => $p2->id,
+            'scheduled_at' => "{$groupDate} 09:30:00",
+            'scheduled_end_at' => "{$groupDate} 20:30:00",
+            'topic' => 'Bimbingan Bersama P2',
+            'type' => 'offline',
+            'status' => 'approved',
+            'student_attendance_status' => 'pending',
+        ]);
+        MentoringSession::create([
+            'thesis_id' => $groupPeerThesis->id,
+            'dosen_id' => $p2->id,
+            'scheduled_at' => "{$groupDate} 09:30:00",
+            'scheduled_end_at' => "{$groupDate} 20:30:00",
+            'topic' => 'Bimbingan Bersama P2',
+            'type' => 'offline',
+            'status' => 'approved',
+            'student_attendance_status' => 'pending',
+        ]);
+
+        $sameGroupRes = $this->actingAs($student)->getJson(route('mentoring-sessions.slot-availability', [
+            'date' => $groupDate,
+            'dosen_id' => $p2->id,
+        ]));
+        $sameGroupRes->assertOk()
+            ->assertJsonCount(1, 'student_schedules')
+            ->assertJsonCount(0, 'dosen_schedules');
     }
 
     public function test_slot_availability_for_dosen_kaprodi_and_admin_scopes_correctly(): void
