@@ -186,16 +186,16 @@
                                                                         <button type="button" 
                                                                                 @click.stop="handleAttendingClick(notif)" 
                                                                                 :disabled="attendanceLoading[notif.data.mentoring_id]"
-                                                                                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black uppercase tracking-wider shadow-2xs transition-all cursor-pointer disabled:opacity-50">
-                                                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
+                                                                                class="inline-flex items-center justify-center gap-1.5 h-7 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-600 hover:border-emerald-700 text-[11px] font-bold uppercase tracking-wider leading-none whitespace-nowrap shrink-0 shadow-2xs transition-all cursor-pointer disabled:opacity-50">
+                                                                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
                                                                             <span>Akan Hadir</span>
                                                                         </button>
 
                                                                         <button type="button" 
                                                                                 @click.stop="activeArrivalInput = null; activePermissionInput = notif.id" 
                                                                                 :disabled="attendanceLoading[notif.data.mentoring_id]"
-                                                                                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-rose-50 dark:bg-slate-700 dark:hover:bg-rose-950/40 text-slate-700 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 border border-slate-200 dark:border-slate-600 text-[11px] font-black uppercase tracking-wider shadow-2xs transition-all cursor-pointer disabled:opacity-50">
-                                                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01"/></svg>
+                                                                                class="inline-flex items-center justify-center gap-1.5 h-7 px-2.5 rounded-lg bg-slate-100 hover:bg-rose-50 dark:bg-slate-700 dark:hover:bg-rose-950/40 text-slate-700 dark:text-slate-200 hover:text-rose-600 dark:hover:text-rose-400 border border-slate-200 dark:border-slate-600 text-[11px] font-bold uppercase tracking-wider leading-none whitespace-nowrap shrink-0 shadow-2xs transition-all cursor-pointer disabled:opacity-50">
+                                                                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                                                                             <span>Izin</span>
                                                                         </button>
 

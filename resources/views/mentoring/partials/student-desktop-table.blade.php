@@ -148,14 +148,14 @@
                                 {{-- === END DOKUMEN COLUMN === --}}
 
                                 {{-- === KONFIRMASI KEHADIRAN MAHASISWA COLUMN === --}}
-                                <td class="py-4 px-5 min-w-[200px]">
+                                <td class="py-4 px-5 min-w-[215px]">
                                     @if($session->status === 'completed')
                                         @if($session->is_absent)
-                                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60">
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60 whitespace-nowrap">
                                                 Tidak Hadir (Absen)
                                             </span>
                                         @else
-                                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 whitespace-nowrap">
                                                 Telah Hadir
                                             </span>
                                         @endif
@@ -164,10 +164,10 @@
                                     @else
                                         @if($session->student_attendance_status === 'pending')
                                             <div class="space-y-2">
-                                                <span class="inline-flex items-center px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700/80 text-[11px] font-black uppercase tracking-wider animate-pulse">
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700/80 text-[11px] font-black uppercase tracking-wider whitespace-nowrap animate-pulse">
                                                     Belum Konfirmasi
                                                 </span>
-                                                <div class="flex items-center gap-1.5">
+                                                <div class="flex items-center gap-1.5 flex-nowrap">
                                                     @if($session->scheduled_end_at)
                                                         <button type="button"
                                                                 @click="openAttendModalFromEl($el)"
@@ -180,24 +180,24 @@
                                                                 data-time-range="{{ $session->time_range }}"
                                                                 data-current-arrival="{{ $session->student_arrival_time ?? '' }}"
                                                                 data-peer-counts="{{ json_encode($peerArrivalCounts[$session->id] ?? []) }}"
-                                                                class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-black uppercase tracking-wider transition-all shadow-xs flex items-center gap-1 cursor-pointer" title="Konfirmasi Akan Hadir & Pilih Jam Kedatangan">
-                                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+                                                                class="inline-flex items-center justify-center gap-1.5 h-7 px-2.5 bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-600 hover:border-emerald-700 rounded-lg text-[11px] font-bold uppercase tracking-wider leading-none whitespace-nowrap shrink-0 transition-all shadow-xs cursor-pointer" title="Konfirmasi Akan Hadir & Pilih Jam Kedatangan">
+                                                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
                                                             <span>Akan Hadir</span>
                                                         </button>
                                                     @else
-                                                        <form action="{{ route('mentoring-sessions.confirm-attendance', $session->id) }}" method="POST">
+                                                        <form action="{{ route('mentoring-sessions.confirm-attendance', $session->id) }}" method="POST" class="inline-flex shrink-0">
                                                             @csrf
                                                             <input type="hidden" name="status" value="attending">
-                                                            <button type="submit" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-black uppercase tracking-wider transition-all shadow-xs flex items-center gap-1 cursor-pointer" title="Konfirmasi Akan Hadir">
-                                                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+                                                            <button type="submit" class="inline-flex items-center justify-center gap-1.5 h-7 px-2.5 bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-600 hover:border-emerald-700 rounded-lg text-[11px] font-bold uppercase tracking-wider leading-none whitespace-nowrap shrink-0 transition-all shadow-xs cursor-pointer" title="Konfirmasi Akan Hadir">
+                                                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
                                                                 <span>Akan Hadir</span>
                                                             </button>
                                                         </form>
                                                     @endif
                                                     <button type="button" 
                                                             @click="openPermissionModal({{ json_encode($session) }})" 
-                                                            class="px-2.5 py-1 bg-slate-100 hover:bg-rose-50 dark:bg-slate-800 dark:hover:bg-rose-950/40 text-slate-700 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 border border-slate-200 dark:border-slate-700 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all shadow-xs flex items-center gap-1 cursor-pointer" title="Ajukan Izin dengan Alasan">
-                                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                                            class="inline-flex items-center justify-center gap-1.5 h-7 px-2.5 bg-slate-100 hover:bg-rose-50 dark:bg-slate-800 dark:hover:bg-rose-950/40 text-slate-700 dark:text-slate-200 hover:text-rose-600 dark:hover:text-rose-400 border border-slate-200 dark:border-slate-700 rounded-lg text-[11px] font-bold uppercase tracking-wider leading-none whitespace-nowrap shrink-0 transition-all shadow-xs cursor-pointer" title="Ajukan Izin dengan Alasan">
+                                                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                                                         <span>Izin</span>
                                                     </button>
                                                 </div>

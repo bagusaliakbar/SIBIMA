@@ -354,16 +354,16 @@
                                                     <button type="button" 
                                                             @click="sendAttendance('attending')" 
                                                             :disabled="loading"
-                                                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black uppercase tracking-wider shadow-2xs transition-all cursor-pointer disabled:opacity-50">
-                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                                                            class="inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-600 hover:border-emerald-700 text-xs font-bold uppercase tracking-wider leading-none whitespace-nowrap shrink-0 shadow-2xs transition-all cursor-pointer disabled:opacity-50">
+                                                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
                                                         <span>Akan Hadir</span>
                                                     </button>
 
                                                     <button type="button" 
                                                             @click="showReasonInput = true" 
                                                             :disabled="loading"
-                                                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-rose-50 dark:bg-slate-700 dark:hover:bg-rose-950/40 text-slate-700 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 border border-slate-200 dark:border-slate-600 text-xs font-black uppercase tracking-wider shadow-2xs transition-all cursor-pointer disabled:opacity-50">
-                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01"></path></svg>
+                                                            class="inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-lg bg-slate-100 hover:bg-rose-50 dark:bg-slate-700 dark:hover:bg-rose-950/40 text-slate-700 dark:text-slate-200 hover:text-rose-600 dark:hover:text-rose-400 border border-slate-200 dark:border-slate-600 text-xs font-bold uppercase tracking-wider leading-none whitespace-nowrap shrink-0 shadow-2xs transition-all cursor-pointer disabled:opacity-50">
+                                                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                                                         <span>Izin</span>
                                                     </button>
                                                     <span x-show="loading" class="text-xs text-slate-500 dark:text-slate-400 animate-pulse font-medium">Menyimpan...</span>
