@@ -18,85 +18,184 @@
                             <div class="absolute inset-0 bg-slate-900/80 backdrop-blur-md"></div>
                         </div>
                         <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
-                        <div class="inline-block align-bottom bg-white dark:bg-slate-900 rounded-3xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg w-full border border-slate-200 dark:border-slate-700 relative z-10">
+                        <div class="inline-block align-bottom bg-white dark:bg-slate-900 rounded-3xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-3xl w-full border border-slate-200 dark:border-slate-700 relative z-10">
                             <form :action="'/mentoring-sessions/' + attendData.id + '/confirm-attendance'" method="POST">
                                 @csrf
                                 <input type="hidden" name="status" value="attending">
 
                                 <!-- Header -->
-                                <div class="px-6 py-5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 flex items-center justify-between">
+                                <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 flex items-center justify-between">
                                     <div class="flex items-center gap-2.5">
                                         <div class="w-9 h-9 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                                         </div>
                                         <div>
                                             <h3 id="attend-modal-title" class="text-sm font-black text-slate-800 dark:text-slate-100 uppercase tracking-tight">Pilih Jam Kedatangan</h3>
-                                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Tentukan estimasi waktu hadir sesuai rentang dosen</p>
+                                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Tentukan estimasi waktu hadir dan pantau kepadatan antrean per slot</p>
                                         </div>
                                     </div>
                                     <button type="button" @click="attendModalOpen = false" aria-label="Tutup modal konfirmasi hadir" class="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                                     </button>
                                 </div>
 
                                 <!-- Body -->
-                                <div class="p-6 space-y-4">
+                                <div class="p-5 sm:p-6 space-y-5">
                                     <!-- Session Summary -->
-                                    <div class="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-1.5 text-xs">
-                                        <div class="flex items-center justify-between gap-2">
+                                    <div class="p-3.5 sm:p-4 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                                        <div class="min-w-0 space-y-1">
                                             <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Rentang Jadwal Dosen</span>
-                                            <span class="px-2 py-0.5 rounded-md bg-orange-50 dark:bg-orange-950/50 text-orange-700 dark:text-orange-300 border border-orange-200 dark:border-orange-800/60 font-mono font-bold text-[11px]" x-text="attendData.time_range"></span>
+                                            <p class="font-bold text-slate-800 dark:text-slate-100 text-sm truncate" x-text="attendData.topic"></p>
+                                            <p class="text-[11px] text-slate-500 dark:text-slate-400" x-text="attendData.dosen_name + ' • ' + attendData.scheduled_date"></p>
                                         </div>
-                                        <p class="font-bold text-slate-800 dark:text-slate-100" x-text="attendData.topic"></p>
-                                        <p class="text-[11px] text-slate-500 dark:text-slate-400" x-text="attendData.dosen_name + ' • ' + attendData.scheduled_date"></p>
+                                        <div class="flex sm:flex-col items-start sm:items-end gap-1.5 shrink-0">
+                                            <span class="px-2.5 py-1 rounded-lg bg-orange-50 dark:bg-orange-950/50 text-orange-700 dark:text-orange-300 border border-orange-200 dark:border-orange-800/60 font-mono font-bold text-xs" x-text="attendData.time_range"></span>
+                                            <span x-show="(attendData.attendees || []).length > 0" class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                                                <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                                                <span x-text="(attendData.attendees || []).length + ' mahasiswa sudah pilih jam'"></span>
+                                            </span>
+                                        </div>
                                     </div>
 
-                                    <!-- 30-Minute Quick Slot Chips -->
-                                    <div class="space-y-2">
-                                        <div class="flex items-center justify-between">
-                                            <label class="text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                                                Pilihan Slot (Per 30 Menit)
-                                            </label>
-                                            <span class="text-[11px] font-bold text-emerald-700 dark:text-emerald-400" x-show="attendData.arrival_time" x-text="'Terpilih: ' + attendData.arrival_time + ' WIB'"></span>
-                                        </div>
-                                        <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                                            <template x-for="slot in attendSlots" :key="slot">
-                                                <button type="button"
-                                                        @click="attendData.arrival_time = slot"
-                                                        :class="attendData.arrival_time === slot
-                                                            ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm ring-2 ring-emerald-500/25'
-                                                            : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-300'"
-                                                        class="py-2 px-2 rounded-xl border text-xs font-bold transition-all flex flex-col items-center justify-center gap-0.5 cursor-pointer">
-                                                    <span class="font-mono" x-text="slot"></span>
-                                                    <template x-if="(attendData.peer_counts[slot] || 0) > 0">
-                                                        <span class="text-[11px] font-semibold leading-none"
-                                                              :class="attendData.arrival_time === slot ? 'text-emerald-100' : 'text-slate-500 dark:text-slate-400'"
-                                                              x-text="attendData.peer_counts[slot] + ' mhs'"></span>
+                                    <!-- 2-Column Responsive Grid: Left = Time Slots & Manual Input, Right = Attendee List -->
+                                    <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+                                        <!-- Left Column: Slot Grid + Manual Input -->
+                                        <div class="md:col-span-7 space-y-4">
+                                            <div class="space-y-2.5">
+                                                <div class="flex items-center justify-between gap-2">
+                                                    <label class="text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                                                        Pilihan Slot (Per 30 Menit)
+                                                    </label>
+                                                    <span class="text-[11px] font-bold text-emerald-700 dark:text-emerald-400" x-show="attendData.arrival_time" x-text="'Terpilih: ' + attendData.arrival_time + ' WIB'"></span>
+                                                </div>
+
+                                                <div class="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-[270px] overflow-y-auto pr-1 custom-scrollbar">
+                                                    <template x-for="slot in attendSlots" :key="slot">
+                                                        <button type="button"
+                                                                @click="selectAttendSlot(slot)"
+                                                                :class="getAttendSlotClasses(slot)"
+                                                                class="min-h-[48px] py-1.5 px-2 rounded-xl border text-xs font-bold transition-all flex flex-col items-center justify-center gap-0.5 cursor-pointer">
+                                                            <span class="font-mono" x-text="slot"></span>
+                                                            <template x-if="getSlotAttendeeCount(slot) > 0">
+                                                                <span class="text-[10px] font-bold leading-none"
+                                                                      :class="getAttendSlotSublabelClass(slot)"
+                                                                      x-text="getSlotAttendeeCount(slot) + ' mhs'"></span>
+                                                            </template>
+                                                        </button>
                                                     </template>
-                                                </button>
-                                            </template>
-                                        </div>
-                                    </div>
+                                                </div>
 
-                                    <!-- Manual Time Input -->
-                                    <div class="p-3.5 bg-slate-50/80 dark:bg-slate-800/40 rounded-2xl border border-slate-200 dark:border-slate-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                                        <div>
-                                            <label for="student_arrival_time_input" class="block text-xs font-bold text-slate-700 dark:text-slate-200">
-                                                Atau Input Jam Manual <span class="text-orange-600">*</span>
-                                            </label>
-                                            <p class="text-[11px] text-slate-500 dark:text-slate-400">
-                                                Rentang diperbolehkan: <span class="font-semibold" x-text="attendData.start_time + ' – ' + attendData.end_time + ' WIB'"></span>
-                                            </p>
+                                                <!-- Mini Crowd Legend -->
+                                                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] text-slate-500 dark:text-slate-400 pt-1">
+                                                    <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-xs bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 inline-block"></span> Lengang</span>
+                                                    <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-xs bg-blue-100 dark:bg-blue-950 border border-blue-300 dark:border-blue-700 inline-block"></span> 1–2 mhs</span>
+                                                    <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-xs bg-amber-100 dark:bg-amber-950 border border-amber-300 dark:border-amber-700 inline-block"></span> Ramai (3+ mhs)</span>
+                                                </div>
+                                            </div>
+
+                                            <!-- Manual Time Input -->
+                                            <div class="p-3.5 bg-slate-50/80 dark:bg-slate-800/40 rounded-2xl border border-slate-200 dark:border-slate-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                                                <div>
+                                                    <label for="student_arrival_time_input" class="block text-xs font-bold text-slate-700 dark:text-slate-200">
+                                                        Atau Input Jam Manual <span class="text-orange-600">*</span>
+                                                    </label>
+                                                    <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                                                        Rentang: <span class="font-semibold" x-text="attendData.start_time + ' – ' + attendData.end_time + ' WIB'"></span>
+                                                    </p>
+                                                </div>
+                                                <input type="time"
+                                                       id="student_arrival_time_input"
+                                                       name="arrival_time"
+                                                       x-model="attendData.arrival_time"
+                                                       :min="attendData.start_time"
+                                                       :max="attendData.end_time"
+                                                       @change="validateManualArrivalTime(); attendViewAll = false"
+                                                       required
+                                                       class="w-full sm:w-32 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 py-2 px-3 text-slate-900 dark:text-slate-100 shadow-2xs focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 text-sm font-bold font-mono">
+                                            </div>
                                         </div>
-                                        <input type="time"
-                                               id="student_arrival_time_input"
-                                               name="arrival_time"
-                                               x-model="attendData.arrival_time"
-                                               :min="attendData.start_time"
-                                               :max="attendData.end_time"
-                                               @change="validateManualArrivalTime()"
-                                               required
-                                               class="w-full sm:w-36 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 py-2 px-3 text-slate-900 dark:text-slate-100 shadow-2xs focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 text-sm font-bold font-mono">
+
+                                        <!-- Right Column: Attendee Details for Selected Slot -->
+                                        <div class="md:col-span-5">
+                                            <div class="rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/80 dark:bg-slate-800/50 overflow-hidden flex flex-col">
+                                                <!-- Panel Header -->
+                                                <div class="px-3.5 py-3 border-b border-slate-200/80 dark:border-slate-700/80 bg-white/70 dark:bg-slate-900/50 flex items-center justify-between gap-2">
+                                                    <div class="min-w-0">
+                                                        <p class="text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300"
+                                                           x-text="attendViewAll ? 'Semua Peserta Terdaftar' : 'Hadir di Slot Ini'"></p>
+                                                        <p class="text-[11px] font-mono font-bold text-emerald-700 dark:text-emerald-400 mt-0.5 truncate"
+                                                           x-text="attendViewAll ? attendData.time_range : activeSlotWindowLabel"></p>
+                                                    </div>
+                                                    <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold border shrink-0"
+                                                          :class="selectedSlotAttendees.length >= 3 && !attendViewAll
+                                                              ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60'
+                                                              : (selectedSlotAttendees.length > 0
+                                                                  ? 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60'
+                                                                  : 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60')"
+                                                          x-text="selectedSlotAttendees.length + ' mhs'"></span>
+                                                </div>
+
+                                                <!-- Attendees List -->
+                                                <div class="p-3 space-y-2 max-h-[260px] overflow-y-auto custom-scrollbar">
+                                                    <template x-if="selectedSlotAttendees.length > 0">
+                                                        <div class="space-y-2">
+                                                            <template x-for="(person, idx) in selectedSlotAttendees" :key="person.name + '-' + person.arrival_time + '-' + idx">
+                                                                <div class="flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900/80 border transition-colors"
+                                                                     :class="person.is_self
+                                                                         ? 'border-emerald-300 dark:border-emerald-700/80 ring-1 ring-emerald-500/15'
+                                                                         : 'border-slate-200/80 dark:border-slate-700/70'">
+                                                                    <div class="flex items-center gap-2.5 min-w-0">
+                                                                        <span class="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-black shrink-0"
+                                                                              :class="person.is_self
+                                                                                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200'
+                                                                                  : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200'"
+                                                                              x-text="getInitials(person.name)"></span>
+                                                                        <div class="min-w-0">
+                                                                            <div class="flex items-center gap-1.5">
+                                                                                <p class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate" x-text="person.name"></p>
+                                                                                <span x-show="person.is_self" class="px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200 shrink-0">Anda</span>
+                                                                            </div>
+                                                                        </div>
+                                                                    </div>
+                                                                    <span class="text-[11px] font-mono font-bold text-slate-500 dark:text-slate-400 shrink-0" x-text="person.arrival_time"></span>
+                                                                </div>
+                                                            </template>
+                                                        </div>
+                                                    </template>
+
+                                                    <!-- Empty State -->
+                                                    <template x-if="selectedSlotAttendees.length === 0">
+                                                        <div class="py-7 px-3 text-center space-y-1.5">
+                                                            <div class="w-9 h-9 mx-auto rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-200/80 dark:border-emerald-800/60">
+                                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 13l4 4L19 7"></path></svg>
+                                                            </div>
+                                                            <p class="text-xs font-bold text-slate-700 dark:text-slate-200">Slot masih lengang</p>
+                                                            <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                                                                Belum ada mahasiswa yang memilih slot <span class="font-mono font-semibold" x-text="activeSlotBucket + ' WIB'"></span>.
+                                                            </p>
+                                                        </div>
+                                                    </template>
+
+                                                    <!-- Crowd Hint -->
+                                                    <div x-show="!attendViewAll && selectedSlotAttendees.length >= 3"
+                                                         class="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 text-[11px] text-amber-800 dark:text-amber-300 leading-relaxed">
+                                                        Slot ini cukup ramai. Anda bisa memilih slot lain yang lebih lengang agar antrean lebih cepat.
+                                                    </div>
+                                                </div>
+
+                                                <!-- Toggle View All Attendees Footer -->
+                                                <div x-show="(attendData.attendees || []).length > 0"
+                                                     class="px-3.5 py-2.5 border-t border-slate-200/80 dark:border-slate-700/80 bg-white/60 dark:bg-slate-900/40 flex items-center justify-between gap-2">
+                                                    <span class="text-[11px] text-slate-500 dark:text-slate-400 font-medium"
+                                                          x-text="'Total ' + (attendData.attendees || []).length + ' mhs hadir'"></span>
+                                                    <button type="button"
+                                                            @click="attendViewAll = !attendViewAll"
+                                                            class="text-[11px] font-bold text-orange-600 hover:text-orange-700 dark:text-orange-400 dark:hover:text-orange-300 cursor-pointer">
+                                                        <span x-text="attendViewAll ? 'Kembali ke Slot Ini' : 'Lihat Semua Slot'"></span>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
 
@@ -106,7 +205,7 @@
                                         Batal
                                     </button>
                                     <button type="submit" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold uppercase tracking-wider transition-all shadow-sm flex items-center gap-1.5 cursor-pointer">
-                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
                                         <span>Konfirmasi Akan Hadir</span>
                                     </button>
                                 </div>

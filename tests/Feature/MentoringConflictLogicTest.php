@@ -667,4 +667,67 @@ class MentoringConflictLogicTest extends TestCase
             'editing_session_id' => $sessionLia->id,
         ]))->assertForbidden();
     }
+
+    public function test_student_mentoring_index_exposes_wide_arrival_modal_with_privacy_safe_peer_names(): void
+    {
+        ['p1' => $p1, 'student' => $lia, 'thesis' => $liaThesis] = $this->createStudentSetup();
+        $date = now()->addDays(11)->format('Y-m-d');
+
+        $peer = User::factory()->create([
+            'role' => 'mahasiswa',
+            'name' => 'Raka Pratama',
+            'identifier' => '9988776655',
+            'email' => 'raka.rahasia@example.test',
+            'phone_number' => '089912345678',
+        ]);
+        $peerThesis = Thesis::create([
+            'student_id' => $peer->id,
+            'pembimbing1_id' => $p1->id,
+            'title' => 'Judul Skripsi Rahasia Raka',
+            'status' => 'active',
+        ]);
+
+        // Group session 09:30 - 15:00
+        $liaSession = MentoringSession::create([
+            'thesis_id' => $liaThesis->id,
+            'dosen_id' => $p1->id,
+            'scheduled_at' => "{$date} 09:30:00",
+            'scheduled_end_at' => "{$date} 15:00:00",
+            'topic' => 'Bimbingan Lanjutan',
+            'type' => 'offline',
+            'status' => 'approved',
+            'student_attendance_status' => 'attending',
+            'student_arrival_time' => '09:30',
+        ]);
+
+        MentoringSession::create([
+            'thesis_id' => $peerThesis->id,
+            'dosen_id' => $p1->id,
+            'scheduled_at' => "{$date} 09:30:00",
+            'scheduled_end_at' => "{$date} 15:00:00",
+            'topic' => 'Bimbingan Lanjutan',
+            'type' => 'offline',
+            'status' => 'approved',
+            'student_attendance_status' => 'attending',
+            'student_arrival_time' => '09:45',
+        ]);
+
+        $res = $this->actingAs($lia)->get(route('mentoring.student_index'));
+
+        $res->assertOk()
+            ->assertSee('sm:max-w-3xl', false)
+            ->assertSee('window.__sibimaPeerArrivalDetails', false)
+            ->assertSee('Raka Pratama')
+            ->assertSee('09:45')
+            ->assertSee('Lihat Semua Slot')
+            ->assertDontSee('9988776655')
+            ->assertDontSee('raka.rahasia@example.test')
+            ->assertDontSee('089912345678')
+            ->assertDontSee('Judul Skripsi Rahasia Raka');
+
+        $peerDetails = $res->viewData('peerArrivalDetails');
+        $this->assertArrayHasKey($liaSession->id, $peerDetails);
+        $this->assertCount(2, $peerDetails[$liaSession->id]);
+        $this->assertSame(['name', 'arrival_time', 'is_self'], array_keys($peerDetails[$liaSession->id][0]));
+    }
 }

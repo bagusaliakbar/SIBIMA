@@ -6,6 +6,10 @@
         ]" />
     </x-slot>
 
+    <script>
+        window.__sibimaPeerArrivalDetails = @json($peerArrivalDetails ?? []);
+    </script>
+
     <div class="w-full">
         <div x-data="{ 
             permissionModalOpen: false, 
@@ -13,6 +17,7 @@
             activeSessionTopic: '', 
             permissionReason: '',
             attendModalOpen: false,
+            attendViewAll: false,
             attendData: {
                 id: null,
                 topic: '',
@@ -23,6 +28,7 @@
                 time_range: '',
                 arrival_time: '',
                 peer_counts: {},
+                attendees: [],
             },
             studentStatusFilter: 'all',
             matchesStudentFilter(status) {
@@ -68,11 +74,15 @@
                 } catch (e) {
                     peerCounts = {};
                 }
+                const sid = el.getAttribute('data-session-id');
+                const detailsMap = window.__sibimaPeerArrivalDetails || {};
+                const attendees = Array.isArray(detailsMap[sid]) ? detailsMap[sid] : [];
                 const startTime = el.getAttribute('data-start-time') || '';
                 const endTime = el.getAttribute('data-end-time') || '';
                 const currentArrival = el.getAttribute('data-current-arrival') || '';
+                this.attendViewAll = false;
                 this.attendData = {
-                    id: el.getAttribute('data-session-id'),
+                    id: sid,
                     topic: el.getAttribute('data-topic') || '-',
                     dosen_name: el.getAttribute('data-dosen-name') || 'Dosen Pembimbing',
                     scheduled_date: el.getAttribute('data-scheduled-date') || '-',
@@ -81,8 +91,93 @@
                     time_range: el.getAttribute('data-time-range') || '',
                     arrival_time: currentArrival || startTime,
                     peer_counts: peerCounts,
+                    attendees: attendees,
                 };
                 this.attendModalOpen = true;
+            },
+            selectAttendSlot(slot) {
+                this.attendData.arrival_time = slot;
+                this.attendViewAll = false;
+            },
+            getSlotAttendees(slot) {
+                const attendees = this.attendData.attendees || [];
+                if (!attendees.length || !slot) return [];
+                const slots = this.attendSlots;
+                const idx = slots.indexOf(slot);
+                const slotMin = this.timeToMinutes(slot);
+                const endMin = this.timeToMinutes(this.attendData.end_time);
+                const isLast = idx === slots.length - 1;
+                const nextMin = isLast ? Math.max(slotMin + 30, endMin + 1) : (slotMin + 30);
+
+                return attendees.filter(a => {
+                    const m = this.timeToMinutes(a.arrival_time);
+                    return m >= slotMin && m < nextMin;
+                });
+            },
+            getSlotAttendeeCount(slot) {
+                const list = this.getSlotAttendees(slot);
+                if (list.length > 0) return list.length;
+                return (this.attendData.peer_counts && this.attendData.peer_counts[slot]) ? this.attendData.peer_counts[slot] : 0;
+            },
+            get activeSlotBucket() {
+                const slots = this.attendSlots;
+                if (!slots.length) return this.attendData.arrival_time || '';
+                const curMin = this.timeToMinutes(this.attendData.arrival_time);
+                for (let i = slots.length - 1; i >= 0; i--) {
+                    if (curMin >= this.timeToMinutes(slots[i])) {
+                        return slots[i];
+                    }
+                }
+                return slots[0];
+            },
+            get activeSlotWindowLabel() {
+                const bucket = this.activeSlotBucket;
+                if (!bucket) return '';
+                const bucketMin = this.timeToMinutes(bucket);
+                const endMin = this.timeToMinutes(this.attendData.end_time);
+                const nextMin = endMin > bucketMin ? Math.min(bucketMin + 30, endMin) : (bucketMin + 30);
+                return `${bucket} – ${this.minutesToTime(nextMin)} WIB`;
+            },
+            get selectedSlotAttendees() {
+                if (this.attendViewAll) {
+                    return this.attendData.attendees || [];
+                }
+                return this.getSlotAttendees(this.activeSlotBucket);
+            },
+            getInitials(name) {
+                if (!name) return 'M';
+                const parts = String(name).trim().split(/\s+/).filter(Boolean);
+                if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+                return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+            },
+            getAttendSlotClasses(slot) {
+                const isSelected = this.attendData.arrival_time === slot;
+                if (isSelected) {
+                    return 'bg-emerald-600 text-white border-emerald-600 shadow-sm ring-2 ring-emerald-500/25';
+                }
+                const isManualBucket = this.activeSlotBucket === slot;
+                const manualRing = isManualBucket ? ' ring-2 ring-emerald-500/40 border-emerald-500' : '';
+                const count = this.getSlotAttendeeCount(slot);
+                if (count >= 3) {
+                    return 'bg-amber-50/80 dark:bg-amber-950/35 text-amber-900 dark:text-amber-200 border-amber-200 dark:border-amber-800/60 hover:border-emerald-500 hover:bg-emerald-50/60 dark:hover:bg-emerald-950/30' + manualRing;
+                }
+                if (count > 0) {
+                    return 'bg-blue-50/60 dark:bg-blue-950/25 text-slate-800 dark:text-slate-100 border-blue-200/80 dark:border-blue-800/50 hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-300' + manualRing;
+                }
+                return 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-300' + manualRing;
+            },
+            getAttendSlotSublabelClass(slot) {
+                if (this.attendData.arrival_time === slot) {
+                    return 'text-emerald-100';
+                }
+                const count = this.getSlotAttendeeCount(slot);
+                if (count >= 3) {
+                    return 'text-amber-700 dark:text-amber-300';
+                }
+                if (count > 0) {
+                    return 'text-blue-700 dark:text-blue-300';
+                }
+                return 'text-slate-500 dark:text-slate-400';
             },
             validateManualArrivalTime() {
                 const startMin = this.timeToMinutes(this.attendData.start_time);

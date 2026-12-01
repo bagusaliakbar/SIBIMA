@@ -217,33 +217,48 @@ class MentoringSessionController extends Controller
                 ->paginate(10)
                 ->appends(['search' => $search]);
 
-            // Compute peer arrival-time slot counts for active sessions that have a time range
+            // Compute peer arrival-time slot counts & privacy-safe attendee names for active range sessions
             $peerArrivalCounts = [];
+            $peerArrivalDetails = [];
             $rangeSessions = $sessions->getCollection()->filter(fn ($s) => $s->scheduled_end_at && in_array($s->status, ['pending', 'approved']));
             if ($rangeSessions->isNotEmpty()) {
                 $dosenIds = $rangeSessions->pluck('dosen_id')->filter()->unique()->values();
                 $scheduledTimes = $rangeSessions->pluck('scheduled_at')->filter()->unique()->values();
 
-                $peerSessions = MentoringSession::whereIn('dosen_id', $dosenIds)
+                $peerSessions = MentoringSession::with(['thesis:id,student_id', 'thesis.student:id,name'])
+                    ->whereIn('dosen_id', $dosenIds)
                     ->whereIn('scheduled_at', $scheduledTimes)
                     ->where('student_attendance_status', 'attending')
                     ->whereNotNull('student_arrival_time')
                     ->where('status', '!=', 'rejected')
-                    ->get(['id', 'dosen_id', 'scheduled_at', 'student_arrival_time']);
+                    ->get(['id', 'thesis_id', 'dosen_id', 'scheduled_at', 'student_arrival_time']);
 
                 foreach ($rangeSessions as $rs) {
-                    $counts = $peerSessions
-                        ->filter(fn ($p) => $p->dosen_id === $rs->dosen_id
+                    $matchingGroup = $peerSessions->filter(
+                        fn ($p) => $p->dosen_id === $rs->dosen_id
                             && $p->scheduled_at->equalTo($rs->scheduled_at)
-                            && $p->id !== $rs->id)
-                        ->groupBy('student_arrival_time')
+                    );
+
+                    $counts = $matchingGroup
+                        ->filter(fn ($p) => $p->id !== $rs->id)
+                        ->groupBy(fn ($p) => substr((string) $p->student_arrival_time, 0, 5))
                         ->map->count()
                         ->toArray();
                     $peerArrivalCounts[$rs->id] = $counts;
+
+                    $peerArrivalDetails[$rs->id] = $matchingGroup
+                        ->map(fn ($p) => [
+                            'name' => $p->thesis?->student?->name ?? 'Mahasiswa',
+                            'arrival_time' => substr((string) $p->student_arrival_time, 0, 5),
+                            'is_self' => ($p->id === $rs->id),
+                        ])
+                        ->sortBy(fn ($item) => $item['arrival_time'] . '|' . strtolower($item['name']))
+                        ->values()
+                        ->all();
                 }
             }
 
-            return view('mentoring.student_index', compact('sessions', 'search', 'peerArrivalCounts'));
+            return view('mentoring.student_index', compact('sessions', 'search', 'peerArrivalCounts', 'peerArrivalDetails'));
         } elseif ($user->role === 'admin' || $user->role === 'kaprodi') {
             $dosenId = $request->input('dosen_id');
 
