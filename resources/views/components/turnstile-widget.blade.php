@@ -194,14 +194,6 @@
                             <path fill="#FAAE40" d="M19.266 11.281c-.077 0-.161 0-.239.011c-.056 0-.105.042-.127.098l-.337 1.174c-.148.507-.092.971.154 1.317c.225.316.605.498 1.062.52l1.844.113c.056 0 .105.026.133.07a.2.2 0 0 1 .021.156a.24.24 0 0 1-.204.156l-1.92.112c-1.042.049-2.159.887-2.553 1.914l-.141.358c-.028.072.021.142.099.142h6.597a.174.174 0 0 0 .17-.126a5 5 0 0 0 .175-1.28a4.74 4.74 0 0 0-4.734-4.727"/>
                         </svg>
 
-                        <!-- Verified Corner Check Badge -->
-                        <span x-show="status === 'verified'" x-cloak
-                              class="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-500 text-white flex items-center justify-center ring-2 ring-emerald-50 dark:ring-slate-900">
-                            <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3.2" d="M5 13l4 4L19 7"></path>
-                            </svg>
-                        </span>
-
                         <!-- Interactive Corner Dot -->
                         <span x-show="status === 'interactive'" x-cloak
                               class="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-orange-500 text-white flex items-center justify-center ring-2 ring-orange-50 dark:ring-slate-900">
@@ -268,9 +260,12 @@
                     </span>
 
                     <span x-show="status === 'verified'" x-cloak
-                          class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100/80 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-200 border border-emerald-200/80 dark:border-emerald-700/60">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                        <span>Aman</span>
+                          title="Keamanan Terverifikasi"
+                          aria-label="Keamanan Terverifikasi"
+                          class="w-6 h-6 rounded-full bg-emerald-500 text-white inline-flex items-center justify-center shadow-2xs ring-2 ring-emerald-200/70 dark:ring-emerald-800/60">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path>
+                        </svg>
                     </span>
 
                     <span x-show="status === 'interactive'" x-cloak
