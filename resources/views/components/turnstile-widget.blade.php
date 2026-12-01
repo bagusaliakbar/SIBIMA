@@ -172,31 +172,51 @@
 
             <div class="px-3.5 py-2.5 flex items-center justify-between gap-2.5">
                 <div class="flex items-center gap-2.5 min-w-0">
-                    <!-- Status Icon Box -->
-                    <div class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors"
+                    <!-- Cloudflare Brand Icon Box with Status Badge -->
+                    <div class="relative w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors border shadow-2xs"
                          :class="{
-                             'bg-slate-200/70 dark:bg-slate-700/80 text-slate-600 dark:text-slate-300': status === 'verifying',
-                             'bg-emerald-100 dark:bg-emerald-900/60 text-emerald-600 dark:text-emerald-400': status === 'verified',
-                             'bg-orange-100 dark:bg-orange-900/60 text-orange-600 dark:text-orange-400': status === 'interactive',
-                             'bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300': status === 'expired' || status === 'error'
+                             'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700': status === 'verifying',
+                             'bg-white dark:bg-slate-900 border-emerald-200/90 dark:border-emerald-800/70': status === 'verified',
+                             'bg-white dark:bg-slate-900 border-orange-200/90 dark:border-orange-800/70': status === 'interactive',
+                             'bg-white dark:bg-slate-900 border-amber-200/90 dark:border-amber-800/70': status === 'expired' || status === 'error'
                          }">
-                        <!-- Verifying Spinner -->
-                        <svg x-show="status === 'verifying'" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
-                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3.5"></circle>
-                            <path class="opacity-80" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        <!-- Official Cloudflare Cloud Mark -->
+                        <svg class="w-5 h-5 transition-opacity"
+                             :class="{
+                                 'animate-pulse opacity-85': status === 'verifying',
+                                 'opacity-60': status === 'expired' || status === 'error'
+                             }"
+                             viewBox="0 0 24 24"
+                             fill="none"
+                             xmlns="http://www.w3.org/2000/svg"
+                             aria-hidden="true">
+                            <path fill="#F38020" d="M16.509 16.845c.147-.507.09-.971-.155-1.316c-.225-.316-.605-.499-1.062-.52l-8.66-.113a.16.16 0 0 1-.133-.07a.2.2 0 0 1-.02-.156a.24.24 0 0 1 .203-.156l8.736-.113c1.035-.049 2.16-.886 2.554-1.913l.499-1.302a.27.27 0 0 0 .014-.168a5.689 5.689 0 0 0-10.937-.584a2.58 2.58 0 0 0-1.794-.498a2.56 2.56 0 0 0-2.223 3.18A3.634 3.634 0 0 0 0 16.751q.002.264.035.527a.174.174 0 0 0 .17.148h15.98a.22.22 0 0 0 .204-.155z"/>
+                            <path fill="#FAAE40" d="M19.266 11.281c-.077 0-.161 0-.239.011c-.056 0-.105.042-.127.098l-.337 1.174c-.148.507-.092.971.154 1.317c.225.316.605.498 1.062.52l1.844.113c.056 0 .105.026.133.07a.2.2 0 0 1 .021.156a.24.24 0 0 1-.204.156l-1.92.112c-1.042.049-2.159.887-2.553 1.914l-.141.358c-.028.072.021.142.099.142h6.597a.174.174 0 0 0 .17-.126a5 5 0 0 0 .175-1.28a4.74 4.74 0 0 0-4.734-4.727"/>
                         </svg>
-                        <!-- Verified Shield Check -->
-                        <svg x-show="status === 'verified'" x-cloak class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
-                        </svg>
-                        <!-- Interactive Action Required Shield -->
-                        <svg x-show="status === 'interactive'" x-cloak class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4"></path>
-                        </svg>
-                        <!-- Expired / Error Warning -->
-                        <svg x-show="status === 'expired' || status === 'error'" x-cloak class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
-                        </svg>
+
+                        <!-- Verified Corner Check Badge -->
+                        <span x-show="status === 'verified'" x-cloak
+                              class="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-500 text-white flex items-center justify-center ring-2 ring-emerald-50 dark:ring-slate-900">
+                            <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3.2" d="M5 13l4 4L19 7"></path>
+                            </svg>
+                        </span>
+
+                        <!-- Interactive Corner Dot -->
+                        <span x-show="status === 'interactive'" x-cloak
+                              class="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-orange-500 text-white flex items-center justify-center ring-2 ring-orange-50 dark:ring-slate-900">
+                            <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 8v4m0 4h.01"></path>
+                            </svg>
+                        </span>
+
+                        <!-- Expired / Error Corner Warning Badge -->
+                        <span x-show="status === 'expired' || status === 'error'" x-cloak
+                              class="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-amber-500 text-white flex items-center justify-center ring-2 ring-amber-50 dark:ring-slate-900">
+                            <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 9v3m0 3.5h.01"></path>
+                            </svg>
+                        </span>
                     </div>
 
                     <!-- Status Text -->
@@ -240,7 +260,10 @@
                 <div class="shrink-0 flex items-center">
                     <span x-show="status === 'verifying'"
                           class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-bold bg-white/80 dark:bg-slate-900/70 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700">
-                        <span class="w-1.5 h-1.5 rounded-full bg-orange-500 animate-pulse"></span>
+                        <svg class="w-3 h-3 animate-spin text-orange-600 dark:text-orange-400" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-80" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
                         <span>Memproses</span>
                     </span>
 
