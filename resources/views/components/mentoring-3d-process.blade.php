@@ -49,11 +49,11 @@
     }
     @keyframes sibimaWalkerBounce {
         0%, 100% { transform: translateY(0px); }
-        50% { transform: translateY(-6px); }
+        50% { transform: translateY(-5px); }
     }
     @keyframes sibimaWalkerIdle {
         0%, 100% { transform: translateY(0px); }
-        50% { transform: translateY(-4px); }
+        50% { transform: translateY(-3.5px); }
     }
     @keyframes sibimaLegLeft {
         0%, 100% { transform: rotate(-22deg); }
@@ -124,11 +124,11 @@
 <div id="{{ $uid }}_wrap" class="space-y-3.5">
     <!-- Large Interactive Winding Academic Journey Viewport -->
     <div class="relative rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-950/90 overflow-x-auto hide-scrollbar transition-colors duration-300">
-        <div class="min-w-[820px] lg:min-w-0 w-full relative">
+        <div class="min-w-[860px] lg:min-w-0 w-full relative">
             <svg id="{{ $uid }}_svg"
-                 viewBox="0 0 1080 310"
+                 viewBox="0 0 1080 280"
                  preserveAspectRatio="xMidYMid meet"
-                 class="w-full h-[290px] sm:h-[320px] lg:h-[340px] block select-none"
+                 class="w-full h-[310px] sm:h-[345px] lg:h-[375px] block select-none"
                  role="img"
                  aria-label="Roadmap Perjalanan Akademik Skripsi Mahasiswa"></svg>
         </div>
@@ -174,12 +174,12 @@
     if (!svg || !stagesData.length) return;
 
     const POINTS = [
-        { x: 95,  y: 186 },
-        { x: 273, y: 146 },
-        { x: 451, y: 186 },
-        { x: 629, y: 146 },
-        { x: 807, y: 186 },
-        { x: 985, y: 146 },
+        { x: 82,  y: 172 },
+        { x: 265, y: 136 },
+        { x: 448, y: 172 },
+        { x: 631, y: 136 },
+        { x: 814, y: 172 },
+        { x: 998, y: 136 },
     ];
 
     const clampedActiveIdx = Math.max(0, Math.min(activeStageIdx, stagesData.length - 1, POINTS.length - 1));
@@ -306,43 +306,43 @@
 
             let innerGlyph = '';
             if (st.isCompleted) {
-                innerGlyph = '<path d="M-8 0.5 L-2.5 6 L8.5 -6" fill="none" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>';
+                innerGlyph = '<path d="M-9 0.5 L-2.5 7 L9.5 -6.5" fill="none" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>';
             } else if (st.isLocked) {
-                innerGlyph = `<rect x="-7" y="-1.5" width="14" height="10" rx="2.2" fill="none" stroke="${titleMuted}" stroke-width="2.1"/>`
-                    + `<path d="M-4.2 -1.5 V-5.2 A4.2 4.2 0 0 1 4.2 -5.2 V-1.5" fill="none" stroke="${titleMuted}" stroke-width="2.1"/>`;
+                innerGlyph = `<rect x="-7.5" y="-1.5" width="15" height="11" rx="2.4" fill="none" stroke="${titleMuted}" stroke-width="2.2"/>`
+                    + `<path d="M-4.6 -1.5 V-5.8 A4.6 4.6 0 0 1 4.6 -5.8 V-1.5" fill="none" stroke="${titleMuted}" stroke-width="2.2"/>`;
             } else {
-                innerGlyph = `<text x="0" y="5.5" text-anchor="middle" fill="#ffffff" font-size="16" font-weight="900" font-family="Inter, system-ui, sans-serif">${escapeHtml(st.num)}</text>`;
+                innerGlyph = `<text x="0" y="6" text-anchor="middle" fill="#ffffff" font-size="18" font-weight="900" font-family="Inter, system-ui, sans-serif">${escapeHtml(st.num)}</text>`;
             }
 
             const pulseRing = (st.isCurrent && !prefersReducedMotion)
-                ? `<circle cx="${pt.x}" cy="${pt.y}" r="30" fill="none" stroke="#f97316" stroke-width="2.5" opacity="0.55">
-                     <animate attributeName="r" values="25;40;25" dur="2.2s" repeatCount="indefinite"/>
+                ? `<circle cx="${pt.x}" cy="${pt.y}" r="33" fill="none" stroke="#f97316" stroke-width="2.8" opacity="0.55">
+                     <animate attributeName="r" values="28;44;28" dur="2.2s" repeatCount="indefinite"/>
                      <animate attributeName="opacity" values="0.68;0.05;0.68" dur="2.2s" repeatCount="indefinite"/>
                    </circle>`
                 : '';
 
             const selectionRing = isSel
-                ? `<circle cx="${pt.x}" cy="${pt.y}" r="31" fill="none" stroke="${st.isCurrent ? '#f97316' : (st.isCompleted ? '#10b981' : '#94a3b8')}" stroke-width="2.2" stroke-dasharray="5 4" opacity="0.9"/>`
+                ? `<circle cx="${pt.x}" cy="${pt.y}" r="34" fill="none" stroke="${st.isCurrent ? '#f97316' : (st.isCompleted ? '#10b981' : '#94a3b8')}" stroke-width="2.4" stroke-dasharray="5 4" opacity="0.9"/>`
                 : '';
 
             const celebrationSparkles = (idx === count - 1 && (st.isCurrent || st.isCompleted))
-                ? `<g transform="translate(${pt.x}, ${pt.y - 98})">
-                     <circle cx="-26" cy="-2" r="4" fill="#f59e0b" class="sibima-sparkle-1"/>
-                     <circle cx="28" cy="-8" r="3.5" fill="#10b981" class="sibima-sparkle-2"/>
-                     <circle cx="0" cy="-20" r="4" fill="#ea580c" class="sibima-sparkle-3"/>
-                     <circle cx="-14" cy="-16" r="2.5" fill="#38bdf8" class="sibima-sparkle-2"/>
-                     <circle cx="16" cy="-22" r="2.5" fill="#fbbf24" class="sibima-sparkle-1"/>
+                ? `<g transform="translate(${pt.x}, ${pt.y - 102})">
+                     <circle cx="-28" cy="-2" r="4.2" fill="#f59e0b" class="sibima-sparkle-1"/>
+                     <circle cx="30" cy="-6" r="3.8" fill="#10b981" class="sibima-sparkle-2"/>
+                     <circle cx="0" cy="-16" r="4.2" fill="#ea580c" class="sibima-sparkle-3"/>
+                     <circle cx="-15" cy="-14" r="2.8" fill="#38bdf8" class="sibima-sparkle-2"/>
+                     <circle cx="17" cy="-18" r="2.8" fill="#fbbf24" class="sibima-sparkle-1"/>
                    </g>`
                 : '';
 
             const pillLabel = st.subBadge || st.badge;
-            const pillW = Math.max(92, Math.min(144, pillLabel.length * 7.2 + 24));
+            const pillW = Math.max(98, Math.min(154, pillLabel.length * 7.6 + 26));
             const pillFill = st.isCurrent ? '#ea580c' : (st.isCompleted ? pillDoneBg : pillLockBg);
             const pillStroke = st.isCurrent ? '#fb923c' : (st.isCompleted ? pillDoneBorder : pillLockBorder);
             const pillTextCol = st.isCurrent ? '#ffffff' : (st.isCompleted ? pillDoneText : titleMuted);
 
-            const labelY = pt.y + 49;
-            const pillY = pt.y + 73;
+            const labelY = pt.y + 52;
+            const pillY = pt.y + 78;
 
             nodesMarkup += `
                 <g class="sibima-stage-node cursor-pointer" data-stage-id="${escapeHtml(st.id)}" data-stage-idx="${idx}" role="button" tabindex="0" aria-label="${escapeHtml(st.title + ' - ' + pillLabel)}">
@@ -350,18 +350,18 @@
                     ${celebrationSparkles}
                     ${selectionRing}
                     <!-- Node Drop Shadow -->
-                    <ellipse cx="${pt.x}" cy="${pt.y + 24}" rx="20" ry="6" fill="#000000" opacity="${dark ? '0.45' : '0.12'}"/>
+                    <ellipse cx="${pt.x}" cy="${pt.y + 27}" rx="23" ry="6.5" fill="#000000" opacity="${dark ? '0.45' : '0.12'}"/>
                     <!-- Medallion Rim + Core -->
-                    <circle cx="${pt.x}" cy="${pt.y}" r="25" fill="${cardFill}" opacity="0.95"/>
-                    <circle cx="${pt.x}" cy="${pt.y}" r="22" fill="${circleFill}" stroke="${circleStroke}" stroke-width="3"/>
+                    <circle cx="${pt.x}" cy="${pt.y}" r="28" fill="${cardFill}" opacity="0.96"/>
+                    <circle cx="${pt.x}" cy="${pt.y}" r="25" fill="${circleFill}" stroke="${circleStroke}" stroke-width="3.2"/>
                     <g transform="translate(${pt.x}, ${pt.y})">${innerGlyph}</g>
 
                     <!-- Stage Title -->
-                    <text x="${pt.x}" y="${labelY}" text-anchor="middle" fill="${titleColor}" font-size="13.5" font-weight="${(st.isCurrent || isSel) ? '800' : '700'}" font-family="Inter, system-ui, sans-serif">${escapeHtml((idx + 1) + '. ' + st.short)}</text>
+                    <text x="${pt.x}" y="${labelY}" text-anchor="middle" fill="${titleColor}" font-size="14.5" font-weight="${(st.isCurrent || isSel) ? '800' : '700'}" font-family="Inter, system-ui, sans-serif">${escapeHtml((idx + 1) + '. ' + st.short)}</text>
 
                     <!-- Status Pill -->
-                    <rect x="${pt.x - pillW / 2}" y="${pillY - 12}" width="${pillW}" height="24" rx="12" fill="${pillFill}" stroke="${pillStroke}" stroke-width="${isSel ? '1.6' : '1.1'}"/>
-                    <text x="${pt.x}" y="${pillY + 4}" text-anchor="middle" fill="${pillTextCol}" font-size="11.5" font-weight="700" font-family="Inter, system-ui, sans-serif">${escapeHtml(pillLabel)}</text>
+                    <rect x="${pt.x - pillW / 2}" y="${pillY - 13}" width="${pillW}" height="26" rx="13" fill="${pillFill}" stroke="${pillStroke}" stroke-width="${isSel ? '1.6' : '1.1'}"/>
+                    <text x="${pt.x}" y="${pillY + 4.5}" text-anchor="middle" fill="${pillTextCol}" font-size="12" font-weight="700" font-family="Inter, system-ui, sans-serif">${escapeHtml(pillLabel)}</text>
                 </g>
             `;
         });
@@ -388,26 +388,26 @@
             </defs>
 
             <!-- Surface & Dot Grid -->
-            <rect width="1080" height="310" fill="${surfaceBg}"/>
-            <rect width="1080" height="310" fill="url(#${uid}_dots)"/>
+            <rect width="1080" height="280" fill="${surfaceBg}"/>
+            <rect width="1080" height="280" fill="url(#${uid}_dots)"/>
 
             <!-- Base Winding Road -->
-            <path d="${fullRoad}" fill="none" stroke="${roadBase}" stroke-width="14" stroke-linecap="round"/>
-            <path d="${fullRoad}" fill="none" stroke="${roadDash}" stroke-width="2.5" stroke-dasharray="8 8" stroke-linecap="round" opacity="0.55"/>
+            <path d="${fullRoad}" fill="none" stroke="${roadBase}" stroke-width="16" stroke-linecap="round"/>
+            <path d="${fullRoad}" fill="none" stroke="${roadDash}" stroke-width="2.8" stroke-dasharray="8 8" stroke-linecap="round" opacity="0.55"/>
 
             <!-- Completed / Active Winding Road + Flowing Highlight -->
             ${reachedRoad ? `
-                <path d="${reachedRoad}" fill="none" stroke="url(#${uid}_roadGrad)" stroke-width="14" stroke-linecap="round"/>
-                <path d="${reachedRoad}" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" opacity="0.55" class="sibima-flow-dash"/>
+                <path d="${reachedRoad}" fill="none" stroke="url(#${uid}_roadGrad)" stroke-width="16" stroke-linecap="round"/>
+                <path d="${reachedRoad}" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.55" class="sibima-flow-dash"/>
             ` : ''}
 
             <!-- Milestone Checkpoints -->
             ${nodesMarkup}
 
-            <!-- Large Animated Student Character Mascot (1.6x hero scale) -->
-            <g id="${uid}_walker" transform="translate(${walkerX.toFixed(1)}, ${(wy - 30).toFixed(1)})" filter="url(#${uid}_softShadow)" style="pointer-events: none;">
+            <!-- Large Animated Student Character Mascot (1.75x hero scale) -->
+            <g id="${uid}_walker" transform="translate(${walkerX.toFixed(1)}, ${(wy - 34).toFixed(1)})" filter="url(#${uid}_softShadow)" style="pointer-events: none;">
                 <g id="${uid}_walkerFace" transform="scale(${walkerFacing}, 1)">
-                    <g transform="scale(1.58)">
+                    <g transform="scale(1.75)">
                         <g id="${uid}_walkerBody" class="${bodyAnimClass}">
                             <!-- Ground Shadow -->
                             <ellipse cx="0" cy="8" rx="12" ry="3.8" fill="#000000" opacity="${dark ? '0.45' : '0.18'}"/>
@@ -522,7 +522,7 @@
             const faceEl = document.getElementById(uid + '_walkerFace');
             if (walkerEl) {
                 const wy = pathYAtX(walkerX);
-                walkerEl.setAttribute('transform', `translate(${walkerX.toFixed(1)}, ${(wy - 30).toFixed(1)})`);
+                walkerEl.setAttribute('transform', `translate(${walkerX.toFixed(1)}, ${(wy - 34).toFixed(1)})`);
             }
             if (faceEl) {
                 faceEl.setAttribute('transform', `scale(${walkerFacing}, 1)`);
