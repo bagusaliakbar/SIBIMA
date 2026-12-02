@@ -42,11 +42,95 @@
     }
 @endphp
 
-<div id="{{ $uid }}_wrap" class="space-y-3">
-    <!-- Stationary Uniform 3D Isometric Stepper Viewport -->
-    <div class="relative rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 overflow-x-auto hide-scrollbar transition-colors duration-300">
-        <div class="min-w-[720px] sm:min-w-0 relative">
-            <canvas id="{{ $uid }}_canvas" class="w-full h-[260px] sm:h-[280px] block select-none"></canvas>
+@once
+<style>
+    @keyframes sibimaFlowDash {
+        to { stroke-dashoffset: -36; }
+    }
+    @keyframes sibimaWalkerBounce {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-6px); }
+    }
+    @keyframes sibimaWalkerIdle {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-4px); }
+    }
+    @keyframes sibimaLegLeft {
+        0%, 100% { transform: rotate(-22deg); }
+        50% { transform: rotate(22deg); }
+    }
+    @keyframes sibimaLegRight {
+        0%, 100% { transform: rotate(22deg); }
+        50% { transform: rotate(-22deg); }
+    }
+    @keyframes sibimaArmSwing {
+        0%, 100% { transform: rotate(-14deg); }
+        50% { transform: rotate(14deg); }
+    }
+    @keyframes sibimaTasselSway {
+        0%, 100% { transform: rotate(-8deg); }
+        50% { transform: rotate(10deg); }
+    }
+    @keyframes sibimaSparkleFloat {
+        0%, 100% { transform: translateY(0px) scale(0.85); opacity: 0.35; }
+        50% { transform: translateY(-8px) scale(1.2); opacity: 1; }
+    }
+    .sibima-flow-dash {
+        stroke-dasharray: 9 9;
+        animation: sibimaFlowDash 1.15s linear infinite;
+    }
+    .sibima-walker-moving {
+        animation: sibimaWalkerBounce 0.48s ease-in-out infinite;
+    }
+    .sibima-walker-idle {
+        animation: sibimaWalkerIdle 2.3s ease-in-out infinite;
+    }
+    .sibima-leg-l {
+        transform-origin: 0px 0px;
+        animation: sibimaLegLeft 0.42s ease-in-out infinite;
+    }
+    .sibima-leg-r {
+        transform-origin: 0px 0px;
+        animation: sibimaLegRight 0.42s ease-in-out infinite;
+    }
+    .sibima-arm-l {
+        transform-origin: 0px 0px;
+        animation: sibimaArmSwing 0.42s ease-in-out infinite;
+    }
+    .sibima-tassel {
+        transform-origin: 0px 0px;
+        animation: sibimaTasselSway 2s ease-in-out infinite;
+    }
+    .sibima-sparkle-1 { animation: sibimaSparkleFloat 1.8s ease-in-out infinite; }
+    .sibima-sparkle-2 { animation: sibimaSparkleFloat 2.1s ease-in-out 0.45s infinite; }
+    .sibima-sparkle-3 { animation: sibimaSparkleFloat 1.95s ease-in-out 0.9s infinite; }
+    @media (prefers-reduced-motion: reduce) {
+        .sibima-flow-dash,
+        .sibima-walker-moving,
+        .sibima-walker-idle,
+        .sibima-leg-l,
+        .sibima-leg-r,
+        .sibima-arm-l,
+        .sibima-tassel,
+        .sibima-sparkle-1,
+        .sibima-sparkle-2,
+        .sibima-sparkle-3 {
+            animation: none !important;
+        }
+    }
+</style>
+@endonce
+
+<div id="{{ $uid }}_wrap" class="space-y-3.5">
+    <!-- Large Interactive Winding Academic Journey Viewport -->
+    <div class="relative rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-950/90 overflow-x-auto hide-scrollbar transition-colors duration-300">
+        <div class="min-w-[820px] lg:min-w-0 w-full relative">
+            <svg id="{{ $uid }}_svg"
+                 viewBox="0 0 1080 310"
+                 preserveAspectRatio="xMidYMid meet"
+                 class="w-full h-[290px] sm:h-[320px] lg:h-[340px] block select-none"
+                 role="img"
+                 aria-label="Roadmap Perjalanan Akademik Skripsi Mahasiswa"></svg>
         </div>
     </div>
 
@@ -66,7 +150,7 @@
                     </span>
                 </div>
                 <p id="{{ $uid }}_inspDesc" class="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
-                    Klik salah satu tahapan 3D di atas untuk melihat rincian dan pintasan menu.
+                    Klik salah satu tahapan di atas untuk melihat rincian dan pintasan menu.
                 </p>
             </div>
         </div>
@@ -74,7 +158,7 @@
         <div class="flex items-center gap-2 shrink-0">
             <a id="{{ $uid }}_inspLink" href="#" class="w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer">
                 <span id="{{ $uid }}_inspAction">Buka Menu</span>
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
             </a>
         </div>
     </div>
@@ -86,45 +170,71 @@
     const stagesData = @json($stagesPayload);
     const activeStageIdx = @json($activeIdx);
 
-    const canvas = document.getElementById(uid + '_canvas');
-    if (!canvas || !stagesData.length) return;
-    const ctx = canvas.getContext('2d');
+    const svg = document.getElementById(uid + '_svg');
+    if (!svg || !stagesData.length) return;
 
-    let isDarkScene = document.documentElement.classList.contains('dark');
-    let selectedNodeId = stagesData[activeStageIdx] ? stagesData[activeStageIdx].id : stagesData[0].id;
-    let hoveredNodeId = null;
-    let isVisible = true;
-    let hitBoxes = [];
-
-    // Smooth elevation animation per stage when hovered/selected
-    const stageLift = stagesData.map((_, i) => i === activeStageIdx ? 8 : 0);
-
-    // Animated energy packets moving left-to-right along the stepper track
-    const trackPackets = [
-        { seg: 0, t: 0.2, speed: 0.008 },
-        { seg: 1, t: 0.65, speed: 0.008 },
-        { seg: 2, t: 0.35, speed: 0.008 },
-        { seg: 3, t: 0.8, speed: 0.008 },
-        { seg: 4, t: 0.1, speed: 0.008 }
+    const POINTS = [
+        { x: 95,  y: 186 },
+        { x: 273, y: 146 },
+        { x: 451, y: 186 },
+        { x: 629, y: 146 },
+        { x: 807, y: 186 },
+        { x: 985, y: 146 },
     ];
 
-    const themeObserver = new MutationObserver(() => {
-        isDarkScene = document.documentElement.classList.contains('dark');
-    });
-    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    const clampedActiveIdx = Math.max(0, Math.min(activeStageIdx, stagesData.length - 1, POINTS.length - 1));
+    let isDarkScene = document.documentElement.classList.contains('dark');
+    let selectedNodeId = stagesData[clampedActiveIdx] ? stagesData[clampedActiveIdx].id : stagesData[0].id;
+    let isVisible = true;
 
-    if ('IntersectionObserver' in window) {
-        const io = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                isVisible = entry.isIntersecting;
-            });
-        }, { threshold: 0.05 });
-        io.observe(canvas);
+    const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const targetActiveX = POINTS[clampedActiveIdx].x;
+
+    // Start from stage 1 for a smooth entrance walk to the current stage
+    let walkerX = (prefersReducedMotion || clampedActiveIdx === 0) ? targetActiveX : POINTS[0].x;
+    let walkerTargetX = targetActiveX;
+    let walkerFacing = 1; // 1 = right, -1 = left
+    let walkerMoving = !prefersReducedMotion && Math.abs(walkerTargetX - walkerX) > 2;
+
+    function escapeHtml(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function pathYAtX(x) {
+        const count = Math.min(stagesData.length, POINTS.length);
+        if (x <= POINTS[0].x) return POINTS[0].y;
+        if (x >= POINTS[count - 1].x) return POINTS[count - 1].y;
+        for (let i = 0; i < count - 1; i++) {
+            const p1 = POINTS[i];
+            const p2 = POINTS[i + 1];
+            if (x >= p1.x && x <= p2.x) {
+                const t = (x - p1.x) / (p2.x - p1.x);
+                const smooth = t * t * (3 - 2 * t);
+                return p1.y + (p2.y - p1.y) * smooth;
+            }
+        }
+        return POINTS[count - 1].y;
+    }
+
+    function buildCurvedPath(points) {
+        if (!points.length) return '';
+        let d = `M ${points[0].x} ${points[0].y}`;
+        for (let i = 0; i < points.length - 1; i++) {
+            const p1 = points[i];
+            const p2 = points[i + 1];
+            const cx = (p1.x + p2.x) / 2;
+            d += ` C ${cx} ${p1.y}, ${cx} ${p2.y}, ${p2.x} ${p2.y}`;
+        }
+        return d;
     }
 
     function updateInspector() {
         const idx = stagesData.findIndex(s => s.id === selectedNodeId);
-        const stage = stagesData[idx >= 0 ? idx : activeStageIdx] || stagesData[0];
+        const stage = stagesData[idx >= 0 ? idx : clampedActiveIdx] || stagesData[0];
 
         const iconBox = document.getElementById(uid + '_inspIcon');
         const titleEl = document.getElementById(uid + '_inspTitle');
@@ -147,7 +257,7 @@
             badgeEl.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60';
         } else if (stage.isCompleted) {
             iconBox.className = 'w-11 h-11 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 font-black text-sm shadow-xs';
-            iconBox.textContent = '✓';
+            iconBox.innerHTML = '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8" d="M5 13l4 4L19 7"/></svg>';
             badgeEl.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60';
         } else {
             iconBox.className = 'w-11 h-11 rounded-xl bg-slate-500 text-white flex items-center justify-center shrink-0 font-black text-sm shadow-xs';
@@ -162,392 +272,289 @@
         }
     }
 
-    // Fixed True Isometric Local Projection around an Anchor (ax, ay)
-    function isoPoint(ax, ay, lx, ly, lz) {
-        const cos30 = 0.866025;
-        const sin30 = 0.5;
-        return {
-            x: ax + (lx - lz) * cos30,
-            y: ay + (lx + lz) * sin30 - ly
-        };
-    }
+    function renderScene() {
+        const dark = isDarkScene;
+        const count = Math.min(stagesData.length, POINTS.length);
+        const activePoints = POINTS.slice(0, count);
 
-    // Draw a Stationary Isometric 3D Box at Anchor (ax, ay)
-    function drawIsoBox(ax, ay, cx, cy, cz, w, h, d, colors) {
-        const hw = w / 2;
-        const hd = d / 2;
+        const surfaceBg = dark ? '#090d16' : '#f8fafc';
+        const dotColor = dark ? '#334155' : '#cbd5e1';
+        const roadBase = dark ? '#1e293b' : '#e2e8f0';
+        const roadDash = dark ? '#475569' : '#94a3b8';
+        const cardFill = dark ? '#0f172a' : '#ffffff';
+        const lockedStroke = dark ? '#475569' : '#cbd5e1';
+        const titleMain = dark ? '#f8fafc' : '#0f172a';
+        const titleMuted = dark ? '#94a3b8' : '#64748b';
+        const pillDoneBg = dark ? 'rgba(6, 78, 59, 0.72)' : '#ecfdf5';
+        const pillDoneBorder = dark ? '#059669' : '#a7f3d0';
+        const pillDoneText = dark ? '#6ee7b7' : '#047857';
+        const pillLockBg = dark ? 'rgba(30, 41, 59, 0.85)' : '#f1f5f9';
+        const pillLockBorder = dark ? '#334155' : '#cbd5e1';
 
-        const t0 = isoPoint(ax, ay, cx - hw, cy + h, cz - hd);
-        const t1 = isoPoint(ax, ay, cx + hw, cy + h, cz - hd);
-        const t2 = isoPoint(ax, ay, cx + hw, cy + h, cz + hd);
-        const t3 = isoPoint(ax, ay, cx - hw, cy + h, cz + hd);
+        const fullRoad = buildCurvedPath(activePoints);
+        const reachedPts = activePoints.slice(0, clampedActiveIdx + 1);
+        const reachedRoad = reachedPts.length > 1 ? buildCurvedPath(reachedPts) : '';
 
-        const b1 = isoPoint(ax, ay, cx + hw, cy, cz - hd);
-        const b2 = isoPoint(ax, ay, cx + hw, cy, cz + hd);
-        const b3 = isoPoint(ax, ay, cx - hw, cy, cz + hd);
-
-        const strokeCol = colors.stroke || 'rgba(255,255,255,0.22)';
-
-        // Left Front Face
-        ctx.beginPath();
-        ctx.moveTo(t3.x, t3.y);
-        ctx.lineTo(t2.x, t2.y);
-        ctx.lineTo(b2.x, b2.y);
-        ctx.lineTo(b3.x, b3.y);
-        ctx.closePath();
-        ctx.fillStyle = colors.front;
-        ctx.fill();
-        ctx.strokeStyle = strokeCol;
-        ctx.lineWidth = 1;
-        ctx.stroke();
-
-        // Right Front Face
-        ctx.beginPath();
-        ctx.moveTo(t2.x, t2.y);
-        ctx.lineTo(t1.x, t1.y);
-        ctx.lineTo(b1.x, b1.y);
-        ctx.lineTo(b2.x, b2.y);
-        ctx.closePath();
-        ctx.fillStyle = colors.sideDark;
-        ctx.fill();
-        ctx.strokeStyle = strokeCol;
-        ctx.lineWidth = 1;
-        ctx.stroke();
-
-        // Top Face
-        ctx.beginPath();
-        ctx.moveTo(t0.x, t0.y);
-        ctx.lineTo(t1.x, t1.y);
-        ctx.lineTo(t2.x, t2.y);
-        ctx.lineTo(t3.x, t3.y);
-        ctx.closePath();
-        ctx.fillStyle = colors.top;
-        ctx.fill();
-        ctx.strokeStyle = strokeCol;
-        ctx.lineWidth = 1;
-        ctx.stroke();
-
-        return isoPoint(ax, ay, cx, cy + h, cz);
-    }
-
-    // Draw Uniform 3D Stepper Node (Same Geometry & Proportions for All 6 Stages)
-    function drawUniform3DNode(st, ax, ay, sc, colors, baseColors, capColors, animTime, isSelected) {
-        const bob = (st.isCurrent || isSelected) ? Math.sin(animTime * 2.6) * 3.5 : 0;
-
-        // Tier 1: Uniform Isometric Base Pad (56 x 9 x 56)
-        drawIsoBox(ax, ay, 0, 0, 0, 56 * sc, 9 * sc, 56 * sc, baseColors);
-
-        // Tier 2: Uniform Colored Main 3D Cube/Block (42 x 26 x 42)
-        drawIsoBox(ax, ay, 0, (9 + bob) * sc, 0, 42 * sc, 26 * sc, 42 * sc, colors);
-
-        // Tier 3: Uniform Top Emblem Cap Plate (30 x 5 x 30)
-        const topCenter = drawIsoBox(ax, ay, 0, (35 + bob) * sc, 0, 30 * sc, 5 * sc, 30 * sc, capColors);
-
-        // Draw Uniform Status Symbol / Number on Top Emblem Plate
-        ctx.save();
-        ctx.translate(topCenter.x, topCenter.y);
-        ctx.strokeStyle = (st.isCompleted || st.isCurrent) ? '#ffffff' : (isDarkScene ? '#94a3b8' : '#64748b');
-        ctx.fillStyle = ctx.strokeStyle;
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-
-        if (st.isCompleted) {
-            // Bold Checkmark Icon
-            ctx.lineWidth = 2.6 * sc;
-            ctx.beginPath();
-            ctx.moveTo(-6 * sc, 0);
-            ctx.lineTo(-1.5 * sc, 4.5 * sc);
-            ctx.lineTo(6.5 * sc, -4 * sc);
-            ctx.stroke();
-        } else if (st.isLocked) {
-            // Clean Padlock Icon
-            ctx.lineWidth = 1.8 * sc;
-            ctx.strokeRect(-4.5 * sc, -1 * sc, 9 * sc, 7 * sc);
-            ctx.beginPath();
-            ctx.arc(0, -1 * sc, 3 * sc, Math.PI, 0, false);
-            ctx.stroke();
-        } else {
-            // Active Stage Number ("01" .. "06")
-            ctx.font = `900 ${Math.round(11 * sc)}px sans-serif`;
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(st.num, 0, 0.5);
-        }
-        ctx.restore();
-    }
-
-    let animTime = 0;
-    function render() {
-        requestAnimationFrame(render);
-        if (!isVisible || canvas.offsetParent === null) return;
-
-        const rect = canvas.getBoundingClientRect();
-        if (rect.width < 10 || rect.height < 10) return;
-
-        animTime += 0.025;
-
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        if (canvas.width !== Math.floor(rect.width * dpr) || canvas.height !== Math.floor(rect.height * dpr)) {
-            canvas.width = Math.floor(rect.width * dpr);
-            canvas.height = Math.floor(rect.height * dpr);
-        }
-
-        ctx.save();
-        ctx.scale(dpr, dpr);
-
-        const W = rect.width;
-        const H = rect.height;
-
-        // Clear Surface
-        ctx.fillStyle = isDarkScene ? '#090d16' : '#f8fafc';
-        ctx.fillRect(0, 0, W, H);
-
-        // Subtle Perspective Grid Lines
-        ctx.lineWidth = 1;
-        ctx.strokeStyle = isDarkScene ? 'rgba(51, 65, 85, 0.25)' : 'rgba(203, 213, 225, 0.5)';
-        for (let gy = 44; gy < H; gy += 36) {
-            ctx.beginPath();
-            ctx.moveTo(0, gy);
-            ctx.lineTo(W, gy);
-            ctx.stroke();
-        }
-        const colStep = W / 12;
-        for (let gx = colStep; gx < W; gx += colStep) {
-            ctx.beginPath();
-            ctx.moveTo(gx, 0);
-            ctx.lineTo(gx, H);
-            ctx.stroke();
-        }
-
-        // Compute Fixed Left-to-Right Stepper Anchors (Stages 1 -> 6)
-        const padX = Math.max(68, W * 0.085);
-        const usableW = W - padX * 2;
-        const stepSpan = usableW / 5;
-        const baseLineY = H * 0.53;
-        const sc = Math.max(0.84, Math.min(1.1, W / 960));
-
-        const anchors = stagesData.map((st, idx) => {
+        let nodesMarkup = '';
+        stagesData.slice(0, count).forEach((st, idx) => {
+            const pt = activePoints[idx];
             const isSel = st.id === selectedNodeId;
-            const isHov = st.id === hoveredNodeId;
-            const targetLift = (isSel || st.isCurrent) ? 9 : (isHov ? 5 : 0);
-            stageLift[idx] += (targetLift - stageLift[idx]) * 0.15;
 
-            return {
-                x: padX + idx * stepSpan,
-                y: baseLineY - stageLift[idx],
-                baseY: baseLineY
-            };
+            const circleFill = st.isCompleted ? '#10b981' : (st.isCurrent ? '#ea580c' : cardFill);
+            const circleStroke = st.isCompleted ? '#059669' : (st.isCurrent ? '#fb923c' : lockedStroke);
+            const titleColor = st.isCurrent ? (dark ? '#fb923c' : '#ea580c') : (st.isCompleted ? titleMain : titleMuted);
+
+            let innerGlyph = '';
+            if (st.isCompleted) {
+                innerGlyph = '<path d="M-8 0.5 L-2.5 6 L8.5 -6" fill="none" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>';
+            } else if (st.isLocked) {
+                innerGlyph = `<rect x="-7" y="-1.5" width="14" height="10" rx="2.2" fill="none" stroke="${titleMuted}" stroke-width="2.1"/>`
+                    + `<path d="M-4.2 -1.5 V-5.2 A4.2 4.2 0 0 1 4.2 -5.2 V-1.5" fill="none" stroke="${titleMuted}" stroke-width="2.1"/>`;
+            } else {
+                innerGlyph = `<text x="0" y="5.5" text-anchor="middle" fill="#ffffff" font-size="16" font-weight="900" font-family="Inter, system-ui, sans-serif">${escapeHtml(st.num)}</text>`;
+            }
+
+            const pulseRing = (st.isCurrent && !prefersReducedMotion)
+                ? `<circle cx="${pt.x}" cy="${pt.y}" r="30" fill="none" stroke="#f97316" stroke-width="2.5" opacity="0.55">
+                     <animate attributeName="r" values="25;40;25" dur="2.2s" repeatCount="indefinite"/>
+                     <animate attributeName="opacity" values="0.68;0.05;0.68" dur="2.2s" repeatCount="indefinite"/>
+                   </circle>`
+                : '';
+
+            const selectionRing = isSel
+                ? `<circle cx="${pt.x}" cy="${pt.y}" r="31" fill="none" stroke="${st.isCurrent ? '#f97316' : (st.isCompleted ? '#10b981' : '#94a3b8')}" stroke-width="2.2" stroke-dasharray="5 4" opacity="0.9"/>`
+                : '';
+
+            const celebrationSparkles = (idx === count - 1 && (st.isCurrent || st.isCompleted))
+                ? `<g transform="translate(${pt.x}, ${pt.y - 98})">
+                     <circle cx="-26" cy="-2" r="4" fill="#f59e0b" class="sibima-sparkle-1"/>
+                     <circle cx="28" cy="-8" r="3.5" fill="#10b981" class="sibima-sparkle-2"/>
+                     <circle cx="0" cy="-20" r="4" fill="#ea580c" class="sibima-sparkle-3"/>
+                     <circle cx="-14" cy="-16" r="2.5" fill="#38bdf8" class="sibima-sparkle-2"/>
+                     <circle cx="16" cy="-22" r="2.5" fill="#fbbf24" class="sibima-sparkle-1"/>
+                   </g>`
+                : '';
+
+            const pillLabel = st.subBadge || st.badge;
+            const pillW = Math.max(92, Math.min(144, pillLabel.length * 7.2 + 24));
+            const pillFill = st.isCurrent ? '#ea580c' : (st.isCompleted ? pillDoneBg : pillLockBg);
+            const pillStroke = st.isCurrent ? '#fb923c' : (st.isCompleted ? pillDoneBorder : pillLockBorder);
+            const pillTextCol = st.isCurrent ? '#ffffff' : (st.isCompleted ? pillDoneText : titleMuted);
+
+            const labelY = pt.y + 49;
+            const pillY = pt.y + 73;
+
+            nodesMarkup += `
+                <g class="sibima-stage-node cursor-pointer" data-stage-id="${escapeHtml(st.id)}" data-stage-idx="${idx}" role="button" tabindex="0" aria-label="${escapeHtml(st.title + ' - ' + pillLabel)}">
+                    ${pulseRing}
+                    ${celebrationSparkles}
+                    ${selectionRing}
+                    <!-- Node Drop Shadow -->
+                    <ellipse cx="${pt.x}" cy="${pt.y + 24}" rx="20" ry="6" fill="#000000" opacity="${dark ? '0.45' : '0.12'}"/>
+                    <!-- Medallion Rim + Core -->
+                    <circle cx="${pt.x}" cy="${pt.y}" r="25" fill="${cardFill}" opacity="0.95"/>
+                    <circle cx="${pt.x}" cy="${pt.y}" r="22" fill="${circleFill}" stroke="${circleStroke}" stroke-width="3"/>
+                    <g transform="translate(${pt.x}, ${pt.y})">${innerGlyph}</g>
+
+                    <!-- Stage Title -->
+                    <text x="${pt.x}" y="${labelY}" text-anchor="middle" fill="${titleColor}" font-size="13.5" font-weight="${(st.isCurrent || isSel) ? '800' : '700'}" font-family="Inter, system-ui, sans-serif">${escapeHtml((idx + 1) + '. ' + st.short)}</text>
+
+                    <!-- Status Pill -->
+                    <rect x="${pt.x - pillW / 2}" y="${pillY - 12}" width="${pillW}" height="24" rx="12" fill="${pillFill}" stroke="${pillStroke}" stroke-width="${isSel ? '1.6' : '1.1'}"/>
+                    <text x="${pt.x}" y="${pillY + 4}" text-anchor="middle" fill="${pillTextCol}" font-size="11.5" font-weight="700" font-family="Inter, system-ui, sans-serif">${escapeHtml(pillLabel)}</text>
+                </g>
+            `;
         });
 
-        // 1. Draw 3D Isometric Stepper Track connecting 1 -> 2 -> 3 -> 4 -> 5 -> 6
-        for (let i = 0; i < stagesData.length - 1; i++) {
-            const sA = stagesData[i];
-            const sB = stagesData[i + 1];
-            const a1 = anchors[i];
-            const a2 = anchors[i + 1];
-            const trackY = baseLineY - 12;
+        const wy = pathYAtX(walkerX);
+        const legLClass = walkerMoving ? 'sibima-leg-l' : '';
+        const legRClass = walkerMoving ? 'sibima-leg-r' : '';
+        const armLClass = walkerMoving ? 'sibima-arm-l' : '';
+        const bodyAnimClass = walkerMoving ? 'sibima-walker-moving' : 'sibima-walker-idle';
 
-            ctx.beginPath();
-            ctx.moveTo(a1.x, trackY);
-            ctx.lineTo(a2.x, trackY);
-            ctx.lineWidth = 10 * sc;
-            ctx.lineCap = 'round';
-            ctx.strokeStyle = isDarkScene ? '#1e293b' : '#e2e8f0';
-            ctx.stroke();
+        svg.innerHTML = `
+            <defs>
+                <pattern id="${uid}_dots" width="26" height="26" patternUnits="userSpaceOnUse">
+                    <circle cx="2" cy="2" r="1.25" fill="${dotColor}" opacity="${dark ? '0.4' : '0.55'}"/>
+                </pattern>
+                <linearGradient id="${uid}_roadGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#10b981"/>
+                    <stop offset="82%" stop-color="#10b981"/>
+                    <stop offset="100%" stop-color="#ea580c"/>
+                </linearGradient>
+                <filter id="${uid}_softShadow" x="-20%" y="-20%" width="140%" height="140%">
+                    <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="${dark ? '0.55' : '0.16'}"/>
+                </filter>
+            </defs>
 
-            ctx.beginPath();
-            ctx.moveTo(a1.x, trackY);
-            ctx.lineTo(a2.x, trackY);
-            ctx.lineWidth = 5 * sc;
-            ctx.lineCap = 'round';
-            if (sA.isCompleted && (sB.isCompleted || sB.isCurrent)) {
-                ctx.strokeStyle = '#10b981';
-            } else if (sA.isCurrent) {
-                ctx.strokeStyle = '#ea580c';
-            } else {
-                ctx.strokeStyle = isDarkScene ? '#334155' : '#cbd5e1';
-            }
-            ctx.stroke();
-        }
+            <!-- Surface & Dot Grid -->
+            <rect width="1080" height="310" fill="${surfaceBg}"/>
+            <rect width="1080" height="310" fill="url(#${uid}_dots)"/>
 
-        // 2. Draw Flowing Energy Spheres along Completed/Active Segments
-        trackPackets.forEach(pk => {
-            pk.t += pk.speed;
-            if (pk.t > 1) pk.t -= 1;
+            <!-- Base Winding Road -->
+            <path d="${fullRoad}" fill="none" stroke="${roadBase}" stroke-width="14" stroke-linecap="round"/>
+            <path d="${fullRoad}" fill="none" stroke="${roadDash}" stroke-width="2.5" stroke-dasharray="8 8" stroke-linecap="round" opacity="0.55"/>
 
-            if (pk.seg <= activeStageIdx) {
-                const a1 = anchors[pk.seg];
-                const a2 = anchors[pk.seg + 1];
-                if (!a1 || !a2) return;
-                const px = a1.x + (a2.x - a1.x) * pk.t;
-                const py = baseLineY - 12;
+            <!-- Completed / Active Winding Road + Flowing Highlight -->
+            ${reachedRoad ? `
+                <path d="${reachedRoad}" fill="none" stroke="url(#${uid}_roadGrad)" stroke-width="14" stroke-linecap="round"/>
+                <path d="${reachedRoad}" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" opacity="0.55" class="sibima-flow-dash"/>
+            ` : ''}
 
-                ctx.beginPath();
-                ctx.arc(px, py, 4.2 * sc, 0, Math.PI * 2);
-                ctx.fillStyle = pk.seg < activeStageIdx ? '#34d399' : '#fb923c';
-                ctx.fill();
-            }
-        });
+            <!-- Milestone Checkpoints -->
+            ${nodesMarkup}
 
-        // 3. Draw All 6 Uniform 3D Isometric Stepper Nodes
-        hitBoxes = [];
+            <!-- Large Animated Student Character Mascot (1.6x hero scale) -->
+            <g id="${uid}_walker" transform="translate(${walkerX.toFixed(1)}, ${(wy - 30).toFixed(1)})" filter="url(#${uid}_softShadow)" style="pointer-events: none;">
+                <g id="${uid}_walkerFace" transform="scale(${walkerFacing}, 1)">
+                    <g transform="scale(1.58)">
+                        <g id="${uid}_walkerBody" class="${bodyAnimClass}">
+                            <!-- Ground Shadow -->
+                            <ellipse cx="0" cy="8" rx="12" ry="3.8" fill="#000000" opacity="${dark ? '0.45' : '0.18'}"/>
 
-        stagesData.forEach((st, idx) => {
-            const anc = anchors[idx];
-            const isSelected = st.id === selectedNodeId;
-            const isHovered = st.id === hoveredNodeId;
+                            <!-- Left Arm (Back) -->
+                            <g transform="translate(-7, -18)">
+                                <g class="${armLClass}">
+                                    <line x1="0" y1="0" x2="-3.5" y2="10" stroke="#c2410c" stroke-width="3.2" stroke-linecap="round"/>
+                                </g>
+                            </g>
 
-            // Ground Shadow Ellipse
-            ctx.beginPath();
-            ctx.ellipse(anc.x, anc.baseY + 8 * sc, 38 * sc, 15 * sc, 0, 0, Math.PI * 2);
-            ctx.fillStyle = st.isCurrent
-                ? 'rgba(234, 88, 12, 0.22)'
-                : (isDarkScene ? 'rgba(0, 0, 0, 0.36)' : 'rgba(148, 163, 184, 0.26)');
-            ctx.fill();
+                            <!-- Legs -->
+                            <g transform="translate(-3.4, -6)">
+                                <g class="${legLClass}">
+                                    <line x1="0" y1="0" x2="0" y2="11.5" stroke="${dark ? '#94a3b8' : '#334155'}" stroke-width="3.6" stroke-linecap="round"/>
+                                    <ellipse cx="1.2" cy="12" rx="3" ry="1.6" fill="#0f172a"/>
+                                </g>
+                            </g>
+                            <g transform="translate(3.4, -6)">
+                                <g class="${legRClass}">
+                                    <line x1="0" y1="0" x2="0" y2="11.5" stroke="${dark ? '#cbd5e1' : '#1e293b'}" stroke-width="3.6" stroke-linecap="round"/>
+                                    <ellipse cx="1.2" cy="12" rx="3" ry="1.6" fill="#0f172a"/>
+                                </g>
+                            </g>
 
-            // Active / Selected Pulsing Isometric Ring
-            if (st.isCurrent || isSelected) {
-                const pulseR = (44 + Math.sin(animTime * 3) * 3.5) * sc;
-                ctx.beginPath();
-                ctx.ellipse(anc.x, anc.y - 2 * sc, pulseR, pulseR * 0.48, 0, 0, Math.PI * 2);
-                ctx.strokeStyle = st.isCurrent ? 'rgba(249, 115, 22, 0.65)' : 'rgba(59, 130, 246, 0.55)';
-                ctx.lineWidth = 2;
-                ctx.stroke();
-            }
+                            <!-- Torso (SIBIMA Orange Academic Jacket) -->
+                            <rect x="-8.5" y="-23" width="17" height="18.5" rx="6.5" fill="#ea580c"/>
+                            <!-- Inner White Shirt V-Collar -->
+                            <polygon points="-3.2,-23 3.2,-23 0,-18" fill="#ffffff" opacity="0.92"/>
 
-            // Semantic 3D Block Palettes
-            let colors, capColors;
-            if (st.isCurrent) {
-                colors = {
-                    top: '#fb923c', front: '#ea580c', sideDark: '#c2410c',
-                    stroke: isSelected || isHovered ? '#ffffff' : 'rgba(255,255,255,0.35)'
-                };
-                capColors = {
-                    top: '#fdba74', front: '#f97316', sideDark: '#ea580c', stroke: '#ffffff'
-                };
-            } else if (st.isCompleted) {
-                colors = {
-                    top: '#34d399', front: '#059669', sideDark: '#047857',
-                    stroke: isSelected || isHovered ? '#ffffff' : 'rgba(255,255,255,0.28)'
-                };
-                capColors = {
-                    top: '#6ee7b7', front: '#10b981', sideDark: '#059669', stroke: 'rgba(255,255,255,0.5)'
-                };
-            } else {
-                colors = isDarkScene ? {
-                    top: '#475569', front: '#334155', sideDark: '#1e293b',
-                    stroke: isSelected || isHovered ? '#cbd5e1' : 'rgba(148,163,184,0.25)'
-                } : {
-                    top: '#e2e8f0', front: '#cbd5e1', sideDark: '#94a3b8',
-                    stroke: isSelected || isHovered ? '#334155' : 'rgba(100,116,139,0.28)'
-                };
-                capColors = isDarkScene ? {
-                    top: '#334155', front: '#1e293b', sideDark: '#0f172a', stroke: 'rgba(148,163,184,0.3)'
-                } : {
-                    top: '#f8fafc', front: '#e2e8f0', sideDark: '#cbd5e1', stroke: 'rgba(148,163,184,0.45)'
-                };
-            }
+                            <!-- Thesis Binder / Folder Under Arm -->
+                            <g transform="translate(6.2, -18.5)">
+                                <rect x="0" y="0" width="7" height="10.5" rx="1.8" fill="#10b981" stroke="#ffffff" stroke-width="1"/>
+                                <line x1="2" y1="3.5" x2="5" y2="3.5" stroke="#ffffff" stroke-width="1" stroke-linecap="round"/>
+                                <line x1="2" y1="6.2" x2="5" y2="6.2" stroke="#ffffff" stroke-width="1" stroke-linecap="round"/>
+                            </g>
 
-            const baseColors = isDarkScene ? {
-                top: '#1e293b', front: '#0f172a', sideDark: '#090d16',
-                stroke: isSelected ? '#fb923c' : 'rgba(100,116,139,0.45)'
-            } : {
-                top: '#ffffff', front: '#e2e8f0', sideDark: '#cbd5e1',
-                stroke: isSelected ? '#ea580c' : 'rgba(148,163,184,0.55)'
+                            <!-- Head -->
+                            <circle cx="0" cy="-31.5" r="9.2" fill="#fed7aa" stroke="#ea580c" stroke-width="1.2"/>
+                            <!-- Rosy Cheeks -->
+                            <circle cx="-4.8" cy="-29.5" r="1.5" fill="#fb7185" opacity="0.45"/>
+                            <circle cx="5.2" cy="-29.5" r="1.5" fill="#fb7185" opacity="0.45"/>
+                            <!-- Eyes -->
+                            <circle cx="-2.6" cy="-32" r="1.35" fill="#0f172a"/>
+                            <circle cx="3.2" cy="-32" r="1.35" fill="#0f172a"/>
+                            <circle cx="-2.2" cy="-32.4" r="0.45" fill="#ffffff"/>
+                            <circle cx="3.6" cy="-32.4" r="0.45" fill="#ffffff"/>
+                            <!-- Friendly Smile -->
+                            <path d="M-2 -28.2 Q0.6 -26 3.2 -28.2" fill="none" stroke="#0f172a" stroke-width="1.3" stroke-linecap="round"/>
+
+                            <!-- Graduation Mortarboard Cap (Toga) -->
+                            <polygon points="0,-45.5 13.5,-40 0,-35.5 -13.5,-40" fill="#1e293b" stroke="${dark ? '#475569' : '#0f172a'}" stroke-width="0.9"/>
+                            <rect x="-6.2" y="-39" width="12.4" height="3.8" rx="1.2" fill="#334155"/>
+                            <circle cx="0" cy="-40.4" r="1.4" fill="#f59e0b"/>
+                            <!-- Golden Tassel -->
+                            <g transform="translate(11.5, -40)">
+                                <g class="sibima-tassel">
+                                    <line x1="0" y1="0" x2="1.2" y2="7.2" stroke="#f59e0b" stroke-width="1.6" stroke-linecap="round"/>
+                                    <circle cx="1.2" cy="8" r="1.8" fill="#fbbf24"/>
+                                </g>
+                            </g>
+                        </g>
+                    </g>
+                </g>
+            </g>
+        `;
+
+        svg.querySelectorAll('.sibima-stage-node').forEach(node => {
+            const handleActivate = () => {
+                const sid = node.getAttribute('data-stage-id');
+                const sIdx = parseInt(node.getAttribute('data-stage-idx') || '0', 10);
+                selectedNodeId = sid;
+                updateInspector();
+
+                // Walk character smoothly to any unlocked stage clicked (or stay at active stage for locked nodes)
+                const stage = stagesData[sIdx];
+                if (stage && !stage.isLocked && POINTS[sIdx]) {
+                    const nextX = POINTS[sIdx].x;
+                    if (Math.abs(nextX - walkerX) > 2) {
+                        walkerFacing = nextX >= walkerX ? 1 : -1;
+                        walkerTargetX = nextX;
+                        walkerMoving = !prefersReducedMotion;
+                        if (prefersReducedMotion) {
+                            walkerX = nextX;
+                        }
+                    }
+                }
+                renderScene();
             };
 
-            // Draw the Uniform 3D Isometric Node
-            drawUniform3DNode(st, anc.x, anc.y, sc, colors, baseColors, capColors, animTime, isSelected);
-
-            // Stepper Labels Below Node
-            const labelTopY = anc.baseY + 34;
-
-            ctx.font = (st.isCurrent || isSelected) ? '900 11.5px sans-serif' : 'bold 11px sans-serif';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillStyle = st.isCurrent
-                ? (isDarkScene ? '#fb923c' : '#ea580c')
-                : (st.isCompleted ? (isDarkScene ? '#f8fafc' : '#0f172a') : (isDarkScene ? '#94a3b8' : '#64748b'));
-            ctx.fillText(`${idx + 1}. ${st.short}`, anc.x, labelTopY);
-
-            // Status Pill Below Title
-            const pillText = st.subBadge || st.badge;
-            ctx.font = 'bold 9.5px sans-serif';
-            const pillW = Math.max(68, ctx.measureText(pillText).width + 16);
-            const pillH = 19;
-            const pillY = labelTopY + 21;
-
-            ctx.beginPath();
-            if (ctx.roundRect) {
-                ctx.roundRect(anc.x - pillW / 2, pillY - pillH / 2, pillW, pillH, 9);
-            } else {
-                ctx.rect(anc.x - pillW / 2, pillY - pillH / 2, pillW, pillH);
-            }
-
-            if (st.isCurrent) {
-                ctx.fillStyle = '#ea580c';
-                ctx.strokeStyle = '#fb923c';
-            } else if (st.isCompleted) {
-                ctx.fillStyle = isDarkScene ? 'rgba(6, 78, 59, 0.75)' : '#ecfdf5';
-                ctx.strokeStyle = isDarkScene ? '#059669' : '#a7f3d0';
-            } else {
-                ctx.fillStyle = isDarkScene ? 'rgba(30, 41, 59, 0.8)' : '#f1f5f9';
-                ctx.strokeStyle = isDarkScene ? '#334155' : '#cbd5e1';
-            }
-            ctx.fill();
-            ctx.lineWidth = isSelected ? 1.5 : 1;
-            ctx.stroke();
-
-            ctx.fillStyle = st.isCurrent
-                ? '#ffffff'
-                : (st.isCompleted ? (isDarkScene ? '#6ee7b7' : '#047857') : (isDarkScene ? '#94a3b8' : '#64748b'));
-            ctx.fillText(pillText, anc.x, pillY + 0.5);
-
-            hitBoxes.push({
-                id: st.id,
-                x1: anc.x - 50 * sc,
-                x2: anc.x + 50 * sc,
-                y1: anc.y - 60 * sc,
-                y2: pillY + 14
+            node.addEventListener('click', handleActivate);
+            node.addEventListener('keydown', (ev) => {
+                if (ev.key === 'Enter' || ev.key === ' ') {
+                    ev.preventDefault();
+                    handleActivate();
+                }
             });
         });
-
-        ctx.restore();
     }
 
-    canvas.addEventListener('pointermove', e => {
-        const rect = canvas.getBoundingClientRect();
-        const mx = e.clientX - rect.left;
-        const my = e.clientY - rect.top;
+    function stepWalker() {
+        requestAnimationFrame(stepWalker);
+        if (!isVisible || prefersReducedMotion) return;
 
-        let found = null;
-        for (let i = 0; i < hitBoxes.length; i++) {
-            const b = hitBoxes[i];
-            if (mx >= b.x1 && mx <= b.x2 && my >= b.y1 && my <= b.y2) {
-                found = b.id;
-                break;
+        const diff = walkerTargetX - walkerX;
+        if (Math.abs(diff) > 1.2) {
+            const step = Math.sign(diff) * Math.min(Math.abs(diff), Math.max(2.4, Math.abs(diff) * 0.085));
+            walkerX += step;
+            walkerFacing = diff >= 0 ? 1 : -1;
+
+            const walkerEl = document.getElementById(uid + '_walker');
+            const faceEl = document.getElementById(uid + '_walkerFace');
+            if (walkerEl) {
+                const wy = pathYAtX(walkerX);
+                walkerEl.setAttribute('transform', `translate(${walkerX.toFixed(1)}, ${(wy - 30).toFixed(1)})`);
             }
-        }
-        hoveredNodeId = found;
-        canvas.style.cursor = found ? 'pointer' : 'default';
-    });
-
-    canvas.addEventListener('click', e => {
-        const rect = canvas.getBoundingClientRect();
-        const mx = e.clientX - rect.left;
-        const my = e.clientY - rect.top;
-
-        for (let i = 0; i < hitBoxes.length; i++) {
-            const b = hitBoxes[i];
-            if (mx >= b.x1 && mx <= b.x2 && my >= b.y1 && my <= b.y2) {
-                selectedNodeId = b.id;
-                updateInspector();
-                break;
+            if (faceEl) {
+                faceEl.setAttribute('transform', `scale(${walkerFacing}, 1)`);
             }
+        } else if (walkerMoving) {
+            walkerX = walkerTargetX;
+            walkerFacing = 1;
+            walkerMoving = false;
+            renderScene();
+        }
+    }
+
+    const themeObserver = new MutationObserver(() => {
+        const nextDark = document.documentElement.classList.contains('dark');
+        if (nextDark !== isDarkScene) {
+            isDarkScene = nextDark;
+            renderScene();
         }
     });
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+
+    if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                isVisible = entry.isIntersecting;
+            });
+        }, { threshold: 0.05 });
+        io.observe(svg);
+    }
 
     updateInspector();
-    requestAnimationFrame(render);
+    renderScene();
+    requestAnimationFrame(stepWalker);
 })();
 </script>
