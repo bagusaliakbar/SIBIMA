@@ -1,3 +1,7 @@
+        @php
+            $isStudentDash = Auth::user()->role === 'mahasiswa';
+            $mentoringListRoute = $isStudentDash ? 'mentoring.student_index' : 'mentoring-sessions.index';
+        @endphp
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6">
             <!-- Left Column: Main Feed -->
             <div class="lg:col-span-2 space-y-6">
@@ -7,7 +11,7 @@
                     subtitle="Pantau jadwal yang telah disetujui atau menunggu konfirmasi.">
                     
                     <x-slot name="headerActions">
-                        <a href="{{ route('mentoring-sessions.index') }}" class="text-xs font-bold text-orange-600 hover:underline flex items-center">
+                        <a href="{{ route($mentoringListRoute) }}" class="text-xs font-bold text-orange-600 dark:text-orange-400 hover:underline flex items-center">
                             Lihat Semua
                             <svg class="w-3 h-3 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
                         </a>
@@ -18,37 +22,43 @@
                     <table class="w-full text-left text-sm">
                         <thead>
                             <tr class="bg-slate-50/50 dark:bg-slate-900/50 text-slate-500 dark:text-slate-400 text-[11px] font-bold uppercase tracking-widest border-b border-slate-50 dark:border-slate-700">
-                                <th class="px-6 py-3">Topik & Mahasiswa</th>
+                                <th class="px-6 py-3">{{ $isStudentDash ? 'Topik & Pembimbing' : 'Topik & Mahasiswa' }}</th>
                                 <th class="px-6 py-3">Waktu Pelaksanaan</th>
-                                <th class="px-6 py-3 text-right">Status</th>
+                                <th class="px-6 py-3 text-right">Status &amp; Aksi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-50 dark:divide-slate-700">
                             @forelse(isset($upcomingSessions) ? $upcomingSessions : [] as $session)
-                            <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-700/50 transition-colors cursor-pointer group">
+                            @php
+                                $sessionUrl = route($mentoringListRoute, ['highlight' => $session->id]);
+                                $needsStudentConfirm = $isStudentDash
+                                    && $session->status === 'approved'
+                                    && !in_array($session->student_attendance_status, ['attending', 'permission'], true);
+                            @endphp
+                            <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-700/40 transition-colors group">
                                 <td class="px-6 py-4">
-                                    <div class="flex items-center">
-                                        <div class="w-8 h-8 rounded-lg bg-orange-50 dark:bg-orange-900/20 text-orange-600 flex items-center justify-center mr-3 font-bold text-xs">
-                                            {{ substr($session->topic, 0, 1) }}
+                                    <a href="{{ $sessionUrl }}" class="flex items-center group/link">
+                                        <div class="w-8 h-8 rounded-lg bg-orange-50 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400 flex items-center justify-center mr-3 font-bold text-xs shrink-0">
+                                            {{ strtoupper(mb_substr($session->topic ?? 'B', 0, 1)) }}
                                         </div>
-                                        <div>
-                                            <h4 class="font-bold text-slate-700 dark:text-slate-200 text-xs">{{ $session->topic }}</h4>
-                                            @if(Auth::user()->role !== 'mahasiswa')
-                                                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{{ $session->thesis->student->name }}</p>
+                                        <div class="min-w-0">
+                                            <h4 class="font-bold text-slate-800 dark:text-slate-100 group-hover/link:text-orange-600 dark:group-hover/link:text-orange-400 text-xs transition-colors truncate">{{ $session->topic }}</h4>
+                                            @if(!$isStudentDash)
+                                                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">{{ $session->thesis?->student?->name ?? 'Mahasiswa' }}</p>
                                             @else
-                                                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Dosen: {{ $session->dosen->name }}</p>
+                                                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">Dosen: {{ $session->dosen?->name ?? 'Dosen Pembimbing' }}</p>
                                             @endif
                                         </div>
-                                    </div>
+                                    </a>
                                 </td>
-                                <td class="px-6 py-4">
+                                <td class="px-6 py-4 whitespace-nowrap">
                                     <div class="flex flex-col">
-                                        <span class="text-xs font-bold text-slate-600">{{ $session->scheduled_at->locale('id')->translatedFormat('d M Y') }}</span>
-                                        <span class="text-[11px] text-slate-500 dark:text-slate-400">{{ $session->scheduled_at->format('H:i') }} WIB</span>
+                                        <span class="text-xs font-bold text-slate-700 dark:text-slate-200">{{ $session->scheduled_at->locale('id')->translatedFormat('d M Y') }}</span>
+                                        <span class="text-[11px] text-slate-500 dark:text-slate-400">{{ $session->time_range ?? ($session->scheduled_at->format('H:i') . ' WIB') }}</span>
                                     </div>
                                 </td>
                                 <td class="px-6 py-4 text-right">
-                                    <div class="flex flex-col items-end gap-1">
+                                    <div class="flex flex-col items-end gap-1.5">
                                         <x-status-badge 
                                             :type="$session->status === 'approved' ? 'emerald' : 'orange'" 
                                             :label="$session->status === 'approved' ? 'Disetujui' : 'Menunggu'" />
@@ -57,13 +67,18 @@
                                             @if($session->student_attendance_status === 'attending')
                                                 <span class="inline-flex items-center gap-1 text-[11px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-tight">
                                                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                                                    Akan Hadir
+                                                    Akan Hadir{{ $session->student_arrival_time ? ' (' . $session->student_arrival_time . ')' : '' }}
                                                 </span>
                                             @elseif($session->student_attendance_status === 'permission')
                                                 <span class="inline-flex items-center gap-1 text-[11px] font-black text-amber-600 dark:text-amber-400 uppercase tracking-tight" title="{{ $session->student_attendance_reason }}">
                                                     <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
                                                     Izin
                                                 </span>
+                                            @elseif($needsStudentConfirm)
+                                                <a href="{{ $sessionUrl }}" class="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-bold shadow-2xs transition-colors whitespace-nowrap shrink-0">
+                                                    <span>Konfirmasi</span>
+                                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"></path></svg>
+                                                </a>
                                             @else
                                                 <span class="inline-flex items-center gap-1 text-[11px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-tight">
                                                     <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
@@ -84,34 +99,42 @@
                     {{-- Mobile Card View --}}
                     <div class="sm:hidden divide-y divide-slate-100 dark:divide-slate-700/80">
                         @forelse(isset($upcomingSessions) ? $upcomingSessions : [] as $session)
+                            @php
+                                $sessionUrl = route($mentoringListRoute, ['highlight' => $session->id]);
+                                $needsStudentConfirm = $isStudentDash
+                                    && $session->status === 'approved'
+                                    && !in_array($session->student_attendance_status, ['attending', 'permission'], true);
+                            @endphp
                             <div class="p-4 space-y-2.5 bg-white dark:bg-slate-800/60">
                                 <div class="flex items-start justify-between gap-2.5">
-                                    <div class="flex items-center gap-2.5 min-w-0">
+                                    <a href="{{ $sessionUrl }}" class="flex items-center gap-2.5 min-w-0">
                                         <div class="w-8 h-8 rounded-lg bg-orange-50 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400 flex items-center justify-center font-bold text-xs shrink-0">
-                                            {{ substr($session->topic, 0, 1) }}
+                                            {{ strtoupper(mb_substr($session->topic ?? 'B', 0, 1)) }}
                                         </div>
                                         <div class="min-w-0">
                                             <h4 class="font-bold text-slate-800 dark:text-slate-100 text-xs truncate">{{ $session->topic }}</h4>
-                                            @if(Auth::user()->role !== 'mahasiswa')
-                                                <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">{{ $session->thesis->student->name }}</p>
+                                            @if(!$isStudentDash)
+                                                <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">{{ $session->thesis?->student?->name ?? 'Mahasiswa' }}</p>
                                             @else
-                                                <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Dosen: {{ $session->dosen->name }}</p>
+                                                <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Dosen: {{ $session->dosen?->name ?? 'Dosen Pembimbing' }}</p>
                                             @endif
                                         </div>
-                                    </div>
+                                    </a>
                                     <x-status-badge
                                         :type="$session->status === 'approved' ? 'emerald' : 'orange'"
                                         :label="$session->status === 'approved' ? 'Disetujui' : 'Menunggu'" />
                                 </div>
-                                <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 pt-1">
-                                    <span class="font-semibold text-slate-700 dark:text-slate-200">{{ $session->scheduled_at->locale('id')->translatedFormat('d M Y') }} &bull; {{ $session->scheduled_at->format('H:i') }} WIB</span>
+                                <div class="flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 pt-1">
+                                    <span class="font-semibold text-slate-700 dark:text-slate-200">{{ $session->scheduled_at->locale('id')->translatedFormat('d M Y') }} &bull; {{ $session->time_range ?? ($session->scheduled_at->format('H:i') . ' WIB') }}</span>
                                     @if($session->status === 'approved')
                                         @if($session->student_attendance_status === 'attending')
-                                            <span class="font-bold text-emerald-600 dark:text-emerald-400">Akan Hadir</span>
+                                            <span class="font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">Akan Hadir{{ $session->student_arrival_time ? ' (' . $session->student_arrival_time . ')' : '' }}</span>
                                         @elseif($session->student_attendance_status === 'permission')
-                                            <span class="font-bold text-amber-600 dark:text-amber-400">Izin</span>
+                                            <span class="font-bold text-amber-600 dark:text-amber-400 whitespace-nowrap">Izin</span>
+                                        @elseif($needsStudentConfirm)
+                                            <a href="{{ $sessionUrl }}" class="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-bold whitespace-nowrap shrink-0">Konfirmasi</a>
                                         @else
-                                            <span class="font-bold text-slate-500 dark:text-slate-400">Perlu Konfirmasi</span>
+                                            <span class="font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">Perlu Konfirmasi</span>
                                         @endif
                                     @endif
                                 </div>
@@ -124,11 +147,22 @@
                     </div>
                 </x-table-card>
 
-                <!-- Recent Activity / Logbook -->
-                @if(Auth::user()->role !== 'mahasiswa')
+                <!-- Recent Activity / Logbook & Feedback Terbaru (Sekarang tampil juga untuk Mahasiswa) -->
                 <div class="bg-white dark:bg-slate-800/50 dark:backdrop-blur-xl rounded-xl shadow-sm border border-slate-100 dark:border-slate-700/50 overflow-hidden transition-all duration-300">
-                    <div class="px-6 py-4 border-b border-slate-50 dark:border-slate-700 bg-slate-50/30 dark:bg-slate-900/30">
-                        <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100 uppercase tracking-tight">Logbook Terbaru</h3>
+                    <div class="px-6 py-4 border-b border-slate-50 dark:border-slate-700 bg-slate-50/30 dark:bg-slate-900/30 flex items-center justify-between gap-3">
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100 uppercase tracking-tight">
+                                {{ $isStudentDash ? 'Logbook & Feedback Bimbingan Terbaru' : 'Logbook Terbaru' }}
+                            </h3>
+                            @if($isStudentDash)
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Catatan perkembangan dan arahan koreksi terbaru dari dosen pembimbing.</p>
+                            @endif
+                        </div>
+                        @if($isStudentDash)
+                            <div class="flex items-center gap-2 shrink-0">
+                                <a href="{{ route('logbooks.index') }}" class="text-xs font-bold text-orange-600 dark:text-orange-400 hover:underline whitespace-nowrap">Lihat Semua</a>
+                            </div>
+                        @endif
                     </div>
                     <div class="p-6">
                         <div class="relative border-l border-slate-100 dark:border-slate-700 ml-3 space-y-8">
@@ -153,7 +187,7 @@
 
                                         @if($logbook->feedback)
                                             <div class="flex items-start gap-1.5 pt-2 {{ $logbook->notes ? 'border-t border-slate-100 dark:border-slate-800/50' : '' }}">
-                                                <span class="text-[11px] font-black text-orange-500 uppercase tracking-wider select-none shrink-0 w-16">Feedback:</span>
+                                                <span class="text-[11px] font-black text-orange-600 dark:text-orange-400 uppercase tracking-wider select-none shrink-0 w-16">Feedback:</span>
                                                 <div class="space-y-1">
                                                     <p class="text-slate-800 dark:text-slate-200 font-bold leading-relaxed">{{ $logbook->feedback }}</p>
                                                     @if($logbook->feedback_document_url)
@@ -169,28 +203,28 @@
                                     
                                     <!-- Metadata footer -->
                                     <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-tight">
-                                        @if(Auth::user()->role === 'mahasiswa')
+                                        @if($isStudentDash)
                                             <div class="flex items-center gap-1.5">
-                                                <svg class="w-3.5 h-3.5 text-slate-300" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"></path></svg>
-                                                <span>Dosen: <span class="text-slate-600 dark:text-slate-400 font-black">{{ $logbook->dosen->name ?? '-' }}</span> ({{ $logbook->dosen_id === $logbook->thesis->pembimbing1_id ? 'Pembimbing 1' : ($logbook->dosen_id === $logbook->thesis->pembimbing2_id ? 'Pembimbing 2' : 'Dosen') }})</span>
+                                                <svg class="w-3.5 h-3.5 text-slate-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"></path></svg>
+                                                <span>Dosen: <span class="text-slate-700 dark:text-slate-300 font-black">{{ $logbook->dosen?->name ?? '-' }}</span> ({{ $logbook->dosen_id === $logbook->thesis?->pembimbing1_id ? 'Pembimbing 1' : ($logbook->dosen_id === $logbook->thesis?->pembimbing2_id ? 'Pembimbing 2' : 'Dosen') }})</span>
                                             </div>
                                         @else
                                             <div class="flex items-center gap-1.5">
-                                                <svg class="w-3.5 h-3.5 text-slate-300" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"></path></svg>
-                                                <span>Mahasiswa: <span class="text-slate-600 dark:text-slate-400 font-black">{{ $logbook->thesis->student->name }}</span></span>
+                                                <svg class="w-3.5 h-3.5 text-slate-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"></path></svg>
+                                                <span>Mahasiswa: <span class="text-slate-700 dark:text-slate-300 font-black">{{ $logbook->thesis?->student?->name ?? '-' }}</span></span>
                                             </div>
                                             @if(Auth::user()->role === 'admin' || Auth::user()->role === 'kaprodi')
                                                 <div class="flex items-center gap-1.5 border-l border-slate-200 dark:border-slate-700 pl-4">
-                                                    <svg class="w-3.5 h-3.5 text-slate-300" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"></path></svg>
-                                                    <span>Dosen: <span class="text-slate-600 dark:text-slate-400 font-black">{{ $logbook->dosen->name ?? '-' }}</span> ({{ $logbook->dosen_id === $logbook->thesis->pembimbing1_id ? 'Pembimbing 1' : ($logbook->dosen_id === $logbook->thesis->pembimbing2_id ? 'Pembimbing 2' : 'Dosen') }})</span>
+                                                    <svg class="w-3.5 h-3.5 text-slate-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"></path></svg>
+                                                    <span>Dosen: <span class="text-slate-700 dark:text-slate-300 font-black">{{ $logbook->dosen?->name ?? '-' }}</span> ({{ $logbook->dosen_id === $logbook->thesis?->pembimbing1_id ? 'Pembimbing 1' : ($logbook->dosen_id === $logbook->thesis?->pembimbing2_id ? 'Pembimbing 2' : 'Dosen') }})</span>
                                                 </div>
                                             @endif
                                         @endif
                                         
                                         @if($logbook->document_path)
                                             <div class="flex items-center gap-1.5 border-l border-slate-200 dark:border-slate-700 pl-4">
-                                                <svg class="w-3.5 h-3.5 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"></path></svg>
-                                                <a href="{{ route('download.private', ['path' => $logbook->document_path]) }}" target="_blank" class="text-orange-600 hover:text-orange-700 transition-colors font-black hover:underline" title="{{ $logbook->document_original_name }}">Unduh Berkas</a>
+                                                <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"></path></svg>
+                                                <a href="{{ route('download.private', ['path' => $logbook->document_path]) }}" target="_blank" class="text-orange-600 dark:text-orange-400 hover:text-orange-700 transition-colors font-black hover:underline" title="{{ $logbook->document_original_name }}">Unduh Berkas</a>
                                             </div>
                                         @endif
                                     </div>
@@ -212,7 +246,6 @@
                         </div>
                     @endif
                 </div>
-                @endif
             </div>
 
             <!-- Right Column: Sidebar -->

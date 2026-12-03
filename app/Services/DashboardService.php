@@ -28,11 +28,25 @@ class DashboardService
             'recentLogbooks' => collect(),
             'seminar' => null,
             'defense' => null,
+            'graduation' => null,
             'mySeminarSchedule' => null,
             'myDefenseSchedule' => null,
             'daysSinceLastSession' => null,
             'isStale' => false,
+            'isCriticalStale' => false,
             'progress' => $this->calculateStudentProgress(null, 0, null, null),
+            'activeWaveInfo' => null,
+            'studentActionCenter' => [
+                'items' => [],
+                'total_actions' => 0,
+                'unconfirmed_count' => 0,
+                'pending_seminar_revisions' => 0,
+                'pending_defense_revisions' => 0,
+                'rejected_count' => 0,
+            ],
+            'studentProfileChecklist' => $this->buildStudentProfileChecklist($user),
+            'studentResearchKeywords' => ['query' => '', 'chips' => [], 'raw_title' => ''],
+            'studentBookmarksCount' => \App\Models\JournalBookmark::where('user_id', $user->id)->count(),
         ];
 
         $data['thesis'] = Thesis::with(['pembimbing1', 'pembimbing2'])
@@ -40,7 +54,8 @@ class DashboardService
 
         if ($data['thesis']) {
             $thesis = $data['thesis'];
-            $data['upcomingSessions'] = MentoringSession::where('thesis_id', $thesis->id)
+            $data['upcomingSessions'] = MentoringSession::with('dosen')
+                ->where('thesis_id', $thesis->id)
                 ->where('scheduled_at', '>=', now())
                 ->whereIn('status', ['pending', 'approved'])
                 ->orderBy('scheduled_at', 'asc')
@@ -57,19 +72,24 @@ class DashboardService
                 ->where('dosen_id', $thesis->pembimbing2_id)
                 ->where('status', 'completed')->where('is_absent', false)->count();
 
-            $data['recentLogbooks'] = MentoringSession::where('thesis_id', $thesis->id)
-                ->whereNotNull('notes')->where('status', 'completed')
-                ->orderBy('scheduled_at', 'desc')->paginate(5, ['*'], 'logbook_page');
+            $data['recentLogbooks'] = MentoringSession::with(['dosen', 'thesis'])
+                ->where('thesis_id', $thesis->id)
+                ->where('status', 'completed')
+                ->where(function ($q) {
+                    $q->whereNotNull('notes')->orWhereNotNull('feedback');
+                })
+                ->orderBy('scheduled_at', 'desc')
+                ->paginate(5, ['*'], 'logbook_page');
 
-            $data['seminar'] = SeminarApplication::where('thesis_id', $thesis->id)->first();
-            $data['defense'] = ThesisDefenseApplication::where('thesis_id', $thesis->id)->first();
+            $data['seminar'] = SeminarApplication::where('thesis_id', $thesis->id)->latest('id')->first();
+            $data['defense'] = ThesisDefenseApplication::where('thesis_id', $thesis->id)->latest('id')->first();
             $data['graduation'] = \App\Models\Graduation::where('thesis_id', $thesis->id)->first();
 
             $data['mySeminarSchedule'] = SeminarScheduleDetail::with(['schedule', 'revisions', 'examiner1', 'examiner2', 'thesis.pembimbing1', 'thesis.pembimbing2'])
-                ->where('thesis_id', $thesis->id)->first();
+                ->where('thesis_id', $thesis->id)->latest('id')->first();
             
             $data['myDefenseSchedule'] = ThesisDefenseScheduleDetail::with(['schedule', 'revisions', 'examiner1', 'examiner2', 'thesis.pembimbing1', 'thesis.pembimbing2'])
-                ->where('thesis_id', $thesis->id)->first();
+                ->where('thesis_id', $thesis->id)->latest('id')->first();
 
             $lastSession = MentoringSession::where('thesis_id', $thesis->id)
                 ->where('status', 'completed')->orderBy('scheduled_at', 'desc')->first();
@@ -98,11 +118,188 @@ class DashboardService
                     // Silently continue
                 }
             }
+
+            // Build Student Action Center (unconfirmed attendance, pending revisions, rejected applications)
+            $data['studentActionCenter'] = $this->buildStudentActionCenter(
+                $data['upcomingSessions'],
+                $data['seminar'],
+                $data['defense'],
+                $data['graduation'],
+                $data['mySeminarSchedule'],
+                $data['myDefenseSchedule']
+            );
+
+            // Extract AI research keywords from thesis title for quick journal recommendations
+            $displayTitle = $thesis->final_title ?: $thesis->title;
+            if (!empty($displayTitle)) {
+                $extracted = app(JournalAiService::class)->extractKeywords($displayTitle);
+                $extracted['chips'] = array_slice($extracted['chips'] ?? [], 0, 5);
+                $data['studentResearchKeywords'] = $extracted;
+            }
+        }
+
+        // Active Wave Info (consistent with Lecturer & Admin dashboards)
+        $activeWave = Wave::getCurrentActive();
+        if ($activeWave) {
+            $endDate = $activeWave->end_date ? \Carbon\Carbon::parse($activeWave->end_date)->endOfDay() : null;
+            $daysRemaining = $endDate ? (int) now()->startOfDay()->diffInDays($endDate, false) : null;
+            $data['activeWaveInfo'] = [
+                'id' => $activeWave->id,
+                'name' => $activeWave->name,
+                'start_date' => $activeWave->start_date,
+                'end_date' => $activeWave->end_date,
+                'days_remaining' => $daysRemaining,
+                'is_active' => (bool) $activeWave->is_active,
+                'is_expired' => $endDate ? $endDate->isPast() : false,
+            ];
         }
 
         $data['topicTrends'] = $this->getTopicTrends();
         
         return $data;
+    }
+
+    /**
+     * Build prioritized actionable tasks for the Student Action Center.
+     */
+    private function buildStudentActionCenter($upcomingSessions, $seminar, $defense, $graduation, $mySeminarSchedule, $myDefenseSchedule): array
+    {
+        $items = [];
+
+        // 1. Approved upcoming mentoring sessions awaiting attendance confirmation
+        $unconfirmedSessions = $upcomingSessions->filter(function ($session) {
+            return $session->status === 'approved'
+                && !in_array($session->student_attendance_status, ['attending', 'permission'], true);
+        });
+
+        foreach ($unconfirmedSessions->take(2) as $session) {
+            $dosenName = $session->dosen?->name ?? 'Dosen Pembimbing';
+            $dateStr = $session->scheduled_at
+                ? $session->scheduled_at->locale('id')->translatedFormat('d M Y, H:i') . ' WIB'
+                : '-';
+            $items[] = [
+                'type' => 'attendance',
+                'tone' => 'amber',
+                'badge' => 'Konfirmasi Kehadiran',
+                'title' => "Konfirmasi jadwal bimbingan bersama {$dosenName}",
+                'subtitle' => "{$session->topic} • {$dateStr}",
+                'cta' => 'Konfirmasi Sekarang',
+                'url' => route('mentoring.student_index', ['highlight' => $session->id]),
+            ];
+        }
+
+        // 2. Rejected applications needing document revision
+        $rejectedCount = 0;
+        if ($seminar && $seminar->status === 'rejected') {
+            $rejectedCount++;
+            $items[] = [
+                'type' => 'rejected_seminar',
+                'tone' => 'rose',
+                'badge' => 'Berkas Seminar Ditolak',
+                'title' => 'Pendaftaran Seminar Proposal perlu perbaikan berkas',
+                'subtitle' => $seminar->admin_feedback ? \Illuminate\Support\Str::limit($seminar->admin_feedback, 110) : 'Periksa catatan verifikator dan unggah ulang dokumen yang ditolak.',
+                'cta' => 'Perbaiki Berkas',
+                'url' => route('seminar-applications.index'),
+            ];
+        }
+
+        if ($defense && $defense->status === 'rejected') {
+            $rejectedCount++;
+            $items[] = [
+                'type' => 'rejected_defense',
+                'tone' => 'rose',
+                'badge' => 'Berkas Sidang Ditolak',
+                'title' => 'Pendaftaran Sidang Skripsi perlu perbaikan berkas',
+                'subtitle' => $defense->admin_feedback ? \Illuminate\Support\Str::limit($defense->admin_feedback, 110) : 'Periksa catatan verifikator dan unggah ulang dokumen yang ditolak.',
+                'cta' => 'Perbaiki Berkas',
+                'url' => route('thesis-defense-applications.index'),
+            ];
+        }
+
+        if ($graduation && $graduation->status === 'rejected') {
+            $rejectedCount++;
+            $items[] = [
+                'type' => 'rejected_graduation',
+                'tone' => 'rose',
+                'badge' => 'Yudisium Perlu Perbaikan',
+                'title' => 'Berkas Bebas Tanggungan / Yudisium ditolak',
+                'subtitle' => $graduation->rejection_reason ? \Illuminate\Support\Str::limit($graduation->rejection_reason, 110) : 'Lengkapi ulang syarat bebas tanggungan Anda.',
+                'cta' => 'Lengkapi Berkas',
+                'url' => route('student.graduation'),
+            ];
+        }
+
+        // 3. Pending Seminar Revisions
+        $pendingSemRev = 0;
+        if ($mySeminarSchedule && $mySeminarSchedule->revisions->isNotEmpty()) {
+            $pendingSemRev = $mySeminarSchedule->revisions->where('status', '!=', 'approved')->count();
+            if ($pendingSemRev > 0) {
+                $totalSemRev = $mySeminarSchedule->revisions->count();
+                $items[] = [
+                    'type' => 'seminar_revision',
+                    'tone' => 'blue',
+                    'badge' => 'Revisi Seminar',
+                    'title' => "{$pendingSemRev} dari {$totalSemRev} penguji Seminar menunggu penyelesaian revisi",
+                    'subtitle' => 'Buka ruang diskusi revisi untuk mengunggah perbaikan naskah dan meminta ACC.',
+                    'cta' => 'Buka Ruang Revisi',
+                    'url' => route('student-seminar-revisions.index'),
+                ];
+            }
+        }
+
+        // 4. Pending Defense Revisions
+        $pendingDefRev = 0;
+        if ($myDefenseSchedule && $myDefenseSchedule->revisions->isNotEmpty()) {
+            $pendingDefRev = $myDefenseSchedule->revisions->where('status', '!=', 'approved')->count();
+            if ($pendingDefRev > 0) {
+                $totalDefRev = $myDefenseSchedule->revisions->count();
+                $items[] = [
+                    'type' => 'defense_revision',
+                    'tone' => 'blue',
+                    'badge' => 'Revisi Sidang',
+                    'title' => "{$pendingDefRev} dari {$totalDefRev} penguji Sidang menunggu penyelesaian revisi",
+                    'subtitle' => 'Selesaikan revisi sidang akhir agar dapat membuka tahap Yudisium & SKL.',
+                    'cta' => 'Buka Revisi Sidang',
+                    'url' => route('student-defense-revisions.index'),
+                ];
+            }
+        }
+
+        return [
+            'items' => $items,
+            'total_actions' => $unconfirmedSessions->count() + $rejectedCount + ($pendingSemRev > 0 ? 1 : 0) + ($pendingDefRev > 0 ? 1 : 0),
+            'unconfirmed_count' => $unconfirmedSessions->count(),
+            'pending_seminar_revisions' => $pendingSemRev,
+            'pending_defense_revisions' => $pendingDefRev,
+            'rejected_count' => $rejectedCount,
+        ];
+    }
+
+    /**
+     * Evaluate student profile completeness across 5 actionable items on /profile.
+     */
+    private function buildStudentProfileChecklist($user): array
+    {
+        $checks = [
+            'Email Aktif' => !empty($user->email),
+            'Nomor WhatsApp' => !empty($user->phone_number),
+            'Tanggal Lahir' => !empty($user->birth_date),
+            'Foto Profil' => !empty($user->avatar),
+            'Tanda Tangan Digital' => !empty($user->signature),
+        ];
+
+        $total = count($checks);
+        $completed = count(array_filter($checks));
+        $missing = array_keys(array_filter($checks, fn ($ok) => !$ok));
+
+        return [
+            'completed_count' => $completed,
+            'total_count' => $total,
+            'percent' => (int) round(($completed / max(1, $total)) * 100),
+            'is_complete' => $completed === $total,
+            'missing_labels' => $missing,
+            'items' => $checks,
+        ];
     }
 
     public function calculateStudentProgress($thesis, $pastSessionsCount, $seminar, $defense, $mySeminarSchedule = null, $myDefenseSchedule = null, $graduation = null, ?array $defenseRevisionStats = null, bool $preloaded = false)
