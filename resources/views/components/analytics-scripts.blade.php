@@ -15,7 +15,7 @@
     $clarityProjectId = preg_match('/^[a-zA-Z0-9_-]{4,64}$/', $rawClarityId) ? $rawClarityId : '';
 
     $rawSentryLoader = trim((string) config('analytics.sentry.js_loader_url', ''));
-    $sentryJsLoader = preg_match('#^https://(js|browser)\.sentry-cdn\.com/[a-zA-Z0-9._/\-]+$#i', $rawSentryLoader)
+    $sentryJsLoader = preg_match('#^https://(js(?:-[a-z]{2})?|browser)\.sentry-cdn\.com/[a-zA-Z0-9._/\-]+$#i', $rawSentryLoader)
         ? $rawSentryLoader
         : '';
 

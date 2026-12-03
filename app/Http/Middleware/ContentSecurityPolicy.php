@@ -46,8 +46,9 @@ class ContentSecurityPolicy
                 }
 
                 $sentryLoader = trim((string) config('analytics.sentry.js_loader_url', ''));
-                if ($sentryLoader !== '' && preg_match('#^https://(js|browser)\.sentry-cdn\.com/#i', $sentryLoader)) {
-                    $analyticsScriptOrigins[] = 'https://js.sentry-cdn.com';
+                if ($sentryLoader !== '' && preg_match('#^https://(js(?:-[a-z]{2})?|browser)\.sentry-cdn\.com/#i', $sentryLoader, $sentryMatch)) {
+                    $sentryHost = strtolower($sentryMatch[1]) . '.sentry-cdn.com';
+                    $analyticsScriptOrigins[] = 'https://' . $sentryHost;
                     $analyticsScriptOrigins[] = 'https://browser.sentry-cdn.com';
                 }
             }

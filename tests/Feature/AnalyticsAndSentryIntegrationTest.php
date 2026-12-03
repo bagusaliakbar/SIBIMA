@@ -129,6 +129,9 @@ class AnalyticsAndSentryIntegrationTest extends TestCase
         $response->assertDontSee('static.cloudflareinsights.com/beacon.min.js', false);
         $response->assertDontSee('www.clarity.ms/tag/', false);
 
+        // Switch back to guest session before testing /login
+        auth()->logout();
+
         // Malformed script injection attempt in config must be ignored
         config([
             'analytics.exclude_roles' => [],
@@ -137,8 +140,20 @@ class AnalyticsAndSentryIntegrationTest extends TestCase
         ]);
 
         $guestRes = $this->get(route('login'));
+        $guestRes->assertStatus(200);
         $guestRes->assertDontSee('www.clarity.ms/tag/', false);
         $guestRes->assertDontSee('evil.example.com', false);
+
+        // Regional EU Sentry CDN loader (js-de.sentry-cdn.com) must be accepted & whitelisted in CSP
+        config([
+            'analytics.clarity.project_id' => '',
+            'analytics.sentry.js_loader_url' => 'https://js-de.sentry-cdn.com/abcdef1234567890abcdef1234567890.min.js',
+        ]);
+
+        $euRes = $this->get(route('login'));
+        $euRes->assertStatus(200);
+        $euRes->assertSee('https://js-de.sentry-cdn.com/abcdef1234567890abcdef1234567890.min.js', false);
+        $this->assertStringContainsString('https://js-de.sentry-cdn.com', (string) $euRes->headers->get('Content-Security-Policy'));
     }
 
     public function test_sentry_reporter_parses_dsn_filters_4xx_sends_valid_envelope_and_deduplicates(): void
