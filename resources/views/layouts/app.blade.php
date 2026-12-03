@@ -47,8 +47,9 @@
             }
         </script>
         @stack('styles')
+        <x-analytics-scripts />
     </head>
-    <body class="font-sans antialiased bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200 overflow-hidden selection:bg-orange-100 selection:text-orange-900 transition-colors duration-300">
+    <body @if(config('analytics.clarity.strict_masking', true)) data-clarity-mask="true" @endif class="font-sans antialiased bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200 overflow-hidden selection:bg-orange-100 selection:text-orange-900 transition-colors duration-300">
         <a href="#main-content"
            class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[90] focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-orange-600 focus:text-white focus:text-xs focus:font-bold focus:shadow-lg">
             Lewati ke Konten Utama

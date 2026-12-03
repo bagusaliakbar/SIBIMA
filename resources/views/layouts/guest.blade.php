@@ -181,8 +181,9 @@
                 border-color: #f97316 !important;
             }
         </style>
+        <x-analytics-scripts />
     </head>
-    <body class="font-sans antialiased min-h-screen flex flex-col {{ $card ? 'justify-center items-center p-3 sm:p-6' : 'justify-between items-stretch p-0' }} transition-colors duration-300 relative overflow-x-hidden selection:bg-orange-500 selection:text-white">
+    <body @if(config('analytics.clarity.strict_masking', true)) data-clarity-mask="true" @endif class="font-sans antialiased min-h-screen flex flex-col {{ $card ? 'justify-center items-center p-3 sm:p-6' : 'justify-between items-stretch p-0' }} transition-colors duration-300 relative overflow-x-hidden selection:bg-orange-500 selection:text-white">
         
         <!-- Tech Dot-Grid Background -->
         <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">

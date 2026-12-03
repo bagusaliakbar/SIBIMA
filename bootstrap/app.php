@@ -102,6 +102,10 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->with('warning', 'Token keamanan formulir telah diperbarui karena halaman terlalu lama terbuka. Silakan kirim ulang data Anda.');
         };
 
+        $exceptions->reportable(function (\Throwable $e) {
+            app(\App\Services\SentryReporter::class)->captureException($e);
+        });
+
         $exceptions->render(function (TokenMismatchException $e, Request $request) use ($handleTokenMismatch) {
             return $handleTokenMismatch($request);
         });
