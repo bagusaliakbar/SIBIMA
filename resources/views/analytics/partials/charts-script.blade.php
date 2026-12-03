@@ -1,6 +1,7 @@
     <!-- Chart.js & Datalabels Plugin -->
     <script src="{{ asset('assets/vendor/chartjs/chart.umd.min.js') }}"></script>
     <script src="{{ asset('assets/vendor/chartjs/chartjs-plugin-datalabels.min.js') }}"></script>
+    <x-chart-animations />
 
     <script>
         // Global chart collection for dynamic dark/light mode updates
@@ -54,7 +55,7 @@
             // 1. Chart Seminar P1 (Horizontal Bar)
             const rawP1 = @json($chartSeminarP1);
             const ctxP1 = document.getElementById('chartSeminarP1').getContext('2d');
-            window.sibimaCharts['chartSeminarP1'] = new Chart(ctxP1, {
+            window.sibimaCreateAnimatedChart(ctxP1, {
                 type: 'bar',
                 data: {
                     labels: rawP1.labels,
@@ -91,7 +92,7 @@
             // 2. Chart Seminar P2 (Horizontal Bar)
             const rawP2 = @json($chartSeminarP2);
             const ctxP2 = document.getElementById('chartSeminarP2').getContext('2d');
-            window.sibimaCharts['chartSeminarP2'] = new Chart(ctxP2, {
+            window.sibimaCreateAnimatedChart(ctxP2, {
                 type: 'bar',
                 data: {
                     labels: rawP2.labels,
@@ -128,7 +129,7 @@
             // 3. Chart Cohort Seminar (Stacked Column)
             const rawCohortSem = @json($chartCohortSeminar);
             const ctxCohortSem = document.getElementById('chartCohortSeminar').getContext('2d');
-            window.sibimaCharts['chartCohortSeminar'] = new Chart(ctxCohortSem, {
+            window.sibimaCreateAnimatedChart(ctxCohortSem, {
                 type: 'bar',
                 data: {
                     labels: rawCohortSem.labels,
@@ -164,7 +165,7 @@
             // 4. Chart Unfinished By Advisor (Grouped Horizontal Bar)
             const rawUnfinished = @json($chartUnfinishedByAdvisor);
             const ctxUnfinished = document.getElementById('chartUnfinishedByAdvisor').getContext('2d');
-            window.sibimaCharts['chartUnfinishedByAdvisor'] = new Chart(ctxUnfinished, {
+            window.sibimaCreateAnimatedChart(ctxUnfinished, {
                 type: 'bar',
                 data: {
                     labels: rawUnfinished.labels,
@@ -227,7 +228,7 @@
             // 4b. Chart Distribution By Advisor (Stacked Column)
             const rawDistribution = @json($chartDistributionByAdvisor);
             const ctxDistribution = document.getElementById('chartDistributionByAdvisor').getContext('2d');
-            window.sibimaCharts['chartDistributionByAdvisor'] = new Chart(ctxDistribution, {
+            window.sibimaCreateAnimatedChart(ctxDistribution, {
                 type: 'bar',
                 data: {
                     labels: rawDistribution.labels,
@@ -320,7 +321,7 @@
             // 5. Chart Stages (Donut)
             const rawStages = @json($chartStages);
             const ctxStages = document.getElementById('chartStages').getContext('2d');
-            window.sibimaCharts['chartStages'] = new Chart(ctxStages, {
+            window.sibimaCreateAnimatedChart(ctxStages, {
                 type: 'doughnut',
                 data: {
                     labels: rawStages.labels,
@@ -360,7 +361,7 @@
             // 6. Chart Cohort Defense (Grouped Column)
             const rawCohortDef = @json($chartCohortDefense);
             const ctxCohortDef = document.getElementById('chartCohortDefense').getContext('2d');
-            window.sibimaCharts['chartCohortDefense'] = new Chart(ctxCohortDef, {
+            window.sibimaCreateAnimatedChart(ctxCohortDef, {
                 type: 'bar',
                 data: {
                     labels: rawCohortDef.labels,
@@ -400,7 +401,7 @@
             gradientOrange.addColorStop(0, 'rgba(249, 115, 22, 0.4)');
             gradientOrange.addColorStop(1, 'rgba(249, 115, 22, 0.0)');
 
-            window.sibimaCharts['chartMonthlyTrends'] = new Chart(ctxMonthly, {
+            window.sibimaCreateAnimatedChart(ctxMonthly, {
                 type: 'line',
                 data: {
                     labels: rawMonthly.labels,
@@ -456,7 +457,7 @@
             // 8. Chart Health (Donut)
             const rawHealth = @json($chartHealth);
             const ctxHealth = document.getElementById('chartHealth').getContext('2d');
-            window.sibimaCharts['chartHealth'] = new Chart(ctxHealth, {
+            window.sibimaCreateAnimatedChart(ctxHealth, {
                 type: 'doughnut',
                 data: {
                     labels: rawHealth.labels,
@@ -493,7 +494,7 @@
             // 9. Chart Workload (Horizontal Bar)
             const rawWorkload = @json($chartWorkload);
             const ctxWorkload = document.getElementById('chartWorkload').getContext('2d');
-            window.sibimaCharts['chartWorkload'] = new Chart(ctxWorkload, {
+            window.sibimaCreateAnimatedChart(ctxWorkload, {
                 type: 'bar',
                 data: {
                     labels: rawWorkload.labels,
@@ -550,7 +551,7 @@
             // 10. Chart Scores (Bar)
             const rawScores = @json($chartScores);
             const ctxScores = document.getElementById('chartScores').getContext('2d');
-            window.sibimaCharts['chartScores'] = new Chart(ctxScores, {
+            window.sibimaCreateAnimatedChart(ctxScores, {
                 type: 'bar',
                 data: {
                     labels: rawScores.labels,
@@ -584,7 +585,7 @@
             // 11. Chart Topics (Polar Area)
             const rawTopics = @json($chartTopics);
             const ctxTopics = document.getElementById('chartTopics').getContext('2d');
-            window.sibimaCharts['chartTopics'] = new Chart(ctxTopics, {
+            window.sibimaCreateAnimatedChart(ctxTopics, {
                 type: 'polarArea',
                 data: {
                     labels: rawTopics.labels,
@@ -629,7 +630,7 @@
             // 12. Chart Wave Duration (Bar)
             const rawWave = @json($chartWaveDuration);
             const ctxWave = document.getElementById('chartWaveDuration').getContext('2d');
-            window.sibimaCharts['chartWaveDuration'] = new Chart(ctxWave, {
+            window.sibimaCreateAnimatedChart(ctxWave, {
                 type: 'bar',
                 data: {
                     labels: rawWave.labels,
@@ -661,6 +662,14 @@
                 }
             });
 
+            // Sync live theme colors right before unvisited charts mount on scroll
+            window.sibimaBeforeChartMount = function (cfg, key) {
+                const liveDark = document.documentElement.classList.contains('dark');
+                const liveTheme = getChartThemeColors(liveDark);
+                Chart.defaults.color = liveTheme.textColor;
+                applyThemeToConfig(cfg, key, liveDark, liveTheme);
+            };
+
             // Listen for Dark Mode toggle via MutationObserver on <html> class
             const htmlEl = document.documentElement;
             const observer = new MutationObserver(function (mutations) {
@@ -674,74 +683,70 @@
             observer.observe(htmlEl, { attributes: true });
         });
 
+        function applyThemeToConfig(cfg, key, isDark, theme) {
+            if (!cfg) return;
+
+            if (key === 'chartUnfinishedByAdvisor' && cfg.data && cfg.data.datasets && cfg.data.datasets[2]) {
+                cfg.data.datasets[2].backgroundColor = isDark ? 'rgba(148, 163, 184, 0.35)' : 'rgba(148, 163, 184, 0.4)';
+                cfg.data.datasets[2].borderColor = isDark ? '#94a3b8' : '#64748b';
+            }
+
+            if (key === 'chartWorkload' && cfg.data && cfg.data.datasets && cfg.data.datasets[1]) {
+                cfg.data.datasets[1].backgroundColor = isDark ? 'rgba(148, 163, 184, 0.35)' : 'rgba(148, 163, 184, 0.4)';
+                cfg.data.datasets[1].borderColor = isDark ? '#94a3b8' : '#64748b';
+            }
+
+            if (['chartStages', 'chartHealth', 'chartTopics'].includes(key) && cfg.data && cfg.data.datasets && cfg.data.datasets[0]) {
+                cfg.data.datasets[0].borderColor = isDark ? '#1e293b' : '#ffffff';
+                cfg.data.datasets[0].borderWidth = isDark ? 2 : 1;
+            }
+
+            if (cfg.options && cfg.options.scales) {
+                if (cfg.options.scales.x) {
+                    if (cfg.options.scales.x.ticks) cfg.options.scales.x.ticks.color = theme.textColor;
+                    if (cfg.options.scales.x.grid) cfg.options.scales.x.grid.color = theme.gridColor;
+                }
+                if (cfg.options.scales.y) {
+                    if (cfg.options.scales.y.ticks) cfg.options.scales.y.ticks.color = theme.textColor;
+                    if (cfg.options.scales.y.grid) cfg.options.scales.y.grid.color = theme.gridColor;
+                }
+                if (cfg.options.scales.r && cfg.options.scales.r.grid) {
+                    cfg.options.scales.r.grid.color = theme.gridColor;
+                }
+            }
+
+            if (cfg.options && cfg.options.plugins) {
+                if (cfg.options.plugins.legend && cfg.options.plugins.legend.labels) {
+                    cfg.options.plugins.legend.labels.color = theme.textColor;
+                }
+                if (cfg.options.plugins.tooltip) {
+                    cfg.options.plugins.tooltip.backgroundColor = theme.tooltipBg;
+                }
+                if (key === 'chartMonthlyTrends' && cfg.options.plugins.datalabels) {
+                    cfg.options.plugins.datalabels.color = isDark ? '#f1f5f9' : '#1e293b';
+                    cfg.options.plugins.datalabels.textStrokeColor = isDark ? '#0f172a' : '#ffffff';
+                }
+            }
+        }
+
         // Function to dynamically refresh all Chart.js colors on dark mode toggle
         function applyThemeToAllCharts(isDark) {
             const theme = getChartThemeColors(isDark);
             Chart.defaults.color = theme.textColor;
 
-            // Update Batas Kuota dataset styling on theme change
-            if (window.sibimaCharts['chartUnfinishedByAdvisor']) {
-                const c = window.sibimaCharts['chartUnfinishedByAdvisor'];
-                if (c.data && c.data.datasets && c.data.datasets[2]) {
-                    c.data.datasets[2].backgroundColor = isDark ? 'rgba(148, 163, 184, 0.35)' : 'rgba(148, 163, 184, 0.4)';
-                    c.data.datasets[2].borderColor = isDark ? '#94a3b8' : '#64748b';
-                }
-            }
-
-            if (window.sibimaCharts['chartWorkload']) {
-                const c = window.sibimaCharts['chartWorkload'];
-                if (c.data && c.data.datasets && c.data.datasets[1]) {
-                    c.data.datasets[1].backgroundColor = isDark ? 'rgba(148, 163, 184, 0.35)' : 'rgba(148, 163, 184, 0.4)';
-                    c.data.datasets[1].borderColor = isDark ? '#94a3b8' : '#64748b';
-                }
-            }
-
-            // Update border colors for doughnut & polar charts
-            ['chartStages', 'chartHealth', 'chartTopics'].forEach(id => {
-                if (window.sibimaCharts[id] && window.sibimaCharts[id].data && window.sibimaCharts[id].data.datasets && window.sibimaCharts[id].data.datasets[0]) {
-                    window.sibimaCharts[id].data.datasets[0].borderColor = isDark ? '#1e293b' : '#ffffff';
-                    window.sibimaCharts[id].data.datasets[0].borderWidth = isDark ? 2 : 1;
-                }
-            });
-
-            Object.values(window.sibimaCharts).forEach(chart => {
+            Object.entries(window.sibimaCharts).forEach(([key, chart]) => {
                 if (!chart) return;
-
-                if (chart.options.scales) {
-                    if (chart.options.scales.x) {
-                        if (chart.options.scales.x.ticks) chart.options.scales.x.ticks.color = theme.textColor;
-                        if (chart.options.scales.x.grid) chart.options.scales.x.grid.color = theme.gridColor;
-                    }
-                    if (chart.options.scales.y) {
-                        if (chart.options.scales.y.ticks) chart.options.scales.y.ticks.color = theme.textColor;
-                        if (chart.options.scales.y.grid) chart.options.scales.y.grid.color = theme.gridColor;
-                    }
-                    if (chart.options.scales.r && chart.options.scales.r.grid) {
-                        chart.options.scales.r.grid.color = theme.gridColor;
-                    }
-                }
-
-                if (chart.options.plugins && chart.options.plugins.legend && chart.options.plugins.legend.labels) {
-                    chart.options.plugins.legend.labels.color = theme.textColor;
-                }
-
-                if (chart.options.plugins && chart.options.plugins.tooltip) {
-                    chart.options.plugins.tooltip.backgroundColor = theme.tooltipBg;
-                }
-
-                if (chart.options.plugins && chart.options.plugins.datalabels) {
-                    if (chart.canvas && chart.canvas.id === 'chartMonthlyTrends') {
-                        chart.options.plugins.datalabels.color = isDark ? '#f1f5f9' : '#1e293b';
-                        chart.options.plugins.datalabels.textStrokeColor = isDark ? '#0f172a' : '#ffffff';
-                    }
-                }
-
-                chart.update();
+                applyThemeToConfig(chart, key, isDark, theme);
+                chart.update('none');
             });
         }
 
         // Function to download a single chart as high-resolution PNG with solid background
         function downloadChartAsPng(canvasId, fileName) {
+            if (typeof window.sibimaEnsureChartRendered === 'function') {
+                window.sibimaEnsureChartRendered(canvasId);
+            }
+
             const canvas = document.getElementById(canvasId);
             if (!canvas) return;
 

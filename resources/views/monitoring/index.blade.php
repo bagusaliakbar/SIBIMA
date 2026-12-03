@@ -79,6 +79,7 @@
         </div>
 
         <script src="{{ asset('assets/vendor/chartjs/chart.umd.min.js') }}"></script>
+        <x-chart-animations />
         @if(count($chartData['labels']) > 0)
         <script>
             document.addEventListener('DOMContentLoaded', function () {
@@ -87,7 +88,8 @@
 
                 const rawData = @json($chartData);
 
-                new Chart(ctx.getContext('2d'), {
+                const isDark = document.documentElement.classList.contains('dark');
+                window.sibimaCreateAnimatedChart(ctx, {
                     type: 'bar',
                     data: rawData,
                     options: {
@@ -120,8 +122,8 @@
                             y: {
                                 stacked: true,
                                 beginAtZero: true,
-                                grid: { color: 'rgba(226, 232, 240, 0.5)' },
-                                ticks: { stepSize: 1, font: { family: 'Inter', size: 10 } }
+                                grid: { color: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(226, 232, 240, 0.6)' },
+                                ticks: { stepSize: 1, color: isDark ? '#94a3b8' : '#64748b', font: { family: 'Inter', size: 10 } }
                             }
                         }
                     }

@@ -1,4 +1,5 @@
     <script src="{{ asset('assets/vendor/chartjs/chart.umd.min.js') }}"></script>
+    <x-chart-animations />
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             const darkMode = document.documentElement.classList.contains('dark');
@@ -6,7 +7,7 @@
                 // Distribution Chart
                 const distCtx = document.getElementById('distributionChart').getContext('2d');
                 @if(Auth::user()->role === 'admin' || Auth::user()->role === 'kaprodi')
-                    new Chart(distCtx, {
+                    window.sibimaCreateAnimatedChart(distCtx, {
                         type: 'doughnut',
                         data: {
                             labels: ['Aktif', 'Selesai', 'Menunggu'],
@@ -35,7 +36,7 @@
                         }
                     });
                 @else
-                    new Chart(distCtx, {
+                    window.sibimaCreateAnimatedChart(distCtx, {
                         type: 'bar',
                         data: {
                             labels: {!! json_encode(array_keys($studentProgressDistribution)) !!},
@@ -67,7 +68,7 @@
 
                 // Activity Chart
                 const actCtx = document.getElementById('activityChart').getContext('2d');
-                new Chart(actCtx, {
+                window.sibimaCreateAnimatedChart(actCtx, {
                     type: 'line',
                     data: {
                         labels: {!! json_encode(array_keys($monthlyMentoringCounts)) !!},
@@ -105,7 +106,7 @@
                 @if(Auth::user()->role === 'admin' || Auth::user()->role === 'kaprodi')
                     // Workload Chart
                     const workCtx = document.getElementById('workloadChart').getContext('2d');
-                    new Chart(workCtx, {
+                    window.sibimaCreateAnimatedChart(workCtx, {
                         type: 'bar',
                         data: {
                             labels: {!! json_encode(array_keys($dosenWorkload)) !!},
@@ -152,7 +153,7 @@
 
                     // Score Distribution Chart
                     const scoreDistCtx = document.getElementById('scoreDistributionChart').getContext('2d');
-                    new Chart(scoreDistCtx, {
+                    window.sibimaCreateAnimatedChart(scoreDistCtx, {
                         type: 'doughnut',
                         data: {
                             labels: {!! json_encode(array_keys($scoreDistribution)) !!},
@@ -183,7 +184,7 @@
 
                     // Wave Duration Chart
                     const waveDurCtx = document.getElementById('waveDurationChart').getContext('2d');
-                    new Chart(waveDurCtx, {
+                    window.sibimaCreateAnimatedChart(waveDurCtx, {
                         type: 'line',
                         data: {
                             labels: {!! json_encode(array_keys($waveDurationStats)) !!},
@@ -229,7 +230,7 @@
 
                     // On-time Graduation Chart
                     const onTimeCtx = document.getElementById('onTimeGraduationChart').getContext('2d');
-                    new Chart(onTimeCtx, {
+                    window.sibimaCreateAnimatedChart(onTimeCtx, {
                         type: 'doughnut',
                         data: {
                             labels: ['Tepat Waktu', 'Terlambat'],
@@ -260,7 +261,7 @@
 
                     // Student Health Chart
                     const healthCtx = document.getElementById('studentHealthChart').getContext('2d');
-                    new Chart(healthCtx, {
+                    window.sibimaCreateAnimatedChart(healthCtx, {
                         type: 'pie',
                         data: {
                             labels: ['Normal', 'Kritis (Sem 13+)'],
@@ -289,7 +290,7 @@
 
                     // Cohort Completion Chart
                     const cohortCtx = document.getElementById('cohortCompletionChart').getContext('2d');
-                    new Chart(cohortCtx, {
+                    window.sibimaCreateAnimatedChart(cohortCtx, {
                         type: 'bar',
                         data: {
                             labels: {!! json_encode(array_keys($cohortCompletionData)) !!},
@@ -349,7 +350,7 @@
                         'Security': '#f43f5e', 'Networking': '#8b5cf6', 'Lainnya': '#94a3b8'
                     };
 
-                    new Chart(topicTrendCtx, {
+                    window.sibimaCreateAnimatedChart(topicTrendCtx, {
                         type: 'bar',
                         data: {
                             labels: topicCohorts,
@@ -377,6 +378,41 @@
                         }
                     });
                 @endif
+
+                // Sync live Dark/Light Mode colors for rendered and deferred (Tab 2) dashboard charts
+                function applyDashboardChartTheme(target, isDarkNow) {
+                    if (!target || !target.options) return;
+                    const tickColor = isDarkNow ? '#94a3b8' : '#64748b';
+                    const gridColor = isDarkNow ? '#334155' : '#f1f5f9';
+                    if (target.options.scales) {
+                        ['x', 'y'].forEach(function (axis) {
+                            const s = target.options.scales[axis];
+                            if (!s) return;
+                            if (s.ticks) s.ticks.color = tickColor;
+                            if (s.grid && s.grid.display !== false) s.grid.color = gridColor;
+                        });
+                    }
+                    if (target.options.plugins && target.options.plugins.legend && target.options.plugins.legend.labels) {
+                        target.options.plugins.legend.labels.color = tickColor;
+                    }
+                }
+
+                window.sibimaBeforeChartMount = function (cfg) {
+                    applyDashboardChartTheme(cfg, document.documentElement.classList.contains('dark'));
+                };
+
+                new MutationObserver(function (mutations) {
+                    mutations.forEach(function (m) {
+                        if (m.attributeName === 'class') {
+                            const isDarkNow = document.documentElement.classList.contains('dark');
+                            Object.values(window.sibimaCharts || {}).forEach(function (chart) {
+                                if (!chart) return;
+                                applyDashboardChartTheme(chart, isDarkNow);
+                                chart.update('none');
+                            });
+                        }
+                    });
+                }).observe(document.documentElement, { attributes: true });
             @endif
 
             // Live Online Users Polling for Dashboard Widget
