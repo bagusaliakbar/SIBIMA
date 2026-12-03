@@ -50,8 +50,8 @@ class MentoringReminderNotification extends Notification implements ShouldQueue
         $date = $this->session->formatted_date_time;
         $topic = $this->session->topic ?? '-';
         $location = $this->session->location ?? 'Sesuai kesepakatan';
-        $studentName = $this->session->thesis->student->name ?? 'Mahasiswa';
-        $dosenName = $this->session->dosen->name ?? 'Dosen Pembimbing';
+        $studentName = $this->session->thesis?->student?->name ?? 'Mahasiswa';
+        $dosenName = $this->session->dosen?->name ?? 'Dosen Pembimbing';
 
         return \App\Models\WaTemplate::parse('mentoring_reminder', [
             'nama_penerima' => $notifiable->name,

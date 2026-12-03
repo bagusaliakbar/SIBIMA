@@ -43,11 +43,11 @@ class ThesisAccepted extends Notification implements ShouldQueue
      */
     public function toFonnte($notifiable)
     {
-        $p1 = $this->thesis->pembimbing1->name ?? 'Belum ditentukan';
-        $p2 = $this->thesis->pembimbing2->name ?? 'Belum ditentukan';
+        $p1 = $this->thesis?->pembimbing1?->name ?? 'Belum ditentukan';
+        $p2 = $this->thesis?->pembimbing2?->name ?? 'Belum ditentukan';
 
         return \App\Models\WaTemplate::parse('thesis_accepted', [
-            'nama_mahasiswa' => $notifiable->name,
+            'nama_mahasiswa' => $notifiable->name ?? 'Mahasiswa',
             'pembimbing_1' => $p1,
             'pembimbing_2' => $p2,
             'link_login' => url('/login'),
@@ -62,9 +62,16 @@ class ThesisAccepted extends Notification implements ShouldQueue
      */
     public function toArray($notifiable)
     {
+        $p1 = $this->thesis?->pembimbing1?->name ?? 'Belum ditentukan';
+        $p2 = $this->thesis?->pembimbing2?->name;
+        $supervisors = $p2 ? "{$p1} & {$p2}" : $p1;
+
         return [
             'thesis_id' => $this->thesis->id,
-            'message' => "Pengajuan judul diterima. Pembimbing Anda: {$this->thesis->pembimbing1->name} & {$this->thesis->pembimbing2->name}",
+            'title' => 'Pengajuan Judul Diterima',
+            'message' => "Pengajuan judul diterima. Pembimbing Anda: {$supervisors}",
+            'url' => route('dashboard'),
+            'type' => 'success',
         ];
     }
 }

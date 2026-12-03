@@ -44,12 +44,12 @@ class MentoringRequested extends Notification implements ShouldQueue
      */
     public function toFonnte($notifiable)
     {
-        $studentName = $this->mentoringSession->thesis->student->name ?? 'Mahasiswa';
+        $studentName = $this->mentoringSession->thesis?->student?->name ?? 'Mahasiswa';
         $date = $this->mentoringSession->formatted_date_time;
         $topic = $this->mentoringSession->topic ?? '-';
 
         return \App\Models\WaTemplate::parse('mentoring_requested', [
-            'nama_dosen' => $notifiable->name,
+            'nama_dosen' => $notifiable->name ?? 'Dosen Pembimbing',
             'nama_mahasiswa' => $studentName,
             'tanggal_bimbingan' => $date,
             'topik_bimbingan' => $topic,
@@ -65,9 +65,16 @@ class MentoringRequested extends Notification implements ShouldQueue
      */
     public function toArray($notifiable)
     {
+        $studentName = $this->mentoringSession->thesis?->student?->name ?? 'Mahasiswa';
+        $date = $this->mentoringSession->formatted_date_time;
+        $topic = $this->mentoringSession->topic ?? '-';
+
         return [
             'mentoring_id' => $this->mentoringSession->id,
-            'message' => "Pengajuan bimbingan dari {$this->mentoringSession->student->name}",
+            'title' => 'Pengajuan Bimbingan Baru',
+            'message' => "Pengajuan bimbingan dari {$studentName} ({$date} WIB — Topik: {$topic})",
+            'url' => route('mentoring-sessions.index'),
+            'type' => 'info',
         ];
     }
 }

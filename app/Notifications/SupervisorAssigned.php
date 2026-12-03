@@ -46,11 +46,11 @@ class SupervisorAssigned extends Notification implements ShouldQueue
      */
     public function toFonnte($notifiable)
     {
-        $studentName = $this->thesis->student->name ?? 'Mahasiswa';
-        $title = $this->thesis->title ?? 'Tidak ada judul';
+        $studentName = $this->thesis?->student?->name ?? 'Mahasiswa';
+        $title = $this->thesis?->title ?? 'Tidak ada judul';
 
         return \App\Models\WaTemplate::parse('supervisor_assigned', [
-            'nama_dosen' => $notifiable->name,
+            'nama_dosen' => $notifiable->name ?? 'Dosen Pembimbing',
             'peran_pembimbing' => $this->role,
             'nama_mahasiswa' => $studentName,
             'judul_skripsi' => $title,
@@ -66,10 +66,12 @@ class SupervisorAssigned extends Notification implements ShouldQueue
      */
     public function toArray($notifiable)
     {
+        $studentName = $this->thesis?->student?->name ?? 'Mahasiswa';
+
         return [
             'thesis_id' => $this->thesis->id,
             'title'     => 'Penugasan Dosen Pembimbing',
-            'message'   => "Anda ditugaskan sebagai {$this->role} untuk {$this->thesis->student->name}",
+            'message'   => "Anda ditugaskan sebagai {$this->role} untuk {$studentName}",
             'url'       => route('theses.index'),
             'type'      => 'info',
         ];
