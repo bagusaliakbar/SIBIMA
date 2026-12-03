@@ -1,9 +1,9 @@
 <script>
     /**
-     * SIBIMA Chart.js v4.4.1 Dynamic Spring Animation Engine (Opsi 2)
-     * - Easing: easeOutBack (~1100ms) with subtle enterprise spring feel
-     * - Bar / Horizontal Bar: Staggered wave growth (80ms/item, capped at 960ms)
-     * - Line / Area: Progressive left-to-right reveal + spring point pop
+     * SIBIMA Chart.js v4.4.1 Clean Enterprise Smooth Animation Engine (Opsi 1)
+     * - Easing: easeOutQuart (~900ms) smooth deceleration without bounce
+     * - Bar / Horizontal Bar: Staggered wave growth (65ms/item, capped at 780ms)
+     * - Line / Area: Progressive left-to-right reveal + smooth point pop
      * - Doughnut / Pie / PolarArea: 360° rotational sweep + scale-in + hoverOffset
      * - Visibility trigger: IntersectionObserver (works on scroll & Alpine x-show tabs)
      * - Accessibility: Respects prefers-reduced-motion: reduce
@@ -33,7 +33,7 @@
             return firstDs && Array.isArray(firstDs.data) ? firstDs.data.length : 0;
         }
 
-        function buildDynamicSpringConfig(config, disableAnimation) {
+        function buildEnterpriseSmoothConfig(config, disableAnimation) {
             const cfg = Object.assign({}, config);
             const opts = Object.assign({}, cfg.options || {});
             const type = cfg.type || 'bar';
@@ -46,20 +46,20 @@
 
             if (type === 'bar') {
                 const itemCount = Math.max(1, getBarItemCount(cfg));
-                const perItemDelay = Math.min(80, Math.max(28, Math.floor(720 / itemCount)));
+                const perItemDelay = Math.min(65, Math.max(24, Math.floor(600 / itemCount)));
                 let entranceDone = false;
 
                 opts.animation = Object.assign({}, opts.animation || {}, {
-                    duration: 1100,
-                    easing: 'easeOutBack',
+                    duration: 900,
+                    easing: 'easeOutQuart',
                     onComplete: function () {
                         entranceDone = true;
                     },
                     delay: function (context) {
                         if (context.type === 'data' && context.mode === 'default' && !entranceDone) {
                             return Math.min(
-                                (context.dataIndex * perItemDelay) + (context.datasetIndex * 110),
-                                960
+                                (context.dataIndex * perItemDelay) + (context.datasetIndex * 90),
+                                780
                             );
                         }
                         return 0;
@@ -77,7 +77,7 @@
                 }
 
                 if (itemCount > 1) {
-                    const delayBetweenPoints = Math.max(45, Math.min(110, Math.round(950 / itemCount)));
+                    const delayBetweenPoints = Math.max(40, Math.min(95, Math.round(800 / itemCount)));
                     const previousY = function (ctx) {
                         if (ctx.index === 0) {
                             return ctx.chart.scales.y
@@ -105,8 +105,8 @@
                         },
                         y: {
                             type: 'number',
-                            easing: 'easeOutBack',
-                            duration: 950,
+                            easing: 'easeOutQuart',
+                            duration: 850,
                             from: previousY,
                             delay: function (ctx) {
                                 if (ctx.type !== 'data' || ctx.yStarted) {
@@ -118,8 +118,8 @@
                         },
                         radius: {
                             type: 'number',
-                            easing: 'easeOutBack',
-                            duration: 500,
+                            easing: 'easeOutQuart',
+                            duration: 400,
                             from: 0,
                             delay: function (ctx) {
                                 if (ctx.type !== 'data' || ctx.rStarted) {
@@ -132,8 +132,8 @@
                     });
                 } else {
                     opts.animation = Object.assign({}, opts.animation || {}, {
-                        duration: 950,
-                        easing: 'easeOutBack'
+                        duration: 900,
+                        easing: 'easeOutQuart'
                     });
                 }
             } else if (type === 'doughnut' || type === 'pie' || type === 'polarArea') {
@@ -146,13 +146,13 @@
                 opts.animation = Object.assign({}, opts.animation || {}, {
                     animateRotate: true,
                     animateScale: true,
-                    duration: 1100,
-                    easing: 'easeOutBack'
+                    duration: 900,
+                    easing: 'easeOutQuart'
                 });
             } else {
                 opts.animation = Object.assign({}, opts.animation || {}, {
-                    duration: 1100,
-                    easing: 'easeOutBack'
+                    duration: 900,
+                    easing: 'easeOutQuart'
                 });
             }
 
@@ -208,7 +208,7 @@
                     const rawConfig = typeof configOrFactory === 'function'
                         ? configOrFactory()
                         : configOrFactory;
-                    const finalConfig = buildDynamicSpringConfig(rawConfig, Boolean(instantNoAnim));
+                    const finalConfig = buildEnterpriseSmoothConfig(rawConfig, Boolean(instantNoAnim));
 
                     if (typeof window.sibimaBeforeChartMount === 'function') {
                         window.sibimaBeforeChartMount(finalConfig, key);
