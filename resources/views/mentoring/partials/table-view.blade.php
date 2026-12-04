@@ -48,7 +48,7 @@
                                 <div class="relative" x-data="{ openAttendanceDropdown: false }" @click.outside="openAttendanceDropdown = false">
                                     <button type="button" 
                                             @click="openAttendanceDropdown = !openAttendanceDropdown"
-                                            class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold transition-all border cursor-pointer shadow-2xs {{ !empty($attendanceFilter) ? 'bg-orange-50/80 dark:bg-orange-950/30 border-orange-300 dark:border-orange-500/50 text-orange-700 dark:text-orange-300 ring-2 ring-orange-500/10' : 'bg-white hover:bg-slate-50 dark:bg-slate-800 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700' }}"
+                                            class="h-9 inline-flex items-center gap-2 px-3 rounded-xl text-xs font-bold transition-all border cursor-pointer shadow-2xs {{ !empty($attendanceFilter) ? 'bg-orange-50/80 dark:bg-orange-950/30 border-orange-300 dark:border-orange-500/50 text-orange-700 dark:text-orange-300 ring-2 ring-orange-500/10' : 'bg-white hover:bg-slate-50 dark:bg-slate-800 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700' }}"
                                             aria-haspopup="true"
                                             :aria-expanded="openAttendanceDropdown">
                                         <svg class="w-3.5 h-3.5 {{ !empty($attendanceFilter) ? 'text-orange-600 dark:text-orange-400' : 'text-slate-400 dark:text-slate-400' }} shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path></svg>
@@ -181,7 +181,7 @@
                             @if($sessions->isNotEmpty())
                                 <button type="button" 
                                         @click="toggleExpandAll()" 
-                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold transition-all shadow-2xs cursor-pointer">
+                                        class="h-9 inline-flex items-center gap-1.5 px-3 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold transition-all shadow-2xs cursor-pointer">
                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                                     <span x-text="expandedSessions.length > 0 ? 'Tutup Semua Rincian' : 'Buka Semua Rincian'">Buka Semua Rincian</span>
                                 </button>
@@ -190,7 +190,7 @@
                             <button type="button" 
                                     @click="openLiveModal()" 
                                     onclick="window.openLiveModal()" 
-                                    class="inline-flex items-center gap-2 px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold shadow-2xs hover:shadow-xs transition-all cursor-pointer">
+                                    class="h-9 inline-flex items-center gap-2 px-3.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold shadow-2xs hover:shadow-xs transition-all cursor-pointer">
                                 <span class="relative flex h-2 w-2 shrink-0">
                                     <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                                     <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
@@ -202,7 +202,7 @@
                                     @click="fetchLiveAttendance(false)" 
                                     title="Segarkan data kehadiran real-time"
                                     aria-label="Segarkan data kehadiran real-time"
-                                    class="p-2 rounded-xl bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer shadow-2xs">
+                                    class="h-9 w-9 inline-flex items-center justify-center rounded-xl bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer shadow-2xs">
                                 <svg class="w-4 h-4 shrink-0" :class="isSyncing ? 'animate-spin text-orange-600' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
                             </button>
                         </div>
@@ -434,56 +434,95 @@
 
                                             <!-- Aksi & Rincian Column -->
                                             <td class="py-3.5 px-4 text-right whitespace-nowrap" @click.stop>
-                                                <div class="inline-flex items-center gap-1.5 justify-end">
+                                                <div class="inline-flex items-center justify-end gap-2">
+                                                    <!-- Contextual Status Action (Uniform h-8) -->
                                                     @if($session->status === 'pending')
                                                         @can('updateStatus', $session)
-                                                            <form action="{{ route('mentoring-sessions.status', $session->id) }}" method="POST" class="inline">
+                                                            <form action="{{ route('mentoring-sessions.status', $session->id) }}" method="POST" class="inline-flex">
                                                                 @csrf
                                                                 @method('PATCH')
                                                                 <input type="hidden" name="status" value="approved">
                                                                 <button type="submit" 
-                                                                        class="px-2.5 py-1.5 bg-orange-600 hover:bg-orange-700 active:bg-orange-800 text-white rounded-xl text-[11px] font-black uppercase tracking-wider transition-colors shadow-xs cursor-pointer flex items-center gap-1" 
+                                                                        class="h-8 px-2.5 bg-orange-600 hover:bg-orange-700 dark:bg-orange-600 dark:hover:bg-orange-500 text-white rounded-lg text-[11px] font-bold transition-colors shadow-2xs cursor-pointer inline-flex items-center gap-1" 
                                                                         title="Terima Pengajuan Jadwal Mahasiswa">
-                                                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+                                                                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
                                                                     <span>Terima</span>
+                                                                </button>
+                                                            </form>
+                                                        @endcan
+                                                    @elseif($session->status === 'approved')
+                                                        @can('updateStatus', $session)
+                                                            <form action="{{ route('mentoring-sessions.status', $session->id) }}" method="POST" class="inline-flex"
+                                                                  data-confirm="Tandai {{ $student?->name ?? 'mahasiswa ini' }} sebagai TIDAK HADIR (Absen) pada sesi bimbingan ini?"
+                                                                  data-confirm-title="Konfirmasi Tidak Hadir (Absen)"
+                                                                  data-confirm-type="danger"
+                                                                  data-confirm-button="Ya, Tandai Absen">
+                                                                @csrf
+                                                                @method('PATCH')
+                                                                <input type="hidden" name="status" value="absent">
+                                                                <button type="submit" 
+                                                                        class="h-8 px-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 dark:text-rose-300 dark:border-rose-800/60 rounded-lg text-[11px] font-bold transition-colors cursor-pointer inline-flex items-center gap-1" 
+                                                                        title="Tandai Mahasiswa Tidak Hadir (Absen)">
+                                                                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7a4 4 0 11-8 0 4 4 0 018 0zM9 14a6 6 0 00-6 6v1h12v-1a6 6 0 00-6-6zM21 12l-4-4m0 4l4-4"></path></svg>
+                                                                    <span>Absen</span>
+                                                                </button>
+                                                            </form>
+                                                        @endcan
+                                                    @elseif($session->is_absent)
+                                                        @can('updateStatus', $session)
+                                                            <form action="{{ route('mentoring-sessions.status', $session->id) }}" method="POST" class="inline-flex">
+                                                                @csrf
+                                                                @method('PATCH')
+                                                                <input type="hidden" name="status" value="approved">
+                                                                <button type="submit" 
+                                                                        class="h-8 px-2.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:hover:bg-amber-900/60 dark:text-amber-300 dark:border-amber-800/60 rounded-lg text-[11px] font-bold transition-colors cursor-pointer inline-flex items-center gap-1" 
+                                                                        title="Batalkan status tidak hadir dan kembalikan ke jadwal aktif">
+                                                                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                                                                    <span>Batal Absen</span>
                                                                 </button>
                                                             </form>
                                                         @endcan
                                                     @endif
 
-                                                    <!-- Expand Button -->
-                                                    <button type="button" 
-                                                            @click="toggleExpand('{{ $session->id }}')" 
-                                                            class="px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition-all shadow-2xs flex items-center gap-1 cursor-pointer"
-                                                            :class="isExpanded('{{ $session->id }}') ? 'bg-orange-600 text-white border-orange-600' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-orange-300 hover:text-orange-600'">
-                                                        <span>Detail</span>
-                                                        <svg class="w-3.5 h-3.5 transition-transform duration-200" :class="isExpanded('{{ $session->id }}') ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
-                                                    </button>
-
-                                                    @can('update', $session)
-                                                        <a href="{{ route('mentoring-sessions.edit', $session->id) }}" class="p-1.5 text-slate-500 dark:text-slate-400 hover:text-orange-600 dark:hover:text-orange-400 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-all" title="Ubah / Reschedule">
-                                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
-                                                        </a>
-                                                    @endcan
-
-                                                    @can('delete', $session)
+                                                    <!-- Unified Segmented Row Controls (Detail | Edit | Batalkan) -->
+                                                    <div class="inline-flex items-center h-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 divide-x divide-slate-200 dark:divide-slate-700 shadow-2xs overflow-hidden">
+                                                        <!-- Expand Detail Button -->
                                                         <button type="button" 
-                                                                @click="openCancelModalFromEl($el)"
-                                                                onclick="window.openCancelModalFromEl(this)"
-                                                                aria-label="Batalkan jadwal bimbingan"
-                                                                data-session-id="{{ $session->id }}"
-                                                                data-student-name="{{ e($student?->name ?? 'Mahasiswa') }}"
-                                                                data-student-npm="{{ e($student?->identifier ?? '-') }}"
-                                                                data-topic="{{ e($session->topic) }}"
-                                                                data-scheduled-date="{{ $session->scheduled_at->locale('id')->translatedFormat('l, d F Y') }}"
-                                                                data-scheduled-time="{{ $session->time_range }}"
-                                                                data-is-group="{{ $isGroup ? '1' : '0' }}"
-                                                                data-group-count="{{ $groupCountMap[($session->dosen_id ?? '0') . '_' . $session->scheduled_at->format('Y-m-d H:i')] ?? 1 }}"
-                                                                class="p-1.5 text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-all cursor-pointer"
-                                                                title="{{ $session->status === 'pending' ? 'Tolak Pengajuan Jadwal' : 'Batalkan Sesi Bimbingan' }}">
-                                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                                                                @click="toggleExpand('{{ $session->id }}')" 
+                                                                class="h-full px-2.5 inline-flex items-center gap-1 text-[11px] font-bold transition-colors cursor-pointer"
+                                                                :class="isExpanded('{{ $session->id }}') ? 'bg-orange-600 text-white' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/70 hover:text-orange-600 dark:hover:text-orange-400'">
+                                                            <span>Detail</span>
+                                                            <svg class="w-3.5 h-3.5 transition-transform duration-200 shrink-0" :class="isExpanded('{{ $session->id }}') ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                                                         </button>
-                                                    @endcan
+
+                                                        @can('update', $session)
+                                                            <a href="{{ route('mentoring-sessions.edit', $session->id) }}" 
+                                                               class="h-full w-8 inline-flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-orange-600 dark:hover:text-orange-400 hover:bg-orange-50/70 dark:hover:bg-slate-700/70 transition-colors" 
+                                                               title="Ubah / Reschedule Jadwal"
+                                                               aria-label="Ubah jadwal bimbingan">
+                                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                                                            </a>
+                                                        @endcan
+
+                                                        @can('delete', $session)
+                                                            <button type="button" 
+                                                                    @click="openCancelModalFromEl($el)"
+                                                                    onclick="window.openCancelModalFromEl(this)"
+                                                                    aria-label="Batalkan jadwal bimbingan"
+                                                                    data-session-id="{{ $session->id }}"
+                                                                    data-student-name="{{ e($student?->name ?? 'Mahasiswa') }}"
+                                                                    data-student-npm="{{ e($student?->identifier ?? '-') }}"
+                                                                    data-topic="{{ e($session->topic) }}"
+                                                                    data-scheduled-date="{{ $session->scheduled_at->locale('id')->translatedFormat('l, d F Y') }}"
+                                                                    data-scheduled-time="{{ $session->time_range }}"
+                                                                    data-is-group="{{ $isGroup ? '1' : '0' }}"
+                                                                    data-group-count="{{ $groupCountMap[($session->dosen_id ?? '0') . '_' . $session->scheduled_at->format('Y-m-d H:i')] ?? 1 }}"
+                                                                    class="h-full w-8 inline-flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors cursor-pointer"
+                                                                    title="{{ $session->status === 'pending' ? 'Tolak Pengajuan Jadwal' : 'Batalkan Sesi Bimbingan' }}">
+                                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                                                            </button>
+                                                        @endcan
+                                                    </div>
                                                 </div>
                                             </td>
                                         </tr>
@@ -588,7 +627,7 @@
                                                                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"></path></svg>
                                                                 <span>Hasil Bimbingan Dosen</span>
                                                             </span>
-                                                            @if(in_array(Auth::user()->role, ['dosen', 'admin', 'kaprodi']) && ($session->status === 'completed' || $session->feedback))
+                                                            @if(in_array(Auth::user()->role, ['dosen', 'admin', 'kaprodi']) && !$session->is_absent && ($session->status === 'completed' || $session->feedback))
                                                                 <button type="button" 
                                                                         @click="editingFeedback = !editingFeedback" 
                                                                         class="text-[11px] font-bold text-orange-600 dark:text-orange-400 hover:underline cursor-pointer">
@@ -597,7 +636,25 @@
                                                             @endif
                                                         </div>
 
-                                                        @if($session->status === 'pending')
+                                                        @if($session->is_absent)
+                                                            <div class="p-3.5 bg-rose-50/80 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/60 rounded-xl space-y-2.5">
+                                                                <p class="text-xs font-bold text-rose-800 dark:text-rose-300">Mahasiswa Tercatat Tidak Hadir (Absen)</p>
+                                                                <p class="text-[11px] text-rose-700 dark:text-rose-300/90 leading-relaxed">
+                                                                    {{ $session->feedback ? $session->feedback : 'Sesi bimbingan ini ditandai tidak hadir. Jika mahasiswa hadir atau terjadi kekeliruan, Anda dapat membatalkan status tidak hadir.' }}
+                                                                </p>
+                                                                @can('updateStatus', $session)
+                                                                    <form action="{{ route('mentoring-sessions.status', $session->id) }}" method="POST" class="pt-1">
+                                                                        @csrf
+                                                                        @method('PATCH')
+                                                                        <input type="hidden" name="status" value="approved">
+                                                                        <button type="submit" class="h-9 px-3.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-950/50 dark:hover:bg-amber-900/60 dark:text-amber-300 dark:border-amber-800/60 rounded-xl text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5">
+                                                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                                                                            <span>Batalkan Status Tidak Hadir</span>
+                                                                        </button>
+                                                                    </form>
+                                                                @endcan
+                                                            </div>
+                                                        @elseif($session->status === 'pending')
                                                             <div class="p-3.5 bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/80 rounded-xl space-y-2.5">
                                                                 <div class="flex items-center justify-between gap-2">
                                                                     <span class="text-[11px] font-black text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
@@ -663,8 +720,8 @@
                                                         @endif
 
                                                         <!-- Form Input / Edit Feedback Langsung di Tempat -->
-                                                        @if(in_array(Auth::user()->role, ['dosen', 'admin', 'kaprodi']))
-                                                            <div x-show="editingFeedback || {{ ($session->status !== 'completed' && $session->status !== 'pending') ? 'true' : 'false' }}" class="space-y-2">
+                                                        @if(in_array(Auth::user()->role, ['dosen', 'admin', 'kaprodi']) && !$session->is_absent)
+                                                            <div x-show="editingFeedback || {{ ($session->status !== 'completed' && $session->status !== 'pending') ? 'true' : 'false' }}" class="space-y-2.5">
                                                                 <form action="{{ route('mentoring-sessions.status', $session->id) }}" method="POST" class="space-y-2">
                                                                     @csrf
                                                                     @method('PATCH')
@@ -685,16 +742,35 @@
                                                                     </div>
                                                                     <div class="flex items-center justify-end gap-2 pt-1">
                                                                         @if($session->status === 'completed')
-                                                                            <button type="button" @click="editingFeedback = false" class="px-2.5 py-1 text-slate-500 dark:text-slate-400 hover:text-slate-700 text-[11px] font-bold cursor-pointer">Batal</button>
-                                                                            <button type="submit" class="px-3 py-1.5 bg-orange-600 hover:bg-orange-700 text-white rounded-lg text-[11px] font-black uppercase tracking-wider transition-all shadow-xs cursor-pointer">Simpan Catatan</button>
+                                                                            <button type="button" @click="editingFeedback = false" class="h-8 px-3 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg text-[11px] font-bold cursor-pointer">Batal</button>
+                                                                            <button type="submit" class="h-8 px-3.5 bg-orange-600 hover:bg-orange-700 text-white rounded-lg text-[11px] font-bold transition-colors shadow-xs cursor-pointer">Simpan Catatan</button>
                                                                         @else
-                                                                            <button type="submit" class="w-full py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-black uppercase tracking-wider transition-all shadow-xs cursor-pointer flex items-center justify-center gap-1.5">
-                                                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
-                                                                                <span>Simpan & Selesaikan Sesi</span>
+                                                                            <button type="submit" class="flex-1 h-9 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[11px] font-bold transition-colors shadow-xs cursor-pointer flex items-center justify-center gap-1.5">
+                                                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+                                                                                <span>Simpan &amp; Selesaikan Sesi</span>
                                                                             </button>
                                                                         @endif
                                                                     </div>
                                                                 </form>
+
+                                                                @if($session->status === 'approved')
+                                                                    @can('updateStatus', $session)
+                                                                        <form action="{{ route('mentoring-sessions.status', $session->id) }}" method="POST"
+                                                                              data-confirm="Tandai {{ $student?->name ?? 'mahasiswa ini' }} sebagai TIDAK HADIR (Absen) pada sesi bimbingan ini?"
+                                                                              data-confirm-title="Konfirmasi Tidak Hadir (Absen)"
+                                                                              data-confirm-type="danger"
+                                                                              data-confirm-button="Ya, Tandai Absen"
+                                                                              class="pt-2 border-t border-slate-100 dark:border-slate-700">
+                                                                            @csrf
+                                                                            @method('PATCH')
+                                                                            <input type="hidden" name="status" value="absent">
+                                                                            <button type="submit" class="w-full h-9 px-3 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 dark:text-rose-300 dark:border-rose-800/60 rounded-xl text-[11px] font-bold transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5">
+                                                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7a4 4 0 11-8 0 4 4 0 018 0zM9 14a6 6 0 00-6 6v1h12v-1a6 6 0 00-6-6zM21 12l-4-4m0 4l4-4"></path></svg>
+                                                                                <span>Tandai Tidak Hadir (Absen)</span>
+                                                                            </button>
+                                                                        </form>
+                                                                    @endcan
+                                                                @endif
                                                             </div>
                                                         @endif
                                                     </div>
