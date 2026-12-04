@@ -1,5 +1,7 @@
         @php
             $isStudentDash = Auth::user()->role === 'mahasiswa';
+            $isLecturerDash = Auth::user()->role === 'dosen';
+            $isAdminOrKaprodiDash = in_array(Auth::user()->role, ['admin', 'kaprodi'], true);
             $mentoringListRoute = $isStudentDash ? 'mentoring.student_index' : 'mentoring-sessions.index';
         @endphp
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6">
@@ -34,6 +36,9 @@
                                 $needsStudentConfirm = $isStudentDash
                                     && $session->status === 'approved'
                                     && !in_array($session->student_attendance_status, ['attending', 'permission'], true);
+                                $canQuickApprove = !$isStudentDash
+                                    && $session->status === 'pending'
+                                    && ($isAdminOrKaprodiDash || ($isLecturerDash && (int) $session->dosen_id === (int) Auth::id()));
                             @endphp
                             <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-700/40 transition-colors group">
                                 <td class="px-6 py-4">
@@ -63,7 +68,22 @@
                                             :type="$session->status === 'approved' ? 'emerald' : 'orange'" 
                                             :label="$session->status === 'approved' ? 'Disetujui' : 'Menunggu'" />
 
-                                        @if($session->status === 'approved')
+                                        @if($canQuickApprove)
+                                            <div class="flex items-center justify-end gap-1.5">
+                                                <form method="POST" action="{{ route('mentoring-sessions.status', $session->id) }}" class="inline">
+                                                    @csrf
+                                                    @method('PATCH')
+                                                    <input type="hidden" name="status" value="approved">
+                                                    <button type="submit" class="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-2xs transition-colors whitespace-nowrap cursor-pointer">
+                                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+                                                        <span>Setujui</span>
+                                                    </button>
+                                                </form>
+                                                <a href="{{ $sessionUrl }}" class="inline-flex items-center h-7 px-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-bold transition-colors whitespace-nowrap">
+                                                    Kelola
+                                                </a>
+                                            </div>
+                                        @elseif($session->status === 'approved')
                                             @if($session->student_attendance_status === 'attending')
                                                 <span class="inline-flex items-center gap-1 text-[11px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-tight">
                                                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
@@ -104,6 +124,9 @@
                                 $needsStudentConfirm = $isStudentDash
                                     && $session->status === 'approved'
                                     && !in_array($session->student_attendance_status, ['attending', 'permission'], true);
+                                $canQuickApprove = !$isStudentDash
+                                    && $session->status === 'pending'
+                                    && ($isAdminOrKaprodiDash || ($isLecturerDash && (int) $session->dosen_id === (int) Auth::id()));
                             @endphp
                             <div class="p-4 space-y-2.5 bg-white dark:bg-slate-800/60">
                                 <div class="flex items-start justify-between gap-2.5">
@@ -126,7 +149,17 @@
                                 </div>
                                 <div class="flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 pt-1">
                                     <span class="font-semibold text-slate-700 dark:text-slate-200">{{ $session->scheduled_at->locale('id')->translatedFormat('d M Y') }} &bull; {{ $session->time_range ?? ($session->scheduled_at->format('H:i') . ' WIB') }}</span>
-                                    @if($session->status === 'approved')
+                                    @if($canQuickApprove)
+                                        <div class="flex items-center gap-1.5 shrink-0">
+                                            <form method="POST" action="{{ route('mentoring-sessions.status', $session->id) }}" class="inline">
+                                                @csrf
+                                                @method('PATCH')
+                                                <input type="hidden" name="status" value="approved">
+                                                <button type="submit" class="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold whitespace-nowrap cursor-pointer">Setujui</button>
+                                            </form>
+                                            <a href="{{ $sessionUrl }}" class="inline-flex items-center h-7 px-2 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-bold whitespace-nowrap">Kelola</a>
+                                        </div>
+                                    @elseif($session->status === 'approved')
                                         @if($session->student_attendance_status === 'attending')
                                             <span class="font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">Akan Hadir{{ $session->student_arrival_time ? ' (' . $session->student_arrival_time . ')' : '' }}</span>
                                         @elseif($session->student_attendance_status === 'permission')
@@ -158,11 +191,11 @@
                                 <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Catatan perkembangan dan arahan koreksi terbaru dari dosen pembimbing.</p>
                             @endif
                         </div>
-                        @if($isStudentDash)
-                            <div class="flex items-center gap-2 shrink-0">
-                                <a href="{{ route('logbooks.index') }}" class="text-xs font-bold text-orange-600 dark:text-orange-400 hover:underline whitespace-nowrap">Lihat Semua</a>
-                            </div>
-                        @endif
+                        <div class="flex items-center gap-2 shrink-0">
+                            <a href="{{ $isStudentDash ? route('logbooks.index') : route('theses.index') }}" class="text-xs font-bold text-orange-600 dark:text-orange-400 hover:underline whitespace-nowrap">
+                                {{ $isStudentDash ? 'Lihat Semua' : 'Daftar Bimbingan' }}
+                            </a>
+                        </div>
                     </div>
                     <div class="p-6">
                         <div class="relative border-l border-slate-100 dark:border-slate-700 ml-3 space-y-8">
@@ -221,6 +254,12 @@
                                             @endif
                                         @endif
                                         
+                                        @if(!$isStudentDash && $logbook->thesis_id)
+                                            <div class="flex items-center gap-1.5 border-l border-slate-200 dark:border-slate-700 pl-4">
+                                                <a href="{{ route('theses.logbooks', $logbook->thesis_id) }}" class="text-blue-600 dark:text-blue-400 hover:underline font-black">Buka Logbook</a>
+                                            </div>
+                                        @endif
+
                                         @if($logbook->document_path)
                                             <div class="flex items-center gap-1.5 border-l border-slate-200 dark:border-slate-700 pl-4">
                                                 <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"></path></svg>
@@ -250,8 +289,8 @@
 
             <!-- Right Column: Sidebar -->
             <div class="space-y-6">
-                <!-- Live Online Users Card (Admin & Kaprodi & Dosen) -->
-                @if(Auth::user()->role !== 'mahasiswa')
+                <!-- Live Online Users Card (Admin & Kaprodi Only - matches /dashboard/online-users authorization) -->
+                @if($isAdminOrKaprodiDash)
                 <div class="bg-white dark:bg-slate-800/50 dark:backdrop-blur-xl rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700/50 overflow-hidden transition-all duration-300">
                     <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-700/50 bg-gradient-to-r from-emerald-500/10 via-slate-50 to-emerald-500/5 dark:from-emerald-950/20 dark:to-slate-900 flex justify-between items-center">
                         <div class="flex items-center gap-2">
@@ -296,6 +335,96 @@
                         <div class="text-center py-6">
                             <p class="text-xs text-slate-500 dark:text-slate-400 font-medium italic">Tidak ada pengguna aktif lain saat ini.</p>
                         </div>
+                        @endforelse
+                    </div>
+                </div>
+                @elseif($isLecturerDash)
+                <!-- Lecturer Sidebar Widget 1: Kesiapan Profil & Administrasi Dosen -->
+                @php
+                    $lecProfile = $dosenProfileChecklist ?? ['completed_count' => 0, 'total_count' => 5, 'percent' => 0, 'is_complete' => false, 'has_missing_critical' => false, 'missing_labels' => []];
+                    $supervisedOnline = $onlineSupervisedStudents ?? [];
+                @endphp
+                <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border {{ !empty($lecProfile['has_missing_critical']) ? 'border-amber-200 dark:border-amber-800/70' : 'border-slate-200 dark:border-slate-800' }} overflow-hidden">
+                    <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-7 h-7 rounded-lg {{ !empty($lecProfile['is_complete']) ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400' : 'bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400' }} flex items-center justify-center shrink-0">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                            </span>
+                            <h3 class="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-slate-100 truncate">Kesiapan Profil Dosen</h3>
+                        </div>
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold border {{ !empty($lecProfile['is_complete']) ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60' }}">
+                            {{ $lecProfile['completed_count'] ?? 0 }}/{{ $lecProfile['total_count'] ?? 5 }}
+                        </span>
+                    </div>
+
+                    <div class="p-5 space-y-3.5">
+                        <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden" role="progressbar" aria-valuenow="{{ $lecProfile['percent'] ?? 0 }}" aria-valuemin="0" aria-valuemax="100" aria-label="Kelengkapan profil dosen">
+                            <div class="h-full rounded-full transition-all duration-700 {{ !empty($lecProfile['is_complete']) ? 'bg-emerald-500' : 'bg-amber-500' }}" style="width: {{ $lecProfile['percent'] ?? 0 }}%"></div>
+                        </div>
+
+                        @if(!empty($lecProfile['is_complete']))
+                            <p class="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
+                                Tanda tangan digital, bidang keahlian riset, dan kontak WhatsApp Anda sudah lengkap untuk Berita Acara &amp; Smart Distribution.
+                            </p>
+                        @else
+                            <div class="space-y-1.5">
+                                <p class="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                                    Belum dilengkapi: <strong class="text-slate-800 dark:text-slate-100">{{ implode(', ', $lecProfile['missing_labels'] ?? []) }}</strong>.
+                                </p>
+                                @if(!empty($lecProfile['has_missing_critical']))
+                                    <p class="text-[11px] text-amber-800 dark:text-amber-300 font-medium">
+                                        TTD Digital &amp; Bidang Keahlian diperlukan untuk Berita Acara ujian dan pencocokan topik mahasiswa.
+                                    </p>
+                                @endif
+                            </div>
+                        @endif
+
+                        <div class="grid grid-cols-2 gap-2 pt-1">
+                            <a href="{{ route('profile.edit') }}" class="h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-bold shadow-xs transition-colors">
+                                <span>{{ !empty($lecProfile['is_complete']) ? 'Kartu Dosen' : 'Lengkapi Profil' }}</span>
+                            </a>
+                            <a href="{{ route('advisor-decrees.surat-tugas') }}" class="h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-bold transition-colors">
+                                <span>Surat Tugas</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Lecturer Sidebar Widget 2: Mahasiswa Bimbingan Online (Privacy-Safe, No Global 403 Polling) -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
+                    <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 flex justify-between items-center">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full {{ count($supervisedOnline) > 0 ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400' }}"></span>
+                            <h3 class="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-slate-100">Bimbingan Online</h3>
+                        </div>
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border {{ count($supervisedOnline) > 0 ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700' }}">
+                            {{ count($supervisedOnline) }} Aktif
+                        </span>
+                    </div>
+
+                    <div class="p-3 max-h-64 overflow-y-auto space-y-1.5">
+                        @forelse($supervisedOnline as $studentOnline)
+                            <div class="flex items-center justify-between p-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <div class="relative w-9 h-9 shrink-0">
+                                        <div class="w-9 h-9 rounded-full overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
+                                            <img src="{{ $studentOnline['avatar_url'] }}" alt="" class="w-full h-full object-cover">
+                                        </div>
+                                        <span class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 border-2 border-white dark:border-slate-900 rounded-full" title="Online"></span>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <p class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">{{ $studentOnline['name'] }}</p>
+                                        <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">{{ $studentOnline['identifier'] }} &bull; {{ $studentOnline['role_short'] }}</p>
+                                    </div>
+                                </div>
+                                <a href="{{ $studentOnline['chat_url'] }}" class="p-1.5 rounded-lg bg-orange-50 dark:bg-orange-950/40 text-orange-600 dark:text-orange-400 hover:bg-orange-600 hover:text-white transition-colors shrink-0" title="Kirim Pesan">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path></svg>
+                                </a>
+                            </div>
+                        @empty
+                            <div class="text-center py-6 px-3">
+                                <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Belum ada mahasiswa bimbingan Anda yang sedang online saat ini.</p>
+                            </div>
                         @endforelse
                     </div>
                 </div>

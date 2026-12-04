@@ -415,8 +415,8 @@
                 }).observe(document.documentElement, { attributes: true });
             @endif
 
-            // Live Online Users Polling for Dashboard Widget
-            @if(Auth::user()->role !== 'mahasiswa')
+            // Live Online Users Polling for Dashboard Widget (Admin & Kaprodi Only)
+            @if(in_array(Auth::user()->role, ['admin', 'kaprodi'], true))
                 const onlineEndpoint = "{{ route('dashboard.online-users') }}";
                 function escapeOnlineHtml(str) {
                     return String(str ?? '')

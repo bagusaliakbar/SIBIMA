@@ -557,21 +557,44 @@ class DashboardService
 
         $activeWave = Wave::getCurrentActive();
 
-        $seminarQuery = SeminarScheduleDetail::with(['schedule', 'thesis.student', 'revisions.messages'])
-            ->where(function($q) use ($dosenId) {
-                $q->where('examiner1_id', $dosenId)->orWhere('examiner2_id', $dosenId)
-                ->orWhereHas('thesis', fn($sq) => $sq->where('pembimbing1_id', $dosenId)->orWhere('pembimbing2_id', $dosenId));
-            });
+        // Single-pass query for all Seminar & Defense schedule details involving this lecturer
+        $allSemDetails = SeminarScheduleDetail::with(['schedule', 'thesis.student', 'revisions.messages'])
+            ->where(function ($q) use ($dosenId) {
+                $q->where('examiner1_id', $dosenId)
+                    ->orWhere('examiner2_id', $dosenId)
+                    ->orWhereHas('thesis', fn ($sq) => $sq->where('pembimbing1_id', $dosenId)->orWhere('pembimbing2_id', $dosenId))
+                    ->orWhereHas('schedule', fn ($sq) => $sq->where('chairman_id', $dosenId)->orWhere('moderator_id', $dosenId));
+            })
+            ->orderBy('start_time', 'asc')
+            ->get();
 
-        if ($activeWave) {
-            $seminarQuery->where(function($q) use ($activeWave, $dosenId) {
-                $q->whereHas('schedule', fn($sq) => $sq->where('wave_id', $activeWave->id))
-                  ->orWhereHas('schedule', fn($sq) => $sq->where('date', '>=', now()->toDateString()))
-                  ->orWhereHas('revisions', fn($rq) => $rq->where('examiner_id', $dosenId)->where('status', '!=', 'approved'));
-            });
-        }
+        $allDefDetails = ThesisDefenseScheduleDetail::with(['schedule', 'thesis.student', 'revisions.messages'])
+            ->where(function ($q) use ($dosenId) {
+                $q->where('examiner1_id', $dosenId)
+                    ->orWhere('examiner2_id', $dosenId)
+                    ->orWhereHas('thesis', fn ($sq) => $sq->where('pembimbing1_id', $dosenId)->orWhere('pembimbing2_id', $dosenId))
+                    ->orWhereHas('schedule', fn ($sq) => $sq->where('chairman_id', $dosenId)->orWhere('moderator_id', $dosenId));
+            })
+            ->orderBy('start_time', 'asc')
+            ->get();
 
-        $data['examinerSeminarSchedules'] = $seminarQuery->orderBy('start_time', 'asc')->get()
+        $todayStr = now()->toDateString();
+
+        $data['examinerSeminarSchedules'] = $allSemDetails
+            ->filter(function (SeminarScheduleDetail $detail) use ($activeWave, $dosenId, $todayStr) {
+                if (!$detail->schedule || !$detail->thesis) {
+                    return false;
+                }
+                if ($activeWave) {
+                    $inWave = (int) $detail->schedule->wave_id === (int) $activeWave->id;
+                    $isUpcoming = \Carbon\Carbon::parse($detail->schedule->date)->toDateString() >= $todayStr;
+                    $hasUnapprovedRev = $detail->revisions->where('examiner_id', $dosenId)->where('status', '!=', 'approved')->isNotEmpty();
+                    if (!$inWave && !$isUpcoming && !$hasUnapprovedRev) {
+                        return false;
+                    }
+                }
+                return true;
+            })
             ->reject(function (SeminarScheduleDetail $detail) use ($dosenId) {
                 $rev = $detail->getRevisionFor($dosenId);
                 $semDate = \Carbon\Carbon::parse($detail->schedule->date)->format('Y-m-d');
@@ -581,31 +604,29 @@ class DashboardService
                     return false;
                 }
 
-                $needsGrade = !$detail->isGraded();
-                $needsRev = $rev && $rev->status !== 'approved';
+                $isExaminer = $detail->examiner1_id === $dosenId || $detail->examiner2_id === $dosenId;
+                $needsGrade = $isExaminer && !$detail->isGraded();
+                $needsRev = $isExaminer && $rev && $rev->status !== 'approved';
 
-                if ($needsGrade || $needsRev) {
+                return !($needsGrade || $needsRev);
+            })
+            ->values();
+
+        $data['examinerDefenseSchedules'] = $allDefDetails
+            ->filter(function (ThesisDefenseScheduleDetail $detail) use ($activeWave, $dosenId, $todayStr) {
+                if (!$detail->schedule || !$detail->thesis) {
                     return false;
                 }
-
+                if ($activeWave) {
+                    $inWave = (int) $detail->schedule->wave_id === (int) $activeWave->id;
+                    $isUpcoming = \Carbon\Carbon::parse($detail->schedule->date)->toDateString() >= $todayStr;
+                    $hasUnapprovedRev = $detail->revisions->where('examiner_id', $dosenId)->where('status', '!=', 'approved')->isNotEmpty();
+                    if (!$inWave && !$isUpcoming && !$hasUnapprovedRev) {
+                        return false;
+                    }
+                }
                 return true;
-            });
-
-        $defenseQuery = ThesisDefenseScheduleDetail::with(['schedule', 'thesis.student', 'revisions.messages'])
-            ->where(function($q) use ($dosenId) {
-                $q->where('examiner1_id', $dosenId)->orWhere('examiner2_id', $dosenId)
-                ->orWhereHas('thesis', fn($sq) => $sq->where('pembimbing1_id', $dosenId)->orWhere('pembimbing2_id', $dosenId));
-            });
-
-        if ($activeWave) {
-            $defenseQuery->where(function($q) use ($activeWave, $dosenId) {
-                $q->whereHas('schedule', fn($sq) => $sq->where('wave_id', $activeWave->id))
-                  ->orWhereHas('schedule', fn($sq) => $sq->where('date', '>=', now()->toDateString()))
-                  ->orWhereHas('revisions', fn($rq) => $rq->where('examiner_id', $dosenId)->where('status', '!=', 'approved'));
-            });
-        }
-
-        $data['examinerDefenseSchedules'] = $defenseQuery->orderBy('start_time', 'asc')->get()
+            })
             ->reject(function (ThesisDefenseScheduleDetail $detail) use ($dosenId) {
                 $rev = $detail->getRevisionFor($dosenId);
                 $defDate = \Carbon\Carbon::parse($detail->schedule->date)->format('Y-m-d');
@@ -615,26 +636,189 @@ class DashboardService
                     return false;
                 }
 
-                $needsGrade = !$detail->isGradingComplete();
-                $needsRev = $rev && $rev->status !== 'approved';
+                $isDefenseExaminer = $detail->examiner1_id === $dosenId
+                    || $detail->examiner2_id === $dosenId
+                    || ($detail->thesis && $detail->thesis->pembimbing1_id === $dosenId);
+                $needsGrade = $isDefenseExaminer && !$detail->isGradingComplete();
+                $needsRev = $isDefenseExaminer && $rev && $rev->status !== 'approved';
 
-                if ($needsGrade || $needsRev) {
-                    return false;
-                }
+                return !($needsGrade || $needsRev);
+            })
+            ->values();
 
-                return true;
-            });
+        // Unified Upcoming / Actionable Exam Agenda for Lecturer Dashboard Widget
+        $upcomingExamsList = [];
+        foreach ($data['examinerSeminarSchedules'] as $detail) {
+            if (!$detail->schedule) {
+                continue;
+            }
+            $semDate = \Carbon\Carbon::parse($detail->schedule->date)->format('Y-m-d');
+            $semStart = \Carbon\Carbon::parse($semDate . ' ' . \Carbon\Carbon::parse($detail->start_time)->format('H:i:s'));
+            $semEnd = \Carbon\Carbon::parse($semDate . ' ' . \Carbon\Carbon::parse($detail->end_time)->format('H:i:s'));
+            $canOpenExaminer = $detail->examiner1_id === $dosenId || $detail->examiner2_id === $dosenId;
+
+            if ($detail->examiner1_id === $dosenId) {
+                $roleLabel = 'Penguji 1';
+            } elseif ($detail->examiner2_id === $dosenId) {
+                $roleLabel = 'Penguji 2';
+            } elseif ($detail->thesis?->pembimbing1_id === $dosenId) {
+                $roleLabel = 'Pembimbing 1';
+            } elseif ($detail->thesis?->pembimbing2_id === $dosenId) {
+                $roleLabel = 'Pembimbing 2';
+            } elseif ($detail->schedule->chairman_id === $dosenId) {
+                $roleLabel = 'Ketua Sidang';
+            } else {
+                $roleLabel = 'Moderator';
+            }
+
+            if (now()->between($semStart, $semEnd)) {
+                $state = 'ongoing';
+                $stateLabel = 'Berlangsung';
+                $sortPriority = 0;
+            } elseif ($semStart->isToday() && $semStart->isFuture()) {
+                $state = 'today';
+                $stateLabel = 'Hari Ini';
+                $sortPriority = 1;
+            } elseif ($semStart->isFuture()) {
+                $state = 'upcoming';
+                $stateLabel = 'Terjadwal';
+                $sortPriority = 2;
+            } else {
+                $state = 'needs_action';
+                $stateLabel = 'Perlu Nilai/Revisi';
+                $sortPriority = 3;
+            }
+
+            $upcomingExamsList[] = [
+                'type' => 'seminar',
+                'category' => 'Seminar Proposal',
+                'role_label' => $roleLabel,
+                'can_open_examiner' => $canOpenExaminer,
+                'student_name' => $detail->thesis?->student?->name ?? 'Mahasiswa',
+                'student_identifier' => $detail->thesis?->student?->identifier ?? '-',
+                'thesis_title' => $detail->thesis?->display_title ?? $detail->thesis?->title ?? '-',
+                'date_iso' => $semStart->toIso8601String(),
+                'date_formatted' => $semStart->locale('id')->translatedFormat('d M Y'),
+                'day_short' => $semStart->locale('id')->translatedFormat('M'),
+                'day_num' => $semStart->format('d'),
+                'time_range' => $semStart->format('H:i') . ' - ' . $semEnd->format('H:i') . ' WIB',
+                'location' => $detail->schedule->location ?: '-',
+                'meeting_link' => ($state !== 'needs_action' && !empty($detail->schedule->meeting_link)) ? $detail->schedule->meeting_link : null,
+                'state' => $state,
+                'state_label' => $stateLabel,
+                'sort_priority' => $sortPriority,
+                'sort_timestamp' => $semStart->timestamp,
+                'action_url' => $canOpenExaminer
+                    ? route('seminar-examiner.show', $detail->id)
+                    : route('seminar-schedules.index', ['my_schedules' => 1]),
+                'action_label' => $canOpenExaminer
+                    ? ($state === 'needs_action' ? 'Isi Nilai / Revisi' : 'Ruang Penguji')
+                    : 'Lihat Jadwal',
+            ];
+        }
+
+        foreach ($data['examinerDefenseSchedules'] as $detail) {
+            if (!$detail->schedule) {
+                continue;
+            }
+            $defDate = \Carbon\Carbon::parse($detail->schedule->date)->format('Y-m-d');
+            $defStart = \Carbon\Carbon::parse($defDate . ' ' . \Carbon\Carbon::parse($detail->start_time)->format('H:i:s'));
+            $defEnd = \Carbon\Carbon::parse($defDate . ' ' . \Carbon\Carbon::parse($detail->end_time)->format('H:i:s'));
+            $canOpenExaminer = $detail->examiner1_id === $dosenId
+                || $detail->examiner2_id === $dosenId
+                || ($detail->thesis && $detail->thesis->pembimbing1_id === $dosenId);
+
+            if ($detail->examiner1_id === $dosenId) {
+                $roleLabel = 'Penguji 1';
+            } elseif ($detail->examiner2_id === $dosenId) {
+                $roleLabel = 'Penguji 2';
+            } elseif ($detail->thesis?->pembimbing1_id === $dosenId) {
+                $roleLabel = 'Pembimbing 1';
+            } elseif ($detail->thesis?->pembimbing2_id === $dosenId) {
+                $roleLabel = 'Pembimbing 2';
+            } elseif ($detail->schedule->chairman_id === $dosenId) {
+                $roleLabel = 'Ketua Sidang';
+            } else {
+                $roleLabel = 'Moderator';
+            }
+
+            if (now()->between($defStart, $defEnd)) {
+                $state = 'ongoing';
+                $stateLabel = 'Berlangsung';
+                $sortPriority = 0;
+            } elseif ($defStart->isToday() && $defStart->isFuture()) {
+                $state = 'today';
+                $stateLabel = 'Hari Ini';
+                $sortPriority = 1;
+            } elseif ($defStart->isFuture()) {
+                $state = 'upcoming';
+                $stateLabel = 'Terjadwal';
+                $sortPriority = 2;
+            } else {
+                $state = 'needs_action';
+                $stateLabel = 'Perlu Nilai/Revisi';
+                $sortPriority = 3;
+            }
+
+            $upcomingExamsList[] = [
+                'type' => 'defense',
+                'category' => 'Sidang Skripsi',
+                'role_label' => $roleLabel,
+                'can_open_examiner' => $canOpenExaminer,
+                'student_name' => $detail->thesis?->student?->name ?? 'Mahasiswa',
+                'student_identifier' => $detail->thesis?->student?->identifier ?? '-',
+                'thesis_title' => $detail->thesis?->display_title ?? $detail->thesis?->title ?? '-',
+                'date_iso' => $defStart->toIso8601String(),
+                'date_formatted' => $defStart->locale('id')->translatedFormat('d M Y'),
+                'day_short' => $defStart->locale('id')->translatedFormat('M'),
+                'day_num' => $defStart->format('d'),
+                'time_range' => $defStart->format('H:i') . ' - ' . $defEnd->format('H:i') . ' WIB',
+                'location' => $detail->schedule->location ?: '-',
+                'meeting_link' => ($state !== 'needs_action' && !empty($detail->schedule->meeting_link)) ? $detail->schedule->meeting_link : null,
+                'state' => $state,
+                'state_label' => $stateLabel,
+                'sort_priority' => $sortPriority,
+                'sort_timestamp' => $defStart->timestamp,
+                'action_url' => $canOpenExaminer
+                    ? route('defense-examiner.show', $detail->id)
+                    : route('thesis-defense-schedules.index', ['my_schedules' => 1]),
+                'action_label' => $canOpenExaminer
+                    ? ($state === 'needs_action' ? 'Isi Nilai / Revisi' : 'Ruang Penguji')
+                    : 'Lihat Jadwal',
+            ];
+        }
+
+        usort($upcomingExamsList, function ($a, $b) {
+            if ($a['sort_priority'] !== $b['sort_priority']) {
+                return $a['sort_priority'] <=> $b['sort_priority'];
+            }
+            return $a['sort_timestamp'] <=> $b['sort_timestamp'];
+        });
+
+        $data['dosenUpcomingExams'] = [
+            'total_count' => count($upcomingExamsList),
+            'seminar_count' => $data['examinerSeminarSchedules']->count(),
+            'defense_count' => $data['examinerDefenseSchedules']->count(),
+            'items' => array_slice($upcomingExamsList, 0, 5),
+        ];
 
         $activeTheses = Thesis::where('status', '!=', 'completed')
             ->where('status', '!=', 'rejected')
-            ->where(fn($q) => $q->where('pembimbing1_id', $dosenId)->orWhere('pembimbing2_id', $dosenId))
-            ->with(['student', 'mentoringSessions' => function($q) {
+            ->where(fn ($q) => $q->where('pembimbing1_id', $dosenId)->orWhere('pembimbing2_id', $dosenId))
+            ->with(['student', 'mentoringSessions' => function ($q) {
                 $q->where('status', 'completed')->where('is_absent', false)->orderBy('scheduled_at', 'desc');
             }])
             ->get();
 
+        $graduatedThesesCount = Thesis::where('status', 'completed')
+            ->where(fn ($q) => $q->where('pembimbing1_id', $dosenId)->orWhere('pembimbing2_id', $dosenId))
+            ->count();
+
         $stalledIds = [];
         foreach ($activeTheses as $t) {
+            if ($t->isAccSidangFinal()) {
+                continue;
+            }
             $completedCount = $t->mentoringSessions ? $t->mentoringSessions->count() : 0;
             if ($completedCount === 0) {
                 $stalledIds[] = $t->id;
@@ -652,9 +836,22 @@ class DashboardService
         $data['stalledThesesCount'] = $stalledCount;
         $data['stalledCount'] = $stalledCount;
 
-        $data['activeThesesCount'] = $activeTheses->count();
+        $activeCount = $activeTheses->count();
+        $data['activeThesesCount'] = $activeCount;
         $data['totalActiveStudentsP1'] = $activeTheses->where('pembimbing1_id', $dosenId)->count();
         $data['totalActiveStudentsP2'] = $activeTheses->where('pembimbing2_id', $dosenId)->count();
+
+        $maxQuota = max(1, (int) ($user->max_quota ?: 10));
+        $quotaPercent = min(100, (int) round(($activeCount / $maxQuota) * 100));
+        $data['dosenQuotaInfo'] = [
+            'active_count' => $activeCount,
+            'max_quota' => $maxQuota,
+            'remaining' => max(0, $maxQuota - $activeCount),
+            'percent' => $quotaPercent,
+            'is_full' => $activeCount >= $maxQuota,
+            'is_near_full' => $quotaPercent >= 80 && $activeCount < $maxQuota,
+            'graduated_total' => $graduatedThesesCount,
+        ];
 
         $dosenThesisIds = $activeTheses->pluck('id');
         $sessionsThisWeekQuery = MentoringSession::whereIn('thesis_id', $dosenThesisIds)
@@ -669,12 +866,47 @@ class DashboardService
             ->where('dosen_id', $dosenId)
             ->where('status', 'completed')->where('is_absent', false)->count();
 
-        $data['upcomingSessions'] = MentoringSession::whereIn('thesis_id', $dosenThesisIds)
+        // Today's Mentoring Agenda (rekap kehadiran & jam kedatangan mahasiswa hari ini)
+        $todaySessions = MentoringSession::with(['thesis.student'])
+            ->whereIn('thesis_id', $dosenThesisIds)
+            ->where('dosen_id', $dosenId)
+            ->whereDate('scheduled_at', $todayStr)
+            ->whereIn('status', ['pending', 'approved'])
+            ->orderBy('scheduled_at', 'asc')
+            ->get();
+
+        $data['dosenTodayAgenda'] = [
+            'total' => $todaySessions->count(),
+            'approved_count' => $todaySessions->where('status', 'approved')->count(),
+            'pending_count' => $todaySessions->where('status', 'pending')->count(),
+            'attending_count' => $todaySessions->where('student_attendance_status', 'attending')->count(),
+            'permission_count' => $todaySessions->where('student_attendance_status', 'permission')->count(),
+            'unconfirmed_count' => $todaySessions->filter(fn ($s) => $s->status === 'approved' && !in_array($s->student_attendance_status, ['attending', 'permission'], true))->count(),
+            'items' => $todaySessions->take(4)->map(function ($s) {
+                return [
+                    'id' => $s->id,
+                    'student_name' => $s->thesis?->student?->name ?? 'Mahasiswa',
+                    'student_identifier' => $s->thesis?->student?->identifier ?? '-',
+                    'topic' => $s->topic,
+                    'time_range' => $s->time_range ?? ($s->scheduled_at->format('H:i') . ' WIB'),
+                    'status' => $s->status,
+                    'attendance_status' => $s->student_attendance_status ?? 'pending',
+                    'arrival_time' => $s->student_arrival_time ? substr((string) $s->student_arrival_time, 0, 5) : null,
+                    'location' => $s->location,
+                    'type' => $s->type,
+                    'url' => route('mentoring-sessions.index', ['highlight' => $s->id]),
+                ];
+            })->values()->all(),
+        ];
+
+        $data['upcomingSessions'] = MentoringSession::with(['thesis.student', 'dosen'])
+            ->whereIn('thesis_id', $dosenThesisIds)
             ->where('dosen_id', $dosenId)
             ->where('scheduled_at', '>=', now())->whereIn('status', ['pending', 'approved'])
             ->orderBy('scheduled_at', 'asc')->take(5)->get();
 
-        $data['recentLogbooks'] = MentoringSession::whereIn('thesis_id', $dosenThesisIds)
+        $data['recentLogbooks'] = MentoringSession::with(['thesis.student', 'dosen'])
+            ->whereIn('thesis_id', $dosenThesisIds)
             ->where('dosen_id', $dosenId)
             ->whereNotNull('notes')->where('status', 'completed')
             ->orderBy('scheduled_at', 'desc')->paginate(5, ['*'], 'logbook_page');
@@ -688,9 +920,9 @@ class DashboardService
         $accSidangCount = 0;
 
         foreach ($activeTheses as $t) {
-            if ($t->acc_sidang_p1 && $t->acc_sidang_p2) {
+            if ($t->isAccSidangFinal()) {
                 $accSidangCount++;
-            } elseif ($t->acc_up_p1 && $t->acc_up_p2) {
+            } elseif ($t->isAccUpFinal()) {
                 $accSeminarCount++;
             } elseif ($t->mentoringSessions && $t->mentoringSessions->isNotEmpty()) {
                 $bimbinganCount++;
@@ -707,8 +939,111 @@ class DashboardService
         ];
 
         $data['monthlyMentoringCounts'] = $this->getMonthlyMentoringCounts($dosenThesisIds, $dosenId);
-        $topicTrendsResult = $this->getTopicTrends();
-        
+
+        // ACC Queue: Students ready for THIS lecturer's ACC (Seminar UP >= 4x / Sidang >= 8x or Partner already ACC'd)
+        $accQueueItems = [];
+        $accSeminarQueueCount = 0;
+        $accDefenseQueueCount = 0;
+        $accPartialCount = 0;
+
+        foreach ($activeTheses as $t) {
+            $student = $t->student;
+            if (!$student) {
+                continue;
+            }
+            $isP1 = (int) $t->pembimbing1_id === (int) $dosenId;
+            $hasP2 = !empty($t->pembimbing2_id);
+            $myAccUp = $isP1 ? (bool) $t->acc_up_p1 : (bool) $t->acc_up_p2;
+            $partnerAccUp = $hasP2 ? ($isP1 ? (bool) $t->acc_up_p2 : (bool) $t->acc_up_p1) : false;
+            $myAccSidang = $isP1 ? (bool) $t->acc_sidang_p1 : (bool) $t->acc_sidang_p2;
+            $partnerAccSidang = $hasP2 ? ($isP1 ? (bool) $t->acc_sidang_p2 : (bool) $t->acc_sidang_p1) : false;
+            $mySessions = $t->getCompletedMentoringCountForDosen($dosenId);
+            $roleText = $isP1 ? 'Pembimbing 1' : 'Pembimbing 2';
+
+            if (!$myAccSidang && ($myAccUp || $partnerAccSidang) && ($mySessions >= 8 || $partnerAccSidang)) {
+                $accDefenseQueueCount++;
+                if ($partnerAccSidang) {
+                    $accPartialCount++;
+                }
+                $accQueueItems[] = [
+                    'thesis_id' => $t->id,
+                    'student_id' => $student->id,
+                    'student_name' => $student->name,
+                    'student_identifier' => $student->identifier ?? '-',
+                    'title' => $t->display_title,
+                    'role_text' => $roleText,
+                    'stage_type' => 'defense',
+                    'stage_label' => 'Siap ACC Sidang',
+                    'my_sessions' => $mySessions,
+                    'target_sessions' => 8,
+                    'partner_already_acc' => $partnerAccSidang,
+                    'url' => route('theses.index', ['search' => $student->identifier ?: $student->name]),
+                ];
+            } elseif (!$myAccUp && ($mySessions >= 4 || $partnerAccUp)) {
+                $accSeminarQueueCount++;
+                if ($partnerAccUp) {
+                    $accPartialCount++;
+                }
+                $accQueueItems[] = [
+                    'thesis_id' => $t->id,
+                    'student_id' => $student->id,
+                    'student_name' => $student->name,
+                    'student_identifier' => $student->identifier ?? '-',
+                    'title' => $t->display_title,
+                    'role_text' => $roleText,
+                    'stage_type' => 'seminar',
+                    'stage_label' => 'Siap ACC Seminar',
+                    'my_sessions' => $mySessions,
+                    'target_sessions' => 4,
+                    'partner_already_acc' => $partnerAccUp,
+                    'url' => route('theses.index', ['search' => $student->identifier ?: $student->name]),
+                ];
+            }
+        }
+
+        usort($accQueueItems, function ($a, $b) {
+            if ($a['partner_already_acc'] !== $b['partner_already_acc']) {
+                return $b['partner_already_acc'] <=> $a['partner_already_acc'];
+            }
+            if ($a['stage_type'] !== $b['stage_type']) {
+                return ($b['stage_type'] === 'defense') <=> ($a['stage_type'] === 'defense');
+            }
+            return $b['my_sessions'] <=> $a['my_sessions'];
+        });
+
+        $data['dosenAccQueue'] = [
+            'total_count' => count($accQueueItems),
+            'seminar_count' => $accSeminarQueueCount,
+            'defense_count' => $accDefenseQueueCount,
+            'partial_count' => $accPartialCount,
+            'items' => array_slice($accQueueItems, 0, 5),
+        ];
+
+        // Privacy-safe Online Supervised Students (only this lecturer's active advisees)
+        $onlineSupervised = [];
+        $seenStudentIds = [];
+        foreach ($activeTheses as $t) {
+            $student = $t->student;
+            if (!$student || isset($seenStudentIds[$student->id])) {
+                continue;
+            }
+            $seenStudentIds[$student->id] = true;
+            if ($student->is_online) {
+                $onlineSupervised[] = [
+                    'id' => $student->id,
+                    'name' => $student->name,
+                    'identifier' => $student->identifier ?? '-',
+                    'avatar_url' => $student->avatar_url,
+                    'role_short' => (int) $t->pembimbing1_id === (int) $dosenId ? 'P1' : 'P2',
+                    'chat_url' => route('chat.show', $student->id),
+                ];
+            }
+        }
+        $data['onlineSupervisedStudents'] = $onlineSupervised;
+
+        // Lecturer Profile Readiness Checklist
+        $data['dosenProfileChecklist'] = $this->buildDosenProfileChecklist($user);
+
         // Early Warning System: Inactive Mentoring Students (> 7 days)
         $inactiveThesesList = [];
         $dosenWarningCount = 0;
@@ -731,7 +1066,9 @@ class DashboardService
                 }
 
                 $roleText = $t->pembimbing1_id == $dosenId ? 'Pembimbing 1' : 'Pembimbing 2';
-                $waMsg = "Halo {$student->name} ({$student->identifier}), saya {$user->name} sebagai {$roleText} skripsi Anda di SIBIMA. Menurut catatan sistem, Anda belum melakukan bimbingan selama {$days} hari. Sesuai standar prodi, mahasiswa wajib bimbingan minimal 1x per minggu. Silakan segera jadwalkan sesi bimbingan berikutnya.";
+                $studentName = $student->name ?? 'Mahasiswa';
+                $studentIdentifier = $student->identifier ?? '-';
+                $waMsg = "Halo {$studentName} ({$studentIdentifier}), saya {$user->name} sebagai {$roleText} skripsi Anda di SIBIMA. Menurut catatan sistem, Anda belum melakukan bimbingan selama {$days} hari. Sesuai standar prodi, mahasiswa wajib bimbingan minimal 1x per minggu. Silakan segera jadwalkan sesi bimbingan berikutnya.";
 
                 $inactiveThesesList[] = [
                     'thesis_id' => $t->id,
@@ -744,11 +1081,12 @@ class DashboardService
                     'status' => $status,
                     'phone' => $phone,
                     'wa_link' => $phone ? "https://wa.me/{$phone}?text=" . urlencode($waMsg) : null,
+                    'chat_url' => $student?->id ? route('chat.show', $student->id) : null,
                 ];
             }
         }
 
-        usort($inactiveThesesList, fn($a, $b) => $b['days_inactive'] <=> $a['days_inactive']);
+        usort($inactiveThesesList, fn ($a, $b) => $b['days_inactive'] <=> $a['days_inactive']);
 
         $data['earlyWarning'] = [
             'total_inactive' => count($inactiveThesesList),
@@ -758,30 +1096,37 @@ class DashboardService
             'students' => $inactiveThesesList,
         ];
 
-        $data['topicTrends'] = $topicTrendsResult;
-
-        // Actionable Task Center for Dosen
-        $pendingMentoringCount = MentoringSession::where('dosen_id', $dosenId)->where('status', 'pending')->count();
+        // Actionable Task Center for Dosen (scoped to active theses + includes P1 on Defense exams)
+        $pendingMentoringCount = MentoringSession::whereIn('thesis_id', $dosenThesisIds)
+            ->where('dosen_id', $dosenId)
+            ->where('status', 'pending')
+            ->count();
         $needInputList = [];
         $needReviewList = [];
+        $seminarActionCount = 0;
+        $defenseActionCount = 0;
 
-        // 1. Seminar Exam Details as Examiner
-        $semDetails = SeminarScheduleDetail::with(['schedule', 'thesis.student', 'revisions.messages'])
-            ->where(function($q) use ($dosenId) {
-                $q->where('examiner1_id', $dosenId)->orWhere('examiner2_id', $dosenId);
-            })->get();
-
-        foreach ($semDetails as $detail) {
+        // 1. Seminar Exam Details as Examiner (reuse $allSemDetails)
+        foreach ($allSemDetails as $detail) {
+            if ($detail->examiner1_id !== $dosenId && $detail->examiner2_id !== $dosenId) {
+                continue;
+            }
             $student = $detail->thesis?->student;
-            if (!$student) continue;
+            if (!$student || !$detail->schedule) {
+                continue;
+            }
             $semDate = \Carbon\Carbon::parse($detail->schedule->date ?? now())->format('Y-m-d');
             $semEnd = \Carbon\Carbon::parse($semDate . ' ' . \Carbon\Carbon::parse($detail->end_time)->format('H:i:s'));
             $rev = $detail->revisions->where('examiner_id', $dosenId)->first();
-            if ($rev && $rev->status === 'approved') continue;
+            if ($rev && $rev->status === 'approved') {
+                continue;
+            }
 
             $hasNotes = $rev && (!empty(trim($rev->revision_notes ?? '')) || !empty($rev->revision_file) || $rev->messages->where('sender_id', $dosenId)->isNotEmpty());
+            $isMyGraded = $rev && $rev->isGraded();
 
-            if ($semEnd->isPast() && !$hasNotes && !$detail->isGraded()) {
+            if ($semEnd->isPast() && !$hasNotes && !$isMyGraded && !$detail->isGraded()) {
+                $seminarActionCount++;
                 $needInputList[] = [
                     'type' => 'seminar',
                     'category' => 'Seminar Proposal',
@@ -799,6 +1144,7 @@ class DashboardService
                 $lastMsg = $rev->messages->sortBy('created_at')->last();
                 $isResubmitted = ($rev->status === 'resubmitted') || ($lastMsg && $lastMsg->sender_id === $student->id);
                 if ($isResubmitted) {
+                    $seminarActionCount++;
                     $needReviewList[] = [
                         'type' => 'seminar',
                         'category' => 'Seminar Proposal',
@@ -816,23 +1162,30 @@ class DashboardService
             }
         }
 
-        // 2. Defense Exam Details as Examiner
-        $defDetails = ThesisDefenseScheduleDetail::with(['schedule', 'thesis.student', 'revisions.messages'])
-            ->where(function($q) use ($dosenId) {
-                $q->where('examiner1_id', $dosenId)->orWhere('examiner2_id', $dosenId);
-            })->get();
-
-        foreach ($defDetails as $detail) {
+        // 2. Defense Exam Details as Examiner OR Pembimbing 1 (reuse $allDefDetails)
+        foreach ($allDefDetails as $detail) {
+            $isDefenseGrader = $detail->examiner1_id === $dosenId
+                || $detail->examiner2_id === $dosenId
+                || ($detail->thesis && $detail->thesis->pembimbing1_id === $dosenId);
+            if (!$isDefenseGrader) {
+                continue;
+            }
             $student = $detail->thesis?->student;
-            if (!$student) continue;
+            if (!$student || !$detail->schedule) {
+                continue;
+            }
             $defDate = \Carbon\Carbon::parse($detail->schedule->date ?? now())->format('Y-m-d');
             $defEnd = \Carbon\Carbon::parse($defDate . ' ' . \Carbon\Carbon::parse($detail->end_time)->format('H:i:s'));
             $rev = $detail->revisions->where('examiner_id', $dosenId)->first();
-            if ($rev && $rev->status === 'approved') continue;
+            if ($rev && $rev->status === 'approved') {
+                continue;
+            }
 
             $hasNotes = $rev && (!empty(trim($rev->revision_notes ?? '')) || !empty($rev->revision_file) || $rev->messages->where('sender_id', $dosenId)->isNotEmpty());
+            $isMyGraded = $rev && $rev->isGraded();
 
-            if ($defEnd->isPast() && !$hasNotes && !$detail->isGradingComplete()) {
+            if ($defEnd->isPast() && !$hasNotes && !$isMyGraded && !$detail->isGradingComplete()) {
+                $defenseActionCount++;
                 $needInputList[] = [
                     'type' => 'defense',
                     'category' => 'Sidang Skripsi',
@@ -850,6 +1203,7 @@ class DashboardService
                 $lastMsg = $rev->messages->sortBy('created_at')->last();
                 $isResubmitted = ($rev->status === 'resubmitted') || ($lastMsg && $lastMsg->sender_id === $student->id);
                 if ($isResubmitted) {
+                    $defenseActionCount++;
                     $needReviewList[] = [
                         'type' => 'defense',
                         'category' => 'Sidang Skripsi',
@@ -873,6 +1227,11 @@ class DashboardService
             'need_input_count' => count($needInputList),
             'need_review_revisions' => $needReviewList,
             'need_review_count' => count($needReviewList),
+            'seminar_action_count' => $seminarActionCount,
+            'defense_action_count' => $defenseActionCount,
+            'primary_examiner_route' => ($seminarActionCount === 0 && $defenseActionCount > 0)
+                ? route('defense-examiner.index')
+                : route('seminar-examiner.index'),
             'total_actions' => $pendingMentoringCount + count($needInputList) + count($needReviewList),
             'total_action_needed' => $pendingMentoringCount + count($needInputList) + count($needReviewList),
         ];
@@ -881,7 +1240,7 @@ class DashboardService
         $activeWaveInfo = null;
         if ($activeWave) {
             $endDate = \Carbon\Carbon::parse($activeWave->end_date)->endOfDay();
-            $daysRemaining = (int)now()->startOfDay()->diffInDays($endDate, false);
+            $daysRemaining = (int) now()->startOfDay()->diffInDays($endDate, false);
             $semCount = SeminarApplication::where('wave_id', $activeWave->id)->count();
             $defCount = ThesisDefenseApplication::where('wave_id', $activeWave->id)->count();
             $activeWaveInfo = [
@@ -902,8 +1261,70 @@ class DashboardService
             ];
         }
         $data['activeWaveInfo'] = $activeWaveInfo;
-        
+
         return $data;
+    }
+
+    /**
+     * Evaluate lecturer profile & administrative readiness for Berita Acara, Smart Distribution, and WA Bot.
+     */
+    private function buildDosenProfileChecklist(User $user): array
+    {
+        $items = [
+            [
+                'key' => 'signature',
+                'label' => 'Tanda Tangan Digital',
+                'done' => !empty($user->signature),
+                'critical' => true,
+                'url' => route('profile.edit') . '#signature',
+            ],
+            [
+                'key' => 'research_interests',
+                'label' => 'Bidang Keahlian / Riset',
+                'done' => !empty(trim((string) $user->research_interests)),
+                'critical' => true,
+                'url' => route('profile.edit') . '#research_interests',
+            ],
+            [
+                'key' => 'phone_number',
+                'label' => 'Nomor WhatsApp',
+                'done' => !empty(trim((string) $user->phone_number)),
+                'critical' => false,
+                'url' => route('profile.edit') . '#phone_number',
+            ],
+            [
+                'key' => 'avatar',
+                'label' => 'Foto Profil',
+                'done' => !empty($user->avatar),
+                'critical' => false,
+                'url' => route('profile.edit'),
+            ],
+            [
+                'key' => 'birth_date',
+                'label' => 'Tanggal Lahir',
+                'done' => $user->birth_date !== null,
+                'critical' => false,
+                'url' => route('profile.edit') . '#birth_date',
+            ],
+        ];
+
+        $completed = count(array_filter($items, fn ($item) => $item['done']));
+        $total = count($items);
+        $missingLabels = array_values(array_map(
+            fn ($item) => $item['label'],
+            array_filter($items, fn ($item) => !$item['done'])
+        ));
+        $missingCritical = array_values(array_filter($items, fn ($item) => !$item['done'] && $item['critical']));
+
+        return [
+            'completed_count' => $completed,
+            'total_count' => $total,
+            'percent' => $total > 0 ? (int) round(($completed / $total) * 100) : 100,
+            'is_complete' => $completed === $total,
+            'has_missing_critical' => count($missingCritical) > 0,
+            'missing_labels' => $missingLabels,
+            'items' => $items,
+        ];
     }
 
     public function getAdminData()
