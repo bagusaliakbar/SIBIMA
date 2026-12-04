@@ -420,9 +420,6 @@
                         <div class="space-y-1.5">
                             <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 flex justify-between">
                                 <span>P1: <strong class="text-slate-700 dark:text-slate-200">{{ $totalActiveStudentsP1 ?? 0 }}</strong> &bull; P2: <strong class="text-slate-700 dark:text-slate-200">{{ $totalActiveStudentsP2 ?? 0 }}</strong></span>
-                                <span class="font-bold {{ $quotaIsFull ? 'text-rose-700 dark:text-rose-400' : ($quotaIsNearFull ? 'text-amber-700 dark:text-amber-400' : 'text-emerald-700 dark:text-emerald-400') }}">
-                                    Kuota {{ $quotaActive }}/{{ $quotaMax }}
-                                </span>
                             </p>
                             <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden" role="progressbar" aria-valuenow="{{ $quotaPercent }}" aria-valuemin="0" aria-valuemax="100" aria-label="Pemakaian kuota bimbingan">
                                 <div class="h-full rounded-full transition-all duration-700 {{ $quotaIsFull ? 'bg-rose-500' : ($quotaIsNearFull ? 'bg-amber-500' : 'bg-emerald-500') }}" style="width: {{ $quotaPercent }}%"></div>
