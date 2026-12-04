@@ -9,6 +9,7 @@
                 })(),
                 cardGrouping: localStorage.getItem('sibima_card_grouping') || 'session', // 'session' (default) or 'student'
                 attendanceStats: @json($attendanceStats ?? []),
+                isSyncing: false,
                 sessionStatusFilter: 'all', // 'all' | 'actionable' | 'completed'
                 selectedSessionIds: [],
                 expandedSessions: [],
@@ -122,6 +123,21 @@
                 openBulkComplete() {
                     if (!this.selectedSessionIds || this.selectedSessionIds.length === 0) return;
                     window.dispatchEvent(new CustomEvent('open-bulk-complete-modal', { detail: { ids: this.selectedSessionIds } }));
+                },
+                openLiveModal() {
+                    if (typeof window.openLiveModal === 'function') {
+                        window.openLiveModal();
+                    }
+                },
+                openCancelModalFromEl(el) {
+                    if (typeof window.openCancelModalFromEl === 'function') {
+                        window.openCancelModalFromEl(el);
+                    }
+                },
+                async fetchLiveAttendance(silent = false) {
+                    if (window.__liveAttendanceScope && typeof window.__liveAttendanceScope.fetchLiveAttendance === 'function') {
+                        return window.__liveAttendanceScope.fetchLiveAttendance(silent);
+                    }
                 }
             };
         }
@@ -218,7 +234,12 @@
                     return name.substring(0, 2).toUpperCase();
                 },
                 async fetchLiveAttendance(silent = false) {
-                    if (!silent) this.isSyncing = true;
+                    if (!silent) {
+                        this.isSyncing = true;
+                        if (window.__mentoringScope) {
+                            window.__mentoringScope.isSyncing = true;
+                        }
+                    }
                     try {
                         const dosenId = '{{ $dosenId ?? '' }}';
                         const url = '{{ route('mentoring-sessions.live-attendance') }}' + (dosenId ? '?dosen_id=' + dosenId : '');
@@ -244,14 +265,21 @@
                     } catch (e) {
                         console.error('Live attendance sync error:', e);
                     } finally {
-                        if (!silent) this.isSyncing = false;
+                        if (!silent) {
+                            this.isSyncing = false;
+                            if (window.__mentoringScope) {
+                                window.__mentoringScope.isSyncing = false;
+                            }
+                        }
                     }
                 },
                 init() {
                     window.__liveAttendanceScope = this;
                     this.fetchLiveAttendance(true);
                     setInterval(() => {
-                        this.fetchLiveAttendance(true);
+                        if (!document.hidden) {
+                            this.fetchLiveAttendance(true);
+                        }
                     }, 10000);
                 }
             };

@@ -104,4 +104,25 @@ class MentoringTableActionsTest extends TestCase
         $response->assertDontSee('Tandai Mahasiswa Tidak Hadir (Absen)');
         $response->assertDontSee('Batal Absen');
     }
+
+    public function test_mentoring_schedule_alpine_scope_defines_is_syncing_and_live_helpers(): void
+    {
+        $dosen = User::factory()->create(['role' => 'dosen', 'is_active' => true]);
+
+        $response = $this->actingAs($dosen)->get(route('mentoring-sessions.index'));
+        $response->assertOk();
+
+        $html = $response->getContent();
+        $start = strpos($html, 'function mentoringSchedule()');
+        $end = strpos($html, 'function mentoringLiveAttendance()');
+
+        $this->assertNotFalse($start);
+        $this->assertNotFalse($end);
+
+        $scheduleScope = substr($html, $start, $end - $start);
+        $this->assertStringContainsString('isSyncing: false', $scheduleScope);
+        $this->assertStringContainsString('async fetchLiveAttendance(silent = false)', $scheduleScope);
+        $this->assertStringContainsString('openLiveModal()', $scheduleScope);
+        $this->assertStringContainsString('openCancelModalFromEl(el)', $scheduleScope);
+    }
 }
