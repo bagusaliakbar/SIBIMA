@@ -73,7 +73,7 @@
                  }
              }
          }">
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
+        <div class="w-full mx-auto space-y-6 sm:space-y-8">
 
             <!-- Minimalist Profile Header (Directly on Canvas) -->
             <div class="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5">
