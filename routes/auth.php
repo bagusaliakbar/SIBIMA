@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
+use App\Http\Controllers\Auth\GithubAuthController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordController;
@@ -52,10 +53,21 @@ Route::get('auth/google/callback', [GoogleAuthController::class, 'callback'])
     ->middleware('throttle:15,1')
     ->name('auth.google.callback');
 
+Route::get('auth/github/redirect', [GithubAuthController::class, 'redirect'])
+    ->middleware('throttle:15,1')
+    ->name('auth.github.redirect');
+
+Route::get('auth/github/callback', [GithubAuthController::class, 'callback'])
+    ->middleware('throttle:15,1')
+    ->name('auth.github.callback');
+
 Route::middleware('auth')->group(function () {
     Route::delete('auth/google/unlink', [GoogleAuthController::class, 'unlink'])
         ->middleware('throttle:10,1')
         ->name('auth.google.unlink');
+    Route::delete('auth/github/unlink', [GithubAuthController::class, 'unlink'])
+        ->middleware('throttle:10,1')
+        ->name('auth.github.unlink');
     Route::post('session/keep-alive', function (\Illuminate\Http\Request $request) {
         $request->session()->put('last_activity_at', now()->timestamp);
 

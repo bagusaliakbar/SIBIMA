@@ -70,6 +70,26 @@ class RegisteredUserController extends Controller
         }
         $request->session()->forget('google_pending_registration');
 
+        $githubId = null;
+        $githubEmail = null;
+        $githubUsername = null;
+        $pendingGithub = $request->session()->get('github_pending_registration');
+        if (
+            is_array($pendingGithub)
+            && !empty($pendingGithub['github_id'])
+            && !empty($pendingGithub['email'])
+            && (int) ($pendingGithub['expires_at'] ?? 0) >= now()->timestamp
+            && strtolower((string) $pendingGithub['email']) === strtolower((string) $validated['email'])
+            && !User::where('github_id', (string) $pendingGithub['github_id'])->exists()
+        ) {
+            $githubId = (string) $pendingGithub['github_id'];
+            $githubEmail = strtolower((string) $pendingGithub['email']);
+            $githubUsername = filled($pendingGithub['username'] ?? null)
+                ? trim((string) $pendingGithub['username'])
+                : null;
+        }
+        $request->session()->forget('github_pending_registration');
+
         $user = User::create([
             'name' => $validated['name'],
             'role' => $validated['role'],
@@ -78,6 +98,9 @@ class RegisteredUserController extends Controller
             'email' => $validated['email'],
             'google_id' => $googleId,
             'google_email' => $googleEmail,
+            'github_id' => $githubId,
+            'github_email' => $githubEmail,
+            'github_username' => $githubUsername,
             'entry_year' => $validated['entry_year'] ?? null,
             'phone_number' => $validated['phone_number'] ?? null,
             'password' => Hash::make($validated['password']),
