@@ -9,6 +9,7 @@ use App\Exports\RepositoryCatalogExport;
 use App\Imports\ThesisRepositoriesImport;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -301,6 +302,30 @@ class ThesisRepositoryController extends Controller
         return redirect()->route('repositories.index')->with('success', "Berhasil merapikan data pembimbing pada {$cleanedCount} arsip skripsi.");
     }
 
+    public function fixYears()
+    {
+        if (!in_array(Auth::user()->role, ['admin', 'kaprodi'])) {
+            abort(403);
+        }
+
+        $repositories = ThesisRepository::whereNotNull('identifier')->get();
+        $updatedCount = 0;
+
+        foreach ($repositories as $repo) {
+            $extracted = ThesisRepository::extractYearFromIdentifier($repo->identifier);
+            if ($extracted && (int) $repo->year !== $extracted) {
+                $repo->year = $extracted;
+                $repo->saveQuietly();
+                $updatedCount++;
+            }
+        }
+
+        Cache::forget('repo_catalog_metadata');
+
+        return redirect()->route('repositories.index')
+            ->with('success', "Berhasil menyelaraskan tahun angkatan pada {$updatedCount} arsip skripsi berdasarkan NPM.");
+    }
+
     public function createImport()
     {
         if (!in_array(Auth::user()->role, ['admin', 'kaprodi'])) {
@@ -321,6 +346,7 @@ class ThesisRepositoryController extends Controller
 
         try {
             Excel::import(new ThesisRepositoriesImport, $request->file('file'));
+            Cache::forget('repo_catalog_metadata');
             return redirect()->route('repositories.index')->with('success', 'Data repositori berhasil diimpor.');
         } catch (\Exception $e) {
             return redirect()->back()->with('error', 'Gagal mengimpor data: ' . $e->getMessage());

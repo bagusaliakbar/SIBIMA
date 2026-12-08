@@ -57,18 +57,24 @@ class ThesisRepository extends Model
 
         $id = trim($identifier);
 
-        // 1. Pola 4 digit tahun eksplisit (misal IF2021001, 20180123)
-        if (preg_match('/(?:^|[A-Za-z\.\-_\s])(19[7-9]\d|20[0-3]\d)(?:[A-Za-z\.\-_\s]|\d{3,}|$)/', $id, $m)) {
-            return (int) $m[1];
-        }
-
-        // 2. Pola standar UNSUB (D1A, D1B) atau kode huruf prodi (IF, SI, TI) diikuti 2 digit angkatan
-        if (preg_match('/^(?:[A-Za-z]\d[A-Za-z]|[A-Za-z]{2,5})[\.\-_\s]*(\d{2})[\.\-_\s]*\d+/i', $id, $m)) {
+        // 1. Pola standar UNSUB (D1A, D1B, dll) diikuti 2 digit angkatan (e.g. D1A190403, D1A200049, D1A.19.0403)
+        if (preg_match('/^[A-Za-z]\d[A-Za-z][\.\-_\s]*(\d{2})[\.\-_\s]*\d+/i', $id, $m)) {
             $yy = (int) $m[1];
             return ($yy >= 70) ? (1900 + $yy) : (2000 + $yy);
         }
 
-        // 3. Pola numerik murni: 2 digit angkatan di awal (misal 211011003 -> 21 => 2021)
+        // 2. Pola 4 digit tahun eksplisit (misal IF2021001, 20180123)
+        if (preg_match('/(?:^|[A-Za-z\.\-_\s])(19[7-9]\d|20[0-3]\d)(?:[A-Za-z\.\-_\s]|\d{3,}|$)/', $id, $m)) {
+            return (int) $m[1];
+        }
+
+        // 3. Pola kode huruf prodi (IF, SI, TI) diikuti 2 digit angkatan
+        if (preg_match('/^[A-Za-z]{2,5}[\.\-_\s]*(\d{2})[\.\-_\s]*\d+/i', $id, $m)) {
+            $yy = (int) $m[1];
+            return ($yy >= 70) ? (1900 + $yy) : (2000 + $yy);
+        }
+
+        // 4. Pola numerik murni: 2 digit angkatan di awal (misal 211011003 -> 21 => 2021)
         if (preg_match('/^(\d{2})\d{4,}/', $id, $m)) {
             $yy = (int) $m[1];
             if ($yy >= 10 && $yy <= 35) {
@@ -206,16 +212,19 @@ class ThesisRepository extends Model
             return null;
         }
 
-        // Determine graduation year
-        $year = null;
-        if ($thesis->relationLoaded('graduation') && $thesis->graduation && $thesis->graduation->graduation_date) {
-            $year = (int) \Carbon\Carbon::parse($thesis->graduation->graduation_date)->year;
-        } elseif ($thesis->graduation && $thesis->graduation->graduation_date) {
-            $year = (int) \Carbon\Carbon::parse($thesis->graduation->graduation_date)->year;
-        } elseif ($thesis->updated_at) {
-            $year = (int) $thesis->updated_at->year;
-        } elseif (!empty($student->identifier)) {
-            $year = self::extractYearFromIdentifier($student->identifier);
+        // Determine cohort / angkatan year from NPM / entry_year first before fallback dates
+        $year = !empty($student->identifier) ? self::extractYearFromIdentifier($student->identifier) : null;
+        if (!$year && !empty($student->entry_year)) {
+            $year = (int) $student->entry_year;
+        }
+        if (!$year) {
+            if ($thesis->relationLoaded('graduation') && $thesis->graduation && $thesis->graduation->graduation_date) {
+                $year = (int) \Carbon\Carbon::parse($thesis->graduation->graduation_date)->year;
+            } elseif ($thesis->graduation && $thesis->graduation->graduation_date) {
+                $year = (int) \Carbon\Carbon::parse($thesis->graduation->graduation_date)->year;
+            } elseif ($thesis->updated_at) {
+                $year = (int) $thesis->updated_at->year;
+            }
         }
         if (!$year) {
             $year = (int) date('Y');

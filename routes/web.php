@@ -120,6 +120,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/repositories/import', [App\Http\Controllers\ThesisRepositoryController::class, 'storeImport'])->name('repositories.import.store');
         Route::get('/repositories/template', [App\Http\Controllers\ThesisRepositoryController::class, 'downloadTemplate'])->name('repositories.template');
         Route::post('/repositories/clean-advisors', [\App\Http\Controllers\ThesisRepositoryController::class, 'cleanAdvisorsData'])->name('repositories.clean-advisors');
+        Route::post('/repositories/fix-years', [\App\Http\Controllers\ThesisRepositoryController::class, 'fixYears'])->name('repositories.fix-years');
         Route::put('/repositories/{repository}', [\App\Http\Controllers\ThesisRepositoryController::class, 'update'])->name('repositories.update');
         Route::delete('/repositories/{repository}', [\App\Http\Controllers\ThesisRepositoryController::class, 'destroy'])->name('repositories.destroy');
     });

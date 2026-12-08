@@ -72,6 +72,25 @@
                         <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
                         <span>Import Arsip</span>
                     </a>
+
+                    <!-- Selaraskan Angkatan NPM -->
+                    <form action="{{ route('repositories.fix-years') }}"
+                          method="POST"
+                          class="inline"
+                          data-confirm="Selaraskan seluruh tahun angkatan arsip skripsi berdasarkan pola NPM mahasiswa?"
+                          data-confirm-title="Selaraskan Angkatan"
+                          data-confirm-type="orange"
+                          data-confirm-button="Ya, Selaraskan">
+                        @csrf
+                        <button type="submit"
+                                class="inline-flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold shadow-2xs hover:scale-[1.02] active:scale-95 transition-all cursor-pointer"
+                                title="Perbaiki tahun angkatan pada arsip skripsi agar sesuai dengan NPM">
+                            <svg class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                            <span>Selaraskan Angkatan</span>
+                        </button>
+                    </form>
                 @endif
             </div>
         </div>
