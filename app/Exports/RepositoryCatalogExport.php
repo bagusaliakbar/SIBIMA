@@ -64,10 +64,10 @@ class RepositoryCatalogExport extends DefaultValueBinder implements FromCollecti
         }
 
         if ($this->advisor) {
-            $cleanAdv = preg_replace('/^(drs\.|dr\.|ir\.|prof\.|h\.|hj\.)\s+/i', '', preg_replace('/^\d+[\.\)]\s*/', '', trim($this->advisor)));
-            $baseAdvName = trim(explode(',', $cleanAdv)[0]);
+            $parsed = ThesisRepository::parseAdvisorName((string) $this->advisor);
+            $baseAdvName = $parsed['base'] !== '' ? $parsed['base'] : trim((string) $this->advisor);
 
-            $query->where(function($q) use ($baseAdvName) {
+            $query->where(function ($q) use ($baseAdvName) {
                 $q->where('pembimbing1', 'like', "%{$baseAdvName}%")
                   ->orWhere('pembimbing2', 'like', "%{$baseAdvName}%")
                   ->orWhere('pembimbing1', 'like', "%{$this->advisor}%")

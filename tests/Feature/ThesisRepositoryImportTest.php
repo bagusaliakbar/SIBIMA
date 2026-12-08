@@ -83,3 +83,59 @@ test('admin can fix mismatched 2026 repository years via fix-years endpoint and 
     expect((int) $r2->fresh()->year)->toBe(2020);
     expect((int) $r3->fresh()->year)->toBe(2021);
 });
+
+test('advisor dropdown deduplicates capitalization, missing space, leading year, and minor typos', function () {
+    $viewer = User::factory()->create(['role' => 'mahasiswa', 'is_active' => true]);
+
+    ThesisRepository::create([
+        'identifier' => 'D1A190001',
+        'name' => 'Mhs 1',
+        'year' => 2019,
+        'title' => 'Skripsi A',
+        'pembimbing1' => '2023 Tazkia Salsabila Ardan,',
+        'pembimbing2' => 'Drs.M. HAIRIYANOV, MT',
+    ]);
+
+    ThesisRepository::create([
+        'identifier' => 'D1A190002',
+        'name' => 'Mhs 2',
+        'year' => 2019,
+        'title' => 'Skripsi B',
+        'pembimbing1' => 'Tazkia Salsabila Ardan, M.Kom',
+        'pembimbing2' => 'Drs. M. Hairiyanov, MT',
+    ]);
+
+    ThesisRepository::create([
+        'identifier' => 'D1A190003',
+        'name' => 'Mhs 3',
+        'year' => 2019,
+        'title' => 'Skripsi C',
+        'pembimbing1' => 'Ir.SYARIF HIDAYAT, MT',
+        'pembimbing2' => 'Ir. Syarif Hidayatm MT',
+    ]);
+
+    ThesisRepository::create([
+        'identifier' => 'D1A190004',
+        'name' => 'Mhs 4',
+        'year' => 2019,
+        'title' => 'Skripsi D',
+        'pembimbing1' => 'Ir. Syarif Hidayat, M.T',
+        'pembimbing2' => null,
+    ]);
+
+    \Illuminate\Support\Facades\Cache::forget('repo_catalog_metadata');
+
+    $response = $this->actingAs($viewer)->get(route('repositories.index'));
+    $response->assertOk();
+
+    $advisors = $response->viewData('advisors');
+    expect($advisors)->toHaveCount(3);
+    expect($advisors)->toContain('Tazkia Salsabila Ardan, M.Kom');
+    expect($advisors)->toContain('Drs. M. Hairiyanov, MT');
+    expect($advisors)->toContain('Ir. Syarif Hidayat, M.T');
+
+    // Filtering by canonical Ir. Syarif Hidayat, M.T should match both Mhs 3 and Mhs 4
+    $filtered = $this->actingAs($viewer)->get(route('repositories.index', ['advisor' => 'Ir. Syarif Hidayat, M.T']));
+    $filtered->assertOk();
+    expect($filtered->viewData('filteredCount'))->toBe(2);
+});

@@ -86,6 +86,37 @@ class ThesisRepository extends Model
     }
 
     /**
+     * Parse and normalize an advisor name into a cleaned display form, base name, and dedup key.
+     *
+     * @return array{cleaned: string, base: string, key: string}
+     */
+    public static function parseAdvisorName(string $raw): array
+    {
+        $cleaned = trim(preg_replace('/\s+/', ' ', $raw));
+        // Strip leading year or list numbering (e.g. "2023 ", "1. ", "2) ")
+        $cleaned = trim(preg_replace('/^(?:(?:19|20)\d{2}\s+|(?:\d+[\.\)])\s*)+/', '', $cleaned));
+        // Add missing space after leading title dot (e.g. "Drs.M." -> "Drs. M.", "Ir.SYARIF" -> "Ir. SYARIF")
+        $cleaned = preg_replace('/^(Prof|Drs|Dr|Ir|Hj|H)\.(?=[A-Za-z])/i', '$1. ', $cleaned);
+        $cleaned = rtrim($cleaned, " \t\n\r\0\x0B,;");
+
+        // Remove leading honorifics/academic titles even if multiple or lacking spaces
+        $withoutPrefix = trim(preg_replace('/^(?:(?:prof|drs|dr|ir|hj|h)\.\s*|(?:prof|drs|dr|ir|hj|h)\s+)+/i', '', $cleaned));
+
+        // Remove comma-separated degrees, then trailing space-separated degree tokens
+        $base = trim(explode(',', $withoutPrefix)[0]);
+        $base = trim(preg_replace('/\s+(?:m\.?\s*kom|m\.?\s*t|mt|m\.?\s*si|m\.?\s*cs|m\.?\s*ak|m\.?\s*ap|m\.?\s*sc|s\.?\s*kom|s\.?\s*t|s\.?\s*si|s\.?\s*sos|s\.?\s*h|s\.?\s*e|sfc)\.?\b.*$/i', '', $base));
+        $base = rtrim($base, " \t\n\r\0\x0B.,;");
+
+        $key = preg_replace('/[^a-z0-9]/', '', strtolower($base));
+
+        return [
+            'cleaned' => $cleaned,
+            'base' => $base,
+            'key' => $key,
+        ];
+    }
+
+    /**
      * Topic definitions with regex word boundaries and matching keywords.
      */
     public static function getTopicDefinitions(): array

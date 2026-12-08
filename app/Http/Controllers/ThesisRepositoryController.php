@@ -74,10 +74,10 @@ class ThesisRepositoryController extends Controller
         }
 
         if ($advisor) {
-            $cleanAdv = preg_replace('/^(drs\.|dr\.|ir\.|prof\.|h\.|hj\.)\s+/i', '', preg_replace('/^\d+[\.\)]\s*/', '', trim($advisor)));
-            $baseAdvName = trim(explode(',', $cleanAdv)[0]);
+            $parsed = ThesisRepository::parseAdvisorName((string) $advisor);
+            $baseAdvName = $parsed['base'] !== '' ? $parsed['base'] : trim((string) $advisor);
 
-            $query->where(function($q) use ($advisor, $baseAdvName) {
+            $query->where(function ($q) use ($advisor, $baseAdvName) {
                 $q->where('pembimbing1', 'like', "%{$baseAdvName}%")
                   ->orWhere('pembimbing2', 'like', "%{$baseAdvName}%")
                   ->orWhere('pembimbing1', 'like', "%{$advisor}%")
@@ -132,10 +132,10 @@ class ThesisRepositoryController extends Controller
 
         if ($advisor) {
             // Find base keyword from advisor parameter to match all uppercase/lowercase/degree variants
-            $cleanAdv = preg_replace('/^(drs\.|dr\.|ir\.|prof\.|h\.|hj\.)\s+/i', '', preg_replace('/^\d+[\.\)]\s*/', '', trim($advisor)));
-            $baseAdvName = trim(explode(',', $cleanAdv)[0]);
-            
-            $query->where(function($q) use ($advisor, $baseAdvName) {
+            $parsed = ThesisRepository::parseAdvisorName((string) $advisor);
+            $baseAdvName = $parsed['base'] !== '' ? $parsed['base'] : trim((string) $advisor);
+
+            $query->where(function ($q) use ($advisor, $baseAdvName) {
                 $q->where('pembimbing1', 'like', "%{$baseAdvName}%")
                   ->orWhere('pembimbing2', 'like', "%{$baseAdvName}%")
                   ->orWhere('pembimbing1', 'like', "%{$advisor}%")
@@ -223,55 +223,97 @@ class ThesisRepositoryController extends Controller
         $p2 = ThesisRepository::whereNotNull('pembimbing2')->where('pembimbing2', '!=', '')->distinct()->pluck('pembimbing2');
         $dosenUsers = User::where('role', 'dosen')->pluck('name');
 
-        $rawList = $p1->concat($p2)->concat($dosenUsers);
         $groups = [];
 
-        foreach ($rawList as $raw) {
-            $trimmed = trim(preg_replace('/^\d+[\.\)]\s*/', '', $raw));
-            if (empty($trimmed) || strlen($trimmed) < 3) continue;
-
-            // Extract base name without title prefixes or comma degrees
-            $base = preg_replace('/^(drs\.|dr\.|ir\.|prof\.|h\.|hj\.)\s+/i', '', $trimmed);
-            $baseNameOnly = trim(explode(',', $base)[0]);
-            $key = preg_replace('/[^a-z0-9]/', '', strtolower($baseNameOnly));
-
-            if (empty($key) || strlen($key) < 3) continue;
-
-            $isAllUpper = ctype_upper(str_replace([' ', '.', ',', '-', "'", '/'], '', $trimmed));
-            $formatted = $trimmed;
-            if ($isAllUpper) {
-                $formatted = ucwords(strtolower($trimmed));
-                // Fix common degree casings
-                $formatted = preg_replace_callback('/\b(m\.kom|m\.cs|m\.si|m\.t|mt|s\.kom|s\.si|s\.sos|s\.s|sfc)\b/i', fn($m) => strtoupper($m[0]), $formatted);
+        // 1. Seed canonical registered lecturers first so official casing/degrees always take priority
+        foreach ($dosenUsers as $dosenName) {
+            $parsed = ThesisRepository::parseAdvisorName((string) $dosenName);
+            $key = $parsed['key'];
+            if (strlen($key) < 3) {
+                continue;
             }
 
-            if (!isset($groups[$key])) {
-                $groups[$key] = $formatted;
-            } else {
-                $existing = $groups[$key];
-                $existingIsUpper = ctype_upper(str_replace([' ', '.', ',', '-', "'", '/'], '', $existing));
-                $newIsUpper = ctype_upper(str_replace([' ', '.', ',', '-', "'", '/'], '', $trimmed));
+            $groups[$key] = [
+                'label' => $parsed['cleaned'],
+                'canonical' => true,
+                'baseUpper' => false,
+            ];
+        }
 
-                // Prefer non-all-caps version, or more complete degree format
-                if ($existingIsUpper && !$newIsUpper) {
-                    $groups[$key] = $trimmed;
-                } elseif (!$newIsUpper && strlen($trimmed) > strlen($existing)) {
-                    $groups[$key] = $trimmed;
+        $degreeMap = [
+            'mt' => 'MT', 'm.t' => 'M.T', 'm.kom' => 'M.Kom', 'm.cs' => 'M.CS',
+            'm.si' => 'M.Si', 'm.ak' => 'M.Ak', 'm.ap' => 'M.AP', 'm.sc' => 'M.Sc',
+            's.kom' => 'S.Kom', 's.t' => 'S.T', 's.si' => 'S.Si', 's.sos' => 'S.Sos',
+            's.h' => 'S.H', 's.e' => 'S.E', 'sfc' => 'SFC', 'mcs' => 'MCS',
+        ];
+
+        // 2. Merge distinct advisor names from thesis repository rows
+        foreach ($p1->concat($p2) as $raw) {
+            $parsed = ThesisRepository::parseAdvisorName((string) $raw);
+            $cleaned = $parsed['cleaned'];
+            $key = $parsed['key'];
+
+            if (strlen($cleaned) < 3 || strlen($key) < 3) {
+                continue;
+            }
+
+            $targetKey = null;
+            if (isset($groups[$key])) {
+                $targetKey = $key;
+            } elseif (strlen($key) >= 10) {
+                foreach (array_keys($groups) as $existingKey) {
+                    if (strlen($existingKey) >= 10
+                        && abs(strlen($key) - strlen($existingKey)) <= 1
+                        && levenshtein($key, $existingKey) <= 1
+                    ) {
+                        $targetKey = $existingKey;
+                        break;
+                    }
                 }
             }
-        }
 
-        // Check if any key matches registered active lecturers in SIBIMA, use their official name
-        foreach ($dosenUsers as $dosenName) {
-            $base = preg_replace('/^(drs\.|dr\.|ir\.|prof\.|h\.|hj\.)\s+/i', '', trim($dosenName));
-            $baseNameOnly = trim(explode(',', $base)[0]);
-            $key = preg_replace('/[^a-z0-9]/', '', strtolower($baseNameOnly));
-            if (isset($groups[$key])) {
-                $groups[$key] = $dosenName;
+            $baseLetters = preg_replace('/[^a-zA-Z]/', '', $parsed['base']);
+            $isBaseUpper = $baseLetters !== '' && ctype_upper($baseLetters);
+            $formatted = $cleaned;
+            if ($isBaseUpper) {
+                $formatted = ucwords(strtolower($cleaned), " \t.");
+                $formatted = preg_replace_callback(
+                    '/\b(?:m\.kom|m\.cs|m\.si|m\.t|mt|m\.ak|m\.ap|m\.sc|s\.kom|s\.t|s\.si|s\.sos|s\.h|s\.e|sfc|mcs)\b/i',
+                    fn ($m) => $degreeMap[strtolower($m[0])] ?? strtoupper($m[0]),
+                    $formatted
+                );
+            }
+
+            if ($targetKey === null) {
+                $groups[$key] = [
+                    'label' => $formatted,
+                    'canonical' => false,
+                    'baseUpper' => $isBaseUpper,
+                ];
+                continue;
+            }
+
+            if ($groups[$targetKey]['canonical']) {
+                continue;
+            }
+
+            $existing = $groups[$targetKey]['label'];
+            $existingUpper = $groups[$targetKey]['baseUpper'];
+            $existingHasComma = str_contains($existing, ',');
+            $formattedHasComma = str_contains($formatted, ',');
+
+            if ($existingUpper && !$isBaseUpper && ($formattedHasComma || !$existingHasComma)) {
+                $groups[$targetKey]['label'] = $formatted;
+                $groups[$targetKey]['baseUpper'] = false;
+            } elseif (!$existingHasComma && $formattedHasComma) {
+                $groups[$targetKey]['label'] = $formatted;
+                $groups[$targetKey]['baseUpper'] = $isBaseUpper;
+            } elseif ($existingUpper === $isBaseUpper && $existingHasComma === $formattedHasComma && strlen($formatted) > strlen($existing)) {
+                $groups[$targetKey]['label'] = $formatted;
             }
         }
 
-        $advisors = array_values($groups);
+        $advisors = array_map(fn (array $item) => $item['label'], $groups);
         natcasesort($advisors);
 
         return array_values($advisors);
@@ -287,8 +329,8 @@ class ThesisRepositoryController extends Controller
         $cleanedCount = 0;
 
         foreach ($repositories as $repo) {
-            $p1 = $repo->pembimbing1 ? trim(preg_replace('/^\d+[\.\)]\s*/', '', $repo->pembimbing1)) : null;
-            $p2 = $repo->pembimbing2 ? trim(preg_replace('/^\d+[\.\)]\s*/', '', $repo->pembimbing2)) : null;
+            $p1 = $repo->pembimbing1 ? ThesisRepository::parseAdvisorName($repo->pembimbing1)['cleaned'] : null;
+            $p2 = $repo->pembimbing2 ? ThesisRepository::parseAdvisorName($repo->pembimbing2)['cleaned'] : null;
 
             if ($p1 !== $repo->pembimbing1 || $p2 !== $repo->pembimbing2) {
                 $repo->update([
@@ -298,6 +340,8 @@ class ThesisRepositoryController extends Controller
                 $cleanedCount++;
             }
         }
+
+        Cache::forget('repo_catalog_metadata');
 
         return redirect()->route('repositories.index')->with('success', "Berhasil merapikan data pembimbing pada {$cleanedCount} arsip skripsi.");
     }
