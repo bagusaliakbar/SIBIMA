@@ -38,6 +38,14 @@
                     </div>
                 </div>
             @else
+                @if(\App\Http\Controllers\Auth\GoogleAuthController::isConfigured())
+                    <div class="p-6 sm:p-8 bg-white dark:bg-slate-800 shadow-sm border border-slate-100 dark:border-slate-700 sm:rounded-lg">
+                        <div class="max-w-xl">
+                            @include('profile.partials.google-account-card')
+                        </div>
+                    </div>
+                @endif
+
                 <div class="p-6 sm:p-8 bg-white dark:bg-slate-800 shadow-sm border border-slate-100 dark:border-slate-700 sm:rounded-lg">
                     <div class="max-w-xl">
                         @include('profile.partials.update-password-form')

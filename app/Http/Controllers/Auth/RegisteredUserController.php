@@ -54,12 +54,30 @@ class RegisteredUserController extends Controller
 
         $username = !empty($validated['username']) ? $validated['username'] : $validated['identifier'];
 
+        $googleId = null;
+        $googleEmail = null;
+        $pendingGoogle = $request->session()->get('google_pending_registration');
+        if (
+            is_array($pendingGoogle)
+            && !empty($pendingGoogle['google_id'])
+            && !empty($pendingGoogle['email'])
+            && (int) ($pendingGoogle['expires_at'] ?? 0) >= now()->timestamp
+            && strtolower((string) $pendingGoogle['email']) === strtolower((string) $validated['email'])
+            && !User::where('google_id', (string) $pendingGoogle['google_id'])->exists()
+        ) {
+            $googleId = (string) $pendingGoogle['google_id'];
+            $googleEmail = strtolower((string) $pendingGoogle['email']);
+        }
+        $request->session()->forget('google_pending_registration');
+
         $user = User::create([
             'name' => $validated['name'],
             'role' => $validated['role'],
             'identifier' => $validated['identifier'],
             'username' => $username,
             'email' => $validated['email'],
+            'google_id' => $googleId,
+            'google_email' => $googleEmail,
             'entry_year' => $validated['entry_year'] ?? null,
             'phone_number' => $validated['phone_number'] ?? null,
             'password' => Hash::make($validated['password']),

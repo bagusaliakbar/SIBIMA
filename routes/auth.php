@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
+use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
@@ -43,7 +44,18 @@ Route::middleware('guest')->group(function () {
     })->middleware('throttle:30,1')->name('csrf.refresh');
 });
 
+Route::get('auth/google/redirect', [GoogleAuthController::class, 'redirect'])
+    ->middleware('throttle:15,1')
+    ->name('auth.google.redirect');
+
+Route::get('auth/google/callback', [GoogleAuthController::class, 'callback'])
+    ->middleware('throttle:15,1')
+    ->name('auth.google.callback');
+
 Route::middleware('auth')->group(function () {
+    Route::delete('auth/google/unlink', [GoogleAuthController::class, 'unlink'])
+        ->middleware('throttle:10,1')
+        ->name('auth.google.unlink');
     Route::post('session/keep-alive', function (\Illuminate\Http\Request $request) {
         $request->session()->put('last_activity_at', now()->timestamp);
 
