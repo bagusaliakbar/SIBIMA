@@ -309,3 +309,24 @@ test('auditable trait does not persist hidden or sensitive user attributes into 
 
     expect($updateLog)->toBeNull();
 });
+
+test('theses index safely encodes thesis titles containing newlines and quotes without js syntax errors', function () {
+    $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+    $student = User::factory()->create([
+        'role' => 'mahasiswa',
+        'is_active' => true,
+        'identifier' => '2110555777',
+        'name' => "O'Connor \"Quote\" Student",
+    ]);
+
+    Thesis::create([
+        'student_id' => $student->id,
+        'title' => "Judul Baris Satu\r\nJudul \"Baris\" Kedua 'Alert'",
+        'status' => 'active',
+    ]);
+
+    $response = $this->actingAs($admin)->get(route('theses.index'));
+    $response->assertStatus(200);
+    $response->assertDontSee("title: \"Judul Baris Satu\n", false);
+    $response->assertDontSee("title: \"Judul Baris Satu\r", false);
+});

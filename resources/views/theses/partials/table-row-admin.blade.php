@@ -97,13 +97,13 @@
                                 @endphp
                                 @if($hasValidTitle)
                                     <div class="mt-2 inline-block">
-                                        <button type="button" @click='$dispatch("open-audit-modal", {
-                                            student: "{{ addslashes($thesis->student->name) }}",
-                                            npm: "{{ $thesis->student->identifier }}",
-                                            title: "{{ addslashes($rawTitle) }}",
-                                            score: {{ $simScore }},
-                                            matches: {{ json_encode($simMatches->values()->toArray()) }}
-                                        })' class="group focus:outline-hidden cursor-pointer">
+                                        <button type="button" @click="$dispatch('open-audit-modal', @js([
+                                            'student' => $thesis->student->name,
+                                            'npm' => $thesis->student->identifier,
+                                            'title' => $rawTitle,
+                                            'score' => $simScore,
+                                            'matches' => $simMatches->values()->toArray(),
+                                        ]))" class="group focus:outline-hidden cursor-pointer">
                                             @if($simScore >= 66)
                                                 <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-500/10 hover:bg-rose-500/20 dark:bg-rose-500/15 dark:hover:bg-rose-500/25 text-rose-700 dark:text-rose-300 transition-all hover:scale-105 active:scale-95" title="Klik untuk lihat rincian data kemiripan">
                                                     <span class="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0"></span>
@@ -446,7 +446,7 @@
                                         <div class="flex justify-end items-center gap-2 shrink-0 whitespace-nowrap" x-data="{ openEditModal: false }">
                                             <!-- Rollback Button -->
                                             <button type="button"
-                                                    @click="openRollbackModal('{{ $thesis->id }}', '{{ addslashes($thesis->student->name ?? 'Mahasiswa') }}', '{{ addslashes($thesis->pembimbing1?->name ?? '-') }}', '{{ addslashes($thesis->pembimbing2?->name ?? '-') }}')" 
+                                                    @click="openRollbackModal(@js($thesis->id), @js($thesis->student->name ?? 'Mahasiswa'), @js($thesis->pembimbing1?->name ?? '-'), @js($thesis->pembimbing2?->name ?? '-'))" 
                                                     class="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-white dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-slate-200 dark:border-slate-700 hover:border-rose-300 dark:hover:border-rose-800 rounded-xl text-xs font-bold transition-all shadow-2xs hover:scale-[1.02] active:scale-95 cursor-pointer whitespace-nowrap shrink-0"
                                                     title="Rollback / Batalkan Penugasan Pembimbing">
                                                 <svg class="w-4 h-4 text-rose-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"></path></svg>

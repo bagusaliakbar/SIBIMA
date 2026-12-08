@@ -16,7 +16,7 @@
      tabindex="0"
      onclick="window.location='{{ route('theses.show', $thesis->id) }}'"
      onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); window.location='{{ route('theses.show', $thesis->id) }}'; }"
-     x-show="!search || '{{ strtolower(addslashes($thesis->student->name ?? '')) }}'.includes(search.toLowerCase()) || '{{ strtolower(addslashes($thesis->student->identifier ?? '')) }}'.includes(search.toLowerCase()) || '{{ strtolower(addslashes($thesis->final_title ?? $thesis->title ?? '')) }}'.includes(search.toLowerCase())">
+     x-show="!search || @js(strtolower($thesis->student->name ?? '')).includes(search.toLowerCase()) || @js(strtolower($thesis->student->identifier ?? '')).includes(search.toLowerCase()) || @js(strtolower($thesis->final_title ?? $thesis->title ?? '')).includes(search.toLowerCase())">
 
     <!-- Student Header -->
     <div class="flex items-center justify-between gap-3 w-full min-w-0 mb-3">

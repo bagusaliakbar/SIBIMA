@@ -24,7 +24,7 @@
 
             <form action="{{ route('theses.store') }}" method="POST" class="space-y-6" 
                   x-data="{ 
-                      title: '{{ old('title') }}', 
+                      title: @js(old('title', '')), 
                       similarTitles: [], 
                       isChecking: false,
                       submitting: false,

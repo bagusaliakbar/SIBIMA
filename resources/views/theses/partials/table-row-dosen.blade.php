@@ -81,13 +81,13 @@
                                             $simMatches = $hasValidTitle ? $thesis->getDetailedSimilarityMatches() : collect();
                                         @endphp
                                         @if($hasValidTitle)
-                                            <button type="button" @click='$dispatch("open-audit-modal", {
-                                                student: "{{ addslashes($thesis->student->name) }}",
-                                                npm: "{{ $thesis->student->identifier }}",
-                                                title: "{{ addslashes($rawTitle) }}",
-                                                score: {{ $simScore }},
-                                                matches: {{ json_encode($simMatches->values()->toArray()) }}
-                                            })' class="group focus:outline-hidden cursor-pointer">
+                                            <button type="button" @click="$dispatch('open-audit-modal', @js([
+                                                'student' => $thesis->student->name,
+                                                'npm' => $thesis->student->identifier,
+                                                'title' => $rawTitle,
+                                                'score' => $simScore,
+                                                'matches' => $simMatches->values()->toArray(),
+                                            ]))" class="group focus:outline-hidden cursor-pointer">
                                                 @if($simScore >= 66)
                                                     <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 dark:text-rose-300 transition-all">
                                                         <span class="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0"></span>
