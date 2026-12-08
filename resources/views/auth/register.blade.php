@@ -1,4 +1,4 @@
-<x-guest-layout>
+<x-guest-layout :split="true" max-width="500px">
     @section('title', 'Pendaftaran Akun')
 
     <!-- Clean Centered Brand Header -->

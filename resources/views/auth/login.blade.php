@@ -1,4 +1,4 @@
-<x-guest-layout>
+<x-guest-layout :split="true" max-width="400px">
     @section('title', 'Masuk Akun')
 
     <!-- Clean Centered Brand Header -->

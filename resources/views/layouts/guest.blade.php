@@ -1,4 +1,4 @@
-@props(['card' => true, 'maxWidth' => null])
+@props(['card' => true, 'maxWidth' => null, 'split' => false])
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}"
       x-data="{ darkMode: localStorage.getItem('darkMode') === 'true' }" 
@@ -183,22 +183,56 @@
         </style>
         <x-analytics-scripts />
     </head>
-    <body @if(config('analytics.clarity.strict_masking', true)) data-clarity-mask="true" @endif class="font-sans antialiased min-h-screen flex flex-col {{ $card ? 'justify-center items-center p-3 sm:p-6' : 'justify-between items-stretch p-0' }} transition-colors duration-300 relative overflow-x-hidden selection:bg-orange-500 selection:text-white">
+    <body @if(config('analytics.clarity.strict_masking', true)) data-clarity-mask="true" @endif class="font-sans antialiased min-h-screen flex flex-col {{ $split ? 'p-0 justify-stretch items-stretch' : ($card ? 'justify-center items-center p-3 sm:p-6' : 'justify-between items-stretch p-0') }} transition-colors duration-300 relative overflow-x-hidden selection:bg-orange-500 selection:text-white">
         
-        <!-- Tech Dot-Grid Background -->
-        <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
-            <!-- Crisp Tech Dot-Grid (Native SVG pattern: 100% reliable across all browsers & devices) -->
-            <svg class="absolute inset-0 w-full h-full dot-pattern" xmlns="http://www.w3.org/2000/svg">
-                <defs>
-                    <pattern id="tech-dots" width="24" height="24" patternUnits="userSpaceOnUse">
-                        <circle cx="2" cy="2" r="1.2" fill="currentColor" />
-                    </pattern>
-                </defs>
-                <rect width="100%" height="100%" fill="url(#tech-dots)" />
-            </svg>
-        </div>
+        @unless($split)
+            <!-- Tech Dot-Grid Background -->
+            <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
+                <!-- Crisp Tech Dot-Grid (Native SVG pattern: 100% reliable across all browsers & devices) -->
+                <svg class="absolute inset-0 w-full h-full dot-pattern" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <pattern id="tech-dots" width="24" height="24" patternUnits="userSpaceOnUse">
+                            <circle cx="2" cy="2" r="1.2" fill="currentColor" />
+                        </pattern>
+                    </defs>
+                    <rect width="100%" height="100%" fill="url(#tech-dots)" />
+                </svg>
+            </div>
+        @endunless
 
-        @if(!$card)
+        @if($split)
+            <!-- Full-Viewport Seamless Split Layout (Desktop: Left 3D Orb + Right Auth Pane; Mobile: Auth Pane only) -->
+            <div class="w-full min-h-screen lg:grid lg:grid-cols-[minmax(0,1.25fr)_minmax(440px,0.95fr)] relative z-10">
+                <!-- Left Visual Showcase (Desktop Only) -->
+                <x-auth-constellation-orb />
+
+                <!-- Right Seamless Auth Pane -->
+                <div class="min-h-screen w-full bg-white dark:bg-[#0f172a] lg:border-l border-slate-200 dark:border-slate-800 flex flex-col justify-between px-5 sm:px-8 lg:px-10 py-6 transition-colors duration-200">
+                    <!-- Top Bar Theme Toggle -->
+                    <div class="flex items-center justify-end">
+                        <button type="button"
+                                @click="darkMode = !darkMode; if (darkMode) { document.documentElement.classList.add('dark'); } else { document.documentElement.classList.remove('dark'); }"
+                                class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:border-orange-500 hover:text-orange-600 dark:hover:text-orange-400 transition-colors cursor-pointer"
+                                :aria-label="darkMode ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap'"
+                                :title="darkMode ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap'">
+                            <svg x-show="darkMode" x-cloak class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
+                            <svg x-show="!darkMode" class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" /></svg>
+                            <span x-text="darkMode ? 'Mode Terang' : 'Mode Gelap'"></span>
+                        </button>
+                    </div>
+
+                    <!-- Centered Auth Form -->
+                    <div class="w-full mx-auto my-auto py-4" style="max-width: {{ $maxWidth ?? '420px' }};">
+                        {{ $slot }}
+                    </div>
+
+                    <!-- Minimal Footer -->
+                    <div class="text-center text-xs text-slate-500 dark:text-slate-400 font-medium pt-4">
+                        &copy; {{ date('Y') }} SIBIMA FASILKOM &mdash; Universitas Subang
+                    </div>
+                </div>
+            </div>
+        @elseif(!$card)
             <!-- Public Guest Top Navigation Bar -->
             <header class="w-full border-b border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md sticky top-0 z-50 transition-colors">
                 <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
