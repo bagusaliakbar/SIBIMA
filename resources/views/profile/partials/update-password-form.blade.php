@@ -1,26 +1,30 @@
-<section>
-    <header class="pb-4 border-b border-slate-100 dark:border-slate-800">
-        <h2 class="text-lg font-bold text-slate-900 dark:text-slate-100">
+<section class="p-6 sm:p-8 grid grid-cols-1 md:grid-cols-12 gap-5 md:gap-8 items-start">
+    <div class="md:col-span-4">
+        <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">
             Ubah Password
-        </h2>
-        <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Pastikan akun Anda menggunakan password yang kuat dan tidak mudah ditebak.
+        </h3>
+        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            Gunakan kombinasi password yang kuat dan unik agar keamanan akun tetap terjaga.
         </p>
-    </header>
+    </div>
 
     <form method="post"
           action="{{ route('password.update') }}"
-          class="mt-6 space-y-5"
+          class="md:col-span-8 space-y-4"
           x-data="{ showCurrent: false, showNew: false, showConfirm: false }">
         @csrf
         @method('put')
 
         <div>
-            <x-input-label for="update_password_current_password" :value="__('Password Saat Ini')" />
-            <div class="relative mt-1.5">
-                <x-text-input id="update_password_current_password" name="current_password"
-                              ::type="showCurrent ? 'text' : 'password'"
-                              class="block w-full pr-11" autocomplete="current-password" />
+            <label for="update_password_current_password" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Password Saat Ini
+            </label>
+            <div class="relative">
+                <input id="update_password_current_password"
+                       name="current_password"
+                       :type="showCurrent ? 'text' : 'password'"
+                       autocomplete="current-password"
+                       class="w-full h-10 pl-3.5 pr-11 rounded-xl bg-slate-50/70 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-700/80 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 focus:outline-none transition-all">
                 <button type="button" @click="showCurrent = !showCurrent"
                         aria-label="Tampilkan atau sembunyikan password saat ini"
                         class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-500 dark:text-slate-400 hover:text-orange-600 dark:hover:text-orange-400 transition-colors cursor-pointer">
@@ -38,11 +42,15 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-                <x-input-label for="update_password_password" :value="__('Password Baru')" />
-                <div class="relative mt-1.5">
-                    <x-text-input id="update_password_password" name="password"
-                                  ::type="showNew ? 'text' : 'password'"
-                                  class="block w-full pr-11" autocomplete="new-password" />
+                <label for="update_password_password" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                    Password Baru
+                </label>
+                <div class="relative">
+                    <input id="update_password_password"
+                           name="password"
+                           :type="showNew ? 'text' : 'password'"
+                           autocomplete="new-password"
+                           class="w-full h-10 pl-3.5 pr-11 rounded-xl bg-slate-50/70 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-700/80 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 focus:outline-none transition-all">
                     <button type="button" @click="showNew = !showNew"
                             aria-label="Tampilkan atau sembunyikan password baru"
                             class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-500 dark:text-slate-400 hover:text-orange-600 dark:hover:text-orange-400 transition-colors cursor-pointer">
@@ -59,11 +67,15 @@
             </div>
 
             <div>
-                <x-input-label for="update_password_password_confirmation" :value="__('Konfirmasi Password Baru')" />
-                <div class="relative mt-1.5">
-                    <x-text-input id="update_password_password_confirmation" name="password_confirmation"
-                                  ::type="showConfirm ? 'text' : 'password'"
-                                  class="block w-full pr-11" autocomplete="new-password" />
+                <label for="update_password_password_confirmation" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                    Konfirmasi Password Baru
+                </label>
+                <div class="relative">
+                    <input id="update_password_password_confirmation"
+                           name="password_confirmation"
+                           :type="showConfirm ? 'text' : 'password'"
+                           autocomplete="new-password"
+                           class="w-full h-10 pl-3.5 pr-11 rounded-xl bg-slate-50/70 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-700/80 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 focus:outline-none transition-all">
                     <button type="button" @click="showConfirm = !showConfirm"
                             aria-label="Tampilkan atau sembunyikan konfirmasi password"
                             class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-500 dark:text-slate-400 hover:text-orange-600 dark:hover:text-orange-400 transition-colors cursor-pointer">
@@ -80,18 +92,23 @@
             </div>
         </div>
 
-        <div class="flex items-center gap-4 pt-2 border-t border-slate-100 dark:border-slate-800">
-            <x-primary-button>{{ __('Simpan Password') }}</x-primary-button>
+        <div class="flex items-center justify-between gap-4 pt-2">
+            <div>
+                @if (session('status') === 'password-updated')
+                    <p x-data="{ show: true }"
+                       x-show="show"
+                       x-transition
+                       x-init="setTimeout(() => show = false, 2500)"
+                       class="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                        Password berhasil diperbarui.
+                    </p>
+                @endif
+            </div>
 
-            @if (session('status') === 'password-updated')
-                <p
-                    x-data="{ show: true }"
-                    x-show="show"
-                    x-transition
-                    x-init="setTimeout(() => show = false, 2500)"
-                    class="text-xs font-semibold text-emerald-700 dark:text-emerald-400"
-                >Password berhasil diperbarui.</p>
-            @endif
+            <button type="submit"
+                    class="h-10 px-5 rounded-xl bg-orange-600 hover:bg-orange-700 dark:bg-orange-600 dark:hover:bg-orange-500 text-white text-sm font-semibold shadow-sm transition-colors cursor-pointer">
+                Simpan Password
+            </button>
         </div>
     </form>
 </section>

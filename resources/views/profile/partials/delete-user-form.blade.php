@@ -1,17 +1,25 @@
-<section class="space-y-4">
-    <header>
-        <h2 class="text-lg font-bold text-rose-900 dark:text-rose-200">
+<section class="p-6 sm:p-8 grid grid-cols-1 md:grid-cols-12 gap-5 md:gap-8 items-start">
+    <div class="md:col-span-4">
+        <h3 class="text-sm font-semibold text-rose-700 dark:text-rose-400">
             Hapus Akun
-        </h2>
-        <p class="mt-1 text-sm text-rose-800/80 dark:text-rose-300/80">
-            Setelah akun dihapus, seluruh data dan riwayat bimbingan terkait akun ini akan dihapus secara permanen. Pastikan Anda telah menyimpan dokumen penting sebelum melanjutkan.
+        </h3>
+        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            Penghapusan akun bersifat permanen dan akan menghapus seluruh data terkait dari SIBIMA.
         </p>
-    </header>
+    </div>
 
-    <x-danger-button
-        x-data=""
-        x-on:click.prevent="$dispatch('open-modal', 'confirm-user-deletion')"
-    >Hapus Akun Permanen</x-danger-button>
+    <div class="md:col-span-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+            Pastikan Anda telah mencadangkan dokumen penting sebelum menghapus akun ini secara permanen.
+        </p>
+
+        <button type="button"
+                x-data=""
+                x-on:click.prevent="$dispatch('open-modal', 'confirm-user-deletion')"
+                class="h-9 px-4 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 hover:border-rose-300 dark:bg-slate-900 dark:hover:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/70 text-xs font-semibold transition-colors shrink-0 cursor-pointer">
+            Hapus Akun Permanen
+        </button>
+    </div>
 
     <x-modal name="confirm-user-deletion" :show="$errors->userDeletion->isNotEmpty()" focusable>
         <form method="post" action="{{ route('profile.destroy') }}" class="p-6">
@@ -27,27 +35,26 @@
             </p>
 
             <div class="mt-5">
-                <x-input-label for="password" value="{{ __('Password') }}" class="sr-only" />
-
-                <x-text-input
-                    id="password"
-                    name="password"
-                    type="password"
-                    class="mt-1 block w-full sm:w-3/4"
-                    placeholder="Masukkan password Anda"
-                />
-
+                <label for="delete_account_password" class="sr-only">Password</label>
+                <input id="delete_account_password"
+                       name="password"
+                       type="password"
+                       placeholder="Masukkan password Anda"
+                       class="w-full sm:w-3/4 h-10 px-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-700/80 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10 focus:outline-none transition-all">
                 <x-input-error :messages="$errors->userDeletion->get('password')" class="mt-2" />
             </div>
 
             <div class="mt-6 flex justify-end gap-2">
-                <x-secondary-button x-on:click="$dispatch('close')">
+                <button type="button"
+                        x-on:click="$dispatch('close')"
+                        class="h-9 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 dark:border-slate-700 text-xs font-semibold transition-colors cursor-pointer">
                     Batal
-                </x-secondary-button>
+                </button>
 
-                <x-danger-button>
+                <button type="submit"
+                        class="h-9 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-sm transition-colors cursor-pointer">
                     Hapus Akun
-                </x-danger-button>
+                </button>
             </div>
         </form>
     </x-modal>
