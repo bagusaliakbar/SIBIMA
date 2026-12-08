@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\EmailVerificationPromptController;
 use App\Http\Controllers\Auth\GithubAuthController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Auth\NewPasswordController;
+use App\Http\Controllers\Auth\PasskeyController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
@@ -65,6 +66,14 @@ Route::middleware('guest')->group(function () {
         ->middleware('throttle:10,1')
         ->name('auth.whatsapp.verify-reset');
 
+    Route::post('auth/passkey/options', [PasskeyController::class, 'loginOptions'])
+        ->middleware('throttle:15,1')
+        ->name('auth.passkey.options');
+
+    Route::post('auth/passkey/verify', [PasskeyController::class, 'loginVerify'])
+        ->middleware('throttle:15,1')
+        ->name('auth.passkey.verify');
+
     Route::get('csrf-token', function () {
         return response()->json([
             'csrf_token' => csrf_token(),
@@ -95,6 +104,18 @@ Route::middleware('auth')->group(function () {
     Route::delete('auth/github/unlink', [GithubAuthController::class, 'unlink'])
         ->middleware('throttle:10,1')
         ->name('auth.github.unlink');
+
+    Route::post('profile/passkeys/options', [PasskeyController::class, 'registerOptions'])
+        ->middleware('throttle:10,1')
+        ->name('profile.passkeys.options');
+
+    Route::post('profile/passkeys', [PasskeyController::class, 'registerStore'])
+        ->middleware('throttle:10,1')
+        ->name('profile.passkeys.store');
+
+    Route::delete('profile/passkeys/{passkey}', [PasskeyController::class, 'destroy'])
+        ->middleware('throttle:10,1')
+        ->name('profile.passkeys.destroy');
     Route::post('session/keep-alive', function (\Illuminate\Http\Request $request) {
         $request->session()->put('last_activity_at', now()->timestamp);
 

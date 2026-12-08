@@ -414,5 +414,13 @@ class User extends Authenticatable
     {
         return $this->hasMany(\App\Models\PushSubscription::class)->orderBy('created_at', 'desc');
     }
+
+    /**
+     * Get the registered WebAuthn passkeys for the user.
+     */
+    public function passkeys(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(\App\Models\Passkey::class)->orderBy('created_at', 'desc');
+    }
 }
 

@@ -206,16 +206,26 @@
             $hasGithubAuth = \App\Http\Controllers\Auth\GithubAuthController::isConfigured();
             $hasWhatsappOtp = \App\Http\Controllers\Auth\WhatsAppOtpController::isAvailable();
             $hasBothOAuth = $hasGoogleAuth && $hasGithubAuth;
+            $hasServerAlternative = $hasGoogleAuth || $hasGithubAuth || $hasWhatsappOtp;
         @endphp
 
-        @if(!$isGuestLockedBypass && ($hasGoogleAuth || $hasGithubAuth || $hasWhatsappOtp))
-            <div class="relative flex items-center py-1">
-                <div class="grow border-t border-slate-200 dark:border-slate-700/80"></div>
-                <span class="shrink mx-3 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">atau</span>
-                <div class="grow border-t border-slate-200 dark:border-slate-700/80"></div>
-            </div>
+        @unless($isGuestLockedBypass)
+            <div x-data="sibimaPasskeyLogin()" class="space-y-2.5">
+                <div class="relative flex items-center py-1"
+                     @if(!$hasServerAlternative) x-show="passkeySupported" x-cloak @endif>
+                    <div class="grow border-t border-slate-200 dark:border-slate-700/80"></div>
+                    <span class="shrink mx-3 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">atau</span>
+                    <div class="grow border-t border-slate-200 dark:border-slate-700/80"></div>
+                </div>
 
-            <div class="space-y-2.5">
+                <div x-show="passkeyError" x-cloak
+                     class="p-3 rounded-xl bg-rose-50 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60 text-xs font-semibold flex items-start gap-2">
+                    <svg class="w-4 h-4 shrink-0 mt-0.5 text-rose-600 dark:text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <span x-text="passkeyError"></span>
+                </div>
+
                 @if($hasGoogleAuth || $hasGithubAuth)
                     <div class="grid gap-3 {{ $hasBothOAuth ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1' }}">
                         @if($hasGoogleAuth)
@@ -252,8 +262,24 @@
                         <span>Masuk dengan OTP WhatsApp</span>
                     </a>
                 @endif
+
+                <button type="button"
+                        x-show="passkeySupported"
+                        x-cloak
+                        @click="loginWithPasskey()"
+                        :disabled="passkeyLoading"
+                        class="w-full py-3 px-4 rounded-xl bg-white hover:bg-slate-50 dark:bg-slate-900 dark:hover:bg-slate-800 disabled:opacity-60 disabled:cursor-not-allowed text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-sm font-bold shadow-xs transition-all duration-150 flex items-center justify-center gap-2.5 cursor-pointer">
+                    <svg x-show="!passkeyLoading" class="w-4 h-4 shrink-0 text-orange-600 dark:text-orange-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4" />
+                    </svg>
+                    <svg x-show="passkeyLoading" x-cloak class="w-4 h-4 shrink-0 animate-spin text-orange-600 dark:text-orange-400" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-80" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <span x-text="passkeyLoading ? 'Menunggu Verifikasi Perangkat...' : 'Masuk dengan Passkey'"></span>
+                </button>
             </div>
-        @endif
+        @endunless
 
         <!-- Card Footer -->
         @unless($isGuestLockedBypass)
@@ -303,5 +329,96 @@
             });
             window.addEventListener('focus', refreshGuestCsrf);
         })();
+
+        function sibimaPasskeyLogin() {
+            const b64uToBuf = (b64u) => {
+                const pad = '='.repeat((4 - (b64u.length % 4)) % 4);
+                const bin = atob(b64u.replace(/-/g, '+').replace(/_/g, '/') + pad);
+                return Uint8Array.from(bin, c => c.charCodeAt(0)).buffer;
+            };
+            const bufToB64u = (buf) => {
+                const bytes = new Uint8Array(buf);
+                let bin = '';
+                for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+                return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+            };
+
+            return {
+                passkeySupported: Boolean(window.PublicKeyCredential && window.isSecureContext),
+                passkeyLoading: false,
+                passkeyError: '',
+                async loginWithPasskey() {
+                    if (!this.passkeySupported || this.passkeyLoading) return;
+                    this.passkeyLoading = true;
+                    this.passkeyError = '';
+                    const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                    const identity = (document.getElementById('username')?.value || '').trim();
+
+                    try {
+                        const optRes = await fetch('{{ route("auth.passkey.options") }}', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': csrf,
+                                'X-Requested-With': 'XMLHttpRequest',
+                            },
+                            body: JSON.stringify({ identity }),
+                        });
+                        const options = await optRes.json();
+                        if (!optRes.ok) {
+                            throw new Error(options.message || 'Gagal menyiapkan verifikasi Passkey.');
+                        }
+
+                        const publicKey = {
+                            challenge: b64uToBuf(options.challenge),
+                            rpId: options.rpId,
+                            timeout: options.timeout || 60000,
+                            userVerification: options.userVerification || 'preferred',
+                            allowCredentials: (options.allowCredentials || []).map(c => ({
+                                type: c.type,
+                                id: b64uToBuf(c.id),
+                                ...(c.transports ? { transports: c.transports } : {}),
+                            })),
+                        };
+
+                        const assertion = await navigator.credentials.get({ publicKey });
+                        if (!assertion) {
+                            throw new Error('Passkey tidak dipilih.');
+                        }
+
+                        const verifyRes = await fetch('{{ route("auth.passkey.verify") }}', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': csrf,
+                                'X-Requested-With': 'XMLHttpRequest',
+                            },
+                            body: JSON.stringify({
+                                id: assertion.id,
+                                clientDataJSON: bufToB64u(assertion.response.clientDataJSON),
+                                authenticatorData: bufToB64u(assertion.response.authenticatorData),
+                                signature: bufToB64u(assertion.response.signature),
+                            }),
+                        });
+                        const result = await verifyRes.json();
+                        if (!verifyRes.ok || !result.ok) {
+                            throw new Error(result.message || 'Verifikasi Passkey gagal.');
+                        }
+
+                        window.location.assign(result.redirect || '{{ route("dashboard") }}');
+                    } catch (err) {
+                        if (err?.name === 'NotAllowedError') {
+                            this.passkeyError = 'Autentikasi Passkey dibatalkan atau waktu verifikasi habis.';
+                        } else {
+                            this.passkeyError = err?.message || 'Gagal masuk menggunakan Passkey.';
+                        }
+                    } finally {
+                        this.passkeyLoading = false;
+                    }
+                },
+            };
+        }
     </script>
 </x-guest-layout>
