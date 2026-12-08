@@ -11,6 +11,7 @@ use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\VerifyEmailController;
+use App\Http\Controllers\Auth\WhatsAppOtpController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -38,6 +39,32 @@ Route::middleware('guest')->group(function () {
     Route::post('reset-password', [NewPasswordController::class, 'store'])
         ->middleware('throttle:6,1')
         ->name('password.store');
+
+    Route::get('auth/whatsapp/login', [WhatsAppOtpController::class, 'showLogin'])
+        ->name('auth.whatsapp.login');
+
+    Route::get('auth/whatsapp/reset', [WhatsAppOtpController::class, 'showReset'])
+        ->name('auth.whatsapp.reset');
+
+    Route::post('auth/whatsapp/send', [WhatsAppOtpController::class, 'send'])
+        ->middleware('throttle:6,1')
+        ->name('auth.whatsapp.send');
+
+    Route::post('auth/whatsapp/resend', [WhatsAppOtpController::class, 'resend'])
+        ->middleware('throttle:4,1')
+        ->name('auth.whatsapp.resend');
+
+    Route::post('auth/whatsapp/cancel', [WhatsAppOtpController::class, 'cancel'])
+        ->name('auth.whatsapp.cancel');
+
+    Route::post('auth/whatsapp/verify-login', [WhatsAppOtpController::class, 'verifyLogin'])
+        ->middleware('throttle:10,1')
+        ->name('auth.whatsapp.verify-login');
+
+    Route::post('auth/whatsapp/verify-reset', [WhatsAppOtpController::class, 'verifyReset'])
+        ->middleware('throttle:10,1')
+        ->name('auth.whatsapp.verify-reset');
+
     Route::get('csrf-token', function () {
         return response()->json([
             'csrf_token' => csrf_token(),
