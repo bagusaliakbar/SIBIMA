@@ -189,6 +189,28 @@ class ApplicationService
             throw new \Exception('Hanya pengajuan yang berstatus ditolak atau menunggu yang dapat dibatalkan.');
         }
 
+        if (!$isAdmin) {
+            if ($application instanceof \App\Models\SeminarApplication) {
+                $hasScheduleOrApproved = \App\Models\SeminarScheduleDetail::where('thesis_id', $application->thesis_id)->exists()
+                    || \App\Models\SeminarApplication::where('thesis_id', $application->thesis_id)
+                        ->where('status', 'approved')
+                        ->exists();
+
+                if ($hasScheduleOrApproved) {
+                    throw new \Exception('Pengajuan tidak dapat dibatalkan karena jadwal seminar atau pengajuan yang disetujui sudah terdaftar.');
+                }
+            } elseif ($application instanceof \App\Models\ThesisDefenseApplication) {
+                $hasScheduleOrApproved = \App\Models\ThesisDefenseScheduleDetail::where('thesis_id', $application->thesis_id)->exists()
+                    || \App\Models\ThesisDefenseApplication::where('thesis_id', $application->thesis_id)
+                        ->where('status', 'approved')
+                        ->exists();
+
+                if ($hasScheduleOrApproved) {
+                    throw new \Exception('Pengajuan tidak dapat dibatalkan karena jadwal sidang atau pengajuan yang disetujui sudah terdaftar.');
+                }
+            }
+        }
+
         // Delete physical files
         foreach ($files as $file) {
             if ($application->$file) {
@@ -198,15 +220,17 @@ class ApplicationService
             }
         }
 
-        // Clean up associated schedule details if any to prevent foreign key errors
-        if ($application instanceof \App\Models\SeminarApplication) {
-            \App\Models\SeminarScheduleDetail::where('thesis_id', $application->thesis_id)->delete();
-        } elseif ($application instanceof \App\Models\ThesisDefenseApplication) {
-            \App\Models\ThesisDefenseScheduleDetail::where('thesis_id', $application->thesis_id)->delete();
+        // Clean up associated schedule details only on Admin-initiated cancellation
+        if ($isAdmin) {
+            if ($application instanceof \App\Models\SeminarApplication) {
+                \App\Models\SeminarScheduleDetail::where('thesis_id', $application->thesis_id)->delete();
+            } elseif ($application instanceof \App\Models\ThesisDefenseApplication) {
+                \App\Models\ThesisDefenseScheduleDetail::where('thesis_id', $application->thesis_id)->delete();
+            }
         }
 
         $studentName = $application->thesis->student->name ?? 'Mahasiswa';
-        
+
         if ($isAdmin) {
             ActivityLog::log(
                 "Pembatalan {$type}",
@@ -224,6 +248,13 @@ class ApplicationService
                     'danger'
                 ));
             }
+        } else {
+            ActivityLog::log(
+                "Pembatalan {$type} Mandiri",
+                "Mahasiswa {$studentName} membatalkan {$type} berstatus {$application->status}.",
+                'Pendaftaran',
+                $application->thesis
+            );
         }
 
         $application->delete();

@@ -8,19 +8,33 @@
         </p>
     </div>
 
-    <div class="md:col-span-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-            Pastikan Anda telah mencadangkan dokumen penting sebelum menghapus akun ini secara permanen.
-        </p>
+    <div class="md:col-span-8">
+        @if(!empty($deletionBlockReason))
+            <div class="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 flex items-start gap-3">
+                <svg class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+                </svg>
+                <p class="text-xs text-amber-800 dark:text-amber-200 leading-relaxed">
+                    {{ $deletionBlockReason }}
+                </p>
+            </div>
+        @else
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                    Pastikan Anda telah mencadangkan dokumen penting sebelum menghapus akun ini secara permanen.
+                </p>
 
-        <button type="button"
-                x-data=""
-                x-on:click.prevent="$dispatch('open-modal', 'confirm-user-deletion')"
-                class="h-9 px-4 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 hover:border-rose-300 dark:bg-slate-900 dark:hover:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/70 text-xs font-semibold transition-colors shrink-0 cursor-pointer">
-            Hapus Akun Permanen
-        </button>
+                <button type="button"
+                        x-data=""
+                        x-on:click.prevent="$dispatch('open-modal', 'confirm-user-deletion')"
+                        class="h-9 px-4 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 hover:border-rose-300 dark:bg-slate-900 dark:hover:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/70 text-xs font-semibold transition-colors shrink-0 cursor-pointer">
+                    Hapus Akun Permanen
+                </button>
+            </div>
+        @endif
     </div>
 
+    @if(empty($deletionBlockReason))
     <x-modal name="confirm-user-deletion" :show="$errors->userDeletion->isNotEmpty()" focusable>
         <form method="post" action="{{ route('profile.destroy') }}" class="p-6">
             @csrf
@@ -58,4 +72,5 @@
             </div>
         </form>
     </x-modal>
+    @endif
 </section>

@@ -18,9 +18,13 @@ class DownloadController extends Controller
      */
     public function downloadPrivateFile(Request $request)
     {
-        $path = $request->query('path');
+        $path = ltrim(str_replace('\\', '/', (string) $request->query('path', '')), '/');
 
-        if (!$path || !Storage::disk(config('filesystems.default'))->exists($path)) {
+        if ($path === '' || str_contains($path, '..') || str_starts_with(strtolower($path), 'backups/')) {
+            abort(403, 'Anda tidak memiliki izin untuk mengunduh file ini.');
+        }
+
+        if (!Storage::disk(config('filesystems.default'))->exists($path)) {
             abort(404, 'File tidak ditemukan.');
         }
 
@@ -231,11 +235,6 @@ class DownloadController extends Controller
             if ($template) {
                 return $this->deliverFile($path, $template->original_name, $inline);
             }
-        }
-
-        // 8. Fallback for admin if path didn't match any standard prefixes but they are authorized
-        if ($isAdmin) {
-            return $this->deliverFile($path, null, $inline);
         }
 
         abort(403, 'Anda tidak memiliki izin untuk mengunduh file ini.');

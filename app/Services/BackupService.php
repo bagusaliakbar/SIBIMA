@@ -186,6 +186,7 @@ class BackupService
 
         $totalTables = 0;
         $totalRows = 0;
+        $ephemeralTables = ['sessions', 'password_reset_tokens', 'cache', 'cache_locks', 'whatsapp_otps'];
 
         if ($driver === 'mysql') {
             $tables = DB::select('SHOW FULL TABLES WHERE Table_type = "BASE TABLE"');
@@ -210,6 +211,11 @@ class BackupService
 
                 if ($createSql) {
                     fwrite($handle, $createSql . ";\n\n");
+                }
+
+                if (in_array($tableName, $ephemeralTables, true)) {
+                    fwrite($handle, "-- Data untuk tabel ephemeral `{$tableName}` dilewati demi keamanan.\n\n");
+                    continue;
                 }
 
                 // Table data
@@ -269,6 +275,11 @@ class BackupService
                 fwrite($handle, "-- Table {$tableName}\n");
                 fwrite($handle, "DROP TABLE IF EXISTS \"{$tableName}\";\n");
                 fwrite($handle, $table->sql . ";\n\n");
+
+                if (in_array($tableName, $ephemeralTables, true)) {
+                    fwrite($handle, "-- Data untuk tabel ephemeral \"{$tableName}\" dilewati demi keamanan.\n\n");
+                    continue;
+                }
 
                 $rowCount = DB::table($tableName)->count();
                 if ($rowCount > 0) {

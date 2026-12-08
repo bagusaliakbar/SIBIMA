@@ -270,6 +270,10 @@ class MentoringService
     {
         $user = Auth::user();
 
+        if ($user && $user->role === 'dosen' && (int) $session->dosen_id !== (int) $user->id) {
+            abort(403, 'Anda hanya dapat mengubah sesi bimbingan yang Anda jadwalkan sendiri.');
+        }
+
         if ($session->status === 'completed') {
             throw new \Exception('Sesi bimbingan yang sudah selesai tidak dapat diubah / dijadwalkan ulang.');
         }
@@ -815,6 +819,12 @@ class MentoringService
      */
     public function updateStatus(MentoringSession $session, array $data)
     {
+        $user = Auth::user();
+
+        if ($user && $user->role === 'dosen' && (int) $session->dosen_id !== (int) $user->id) {
+            abort(403, 'Anda hanya dapat memperbarui status sesi bimbingan milik Anda sendiri.');
+        }
+
         // Determine whether to send WhatsApp notification to student:
         // 1. Explicit override if provided in $data['notify_student_wa'].
         // 2. Otherwise: if session is in the past (scheduled_at > 12 hours ago), default to FALSE (silent)
@@ -993,6 +1003,11 @@ class MentoringService
     public function cancelSession(MentoringSession $session, array $data)
     {
         $user = Auth::user();
+
+        if ($user && $user->role === 'dosen' && (int) $session->dosen_id !== (int) $user->id) {
+            abort(403, 'Anda hanya dapat membatalkan sesi bimbingan milik Anda sendiri.');
+        }
+
         $reason = !empty($data['reason']) ? trim($data['reason']) : 'Tidak ada alasan khusus yang dicantumkan.';
         $applyToGroup = !empty($data['apply_to_group']);
 
@@ -1077,6 +1092,10 @@ class MentoringService
     {
         $user = Auth::user();
 
+        if ($user && $user->role === 'dosen' && (int) $session->dosen_id !== (int) $user->id) {
+            abort(403, 'Anda hanya dapat menambahkan mahasiswa ke sesi bimbingan milik Anda sendiri.');
+        }
+
         if ($session->status === 'completed' || $session->status === 'rejected') {
             throw new \Exception('Tidak dapat menambahkan mahasiswa ke sesi bimbingan yang sudah selesai atau dibatalkan.');
         }
@@ -1100,12 +1119,13 @@ class MentoringService
             throw new \Exception('Semua mahasiswa yang dipilih sudah terdaftar pada jadwal bimbingan ini.');
         }
 
-        // Query active theses
+        // Query active theses supervised by the session's lecturer
         $thesesQuery = Thesis::with('student')->whereIn('id', $targetThesisIds)->where('status', 'active');
-        if ($user->role === 'dosen') {
-            $thesesQuery->where(function ($q) use ($user) {
-                $q->where('pembimbing1_id', $user->id)
-                  ->orWhere('pembimbing2_id', $user->id);
+        $targetDosenId = (int) ($session->dosen_id ?: ($user?->id ?? 0));
+        if ($targetDosenId > 0) {
+            $thesesQuery->where(function ($q) use ($targetDosenId) {
+                $q->where('pembimbing1_id', $targetDosenId)
+                  ->orWhere('pembimbing2_id', $targetDosenId);
             });
         }
         $theses = $thesesQuery->get();

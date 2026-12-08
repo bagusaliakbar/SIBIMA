@@ -3,8 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Models\ActivityLog;
+use App\Models\Graduation;
 use App\Models\MentoringSession;
 use App\Models\Thesis;
+use App\Models\User;
 use App\Services\UserService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -78,6 +81,7 @@ class ProfileController extends Controller
             'p2Sessions' => $p2Sessions,
             'academicStage' => $academicStage,
             'dosenStats' => $dosenStats,
+            'deletionBlockReason' => $this->getDeletionBlockReason($user),
         ]);
     }
 
@@ -106,14 +110,46 @@ class ProfileController extends Controller
         ]);
 
         $user = $request->user();
+
+        if ($blockReason = $this->getDeletionBlockReason($user)) {
+            return Redirect::route('profile.edit')
+                ->withErrors(['password' => $blockReason], 'userDeletion');
+        }
+
+        ActivityLog::log(
+            'Hapus Akun Mandiri',
+            "Pengguna {$user->name} ({$user->identifier}) menghapus akunnya secara mandiri.",
+            'Profil',
+            $user
+        );
+
         Auth::logout();
-        
+
         $this->userService->deleteUser($user);
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
         return Redirect::to('/');
+    }
+
+    /**
+     * Determine whether self-service hard deletion is blocked to preserve academic records.
+     */
+    private function getDeletionBlockReason(User $user): ?string
+    {
+        if (in_array($user->role, ['admin', 'kaprodi', 'dosen'], true)) {
+            return 'Akun Administrator, Kaprodi, dan Dosen tidak dapat dihapus secara mandiri untuk menjaga keutuhan arsip akademik. Hubungi Administrator untuk penonaktifan akun.';
+        }
+
+        if (
+            Thesis::where('student_id', $user->id)->exists()
+            || Graduation::where('student_id', $user->id)->exists()
+        ) {
+            return 'Akun tidak dapat dihapus karena Anda sudah memiliki riwayat skripsi atau kelulusan di SIBIMA. Hubungi Admin/Kaprodi jika membutuhkan penonaktifan akun.';
+        }
+
+        return null;
     }
 
     /**

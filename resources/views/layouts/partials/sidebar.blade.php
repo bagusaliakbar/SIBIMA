@@ -573,10 +573,12 @@
                                         <span class="px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500 text-slate-950 leading-none">ON</span>
                                     @endif
                                 </a>
+                                @if(Auth::user()->role === 'admin')
                                 <a href="{{ route('admin.backups.index') }}" 
                                    class="flex items-center px-3 py-2 rounded-lg text-xs transition-all {{ request()->routeIs('admin.backups.*') ? 'text-orange-400 font-black bg-orange-500/10' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
                                     • Backup & Restore
                                 </a>
+                                @endif
                                 <a href="{{ route('admin.logs') }}" 
                                    class="flex items-center px-3 py-2 rounded-lg text-xs transition-all {{ request()->routeIs('admin.logs*') ? 'text-orange-400 font-black bg-orange-500/10' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
                                     • Log Sistem

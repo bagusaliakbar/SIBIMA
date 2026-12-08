@@ -52,7 +52,7 @@ class MentoringSessionPolicy
         }
 
         if ($user->role === 'dosen') {
-            return $user->id === $mentoringSession->thesis->pembimbing1_id || $user->id === $mentoringSession->thesis->pembimbing2_id;
+            return (int) $user->id === (int) $mentoringSession->dosen_id;
         }
 
         return false;
@@ -64,7 +64,7 @@ class MentoringSessionPolicy
     public function updateStatus(User $user, MentoringSession $mentoringSession): bool
     {
         if ($user->role === 'dosen') {
-            return $user->id === $mentoringSession->thesis->pembimbing1_id || $user->id === $mentoringSession->thesis->pembimbing2_id;
+            return (int) $user->id === (int) $mentoringSession->dosen_id;
         }
 
         return false;
@@ -116,9 +116,7 @@ class MentoringSessionPolicy
         }
 
         if ($user->role === 'dosen') {
-            return $user->id === $mentoringSession->dosen_id 
-                || $user->id === $mentoringSession->thesis?->pembimbing1_id 
-                || $user->id === $mentoringSession->thesis?->pembimbing2_id;
+            return (int) $user->id === (int) $mentoringSession->dosen_id;
         }
 
         if ($user->role === 'mahasiswa') {
