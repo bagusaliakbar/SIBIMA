@@ -422,6 +422,15 @@ class SeminarScheduleController extends Controller implements HasMiddleware
             abort(403);
         }
 
+        if ($user->role === 'mahasiswa') {
+            $isParticipant = $seminarSchedule->details()
+                ->whereHas('thesis', fn ($q) => $q->where('student_id', $user->id))
+                ->exists();
+            if (!$isParticipant) {
+                abort(403, 'Anda hanya dapat mengunduh jadwal yang mencantumkan nama Anda.');
+            }
+        }
+
         $mySchedules = $request->boolean('my_schedules');
 
         $seminarSchedule->load([

@@ -36,7 +36,7 @@ class UncompletedMentoringExport implements WithMultipleSheets
     }
 }
 
-class UncompletedLecturersSheet extends DefaultValueBinder implements FromCollection, WithTitle, WithHeadings, WithMapping, ShouldAutoSize, WithStyles, WithCustomValueBinder
+class UncompletedLecturersSheet extends SafeExcelValueBinder implements FromCollection, WithTitle, WithHeadings, WithMapping, ShouldAutoSize, WithStyles, WithCustomValueBinder
 {
     protected Collection $lecturers;
     private int $row = 0;
@@ -49,7 +49,7 @@ class UncompletedLecturersSheet extends DefaultValueBinder implements FromCollec
     public function bindValue(Cell $cell, $value)
     {
         if ($cell->getColumn() === 'C' || $cell->getColumn() === 'D') {
-            $cell->setValueExplicit((string) $value, DataType::TYPE_STRING);
+            $cell->setValueExplicit(SafeExcelValueBinder::sanitizeFormula((string) $value), DataType::TYPE_STRING);
             return true;
         }
         return parent::bindValue($cell, $value);
@@ -116,7 +116,7 @@ class UncompletedLecturersSheet extends DefaultValueBinder implements FromCollec
     }
 }
 
-class UncompletedSessionsSheet extends DefaultValueBinder implements FromCollection, WithTitle, WithHeadings, WithMapping, ShouldAutoSize, WithStyles, WithCustomValueBinder
+class UncompletedSessionsSheet extends SafeExcelValueBinder implements FromCollection, WithTitle, WithHeadings, WithMapping, ShouldAutoSize, WithStyles, WithCustomValueBinder
 {
     protected Collection $sessions;
     private int $row = 0;
@@ -129,7 +129,7 @@ class UncompletedSessionsSheet extends DefaultValueBinder implements FromCollect
     public function bindValue(Cell $cell, $value)
     {
         if ($cell->getColumn() === 'E') {
-            $cell->setValueExplicit((string) $value, DataType::TYPE_STRING);
+            $cell->setValueExplicit(SafeExcelValueBinder::sanitizeFormula((string) $value), DataType::TYPE_STRING);
             return true;
         }
         return parent::bindValue($cell, $value);

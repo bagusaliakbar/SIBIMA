@@ -124,7 +124,7 @@ class UserLoginActivityExport implements WithMultipleSheets
     }
 }
 
-class ActiveUsersSheet extends DefaultValueBinder implements FromCollection, WithTitle, WithHeadings, WithMapping, ShouldAutoSize, WithStyles, WithCustomValueBinder
+class ActiveUsersSheet extends SafeExcelValueBinder implements FromCollection, WithTitle, WithHeadings, WithMapping, ShouldAutoSize, WithStyles, WithCustomValueBinder
 {
     protected Collection $users;
     protected string $periodLabel;
@@ -139,7 +139,7 @@ class ActiveUsersSheet extends DefaultValueBinder implements FromCollection, Wit
     public function bindValue(Cell $cell, $value)
     {
         if ($cell->getColumn() === 'C') {
-            $cell->setValueExplicit((string) $value, DataType::TYPE_STRING);
+            $cell->setValueExplicit(SafeExcelValueBinder::sanitizeFormula((string) $value), DataType::TYPE_STRING);
             return true;
         }
         return parent::bindValue($cell, $value);
@@ -200,7 +200,7 @@ class ActiveUsersSheet extends DefaultValueBinder implements FromCollection, Wit
     }
 }
 
-class InactiveUsersSheet extends DefaultValueBinder implements FromCollection, WithTitle, WithHeadings, WithMapping, ShouldAutoSize, WithStyles, WithCustomValueBinder
+class InactiveUsersSheet extends SafeExcelValueBinder implements FromCollection, WithTitle, WithHeadings, WithMapping, ShouldAutoSize, WithStyles, WithCustomValueBinder
 {
     protected Collection $users;
     private int $row = 0;
@@ -213,7 +213,7 @@ class InactiveUsersSheet extends DefaultValueBinder implements FromCollection, W
     public function bindValue(Cell $cell, $value)
     {
         if ($cell->getColumn() === 'C' || $cell->getColumn() === 'G') {
-            $cell->setValueExplicit((string) $value, DataType::TYPE_STRING);
+            $cell->setValueExplicit(SafeExcelValueBinder::sanitizeFormula((string) $value), DataType::TYPE_STRING);
             return true;
         }
         return parent::bindValue($cell, $value);

@@ -559,7 +559,7 @@ class MonitoringController extends Controller implements HasMiddleware
             $ids = explode(',', $ids);
         }
         $waveId = $request->input('wave_id');
-        $category = $request->input('category', 'defense'); // seminar or defense
+        $category = $request->input('category') === 'seminar' ? 'seminar' : 'defense';
 
         if ($waveId && (!$ids || count($ids) === 0)) {
             // Fetch all IDs in wave
@@ -579,7 +579,9 @@ class MonitoringController extends Controller implements HasMiddleware
         }
 
         $zipName = 'Berita_Acara_' . ucfirst($category) . '_' . now()->format('YmdHis') . '.zip';
-        $zipPath = storage_path('app/public/' . $zipName);
+        $tempDir = storage_path('app/private/temp_exports');
+        \Illuminate\Support\Facades\File::ensureDirectoryExists($tempDir);
+        $zipPath = $tempDir . DIRECTORY_SEPARATOR . 'export_' . \Illuminate\Support\Str::random(16) . '.zip';
         $zip = new \ZipArchive;
 
         if ($zip->open($zipPath, \ZipArchive::CREATE) === TRUE) {
@@ -609,7 +611,7 @@ class MonitoringController extends Controller implements HasMiddleware
             return back()->with('error', 'Gagal membuat file ZIP.');
         }
 
-        return response()->download($zipPath)->deleteFileAfterSend(true);
+        return response()->download($zipPath, $zipName)->deleteFileAfterSend(true);
     }
 
     public function printSeminarRevision(SeminarScheduleDetail $detail, Request $request)
@@ -661,7 +663,7 @@ class MonitoringController extends Controller implements HasMiddleware
             $ids = array_filter(explode(',', $ids));
         }
         $waveId = $request->input('wave_id');
-        $category = $request->input('category', 'defense'); // 'seminar' or 'defense'
+        $category = $request->input('category') === 'seminar' ? 'seminar' : 'defense';
 
         if ($waveId && (!$ids || count($ids) === 0)) {
             if ($category === 'defense') {
@@ -680,7 +682,9 @@ class MonitoringController extends Controller implements HasMiddleware
         }
 
         $zipName = 'Lembar_Revisi_' . ucfirst($category) . '_' . now()->format('YmdHis') . '.zip';
-        $zipPath = storage_path('app/public/' . $zipName);
+        $tempDir = storage_path('app/private/temp_exports');
+        \Illuminate\Support\Facades\File::ensureDirectoryExists($tempDir);
+        $zipPath = $tempDir . DIRECTORY_SEPARATOR . 'export_' . \Illuminate\Support\Str::random(16) . '.zip';
         $zip = new \ZipArchive;
 
         if ($zip->open($zipPath, \ZipArchive::CREATE) === TRUE) {
@@ -710,7 +714,7 @@ class MonitoringController extends Controller implements HasMiddleware
             return back()->with('error', 'Gagal membuat file ZIP revisi.');
         }
 
-        return response()->download($zipPath)->deleteFileAfterSend(true);
+        return response()->download($zipPath, $zipName)->deleteFileAfterSend(true);
     }
 
     protected function prepareRevisionPrintData($detail, string $type, $examinerId = null): array

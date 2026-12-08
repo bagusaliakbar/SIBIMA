@@ -422,6 +422,15 @@ class ThesisDefenseScheduleController extends Controller implements HasMiddlewar
             abort(403);
         }
 
+        if ($user->role === 'mahasiswa') {
+            $isParticipant = $thesisDefenseSchedule->details()
+                ->whereHas('thesis', fn ($q) => $q->where('student_id', $user->id))
+                ->exists();
+            if (!$isParticipant) {
+                abort(403, 'Anda hanya dapat mengunduh jadwal yang mencantumkan nama Anda.');
+            }
+        }
+
         $mySchedules = $request->boolean('my_schedules');
 
         $thesisDefenseSchedule->load([

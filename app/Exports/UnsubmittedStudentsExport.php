@@ -17,7 +17,7 @@ use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 
-class UnsubmittedStudentsExport extends DefaultValueBinder implements FromCollection, WithHeadings, WithMapping, WithStyles, WithColumnWidths, WithCustomValueBinder
+class UnsubmittedStudentsExport extends SafeExcelValueBinder implements FromCollection, WithHeadings, WithMapping, WithStyles, WithColumnWidths, WithCustomValueBinder
 {
     protected $search;
     protected $entryYear;
@@ -35,7 +35,7 @@ class UnsubmittedStudentsExport extends DefaultValueBinder implements FromCollec
     {
         // Bind NPM and Phone Number as explicit strings
         if (in_array($cell->getColumn(), ['C', 'H'])) {
-            $cell->setValueExplicit((string) $value, DataType::TYPE_STRING);
+            $cell->setValueExplicit(SafeExcelValueBinder::sanitizeFormula((string) $value), DataType::TYPE_STRING);
             return true;
         }
 

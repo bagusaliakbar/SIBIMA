@@ -36,6 +36,27 @@ class UpdateUserOnlineStatus
                 ]);
             }
 
+            if ($request->session()->has(\App\Http\Controllers\ImpersonationController::SESSION_IMPERSONATOR_ID)) {
+                $impersonator = User::find((int) $request->session()->get(\App\Http\Controllers\ImpersonationController::SESSION_IMPERSONATOR_ID));
+                if (!$impersonator || !$impersonator->is_active || !in_array($impersonator->role, ['admin', 'kaprodi'], true)) {
+                    User::markOffline((int) $user->id);
+                    Auth::guard('web')->logout();
+                    $request->session()->invalidate();
+                    $request->session()->regenerateToken();
+
+                    if ($request->expectsJson() || $request->ajax()) {
+                        return response()->json([
+                            'message' => 'Sesi Login As dihentikan karena akun utama tidak lagi valid.',
+                            'redirect' => route('login'),
+                        ], 401);
+                    }
+
+                    return redirect()->route('login')->withErrors([
+                        'username' => 'Sesi Login As dihentikan karena akun utama tidak lagi valid.',
+                    ]);
+                }
+            }
+
             // Passive background polling must NOT extend idle session or online presence
             $isPassiveRequest = $request->header('X-SIBIMA-Passive') === '1'
                 || $request->routeIs('dashboard.online-users')

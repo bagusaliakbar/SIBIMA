@@ -21,7 +21,7 @@ use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 
-abstract class BaseApplicationExport extends DefaultValueBinder implements
+abstract class BaseApplicationExport extends SafeExcelValueBinder implements
     FromCollection,
     WithHeadings,
     WithMapping,
@@ -134,7 +134,7 @@ abstract class BaseApplicationExport extends DefaultValueBinder implements
     {
         // Bind NPM explicitly as string to preserve leading zeroes and prevent scientific notation
         if ($cell->getColumn() === 'B') {
-            $cell->setValueExplicit((string) $value, DataType::TYPE_STRING);
+            $cell->setValueExplicit(SafeExcelValueBinder::sanitizeFormula((string) $value), DataType::TYPE_STRING);
             return true;
         }
 

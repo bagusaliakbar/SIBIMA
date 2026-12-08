@@ -403,8 +403,16 @@ class GraduationController extends Controller
     public function downloadSkl(Graduation $graduation)
     {
         $user = Auth::user();
-        $isAuthorized = in_array($user->role, ['admin', 'kaprodi', 'dosen']) || 
-                        ($user->role === 'mahasiswa' && $graduation->student_id === $user->id);
+        $graduation->loadMissing('thesis');
+
+        $isSupervisedDosen = $user->role === 'dosen'
+            && $graduation->thesis
+            && ((int) $graduation->thesis->pembimbing1_id === (int) $user->id
+                || (int) $graduation->thesis->pembimbing2_id === (int) $user->id);
+
+        $isAuthorized = in_array($user->role, ['admin', 'kaprodi'], true)
+            || $isSupervisedDosen
+            || ($user->role === 'mahasiswa' && (int) $graduation->student_id === (int) $user->id);
 
         if (!$isAuthorized) {
             abort(403);

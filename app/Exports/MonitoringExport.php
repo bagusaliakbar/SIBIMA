@@ -27,7 +27,7 @@ use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 
-class MonitoringExport extends DefaultValueBinder implements 
+class MonitoringExport extends SafeExcelValueBinder implements 
     FromCollection, 
     WithHeadings, 
     WithMapping, 
@@ -641,7 +641,7 @@ class MonitoringExport extends DefaultValueBinder implements
     {
         // Bind NPM / NIP / Phone explicitly as string to retain leading zeros & prevent scientific notation
         if (in_array($cell->getColumn(), ['B', 'C', 'M'])) {
-            $cell->setValueExplicit((string) $value, DataType::TYPE_STRING);
+            $cell->setValueExplicit(SafeExcelValueBinder::sanitizeFormula((string) $value), DataType::TYPE_STRING);
             return true;
         }
 

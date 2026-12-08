@@ -108,8 +108,8 @@ class AdvisorDecreeController extends Controller
     public function create(Request $request)
     {
         $user = Auth::user();
-        if (!in_array($user->role, ['admin', 'kaprodi', 'dosen'])) {
-            abort(403, 'Akses terbatas untuk Administrator, Kaprodi, dan Dosen.');
+        if (!in_array($user->role, ['admin', 'kaprodi'], true)) {
+            abort(403, 'Pembuatan SK Pembimbing hanya diperbolehkan untuk Administrator dan Kaprodi.');
         }
 
         // Determine current academic year and semester
@@ -454,18 +454,9 @@ class AdvisorDecreeController extends Controller
     public function store(Request $request)
     {
         $user = Auth::user();
-        if (!in_array($user->role, ['admin', 'kaprodi', 'dosen'])) {
-            abort(403);
-        }
-
         $isStaff = in_array($user->role, ['admin', 'kaprodi'], true);
         if (!$isStaff) {
-            $request->merge([
-                'target_type' => 'individual_dosen',
-                'dosen_id' => $user->id,
-                'custom_decree_number' => null,
-                'manual_theses' => [],
-            ]);
+            abort(403, 'Pembuatan SK Pembimbing hanya diperbolehkan untuk Administrator dan Kaprodi.');
         }
 
         if ($request->wave_id === 'all' || empty($request->wave_id)) {
@@ -987,12 +978,10 @@ class AdvisorDecreeController extends Controller
         $advisorDecree->load(['creator', 'signer', 'dosen', 'wave']);
         $signerUser = $advisorDecree->signer ?? User::where('role', 'kaprodi')->first();
 
-        // Check if stamp should be included: default true unless explicitly turned off via ?stamp=0 or include_stamp === false
-        $includeStamp = true;
-        if ($request->has('stamp')) {
+        // Derive stamp strictly from stored include_stamp; only Admin/Kaprodi may override via query parameter
+        $includeStamp = $advisorDecree->include_stamp !== false;
+        if ($isStaff && $request->has('stamp')) {
             $includeStamp = $request->boolean('stamp');
-        } elseif (isset($advisorDecree->include_stamp) && $advisorDecree->include_stamp === false) {
-            $includeStamp = false;
         }
 
         // Resolve official stamp image (support standard public, cPanel/shared hosting public_html, and repo base_path)
@@ -1085,9 +1074,12 @@ class AdvisorDecreeController extends Controller
     public function destroy(AdvisorDecree $advisorDecree)
     {
         $user = Auth::user();
-        $isOwner = ($advisorDecree->target_type === 'individual_dosen' && $advisorDecree->dosen_id === $user->id);
-        if (!in_array($user->role, ['admin', 'kaprodi']) && !$isOwner) {
-            abort(403);
+        $isSelfCreatedDraft = ($advisorDecree->target_type === 'individual_dosen'
+            && (int) $advisorDecree->dosen_id === (int) $user->id
+            && (int) $advisorDecree->created_by === (int) $user->id);
+
+        if (!in_array($user->role, ['admin', 'kaprodi'], true) && !$isSelfCreatedDraft) {
+            abort(403, 'Anda tidak memiliki izin untuk menghapus arsip SK/Surat Tugas yang diterbitkan oleh staf.');
         }
 
         $decreeNumber = $advisorDecree->decree_number;

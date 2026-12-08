@@ -17,7 +17,7 @@ use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 
-class RepositoryCatalogExport extends DefaultValueBinder implements FromCollection, WithHeadings, WithMapping, WithStyles, WithColumnWidths, WithCustomValueBinder
+class RepositoryCatalogExport extends SafeExcelValueBinder implements FromCollection, WithHeadings, WithMapping, WithStyles, WithColumnWidths, WithCustomValueBinder
 {
     protected $search;
     protected $year;
@@ -37,7 +37,7 @@ class RepositoryCatalogExport extends DefaultValueBinder implements FromCollecti
     {
         // Bind NPM/Identifier as explicit text to avoid scientific notation
         if ($cell->getColumn() === 'C') {
-            $cell->setValueExplicit((string) $value, DataType::TYPE_STRING);
+            $cell->setValueExplicit(SafeExcelValueBinder::sanitizeFormula((string) $value), DataType::TYPE_STRING);
             return true;
         }
 
