@@ -46,8 +46,8 @@
                             ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs font-bold'
                             : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 font-semibold'"
                         class="py-2 px-3 rounded-lg text-xs transition-all cursor-pointer flex items-center justify-center gap-1.5">
-                    <svg class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+                    <svg class="w-3.5 h-3.5 text-[#25D366] shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M12.031 2C6.498 2 2 6.498 2 12.031c0 1.768.462 3.494 1.339 5.012L2 22l5.091-1.335a10.005 10.005 0 004.94 1.304h.004c5.532 0 10.03-4.498 10.03-10.031C22.065 6.498 17.563 2 12.031 2zm5.854 14.236c-.249.7-1.453 1.339-2.01 1.422-.512.076-1.178.108-1.901-.121-.438-.139-1.001-.325-1.724-.637-3.035-1.31-5.017-4.374-5.169-4.576-.151-.202-1.233-1.64-1.233-3.128 0-1.488.779-2.219 1.056-2.522.277-.303.605-.378.807-.378.202 0 .403.002.58.01.186.009.435-.071.681.519.252.605.857 2.093.933 2.244.075.151.126.328.025.53-.101.202-.151.328-.302.504-.151.176-.318.394-.454.529-.151.151-.309.315-.133.618.177.303.785 1.294 1.685 2.097 1.158 1.032 2.134 1.352 2.437 1.503.303.151.479.126.655-.076.176-.202.756-.882.958-1.185.202-.303.403-.252.681-.151.277.101 1.765.832 2.068.983.303.151.504.227.58.353.075.126.075.731-.174 1.431z"/>
                     </svg>
                     <span>OTP WhatsApp</span>
                 </button>
