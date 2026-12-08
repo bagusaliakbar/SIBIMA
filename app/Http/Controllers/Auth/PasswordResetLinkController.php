@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -30,12 +31,24 @@ class PasswordResetLinkController extends Controller
             'email' => ['required', 'email'],
         ]);
 
-        // We will send the password reset link to this user. Once we have attempted
-        // to send the link, we will examine the response then see the message we
-        // need to show to the user. Finally, we'll send out a proper response.
-        $status = Password::sendResetLink(
-            $request->only('email')
-        );
+        try {
+            $status = Password::sendResetLink(
+                $request->only('email')
+            );
+        } catch (\Throwable $e) {
+            Log::error('Password reset email failed to send', [
+                'exception' => get_class($e),
+                'message' => $e->getMessage(),
+            ]);
+
+            $message = WhatsAppOtpController::isAvailable()
+                ? 'Layanan email sedang mengalami gangguan saat mengirim tautan reset password. Silakan gunakan tab OTP WhatsApp atau coba lagi beberapa saat lagi.'
+                : 'Layanan email sedang mengalami gangguan saat mengirim tautan reset password. Silakan coba lagi beberapa saat lagi atau hubungi Admin.';
+
+            return back()
+                ->withInput($request->only('email'))
+                ->withErrors(['email' => $message]);
+        }
 
         return $status == Password::RESET_LINK_SENT
                     ? back()->with('status', __($status))
