@@ -86,9 +86,9 @@ class ThesisRepository extends Model
     }
 
     /**
-     * Parse and normalize an advisor name into a cleaned display form, base name, and dedup key.
+     * Parse and normalize an advisor name into a cleaned display form, base name, exact key, and phonetic fuzzy key.
      *
-     * @return array{cleaned: string, base: string, key: string}
+     * @return array{cleaned: string, base: string, key: string, fuzzy_key: string}
      */
     public static function parseAdvisorName(string $raw): array
     {
@@ -104,15 +104,17 @@ class ThesisRepository extends Model
 
         // Remove comma-separated degrees, then trailing space-separated degree tokens
         $base = trim(explode(',', $withoutPrefix)[0]);
-        $base = trim(preg_replace('/\s+(?:m\.?\s*kom|m\.?\s*t|mt|m\.?\s*si|m\.?\s*cs|m\.?\s*ak|m\.?\s*ap|m\.?\s*sc|s\.?\s*kom|s\.?\s*t|s\.?\s*si|s\.?\s*sos|s\.?\s*h|s\.?\s*e|sfc)\.?\b.*$/i', '', $base));
+        $base = trim(preg_replace('/\s+(?:m\.?\s*kom|m\.?\s*t|mt|m\.?\s*si|m\.?\s*cs|m\.?\s*ak|m\.?\s*ap|m\.?\s*sc|m\.?\s*pd|s\.?\s*kom|s\.?\s*t|s\.?\s*si|s\.?\s*sos|s\.?\s*pd|s\.?\s*h|s\.?\s*e|sfc)\.?\b.*$/i', '', $base));
         $base = rtrim($base, " \t\n\r\0\x0B.,;");
 
         $key = preg_replace('/[^a-z0-9]/', '', strtolower($base));
+        $fuzzyKey = str_replace(['kh', 'dh', 'th', 'ph', 'gh'], ['k', 'd', 't', 'p', 'g'], $key);
 
         return [
             'cleaned' => $cleaned,
             'base' => $base,
             'key' => $key,
+            'fuzzy_key' => $fuzzyKey,
         ];
     }
 
@@ -303,6 +305,7 @@ class ThesisRepository extends Model
         );
 
         \Illuminate\Support\Facades\Cache::forget('repo_catalog_metadata');
+        \Illuminate\Support\Facades\Cache::forget('repo_catalog_metadata_v2');
 
         try {
             ActivityLog::log(

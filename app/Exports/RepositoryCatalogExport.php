@@ -65,13 +65,22 @@ class RepositoryCatalogExport extends DefaultValueBinder implements FromCollecti
 
         if ($this->advisor) {
             $parsed = ThesisRepository::parseAdvisorName((string) $this->advisor);
-            $baseAdvName = $parsed['base'] !== '' ? $parsed['base'] : trim((string) $this->advisor);
+            $cachedMeta = \Illuminate\Support\Facades\Cache::get('repo_catalog_metadata_v2', []);
+            $variants = $cachedMeta['advisor_variants'][$this->advisor] ?? [];
+            $terms = array_merge($variants, [$parsed['base'], trim((string) $this->advisor)]);
+            $uniqueTerms = [];
+            foreach ($terms as $term) {
+                $cleanTerm = trim((string) $term);
+                if ($cleanTerm !== '') {
+                    $uniqueTerms[strtolower($cleanTerm)] = $cleanTerm;
+                }
+            }
 
-            $query->where(function ($q) use ($baseAdvName) {
-                $q->where('pembimbing1', 'like', "%{$baseAdvName}%")
-                  ->orWhere('pembimbing2', 'like', "%{$baseAdvName}%")
-                  ->orWhere('pembimbing1', 'like', "%{$this->advisor}%")
-                  ->orWhere('pembimbing2', 'like', "%{$this->advisor}%");
+            $query->where(function ($q) use ($uniqueTerms) {
+                foreach ($uniqueTerms as $term) {
+                    $q->orWhere('pembimbing1', 'like', "%{$term}%")
+                      ->orWhere('pembimbing2', 'like', "%{$term}%");
+                }
             });
         }
 

@@ -43,6 +43,7 @@ class FixThesisRepositoryYears extends Command
         }
 
         \Illuminate\Support\Facades\Cache::forget('repo_catalog_metadata');
+        \Illuminate\Support\Facades\Cache::forget('repo_catalog_metadata_v2');
 
         $this->info("Selesai! Total {$updatedCount} repositori berhasil diselaraskan tahun angkatannya.");
         return 0;

@@ -74,15 +74,8 @@ class ThesisRepositoryController extends Controller
         }
 
         if ($advisor) {
-            $parsed = ThesisRepository::parseAdvisorName((string) $advisor);
-            $baseAdvName = $parsed['base'] !== '' ? $parsed['base'] : trim((string) $advisor);
-
-            $query->where(function ($q) use ($advisor, $baseAdvName) {
-                $q->where('pembimbing1', 'like', "%{$baseAdvName}%")
-                  ->orWhere('pembimbing2', 'like', "%{$baseAdvName}%")
-                  ->orWhere('pembimbing1', 'like', "%{$advisor}%")
-                  ->orWhere('pembimbing2', 'like', "%{$advisor}%");
-            });
+            $metaForPdf = $this->getCatalogMetadata();
+            $this->applyAdvisorFilter($query, (string) $advisor, $metaForPdf['advisor_variants'][$advisor] ?? []);
         }
 
         if ($topic && $topic !== 'all') {
@@ -130,17 +123,11 @@ class ThesisRepositoryController extends Controller
             $query->where('year', $year);
         }
 
-        if ($advisor) {
-            // Find base keyword from advisor parameter to match all uppercase/lowercase/degree variants
-            $parsed = ThesisRepository::parseAdvisorName((string) $advisor);
-            $baseAdvName = $parsed['base'] !== '' ? $parsed['base'] : trim((string) $advisor);
+        $meta = $this->getCatalogMetadata();
 
-            $query->where(function ($q) use ($advisor, $baseAdvName) {
-                $q->where('pembimbing1', 'like', "%{$baseAdvName}%")
-                  ->orWhere('pembimbing2', 'like', "%{$baseAdvName}%")
-                  ->orWhere('pembimbing1', 'like', "%{$advisor}%")
-                  ->orWhere('pembimbing2', 'like', "%{$advisor}%");
-            });
+        if ($advisor) {
+            // Match canonical name plus any merged typo/spelling variants
+            $this->applyAdvisorFilter($query, (string) $advisor, $meta['advisor_variants'][$advisor] ?? []);
         }
 
         if ($topic && $topic !== 'all') {
@@ -158,27 +145,6 @@ class ThesisRepositoryController extends Controller
         $totalCount = ThesisRepository::count();
         $filteredCount = (clone $query)->count();
         $repositories = $query->orderBy('year', 'desc')->orderBy('name', 'asc')->paginate(12)->withQueryString();
-
-        // Compile distinct deduplicated metadata and filters (cached for 5 minutes)
-        $meta = \Illuminate\Support\Facades\Cache::remember('repo_catalog_metadata', 300, function () {
-            $years = ThesisRepository::select('year')->whereNotNull('year')->where('year', '!=', '')->distinct()->orderBy('year', 'desc')->pluck('year');
-            $advisors = $this->getNormalizedAdvisorsList();
-            $minYear = $years->min();
-            $maxYear = $years->max();
-            $yearRange = ($minYear && $maxYear) ? ($minYear == $maxYear ? $minYear : "{$minYear} – {$maxYear}") : '-';
-
-            $topicStats = [];
-            $sampleRepos = ThesisRepository::select('title')->get();
-            foreach ($sampleRepos as $r) {
-                $badge = $r->topic_badge;
-                $lbl = $badge['label'] ?? 'Lainnya';
-                $topicStats[$lbl] = ($topicStats[$lbl] ?? 0) + 1;
-            }
-            arsort($topicStats);
-            $topTopicLabel = key($topicStats) ?? 'Web App & SI';
-
-            return compact('years', 'advisors', 'minYear', 'maxYear', 'yearRange', 'topicStats', 'topTopicLabel');
-        });
 
         $years = $meta['years'];
         $advisors = $meta['advisors'];
@@ -217,7 +183,71 @@ class ThesisRepositoryController extends Controller
     /**
      * Normalize and deduplicate advisors across repository records and active lecturers.
      */
-    private function getNormalizedAdvisorsList(): array
+    /**
+     * Compile and cache catalog metadata and deduplicated advisor variants.
+     */
+    private function getCatalogMetadata(): array
+    {
+        return Cache::remember('repo_catalog_metadata_v2', 300, function () {
+            $years = ThesisRepository::select('year')
+                ->whereNotNull('year')
+                ->where('year', '!=', '')
+                ->distinct()
+                ->orderBy('year', 'desc')
+                ->pluck('year');
+
+            $advisorData = $this->getNormalizedAdvisorsData();
+            $advisors = $advisorData['advisors'];
+            $advisor_variants = $advisorData['variants'];
+
+            $minYear = $years->min();
+            $maxYear = $years->max();
+            $yearRange = ($minYear && $maxYear) ? ($minYear == $maxYear ? $minYear : "{$minYear} – {$maxYear}") : '-';
+
+            $topicStats = [];
+            $sampleRepos = ThesisRepository::select('title')->get();
+            foreach ($sampleRepos as $r) {
+                $badge = $r->topic_badge;
+                $lbl = $badge['label'] ?? 'Lainnya';
+                $topicStats[$lbl] = ($topicStats[$lbl] ?? 0) + 1;
+            }
+            arsort($topicStats);
+            $topTopicLabel = key($topicStats) ?? 'Web App & SI';
+
+            return compact('years', 'advisors', 'advisor_variants', 'minYear', 'maxYear', 'yearRange', 'topicStats', 'topTopicLabel');
+        });
+    }
+
+    /**
+     * Apply advisor filter matching canonical name and all merged spelling/typo variants.
+     */
+    private function applyAdvisorFilter($query, string $advisor, array $variants = []): void
+    {
+        $parsed = ThesisRepository::parseAdvisorName($advisor);
+        $terms = array_merge($variants, [$parsed['base'], trim($advisor)]);
+        $uniqueTerms = [];
+
+        foreach ($terms as $term) {
+            $cleanTerm = trim((string) $term);
+            if ($cleanTerm !== '') {
+                $uniqueTerms[strtolower($cleanTerm)] = $cleanTerm;
+            }
+        }
+
+        $query->where(function ($q) use ($uniqueTerms) {
+            foreach ($uniqueTerms as $term) {
+                $q->orWhere('pembimbing1', 'like', "%{$term}%")
+                  ->orWhere('pembimbing2', 'like', "%{$term}%");
+            }
+        });
+    }
+
+    /**
+     * Normalize and deduplicate advisors across repository records and active lecturers.
+     *
+     * @return array{advisors: array<int, string>, variants: array<string, array<int, string>>}
+     */
+    private function getNormalizedAdvisorsData(): array
     {
         $p1 = ThesisRepository::whereNotNull('pembimbing1')->where('pembimbing1', '!=', '')->distinct()->pluck('pembimbing1');
         $p2 = ThesisRepository::whereNotNull('pembimbing2')->where('pembimbing2', '!=', '')->distinct()->pluck('pembimbing2');
@@ -228,43 +258,49 @@ class ThesisRepositoryController extends Controller
         // 1. Seed canonical registered lecturers first so official casing/degrees always take priority
         foreach ($dosenUsers as $dosenName) {
             $parsed = ThesisRepository::parseAdvisorName((string) $dosenName);
-            $key = $parsed['key'];
-            if (strlen($key) < 3) {
+            $fuzzyKey = $parsed['fuzzy_key'];
+            if (strlen($fuzzyKey) < 3) {
                 continue;
             }
 
-            $groups[$key] = [
+            $variants = [];
+            if ($parsed['base'] !== '') {
+                $variants[strtolower($parsed['base'])] = $parsed['base'];
+            }
+
+            $groups[$fuzzyKey] = [
                 'label' => $parsed['cleaned'],
                 'canonical' => true,
                 'baseUpper' => false,
+                'variants' => $variants,
             ];
         }
 
         $degreeMap = [
             'mt' => 'MT', 'm.t' => 'M.T', 'm.kom' => 'M.Kom', 'm.cs' => 'M.CS',
-            'm.si' => 'M.Si', 'm.ak' => 'M.Ak', 'm.ap' => 'M.AP', 'm.sc' => 'M.Sc',
+            'm.si' => 'M.Si', 'm.ak' => 'M.Ak', 'm.ap' => 'M.AP', 'm.sc' => 'M.Sc', 'm.pd' => 'M.Pd',
             's.kom' => 'S.Kom', 's.t' => 'S.T', 's.si' => 'S.Si', 's.sos' => 'S.Sos',
-            's.h' => 'S.H', 's.e' => 'S.E', 'sfc' => 'SFC', 'mcs' => 'MCS',
+            's.pd' => 'S.Pd', 's.h' => 'S.H', 's.e' => 'S.E', 'sfc' => 'SFC', 'mcs' => 'MCS',
         ];
 
         // 2. Merge distinct advisor names from thesis repository rows
         foreach ($p1->concat($p2) as $raw) {
             $parsed = ThesisRepository::parseAdvisorName((string) $raw);
             $cleaned = $parsed['cleaned'];
-            $key = $parsed['key'];
+            $fuzzyKey = $parsed['fuzzy_key'];
 
-            if (strlen($cleaned) < 3 || strlen($key) < 3) {
+            if (strlen($cleaned) < 3 || strlen($fuzzyKey) < 3) {
                 continue;
             }
 
             $targetKey = null;
-            if (isset($groups[$key])) {
-                $targetKey = $key;
-            } elseif (strlen($key) >= 10) {
+            if (isset($groups[$fuzzyKey])) {
+                $targetKey = $fuzzyKey;
+            } elseif (strlen($fuzzyKey) >= 9) {
                 foreach (array_keys($groups) as $existingKey) {
-                    if (strlen($existingKey) >= 10
-                        && abs(strlen($key) - strlen($existingKey)) <= 1
-                        && levenshtein($key, $existingKey) <= 1
+                    if (strlen($existingKey) >= 9
+                        && abs(strlen($fuzzyKey) - strlen($existingKey)) <= 1
+                        && levenshtein($fuzzyKey, $existingKey) <= 1
                     ) {
                         $targetKey = $existingKey;
                         break;
@@ -278,19 +314,29 @@ class ThesisRepositoryController extends Controller
             if ($isBaseUpper) {
                 $formatted = ucwords(strtolower($cleaned), " \t.");
                 $formatted = preg_replace_callback(
-                    '/\b(?:m\.kom|m\.cs|m\.si|m\.t|mt|m\.ak|m\.ap|m\.sc|s\.kom|s\.t|s\.si|s\.sos|s\.h|s\.e|sfc|mcs)\b/i',
+                    '/\b(?:m\.kom|m\.cs|m\.si|m\.t|mt|m\.ak|m\.ap|m\.sc|m\.pd|s\.kom|s\.t|s\.si|s\.sos|s\.pd|s\.h|s\.e|sfc|mcs)\b/i',
                     fn ($m) => $degreeMap[strtolower($m[0])] ?? strtoupper($m[0]),
                     $formatted
                 );
             }
 
             if ($targetKey === null) {
-                $groups[$key] = [
+                $variants = [];
+                if ($parsed['base'] !== '') {
+                    $variants[strtolower($parsed['base'])] = $parsed['base'];
+                }
+
+                $groups[$fuzzyKey] = [
                     'label' => $formatted,
                     'canonical' => false,
                     'baseUpper' => $isBaseUpper,
+                    'variants' => $variants,
                 ];
                 continue;
+            }
+
+            if ($parsed['base'] !== '') {
+                $groups[$targetKey]['variants'][strtolower($parsed['base'])] = $parsed['base'];
             }
 
             if ($groups[$targetKey]['canonical']) {
@@ -316,7 +362,16 @@ class ThesisRepositoryController extends Controller
         $advisors = array_map(fn (array $item) => $item['label'], $groups);
         natcasesort($advisors);
 
-        return array_values($advisors);
+        $sortedAdvisors = array_values($advisors);
+        $variantsMap = [];
+        foreach ($groups as $item) {
+            $variantsMap[$item['label']] = array_values($item['variants']);
+        }
+
+        return [
+            'advisors' => $sortedAdvisors,
+            'variants' => $variantsMap,
+        ];
     }
 
     public function cleanAdvisorsData()
@@ -342,6 +397,7 @@ class ThesisRepositoryController extends Controller
         }
 
         Cache::forget('repo_catalog_metadata');
+        Cache::forget('repo_catalog_metadata_v2');
 
         return redirect()->route('repositories.index')->with('success', "Berhasil merapikan data pembimbing pada {$cleanedCount} arsip skripsi.");
     }
@@ -365,6 +421,7 @@ class ThesisRepositoryController extends Controller
         }
 
         Cache::forget('repo_catalog_metadata');
+        Cache::forget('repo_catalog_metadata_v2');
 
         return redirect()->route('repositories.index')
             ->with('success', "Berhasil menyelaraskan tahun angkatan pada {$updatedCount} arsip skripsi berdasarkan NPM.");
@@ -391,6 +448,7 @@ class ThesisRepositoryController extends Controller
         try {
             Excel::import(new ThesisRepositoriesImport, $request->file('file'));
             Cache::forget('repo_catalog_metadata');
+            Cache::forget('repo_catalog_metadata_v2');
             return redirect()->route('repositories.index')->with('success', 'Data repositori berhasil diimpor.');
         } catch (\Exception $e) {
             return redirect()->back()->with('error', 'Gagal mengimpor data: ' . $e->getMessage());

@@ -120,22 +120,67 @@ test('advisor dropdown deduplicates capitalization, missing space, leading year,
         'year' => 2019,
         'title' => 'Skripsi D',
         'pembimbing1' => 'Ir. Syarif Hidayat, M.T',
+        'pembimbing2' => 'Rakhmayudhi, M.Kom',
+    ]);
+
+    ThesisRepository::create([
+        'identifier' => 'D1A190005',
+        'name' => 'Mhs 5',
+        'year' => 2019,
+        'title' => 'Skripsi E',
+        'pembimbing1' => 'Rakhmayudi, M.Kom',
+        'pembimbing2' => 'Rakmayudhi, M.Kom',
+    ]);
+
+    ThesisRepository::create([
+        'identifier' => 'D1A190006',
+        'name' => 'Mhs 6',
+        'year' => 2019,
+        'title' => 'Skripsi F',
+        'pembimbing1' => 'Rino Guphita, S.T., M.Kom',
+        'pembimbing2' => 'Santi Purwanti, SH., M.Kom',
+    ]);
+
+    ThesisRepository::create([
+        'identifier' => 'D1A190007',
+        'name' => 'Mhs 7',
+        'year' => 2019,
+        'title' => 'Skripsi G',
+        'pembimbing1' => 'Rino Gupitha, S.T., M.Kom',
+        'pembimbing2' => 'Santi purwati, S.H., M.Kom',
+    ]);
+
+    ThesisRepository::create([
+        'identifier' => 'D1A190008',
+        'name' => 'Mhs 8',
+        'year' => 2019,
+        'title' => 'Skripsi H',
+        'pembimbing1' => 'PIPIH LESTIADI AM, S.Pd.,MT',
         'pembimbing2' => null,
     ]);
 
-    \Illuminate\Support\Facades\Cache::forget('repo_catalog_metadata');
+    \Illuminate\Support\Facades\Cache::forget('repo_catalog_metadata_v2');
 
     $response = $this->actingAs($viewer)->get(route('repositories.index'));
     $response->assertOk();
 
     $advisors = $response->viewData('advisors');
-    expect($advisors)->toHaveCount(3);
+    expect($advisors)->toHaveCount(7);
     expect($advisors)->toContain('Tazkia Salsabila Ardan, M.Kom');
     expect($advisors)->toContain('Drs. M. Hairiyanov, MT');
     expect($advisors)->toContain('Ir. Syarif Hidayat, M.T');
+    expect($advisors)->toContain('Rakhmayudhi, M.Kom');
+    expect($advisors)->toContain('Rino Guphita, S.T., M.Kom');
+    expect($advisors)->toContain('Santi Purwanti, SH., M.Kom');
+    expect($advisors)->toContain('Pipih Lestiadi Am, S.Pd.,MT');
 
     // Filtering by canonical Ir. Syarif Hidayat, M.T should match both Mhs 3 and Mhs 4
     $filtered = $this->actingAs($viewer)->get(route('repositories.index', ['advisor' => 'Ir. Syarif Hidayat, M.T']));
     $filtered->assertOk();
     expect($filtered->viewData('filteredCount'))->toBe(2);
+
+    // Filtering by Rino Guphita should match both Guphita (Mhs 6) and Gupitha (Mhs 7)
+    $filteredRino = $this->actingAs($viewer)->get(route('repositories.index', ['advisor' => 'Rino Guphita, S.T., M.Kom']));
+    $filteredRino->assertOk();
+    expect($filteredRino->viewData('filteredCount'))->toBe(2);
 });
