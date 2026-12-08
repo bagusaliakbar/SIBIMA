@@ -357,6 +357,15 @@
     <script src="{{ asset('assets/vendor/tippy/tippy-bundle.umd.min.js') }}"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
+            function escapeHtml(value) {
+                return String(value ?? '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#039;');
+            }
+
             var calendarEl = document.getElementById('calendar');
             var isMobile = window.innerWidth < 640;
 
@@ -393,31 +402,38 @@
                 },
                 events: '{{ route("calendar.events") }}',
                 eventDidMount: function(info) {
-                    const props = info.event.extendedProps;
+                    const props = info.event.extendedProps || {};
+                    const safeBg = escapeHtml(info.event.backgroundColor);
+                    const safeText = escapeHtml(info.event.textColor);
+                    const safeType = escapeHtml(props.type);
+                    const safeTitle = escapeHtml(info.event.title);
+                    const safeNpm = escapeHtml(props.npm);
+                    const safeLocation = escapeHtml(props.location);
+                    const safeDesc = escapeHtml(props.description);
                     let content = `
                         <div class="p-3">
                             <div class="flex items-center gap-2 mb-2">
-                                <span class="px-2 py-0.5 rounded text-[11px] font-black uppercase" style="background-color: ${info.event.backgroundColor}; color: ${info.event.textColor}">
-                                    ${props.type}
+                                <span class="px-2 py-0.5 rounded text-[11px] font-black uppercase" style="background-color: ${safeBg}; color: ${safeText}">
+                                    ${safeType}
                                 </span>
                             </div>
-                            <h4 class="font-bold text-sm leading-tight text-white mb-1">${info.event.title}</h4>
-                            ${props.npm ? `<p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium mb-2">${props.npm}</p>` : ''}
+                            <h4 class="font-bold text-sm leading-tight text-white mb-1">${safeTitle}</h4>
+                            ${safeNpm ? `<p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium mb-2">${safeNpm}</p>` : ''}
                             
                             <div class="space-y-1.5 mt-3 border-t border-white/10 pt-3">
                                 <div class="flex items-center gap-2 text-[11px] text-slate-300">
                                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                                     <span>${info.event.allDay ? 'Sepanjang Hari' : info.event.start.toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'}) + ' - ' + (info.event.end ? info.event.end.toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'}) : '')}</span>
                                 </div>
-                                ${props.location ? `
+                                ${safeLocation ? `
                                 <div class="flex items-center gap-2 text-[11px] text-slate-300">
                                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
-                                    <span>${props.location}</span>
+                                    <span>${safeLocation}</span>
                                 </div>
                                 ` : ''}
-                                ${props.description ? `
+                                ${safeDesc ? `
                                 <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 italic">
-                                    ${props.description}
+                                    ${safeDesc}
                                 </div>
                                 ` : ''}
                             </div>

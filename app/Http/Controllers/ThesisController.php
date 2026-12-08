@@ -645,8 +645,11 @@ class ThesisController extends Controller
                 return $dosen;
             });
 
-        $search = $request->query('search', '');
-        $filterCategory = $request->query('category', 'all');
+        $search = (string) $request->query('search', '');
+        $rawCategory = (string) $request->query('category', 'all');
+        $filterCategory = in_array($rawCategory, ['all', 'clean', 'warning', 'critical'], true)
+            ? $rawCategory
+            : 'all';
 
         $pendingTheses = Thesis::with(['student', 'requestedPembimbing1', 'requestedPembimbing2'])
             ->where('status', 'pending')

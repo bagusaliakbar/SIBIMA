@@ -482,12 +482,12 @@
                                     
                                     <form action="{{ route('users.reset-password', $user->id) }}"
                                           method="POST"
-                                          data-confirm="Apakah Anda yakin ingin me-reset password pengguna ini menjadi sama dengan NPM/NIDN-nya?"
+                                          data-confirm="Apakah Anda yakin ingin me-reset password pengguna ini dengan kata sandi acak sementara yang baru?"
                                           data-confirm-title="Reset Password Pengguna"
                                           data-confirm-type="warning"
                                           data-confirm-button="Ya, Reset Password">
                                         @csrf
-                                        <button type="submit" class="p-2 text-slate-500 dark:text-slate-400 hover:text-amber-500 transition-colors" title="Reset Password ke NPM/NIDN" aria-label="Reset Password ke NPM/NIDN">
+                                        <button type="submit" class="p-2 text-slate-500 dark:text-slate-400 hover:text-amber-500 transition-colors" title="Reset Password Sementara" aria-label="Reset Password Sementara">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path></svg>
                                         </button>
                                     </form>

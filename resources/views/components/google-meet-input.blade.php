@@ -8,7 +8,7 @@
 ])
 
 <div x-data="{
-    link: '{{ old($name, $value) }}',
+    link: @js(old($name, $value)),
     meetOpened: false,
     openGoogleMeet() {
         window.open('https://meet.google.com/new', '_blank');
@@ -19,7 +19,7 @@
             const text = await navigator.clipboard.readText();
             if (text) {
                 this.link = text.trim();
-                const input = document.getElementById('{{ $id }}');
+                const input = document.getElementById(@js($id));
                 if (input) {
                     input.value = this.link;
                     input.dispatchEvent(new Event('input', { bubbles: true }));

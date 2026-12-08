@@ -76,6 +76,7 @@ class ImpersonationController extends Controller
             self::SESSION_IMPERSONATOR_NAME => $actor->name,
             self::SESSION_IMPERSONATOR_ROLE => $actor->role,
             self::SESSION_RETURN_URL => $returnUrl,
+            'password_hash_web' => $user->getAuthPassword(),
             'last_activity_at' => now()->timestamp,
         ]);
 
@@ -126,6 +127,7 @@ class ImpersonationController extends Controller
 
         Auth::guard('web')->login($impersonator, false);
         $request->session()->regenerate();
+        $request->session()->put('password_hash_web', $impersonator->getAuthPassword());
         $request->session()->put('last_activity_at', now()->timestamp);
 
         $targetInfo = $impersonatedUser

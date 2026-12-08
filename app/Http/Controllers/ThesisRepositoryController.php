@@ -1246,7 +1246,10 @@ class ThesisRepositoryController extends Controller
         $user = auth()->user();
         $query = trim($request->input('q', ''));
         $sourceFilter = $request->input('source', 'all');
-        $folderFilter = $request->input('folder', 'all');
+        $rawFolder = (string) $request->input('folder', 'all');
+        $folderFilter = ($rawFolder === 'all' || $rawFolder === 'uncategorized' || ctype_digit($rawFolder))
+            ? $rawFolder
+            : 'all';
 
         $bookmarkQuery = $user->journalBookmarks()->with('folder');
 
@@ -1596,7 +1599,10 @@ class ThesisRepositoryController extends Controller
         $user = auth()->user();
         $query = trim($request->input('q', ''));
         $sourceFilter = $request->input('source', 'all');
-        $folderFilter = $request->input('folder', 'all');
+        $rawFolder = (string) $request->input('folder', 'all');
+        $folderFilter = ($rawFolder === 'all' || $rawFolder === 'uncategorized' || ctype_digit($rawFolder))
+            ? $rawFolder
+            : 'all';
 
         $bookmarkQuery = $user->journalBookmarks();
 

@@ -203,9 +203,9 @@ class UserController extends Controller implements HasMiddleware
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
             'password' => ['required', Password::defaults()],
             'role' => ['required', 'in:dosen,mahasiswa,kaprodi'],
-            'identifier' => ['required', 'string', 'max:50', 'unique:'.User::class],
+            'identifier' => ['required', 'string', 'max:50', 'regex:/^[A-Za-z0-9._\-\/\s]+$/', 'unique:'.User::class],
             'entry_year' => ['nullable', 'integer', 'min:2000', 'max:'.(date('Y') + 1)],
-            'phone_number' => ['nullable', 'string', 'max:20'],
+            'phone_number' => ['nullable', 'string', 'max:20', 'regex:/^[0-9+\-\s()]+$/'],
             'birth_date' => ['nullable', 'date', 'before:today'],
             'avatar' => ['nullable', 'image', 'mimes:jpeg,png,jpg', 'max:2048'],
         ]);
@@ -234,9 +234,9 @@ class UserController extends Controller implements HasMiddleware
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class.',email,'.$user->id],
             'role' => ['required', 'in:dosen,mahasiswa,kaprodi'],
-            'identifier' => ['required', 'string', 'max:50', 'unique:'.User::class.',identifier,'.$user->id],
+            'identifier' => ['required', 'string', 'max:50', 'regex:/^[A-Za-z0-9._\-\/\s]+$/', 'unique:'.User::class.',identifier,'.$user->id],
             'entry_year' => ['nullable', 'integer', 'min:2000', 'max:'.(date('Y') + 1)],
-            'phone_number' => ['nullable', 'string', 'max:20'],
+            'phone_number' => ['nullable', 'string', 'max:20', 'regex:/^[0-9+\-\s()]+$/'],
             'birth_date' => ['nullable', 'date', 'before:today'],
             'password' => ['nullable', Password::defaults()],
             'avatar' => ['nullable', 'image', 'mimes:jpeg,png,jpg', 'max:2048'],
@@ -328,21 +328,23 @@ class UserController extends Controller implements HasMiddleware
             return redirect()->route('users.index')->with('error', 'Tidak dapat mereset password administrator.');
         }
 
-        $newPassword = filled($user->identifier) ? (string) $user->identifier : \Illuminate\Support\Str::random(10);
-        $user->password = bcrypt($newPassword);
-        $user->save();
+        $newPassword = \Illuminate\Support\Str::password(12, symbols: false);
+        $user->forceFill([
+            'password' => bcrypt($newPassword),
+            'remember_token' => \Illuminate\Support\Str::random(60),
+        ])->save();
 
         // Invalidate active database sessions for the user whose password was reset
         try {
             \Illuminate\Support\Facades\DB::table('sessions')->where('user_id', $user->id)->delete();
             \App\Models\ActivityLog::log(
                 'Reset Password',
-                "Admin mereset password untuk pengguna {$user->name} ({$user->identifier}).",
+                "Admin mereset password sementara untuk pengguna {$user->name} ({$user->identifier}).",
                 'Users'
             );
         } catch (\Throwable $e) {}
 
-        return redirect()->route('users.index')->with('success', "Password untuk pengguna {$user->name} berhasil di-reset menjadi: {$newPassword}");
+        return redirect()->route('users.index')->with('success', "Password sementara untuk pengguna {$user->name} berhasil di-reset menjadi: {$newPassword}");
     }
 
     /**

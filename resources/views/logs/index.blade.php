@@ -87,18 +87,25 @@
                                     <span class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 max-w-md">{{ $log->description }}</span>
                                     
                                     @if($log->properties)
+                                        @php
+                                            $redactedLogKeys = ['password', 'remember_token', 'signature', 'signature_token', 'phone_number', 'google_id', 'github_id', 'code_hash', 'public_key_pem', 'two_factor_secret', 'two_factor_recovery_codes'];
+                                        @endphp
                                         <div class="mt-2 p-3 bg-slate-50 dark:bg-slate-900/50 rounded-2xl border border-slate-100 dark:border-slate-700/50 shadow-inner">
                                             @if(isset($log->properties['before']) && isset($log->properties['after']))
                                                 <div class="space-y-3">
                                                     @foreach($log->properties['after'] as $key => $newValue)
-                                                        @php $oldValue = $log->properties['before'][$key] ?? 'N/A'; @endphp
-                                                        @if($oldValue != $newValue)
+                                                        @php
+                                                            $isRedacted = in_array(strtolower((string) $key), $redactedLogKeys, true);
+                                                            $oldValue = $isRedacted ? '[TERLINDUNGI]' : ($log->properties['before'][$key] ?? 'N/A');
+                                                            $displayNewValue = $isRedacted ? '[TERLINDUNGI]' : $newValue;
+                                                        @endphp
+                                                        @if($isRedacted || $oldValue != $displayNewValue)
                                                             <div class="flex flex-col gap-1">
                                                                   <span class="text-[11px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-tighter">{{ str_replace('_', ' ', $key) }}</span>
                                                                   <div class="flex items-center gap-2">
                                                                       <span class="px-2 py-0.5 bg-rose-50 dark:bg-rose-900/20 text-rose-600 dark:text-rose-400 text-[11px] font-bold rounded border border-rose-100 dark:border-rose-800/30 line-through decoration-rose-300">{{ is_scalar($oldValue) ? $oldValue : '...' }}</span>
                                                                       <svg class="w-3 h-3 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>
-                                                                      <span class="px-2 py-0.5 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 text-[11px] font-bold rounded border border-emerald-100 dark:border-emerald-800/30">{{ is_scalar($newValue) ? $newValue : '...' }}</span>
+                                                                      <span class="px-2 py-0.5 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 text-[11px] font-bold rounded border border-emerald-100 dark:border-emerald-800/30">{{ is_scalar($displayNewValue) ? $displayNewValue : '...' }}</span>
                                                                   </div>
                                                             </div>
                                                         @endif
@@ -108,9 +115,10 @@
                                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                                     @foreach($log->properties['after'] as $key => $value)
                                                         @if(is_scalar($value))
+                                                            @php $displayValue = in_array(strtolower((string) $key), $redactedLogKeys, true) ? '[TERLINDUNGI]' : $value; @endphp
                                                             <div class="flex items-center gap-2 text-[11px]">
                                                                 <span class="font-bold text-slate-500 dark:text-slate-400 uppercase tracking-tighter">{{ str_replace('_', ' ', $key) }}:</span>
-                                                                <span class="font-black text-slate-700 dark:text-slate-300 uppercase">{{ $value }}</span>
+                                                                <span class="font-black text-slate-700 dark:text-slate-300 uppercase">{{ $displayValue }}</span>
                                                             </div>
                                                         @endif
                                                     @endforeach
@@ -119,9 +127,10 @@
                                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                                     @foreach($log->properties['before'] as $key => $value)
                                                         @if(is_scalar($value))
+                                                            @php $displayValue = in_array(strtolower((string) $key), $redactedLogKeys, true) ? '[TERLINDUNGI]' : $value; @endphp
                                                             <div class="flex items-center gap-2 text-[11px]">
                                                                 <span class="font-bold text-slate-500 dark:text-slate-400 uppercase tracking-tighter">{{ str_replace('_', ' ', $key) }}:</span>
-                                                                <span class="font-black text-slate-500 dark:text-slate-400 line-through">{{ $value }}</span>
+                                                                <span class="font-black text-slate-500 dark:text-slate-400 line-through">{{ $displayValue }}</span>
                                                             </div>
                                                         @endif
                                                     @endforeach

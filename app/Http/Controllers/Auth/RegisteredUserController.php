@@ -33,10 +33,10 @@ class RegisteredUserController extends Controller
         $rules = [
             'name' => ['required', 'string', 'max:255'],
             'role' => ['required', 'string', 'in:mahasiswa,dosen'],
-            'identifier' => ['required', 'string', 'max:50', 'unique:'.User::class.',identifier'],
+            'identifier' => ['required', 'string', 'max:50', 'regex:/^[A-Za-z0-9._\-\/\s]+$/', 'unique:'.User::class.',identifier'],
             'username' => ['nullable', 'string', 'max:50', 'unique:'.User::class.',username'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class.',email'],
-            'phone_number' => ['nullable', 'string', 'max:20'],
+            'phone_number' => ['nullable', 'string', 'max:20', 'regex:/^[0-9+\-\s()]+$/'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ];
 

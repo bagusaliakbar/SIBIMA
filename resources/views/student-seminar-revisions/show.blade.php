@@ -93,8 +93,8 @@
     <div x-data="{
         isMobile: window.innerWidth < 1024,
         mobileActiveTab: 'chat', // 'document' or 'chat' on mobile
-        currentDocUrl: '{{ $initialViewerUrl }}',
-        currentDocLabel: '{{ $documents->first()['label'] ?? 'Draf Proposal' }}',
+        currentDocUrl: @js($initialViewerUrl),
+        currentDocLabel: @js($documents->first()['label'] ?? 'Draf Proposal'),
         notes: '',
         studentLink: '',
         

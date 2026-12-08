@@ -917,7 +917,8 @@ class MonitoringController extends Controller implements HasMiddleware
             ->orderBy('entry_year', 'desc')
             ->pluck('entry_year');
 
-        $activeTab = $request->input('tab', 'mahasiswa'); // 'mahasiswa' or 'dosen'
+        $rawTab = (string) $request->input('tab', 'mahasiswa');
+        $activeTab = in_array($rawTab, ['mahasiswa', 'dosen'], true) ? $rawTab : 'mahasiswa'; // 'mahasiswa' or 'dosen'
 
         return view('monitoring.activity', array_merge($activityData, [
             'filters' => $filters,

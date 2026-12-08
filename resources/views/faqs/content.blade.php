@@ -1,10 +1,10 @@
 <div x-data="{
     searchQuery: '',
-    selectedCategory: '{{ $selectedCategory ?? 'all' }}',
+    selectedCategory: @js($selectedCategory ?? 'all'),
     openFaqId: {{ $faqs->first() ? $faqs->first()->id : 'null' }},
     faqsList: [
         @foreach($faqs as $f)
-            { id: {{ $f->id }}, q: {{ json_encode($f->question) }}, a: {{ json_encode(strip_tags($f->formatted_answer)) }}, c: '{{ $f->category }}' },
+            { id: {{ (int) $f->id }}, q: @js($f->question), a: @js(strip_tags($f->formatted_answer)), c: @js($f->category) },
         @endforeach
     ],
     toggleFaq(id) {

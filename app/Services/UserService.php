@@ -64,11 +64,32 @@ class UserService
             $user->email_verified_at = null;
         }
 
-        if (!empty($data['password'])) {
+        $roleChanged = isset($data['role']) && $data['role'] !== $user->role;
+        $passwordChanged = !empty($data['password']);
+
+        if ($passwordChanged) {
             $updateData['password'] = Hash::make($data['password']);
         }
 
         $user->update($updateData);
+
+        if ($passwordChanged || $roleChanged) {
+            $user->forceFill([
+                'remember_token' => \Illuminate\Support\Str::random(60),
+            ])->save();
+
+            try {
+                $sessionQuery = \Illuminate\Support\Facades\DB::table('sessions')
+                    ->where('user_id', $user->id);
+
+                if (\Illuminate\Support\Facades\Auth::id() === $user->id && request()->hasSession()) {
+                    $sessionQuery->where('id', '!=', request()->session()->getId());
+                }
+
+                $sessionQuery->delete();
+            } catch (\Throwable $e) {
+            }
+        }
 
         ActivityLog::log('Edit Pengguna', "Data pengguna diperbarui: {$user->name}.", 'User');
 
@@ -122,6 +143,10 @@ class UserService
     {
         $user->update(['is_active' => !$user->is_active]);
         if (!$user->is_active) {
+            $user->forceFill([
+                'remember_token' => \Illuminate\Support\Str::random(60),
+            ])->save();
+
             try {
                 \Illuminate\Support\Facades\DB::table('sessions')->where('user_id', $user->id)->delete();
             } catch (\Throwable $e) {}

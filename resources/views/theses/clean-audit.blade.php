@@ -11,8 +11,8 @@
     </script>
 
     <div class="w-full space-y-6 pb-12" x-data="{
-        cleanTab: '{{ $filterCategory ?? 'all' }}',
-        cleanSearch: '{{ $search ?? '' }}',
+        cleanTab: @js($filterCategory ?? 'all'),
+        cleanSearch: @js($search ?? ''),
         items: (typeof window.sibimaPendingSubmissions !== 'undefined' ? window.sibimaPendingSubmissions : []),
         get filteredItems() {
             return this.items.filter(item => {

@@ -13,6 +13,7 @@ use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules;
@@ -200,9 +201,15 @@ class WhatsAppOtpController extends Controller
         /** @var User $user */
         $user = $check['user'];
 
-        $otp->consumed_at = now();
-        $otp->save();
+        $consumed = WhatsappOtp::whereKey($otp->id)
+            ->whereNull('consumed_at')
+            ->update(['consumed_at' => now()]);
         $request->session()->forget(self::SESSION_KEY);
+
+        if ($consumed !== 1) {
+            return redirect()->route('auth.whatsapp.login')
+                ->withErrors(['code' => 'Kode OTP sudah digunakan. Silakan minta kode baru.']);
+        }
 
         if ($error = $this->checkUserEligibility($user)) {
             return redirect()->route('login')->withErrors(['username' => $error]);
@@ -241,14 +248,25 @@ class WhatsAppOtpController extends Controller
         /** @var User $user */
         $user = $check['user'];
 
-        $otp->consumed_at = now();
-        $otp->save();
+        $consumed = WhatsappOtp::whereKey($otp->id)
+            ->whereNull('consumed_at')
+            ->update(['consumed_at' => now()]);
         $request->session()->forget(self::SESSION_KEY);
+
+        if ($consumed !== 1) {
+            return redirect()->route('password.request')
+                ->withErrors(['code' => 'Kode OTP sudah digunakan. Silakan minta kode baru.']);
+        }
 
         $user->forceFill([
             'password' => Hash::make($validated['password']),
             'remember_token' => Str::random(60),
         ])->save();
+
+        try {
+            DB::table('sessions')->where('user_id', $user->id)->delete();
+        } catch (\Throwable $e) {
+        }
 
         event(new PasswordReset($user));
 

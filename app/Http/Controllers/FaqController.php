@@ -16,16 +16,19 @@ class FaqController extends Controller
         $user = Auth::user();
         $role = $user ? $user->role : null;
 
-        $selectedCategory = $request->query('category', 'all');
+        $categories = Faq::categories();
+        $rawCategory = (string) $request->query('category', 'all');
+        $selectedCategory = ($rawCategory === 'all' || array_key_exists($rawCategory, $categories))
+            ? $rawCategory
+            : 'all';
 
         $query = Faq::active()->forRole($role)->ordered();
 
-        if ($selectedCategory && $selectedCategory !== 'all') {
+        if ($selectedCategory !== 'all') {
             $query->where('category', $selectedCategory);
         }
 
         $faqs = $query->get();
-        $categories = Faq::categories();
 
         // Calculate counts per category
         $categoryCounts = [];

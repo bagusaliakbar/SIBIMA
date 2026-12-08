@@ -9,6 +9,8 @@ class WebAuthnService
 {
     public const ALG_ES256 = -7;
     public const ALG_RS256 = -257;
+    private const MAX_CBOR_DEPTH = 16;
+    private const MAX_CBOR_ITEMS = 128;
 
     public function generateChallenge(int $bytes = 32): string
     {
@@ -168,6 +170,10 @@ class WebAuthnService
         if ($origin === '' || !hash_equals(rtrim($expectedOrigin, '/'), $origin)) {
             throw new RuntimeException('Origin WebAuthn tidak sesuai dengan domain aplikasi.');
         }
+
+        if (!empty($clientData['crossOrigin'])) {
+            throw new RuntimeException('Operasi WebAuthn cross-origin tidak diizinkan.');
+        }
     }
 
     private function assertRpIdAndFlags(string $authData, string $expectedRpId, bool $requireAttestedCredentialData): void
@@ -284,8 +290,12 @@ class WebAuthnService
     /**
      * Minimal, bounds-checked CBOR (RFC 8949) decoder for WebAuthn attestationObject & COSE keys.
      */
-    private function decodeCbor(string $data, int &$offset = 0): mixed
+    private function decodeCbor(string $data, int &$offset = 0, int $depth = 0): mixed
     {
+        if ($depth > self::MAX_CBOR_DEPTH) {
+            throw new RuntimeException('Struktur CBOR terlalu dalam.');
+        }
+
         $length = strlen($data);
         if ($offset >= $length) {
             throw new RuntimeException('Data CBOR terpotong.');
@@ -314,9 +324,9 @@ class WebAuthnService
             0 => $value,
             1 => -1 - $value,
             2, 3 => $this->readCborBytes($data, $offset, $value),
-            4 => $this->readCborArray($data, $offset, $value),
-            5 => $this->readCborMap($data, $offset, $value),
-            6 => $this->decodeCbor($data, $offset),
+            4 => $this->readCborArray($data, $offset, $value, $depth + 1),
+            5 => $this->readCborMap($data, $offset, $value, $depth + 1),
+            6 => $this->decodeCbor($data, $offset, $depth + 1),
             default => throw new RuntimeException('Major type CBOR tidak dikenal.'),
         };
     }
@@ -362,22 +372,30 @@ class WebAuthnService
         return $slice;
     }
 
-    private function readCborArray(string $data, int &$offset, int $count): array
+    private function readCborArray(string $data, int &$offset, int $count, int $depth): array
     {
+        if ($count < 0 || $count > self::MAX_CBOR_ITEMS) {
+            throw new RuntimeException('Jumlah elemen CBOR melebihi batas aman.');
+        }
+
         $items = [];
         for ($i = 0; $i < $count; $i++) {
-            $items[] = $this->decodeCbor($data, $offset);
+            $items[] = $this->decodeCbor($data, $offset, $depth);
         }
 
         return $items;
     }
 
-    private function readCborMap(string $data, int &$offset, int $count): array
+    private function readCborMap(string $data, int &$offset, int $count, int $depth): array
     {
+        if ($count < 0 || $count > self::MAX_CBOR_ITEMS) {
+            throw new RuntimeException('Jumlah elemen CBOR melebihi batas aman.');
+        }
+
         $map = [];
         for ($i = 0; $i < $count; $i++) {
-            $key = $this->decodeCbor($data, $offset);
-            $val = $this->decodeCbor($data, $offset);
+            $key = $this->decodeCbor($data, $offset, $depth);
+            $val = $this->decodeCbor($data, $offset, $depth);
             if (is_int($key) || is_string($key)) {
                 $map[$key] = $val;
             }

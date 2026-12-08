@@ -69,7 +69,7 @@
           action="{{ route('register') }}"
           class="space-y-4"
           x-data="{
-              role: '{{ old('role', 'mahasiswa') }}',
+              role: @js(in_array(old('role'), ['mahasiswa', 'dosen'], true) ? old('role') : 'mahasiswa'),
               showPassword: false,
               showPasswordConfirm: false,
               turnstileReady: {{ config('services.turnstile.site_key') ? 'false' : 'true' }},

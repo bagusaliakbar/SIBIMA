@@ -8,7 +8,7 @@
         </div>
     </x-slot>
 
-    <div class="w-full space-y-6" x-data="mentoringActivityApp('{{ $activeTab }}')">
+    <div class="w-full space-y-6" x-data="mentoringActivityApp(@js($activeTab))">
         
         <!-- FLASH MESSAGES -->
         @if(session('success'))

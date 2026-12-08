@@ -9,7 +9,7 @@
         </div>
     </x-slot>
 
-    <div class="w-full space-y-6" x-data="bookmarksApp(@js($folders), '{{ $folderFilter }}')">
+    <div class="w-full space-y-6" x-data="bookmarksApp(@js($folders), @js($folderFilter))">
         @include('repositories.partials.tabs')
 
         <!-- HERO BANNER -->
