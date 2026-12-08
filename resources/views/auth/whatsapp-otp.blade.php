@@ -14,7 +14,7 @@
         </p>
     </div>
 
-    @if (session('status'))
+    @if (!$challenge && session('status'))
         <div class="mb-4 p-3.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60 text-xs font-semibold flex items-start gap-2.5">
             <svg class="w-4 h-4 shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
@@ -96,15 +96,27 @@
             $initialRemaining = max(0, (int) (($challenge['resend_available_at'] ?? 0) - now()->timestamp));
         @endphp
 
-        <div class="mb-4 p-3.5 rounded-xl bg-blue-50 text-blue-900 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-200 dark:border-blue-800/60 text-xs flex items-start gap-2.5">
-            <svg class="w-4 h-4 shrink-0 mt-0.5 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-            </svg>
-            <div class="space-y-0.5">
-                <p class="font-bold">OTP Dikirim ke {{ $challenge['masked_phone'] ?? 'WhatsApp Anda' }}</p>
-                <p class="text-[11px] opacity-90">Masukkan 6 digit kode verifikasi yang dikirim ke WhatsApp Anda.</p>
+        @if (session('status'))
+            <div class="mb-4 p-3.5 rounded-xl bg-emerald-50 text-emerald-900 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-200 dark:border-emerald-800/60 text-xs flex items-start gap-2.5">
+                <svg class="w-4 h-4 shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <div class="space-y-0.5">
+                    <p class="font-bold">{{ session('status') }}</p>
+                    <p class="text-[11px] opacity-90">Masukkan 6 digit kode verifikasi yang dikirim ke WhatsApp Anda.</p>
+                </div>
             </div>
-        </div>
+        @else
+            <div class="mb-4 p-3.5 rounded-xl bg-blue-50 text-blue-900 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-200 dark:border-blue-800/60 text-xs flex items-start gap-2.5">
+                <svg class="w-4 h-4 shrink-0 mt-0.5 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <div class="space-y-0.5">
+                    <p class="font-bold">OTP Dikirim ke {{ $challenge['masked_phone'] ?? 'WhatsApp Anda' }}</p>
+                    <p class="text-[11px] opacity-90">Masukkan 6 digit kode verifikasi yang dikirim ke WhatsApp Anda.</p>
+                </div>
+            </div>
+        @endif
 
         <form method="POST" action="{{ route('auth.whatsapp.verify-login') }}" class="space-y-4">
             @csrf
