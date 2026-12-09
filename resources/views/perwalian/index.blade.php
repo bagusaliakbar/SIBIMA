@@ -76,6 +76,32 @@
                             <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Silakan hubungi Kaprodi atau Admin Prodi agar Dosen Pembimbing Akademik Anda dipetakan terlebih dahulu.</p>
                         </div>
                     @endif
+
+                    @if($activePeriod)
+                        <div class="pt-2 flex flex-wrap items-center gap-2 text-xs">
+                            @php
+                                $schedStatus = $activePeriod->advising_schedule_status;
+                                $schedBadgeClass = match($schedStatus) {
+                                    'open' => 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
+                                    'closed' => 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60',
+                                    default => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
+                                };
+                            @endphp
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {{ $schedBadgeClass }}">
+                                {{ $activePeriod->advising_schedule_label }}
+                            </span>
+                            @if($activePeriod->hasAdvisingSchedule())
+                                <span class="text-slate-600 dark:text-slate-300">
+                                    Jadwal Perwalian: <strong class="text-slate-800 dark:text-slate-100">{{ $activePeriod->advising_start_date->locale('id')->translatedFormat('d M Y') }} &ndash; {{ $activePeriod->advising_end_date->locale('id')->translatedFormat('d M Y') }}</strong>
+                                </span>
+                            @else
+                                <span class="text-slate-500 dark:text-slate-400">Menunggu Kaprodi menetapkan rentang tanggal perwalian semester ini.</span>
+                            @endif
+                            @if($activePeriod->advising_notes)
+                                <span class="w-full text-xs text-slate-500 dark:text-slate-400">Info Kaprodi: {{ $activePeriod->advising_notes }}</span>
+                            @endif
+                        </div>
+                    @endif
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -91,12 +117,36 @@
                     @if($assignment && $activePeriod)
                         <button
                             type="button"
-                            @click="openCreateSession()"
-                            class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 dark:bg-orange-600 dark:hover:bg-orange-500 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-2 transition-colors cursor-pointer"
+                            @click="openCreateSession(@js(\App\Models\AdvisingSession::TYPE_CONSULTATION))"
+                            class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
                         >
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" /></svg>
-                            Ajukan Konsultasi PA
+                            <svg class="w-4 h-4 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" /></svg>
+                            Konsultasi Insidental
                         </button>
+
+                        @if(!$mandatorySessionThisPeriod && $activePeriod->isAdvisingOpen())
+                            <button
+                                type="button"
+                                @click="openCreateSession(@js(\App\Models\AdvisingSession::TYPE_MANDATORY))"
+                                class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 dark:bg-orange-600 dark:hover:bg-orange-500 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-2 transition-colors cursor-pointer"
+                            >
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" /></svg>
+                                Ajukan Perwalian Semester
+                            </button>
+                        @elseif($mandatorySessionThisPeriod)
+                            <span class="h-10 px-3.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 {{ $mandatorySessionThisPeriod->status_badge_class }}">
+                                Perwalian Semester: {{ $mandatorySessionThisPeriod->status_label }}
+                            </span>
+                        @else
+                            <button
+                                type="button"
+                                disabled
+                                class="h-10 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-2 cursor-not-allowed"
+                                title="{{ $activePeriod->advising_schedule_label }}"
+                            >
+                                Perwalian Semester ({{ $activePeriod->advising_schedule_label }})
+                            </button>
+                        @endif
                     @endif
                 </div>
             </section>
@@ -202,7 +252,7 @@
                     @empty
                         <div class="p-10 text-center space-y-2">
                             <p class="text-sm font-bold text-slate-800 dark:text-slate-100">Belum Ada Riwayat Perwalian</p>
-                            <p class="text-xs text-slate-500 dark:text-slate-400">Klik tombol "Ajukan Konsultasi PA" untuk mencatat rencana studi dan berkonsultasi dengan Dosen PA Anda.</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Gunakan tombol "Ajukan Perwalian Semester" saat jadwal dibuka oleh Kaprodi, atau "Konsultasi Insidental" kapan saja untuk berkonsultasi dengan Dosen PA Anda.</p>
                         </div>
                     @endforelse
                 </div>
@@ -346,14 +396,37 @@
                 </div>
             </section>
 
-            <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div class="space-y-1">
+            <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div class="space-y-1.5">
                     <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">Manajemen Perwalian Prodi</h2>
                     <p class="text-xs text-slate-500 dark:text-slate-400">
                         Petakan Dosen PA mahasiswa per angkatan (termasuk Import Excel) atau pantau Early Warning mahasiswa yang belum perwalian pada periode {{ $activePeriod?->name ?? 'berjalan' }}.
                     </p>
+                    @if($activePeriod)
+                        <div class="pt-1 flex flex-wrap items-center gap-2 text-xs">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {{ $activePeriod->isAdvisingOpen() ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60' }}">
+                                {{ $activePeriod->advising_schedule_label }}
+                            </span>
+                            <span class="text-slate-600 dark:text-slate-300">
+                                @if($activePeriod->hasAdvisingSchedule())
+                                    Jadwal Perwalian Aktif: <strong class="text-slate-800 dark:text-slate-100">{{ $activePeriod->advising_start_date->locale('id')->translatedFormat('d M Y') }} &ndash; {{ $activePeriod->advising_end_date->locale('id')->translatedFormat('d M Y') }}</strong>
+                                @else
+                                    Rentang tanggal perwalian untuk {{ $activePeriod->name }} belum ditetapkan.
+                                @endif
+                            </span>
+                        </div>
+                    @endif
                 </div>
                 <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    @if($activePeriod)
+                        <button
+                            type="button"
+                            @click="scheduleModalOpen = true"
+                            class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
+                        >
+                            Atur Jadwal Perwalian
+                        </button>
+                    @endif
                     <a href="{{ route('perwalian.assignments.index') }}" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-2">
                         Penetapan Dosen PA
                     </a>
@@ -431,28 +504,39 @@
                         <template x-if="editingSession">
                             <input type="hidden" name="_method" value="PUT">
                         </template>
+                        <input type="hidden" name="session_type" :value="sessionForm.session_type">
 
-                        <template x-if="!editingSession">
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Periode Akademik</label>
-                                <select name="academic_period_id" required class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100">
-                                    @foreach($periods as $p)
-                                        <option value="{{ $p->id }}" @selected($activePeriod && $activePeriod->id === $p->id)>{{ $p->name }} {{ $p->is_active ? '(Aktif)' : '' }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                        </template>
+                        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+                            <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">Jenis Sesi</span>
+                            <span
+                                class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border"
+                                :class="sessionForm.session_type === @js(\App\Models\AdvisingSession::TYPE_CONSULTATION) ? 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60' : 'bg-orange-50 text-orange-800 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800/60'"
+                                x-text="sessionForm.session_type === @js(\App\Models\AdvisingSession::TYPE_CONSULTATION) ? 'Konsultasi Insidental (Opsional)' : 'Perwalian Semester (Wajib 1x)'"
+                            ></span>
+                        </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Jenis Perwalian</label>
-                                <select name="session_type" x-model="sessionForm.session_type" required class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100">
-                                    @foreach($sessionTypes as $typeKey => $typeLabel)
-                                        <option value="{{ $typeKey }}">{{ $typeLabel }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <div>
+                            <template x-if="!editingSession">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Periode Akademik</label>
+                                    <template x-if="sessionForm.session_type === @js(\App\Models\AdvisingSession::TYPE_MANDATORY) && @js((bool) $activePeriod)">
+                                        <div>
+                                            <input type="hidden" name="academic_period_id" value="{{ $activePeriod?->id }}">
+                                            <div class="h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center">
+                                                {{ $activePeriod?->name }} (Aktif)
+                                            </div>
+                                        </div>
+                                    </template>
+                                    <template x-if="sessionForm.session_type !== @js(\App\Models\AdvisingSession::TYPE_MANDATORY) || !@js((bool) $activePeriod)">
+                                        <select name="academic_period_id" required class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100">
+                                            @foreach($periods as $p)
+                                                <option value="{{ $p->id }}" @selected($activePeriod && $activePeriod->id === $p->id)>{{ $p->name }} {{ $p->is_active ? '(Aktif)' : '' }}</option>
+                                            @endforeach
+                                        </select>
+                                    </template>
+                                </div>
+                            </template>
+                            <div :class="editingSession ? 'sm:col-span-2' : ''">
                                 <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Tanggal Konsultasi</label>
                                 <input type="date" name="session_date" x-model="sessionForm.session_date" required class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100" />
                             </div>
@@ -535,17 +619,62 @@
                 </div>
             </div>
         @endif
+
+        {{-- Admin / Kaprodi Schedule Modal --}}
+        @if(in_array($user->role, ['admin', 'kaprodi'], true) && $activePeriod)
+            <div x-show="scheduleModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs" role="dialog" aria-modal="true">
+                <div @click.away="scheduleModalOpen = false" class="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+                    <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Atur Jadwal Perwalian</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Periode Aktif: {{ $activePeriod->name }}</p>
+                        </div>
+                        <button type="button" @click="scheduleModalOpen = false" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                        </button>
+                    </div>
+
+                    <form action="{{ route('perwalian.schedule.update') }}" method="POST" class="p-5 space-y-4">
+                        @csrf
+                        @method('PUT')
+                        <input type="hidden" name="academic_period_id" value="{{ $activePeriod->id }}">
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Tanggal Mulai Perwalian</label>
+                                <input type="date" name="advising_start_date" value="{{ $activePeriod->advising_start_date?->format('Y-m-d') }}" class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100" />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Batas Akhir Perwalian</label>
+                                <input type="date" name="advising_end_date" value="{{ $activePeriod->advising_end_date?->format('Y-m-d') }}" class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100" />
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Catatan / Pengumuman Jadwal (Opsional)</label>
+                            <textarea name="advising_notes" rows="2" placeholder="Misal: Perwalian wajib dilaksanakan sebelum pengisian KRS di SIAKAD." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100">{{ $activePeriod->advising_notes }}</textarea>
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2">
+                            <button type="button" @click="scheduleModalOpen = false" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer">Batal</button>
+                            <button type="submit" class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">Simpan Jadwal</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        @endif
     </div>
 
     @push('scripts')
         <script>
             function perwalianWorkspace() {
                 return {
+                    scheduleModalOpen: false,
                     sessionModalOpen: false,
                     editingSession: false,
                     sessionFormAction: @js(route('perwalian.sessions.store')),
                     sessionForm: {
-                        session_type: 'pra_krs',
+                        session_type: @js(\App\Models\AdvisingSession::TYPE_MANDATORY),
                         session_date: @js(now()->format('Y-m-d')),
                         ips_previous: '',
                         ipk_current: '',
@@ -564,11 +693,11 @@
                         status: 'approved',
                         advisorNotes: '',
                     },
-                    openCreateSession() {
+                    openCreateSession(type = @js(\App\Models\AdvisingSession::TYPE_MANDATORY)) {
                         this.editingSession = false;
                         this.sessionFormAction = @js(route('perwalian.sessions.store'));
                         this.sessionForm = {
-                            session_type: 'pra_krs',
+                            session_type: type,
                             session_date: @js(now()->format('Y-m-d')),
                             ips_previous: '',
                             ipk_current: '',

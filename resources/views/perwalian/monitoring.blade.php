@@ -63,7 +63,10 @@
                 <div>
                     <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">Status Perwalian Mahasiswa</h2>
                     <p class="text-xs text-slate-500 dark:text-slate-400">
-                        Menampilkan status pada periode: <strong class="text-slate-700 dark:text-slate-200">{{ $selectedPeriod?->name ?? 'Belum ada periode' }}</strong>
+                        Menampilkan kepatuhan <strong>Perwalian Semester (1x Wajib)</strong> pada periode: <strong class="text-slate-700 dark:text-slate-200">{{ $selectedPeriod?->name ?? 'Belum ada periode' }}</strong>
+                        @if($selectedPeriod && $selectedPeriod->hasAdvisingSchedule())
+                            &middot; Jadwal: <strong class="text-slate-700 dark:text-slate-200">{{ $selectedPeriod->advising_start_date->locale('id')->translatedFormat('d M Y') }} s.d. {{ $selectedPeriod->advising_end_date->locale('id')->translatedFormat('d M Y') }}</strong>
+                        @endif
                     </p>
                 </div>
             </div>
@@ -125,7 +128,8 @@
                         @forelse($students as $student)
                             @php
                                 $pa = $student->academicAdvisorAssignment;
-                                $latestSession = $student->advisingSessions->first();
+                                $mandatorySession = $student->advisingSessions->firstWhere('session_type', \App\Models\AdvisingSession::TYPE_MANDATORY);
+                                $consultationCount = $student->advisingSessions->where('session_type', \App\Models\AdvisingSession::TYPE_CONSULTATION)->count();
                             @endphp
                             <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
                                 <td class="px-4 sm:px-6 py-3.5">
@@ -138,17 +142,23 @@
                                     {{ $pa?->advisor?->name ?? 'Belum Ditetapkan' }}
                                 </td>
                                 <td class="px-4 py-3.5">
-                                    @if($latestSession)
-                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border {{ $latestSession->status_badge_class }}">
-                                            {{ $latestSession->status_label }}
+                                    @if($mandatorySession)
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border {{ $mandatorySession->status_badge_class }}">
+                                            {{ $mandatorySession->status_label }}
                                         </span>
                                         <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                                            {{ $latestSession->session_type_label }} &middot; {{ $latestSession->session_date->locale('id')->translatedFormat('d M Y') }}
+                                            {{ $mandatorySession->session_type_label }} &middot; {{ $mandatorySession->session_date->locale('id')->translatedFormat('d M Y') }}
+                                            @if($consultationCount > 0)
+                                                &middot; +{{ $consultationCount }} konsultasi
+                                            @endif
                                         </p>
                                     @else
                                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60">
                                             Belum Perwalian
                                         </span>
+                                        @if($consultationCount > 0)
+                                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">+{{ $consultationCount }} konsultasi insidental</p>
+                                        @endif
                                     @endif
                                 </td>
                                 <td class="px-4 sm:px-6 py-3.5 text-right whitespace-nowrap">
@@ -156,7 +166,7 @@
                                         <a href="{{ route('perwalian.control-card', ['student' => $student->id, 'period_id' => $selectedPeriod?->id]) }}" target="_blank" class="h-8 px-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center">
                                             Kartu PDF
                                         </a>
-                                        @if(!$latestSession || $latestSession->status !== 'approved')
+                                        @if(!$mandatorySession || $mandatorySession->status !== 'approved')
                                             <form action="{{ route('perwalian.monitoring.remind', $student) }}" method="POST">
                                                 @csrf
                                                 @if($selectedPeriod)

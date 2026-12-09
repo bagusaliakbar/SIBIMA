@@ -67,6 +67,15 @@
                         Tahun Akademik {{ $activePeriod->academic_year }} &middot; Semester {{ $activePeriod->semester_label }}
                         &middot; {{ $activePeriod->start_date->locale('id')->translatedFormat('d M Y') }} s.d. {{ $activePeriod->end_date->locale('id')->translatedFormat('d M Y') }}
                     </p>
+                    <p class="text-xs text-slate-600 dark:text-slate-300">
+                        Jadwal Perwalian:
+                        @if($activePeriod->hasAdvisingSchedule())
+                            <span class="font-semibold">{{ $activePeriod->advising_start_date->locale('id')->translatedFormat('d M Y') }} s.d. {{ $activePeriod->advising_end_date->locale('id')->translatedFormat('d M Y') }}</span>
+                            <span class="ml-1 inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold {{ $activePeriod->isAdvisingOpen() ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : 'bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60' }}">{{ $activePeriod->advising_schedule_label }}</span>
+                        @else
+                            <span class="font-semibold text-amber-700 dark:text-amber-300">Belum Ditetapkan Kaprodi</span>
+                        @endif
+                    </p>
                 @endif
             </div>
 
@@ -96,7 +105,7 @@
                         <tr>
                             <th class="px-4 sm:px-6 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Kode &amp; Nama Periode</th>
                             <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Tahun &amp; Semester</th>
-                            <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Rentang Tanggal</th>
+                            <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Rentang &amp; Jadwal Perwalian</th>
                             <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Status</th>
                             <th class="px-4 sm:px-6 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-right">Aksi</th>
                         </tr>
@@ -119,9 +128,18 @@
                                     {{ $period->academic_year }} &middot; {{ $period->semester_label }}
                                 </td>
                                 <td class="px-4 py-3.5 text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap tabular-nums">
-                                    {{ $period->start_date->locale('id')->translatedFormat('d M Y') }}
-                                    &ndash;
-                                    {{ $period->end_date->locale('id')->translatedFormat('d M Y') }}
+                                    <div>
+                                        {{ $period->start_date->locale('id')->translatedFormat('d M Y') }}
+                                        &ndash;
+                                        {{ $period->end_date->locale('id')->translatedFormat('d M Y') }}
+                                    </div>
+                                    <div class="text-[11px] mt-0.5 {{ $period->hasAdvisingSchedule() ? 'text-slate-500 dark:text-slate-400' : 'text-amber-700 dark:text-amber-300' }}">
+                                        @if($period->hasAdvisingSchedule())
+                                            Perwalian: {{ $period->advising_start_date->locale('id')->translatedFormat('d M Y') }} &ndash; {{ $period->advising_end_date->locale('id')->translatedFormat('d M Y') }}
+                                        @else
+                                            Jadwal perwalian belum diatur
+                                        @endif
+                                    </div>
                                 </td>
                                 <td class="px-4 py-3.5 whitespace-nowrap">
                                     @if($period->is_active)
@@ -156,6 +174,9 @@
                                                 'semester' => $period->semester,
                                                 'start_date' => $period->start_date->format('Y-m-d'),
                                                 'end_date' => $period->end_date->format('Y-m-d'),
+                                                'advising_start_date' => $period->advising_start_date?->format('Y-m-d') ?? '',
+                                                'advising_end_date' => $period->advising_end_date?->format('Y-m-d') ?? '',
+                                                'advising_notes' => $period->advising_notes ?? '',
                                                 'notes' => $period->notes ?? '',
                                                 'updateUrl' => route('admin.academic-periods.update', $period),
                                             ]))"
@@ -263,9 +284,27 @@
                         </div>
                     </div>
 
+                    <div class="p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/80 space-y-3">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Jadwal Perwalian Akademik (Kaprodi)</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Mulai Perwalian</label>
+                                <input type="date" name="advising_start_date" x-model="form.advising_start_date" class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-orange-500/40" />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Batas Akhir Perwalian</label>
+                                <input type="date" name="advising_end_date" x-model="form.advising_end_date" class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-orange-500/40" />
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Info Jadwal Perwalian (Opsional)</label>
+                            <input type="text" name="advising_notes" x-model="form.advising_notes" placeholder="Contoh: Wajib sebelum pengisian KRS SIAKAD bersama Dosen PA masing-masing." class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-orange-500/40" />
+                        </div>
+                    </div>
+
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Catatan (Opsional)</label>
-                        <textarea name="notes" x-model="form.notes" rows="2" placeholder="Catatan kalender perwalian atau batas administrasi..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-orange-500/40"></textarea>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Catatan Periode (Opsional)</label>
+                        <textarea name="notes" x-model="form.notes" rows="2" placeholder="Catatan kalender akademik umum..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-orange-500/40"></textarea>
                     </div>
 
                     <template x-if="!isEditing">
@@ -300,6 +339,9 @@
                         semester: 'ganjil',
                         start_date: '',
                         end_date: '',
+                        advising_start_date: '',
+                        advising_end_date: '',
+                        advising_notes: '',
                         notes: '',
                     },
                     openCreate() {
@@ -312,6 +354,9 @@
                             semester: 'ganjil',
                             start_date: '',
                             end_date: '',
+                            advising_start_date: '',
+                            advising_end_date: '',
+                            advising_notes: '',
                             notes: '',
                         };
                         this.modalOpen = true;
@@ -326,6 +371,9 @@
                             semester: item.semester,
                             start_date: item.start_date,
                             end_date: item.end_date,
+                            advising_start_date: item.advising_start_date || '',
+                            advising_end_date: item.advising_end_date || '',
+                            advising_notes: item.advising_notes || '',
                             notes: item.notes || '',
                         };
                         this.modalOpen = true;

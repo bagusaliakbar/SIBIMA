@@ -61,6 +61,13 @@ class PerwalianController extends Controller
                 ->paginate(10)
                 ->withQueryString();
 
+            $mandatorySessionThisPeriod = $activePeriod
+                ? AdvisingSession::where('student_id', $user->id)
+                    ->where('academic_period_id', $activePeriod->id)
+                    ->where('session_type', AdvisingSession::TYPE_MANDATORY)
+                    ->first()
+                : null;
+
             return view('perwalian.index', compact(
                 'user',
                 'periods',
@@ -68,6 +75,7 @@ class PerwalianController extends Controller
                 'selectedPeriodId',
                 'sessionTypes',
                 'assignment',
+                'mandatorySessionThisPeriod',
                 'sessions',
                 'stats'
             ));
@@ -161,7 +169,7 @@ class PerwalianController extends Controller
 
         $validated = $request->validate([
             'academic_period_id' => ['required', 'integer', 'exists:academic_periods,id'],
-            'session_type' => ['required', 'string', Rule::in(array_keys(AdvisingSession::TYPES))],
+            'session_type' => ['required', 'string', Rule::in([AdvisingSession::TYPE_MANDATORY, AdvisingSession::TYPE_CONSULTATION])],
             'session_date' => ['required', 'date'],
             'ips_previous' => ['nullable', 'numeric', 'min:0', 'max:4'],
             'ipk_current' => ['nullable', 'numeric', 'min:0', 'max:4'],
@@ -169,6 +177,34 @@ class PerwalianController extends Controller
             'study_plan' => ['required', 'string', 'min:5', 'max:3000'],
             'student_notes' => ['nullable', 'string', 'max:2000'],
         ]);
+
+        $period = AcademicPeriod::findOrFail($validated['academic_period_id']);
+
+        if ($validated['session_type'] === AdvisingSession::TYPE_MANDATORY) {
+            if (! $period->hasAdvisingSchedule()) {
+                return redirect()->route('perwalian.index')
+                    ->with('error', 'Jadwal perwalian semester untuk periode ini belum ditetapkan oleh Kaprodi.');
+            }
+
+            if (! $period->isAdvisingOpen()) {
+                $rangeLabel = $period->advising_start_date->locale('id')->translatedFormat('d M Y')
+                    . ' s.d. '
+                    . $period->advising_end_date->locale('id')->translatedFormat('d M Y');
+
+                return redirect()->route('perwalian.index')
+                    ->with('error', "Pengajuan perwalian semester hanya dibuka pada {$rangeLabel}.");
+            }
+
+            $alreadySubmittedMandatory = AdvisingSession::where('student_id', $user->id)
+                ->where('academic_period_id', $period->id)
+                ->where('session_type', AdvisingSession::TYPE_MANDATORY)
+                ->exists();
+
+            if ($alreadySubmittedMandatory) {
+                return redirect()->route('perwalian.index')
+                    ->with('error', 'Anda sudah mengajukan Perwalian Semester wajib pada periode ini (maksimal 1x per semester). Gunakan Konsultasi Insidental apabila membutuhkan konsultasi tambahan.');
+            }
+        }
 
         $session = AdvisingSession::create([
             'academic_period_id' => $validated['academic_period_id'],
@@ -208,7 +244,6 @@ class PerwalianController extends Controller
         }
 
         $validated = $request->validate([
-            'session_type' => ['required', 'string', Rule::in(array_keys(AdvisingSession::TYPES))],
             'session_date' => ['required', 'date'],
             'ips_previous' => ['nullable', 'numeric', 'min:0', 'max:4'],
             'ipk_current' => ['nullable', 'numeric', 'min:0', 'max:4'],
@@ -218,7 +253,6 @@ class PerwalianController extends Controller
         ]);
 
         $session->update([
-            'session_type' => $validated['session_type'],
             'session_date' => $validated['session_date'],
             'ips_previous' => $validated['ips_previous'] ?? null,
             'ipk_current' => $validated['ipk_current'] ?? null,

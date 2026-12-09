@@ -6,6 +6,7 @@ use App\Imports\AcademicAdvisorsImport;
 use App\Models\AcademicAdvisor;
 use App\Models\AcademicPeriod;
 use App\Models\ActivityLog;
+use App\Models\AdvisingSession;
 use App\Models\User;
 use App\Services\WhatsAppService;
 use Illuminate\Http\Request;
@@ -172,6 +173,42 @@ class PerwalianAdminController extends Controller
         ]);
     }
 
+    public function updateSchedule(Request $request)
+    {
+        $this->authorizeManager();
+
+        $validated = $request->validate([
+            'academic_period_id' => ['required', 'integer', 'exists:academic_periods,id'],
+            'advising_start_date' => ['nullable', 'date'],
+            'advising_end_date' => ['nullable', 'date', 'required_with:advising_start_date', 'after_or_equal:advising_start_date'],
+            'advising_notes' => ['nullable', 'string', 'max:1000'],
+        ], [
+            'advising_end_date.required_with' => 'Tanggal selesai jadwal perwalian wajib diisi apabila tanggal mulai diisi.',
+            'advising_end_date.after_or_equal' => 'Tanggal selesai jadwal perwalian harus sama atau setelah tanggal mulai.',
+        ]);
+
+        $period = AcademicPeriod::findOrFail($validated['academic_period_id']);
+        $period->update([
+            'advising_start_date' => $validated['advising_start_date'] ?: null,
+            'advising_end_date' => $validated['advising_start_date'] ? ($validated['advising_end_date'] ?? null) : null,
+            'advising_notes' => $validated['advising_notes'] ?? null,
+        ]);
+
+        $scheduleLabel = $period->hasAdvisingSchedule()
+            ? $period->advising_start_date->format('Y-m-d') . ' s.d. ' . $period->advising_end_date->format('Y-m-d')
+            : 'Dikosongkan';
+
+        ActivityLog::log(
+            'Atur Jadwal Perwalian',
+            "Memperbarui jadwal perwalian periode {$period->name}: {$scheduleLabel}.",
+            'Perwalian',
+            $period
+        );
+
+        return redirect()->back()
+            ->with('success', "Jadwal perwalian untuk periode {$period->name} berhasil disimpan.");
+    }
+
     public function monitoring(Request $request)
     {
         $this->authorizeManager();
@@ -195,6 +232,7 @@ class PerwalianAdminController extends Controller
                 'academicAdvisorAssignment.advisor:id,name,identifier',
                 'advisingSessions' => fn ($q) => $q
                     ->when($periodId, fn ($pq) => $pq->where('academic_period_id', $periodId))
+                    ->orderByRaw("CASE WHEN session_type = ? THEN 0 ELSE 1 END", [AdvisingSession::TYPE_MANDATORY])
                     ->orderByDesc('session_date')
                     ->orderByDesc('id'),
             ]);
@@ -223,9 +261,9 @@ class PerwalianAdminController extends Controller
         $statusFilter = $request->input('status');
         if ($periodId && $statusFilter) {
             if ($statusFilter === 'belum') {
-                $studentsQuery->whereDoesntHave('advisingSessions', fn ($q) => $q->where('academic_period_id', $periodId));
+                $studentsQuery->whereDoesntHave('advisingSessions', fn ($q) => $q->where('academic_period_id', $periodId)->where('session_type', AdvisingSession::TYPE_MANDATORY));
             } elseif (in_array($statusFilter, ['pending', 'approved', 'revision'], true)) {
-                $studentsQuery->whereHas('advisingSessions', fn ($q) => $q->where('academic_period_id', $periodId)->where('status', $statusFilter));
+                $studentsQuery->whereHas('advisingSessions', fn ($q) => $q->where('academic_period_id', $periodId)->where('session_type', AdvisingSession::TYPE_MANDATORY)->where('status', $statusFilter));
             }
         }
 
@@ -234,22 +272,22 @@ class PerwalianAdminController extends Controller
             ->paginate(20)
             ->withQueryString();
 
-        // Period KPI summary across active students
+        // Period KPI summary across active students (mandatory semester advising)
         $activeStudentsBase = User::where('role', 'mahasiswa')->where('is_active', true);
         $totalStudents = (clone $activeStudentsBase)->count();
 
         if ($periodId) {
             $belumCount = (clone $activeStudentsBase)
-                ->whereDoesntHave('advisingSessions', fn ($q) => $q->where('academic_period_id', $periodId))
+                ->whereDoesntHave('advisingSessions', fn ($q) => $q->where('academic_period_id', $periodId)->where('session_type', AdvisingSession::TYPE_MANDATORY))
                 ->count();
             $approvedCount = (clone $activeStudentsBase)
-                ->whereHas('advisingSessions', fn ($q) => $q->where('academic_period_id', $periodId)->where('status', 'approved'))
+                ->whereHas('advisingSessions', fn ($q) => $q->where('academic_period_id', $periodId)->where('session_type', AdvisingSession::TYPE_MANDATORY)->where('status', 'approved'))
                 ->count();
             $pendingCount = (clone $activeStudentsBase)
-                ->whereHas('advisingSessions', fn ($q) => $q->where('academic_period_id', $periodId)->where('status', 'pending'))
+                ->whereHas('advisingSessions', fn ($q) => $q->where('academic_period_id', $periodId)->where('session_type', AdvisingSession::TYPE_MANDATORY)->where('status', 'pending'))
                 ->count();
             $revisionCount = (clone $activeStudentsBase)
-                ->whereHas('advisingSessions', fn ($q) => $q->where('academic_period_id', $periodId)->where('status', 'revision'))
+                ->whereHas('advisingSessions', fn ($q) => $q->where('academic_period_id', $periodId)->where('session_type', AdvisingSession::TYPE_MANDATORY)->where('status', 'revision'))
                 ->count();
         } else {
             $belumCount = $totalStudents;

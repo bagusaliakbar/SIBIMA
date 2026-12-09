@@ -9,7 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-function createActiveAcademicPeriod(): AcademicPeriod
+function createActiveAcademicPeriod(?string $advisingStart = null, ?string $advisingEnd = null): AcademicPeriod
 {
     return AcademicPeriod::create([
         'code' => '20261',
@@ -18,6 +18,9 @@ function createActiveAcademicPeriod(): AcademicPeriod
         'semester' => 'ganjil',
         'start_date' => '2026-09-01',
         'end_date' => '2027-01-31',
+        'advising_start_date' => $advisingStart ?? now()->subDay()->toDateString(),
+        'advising_end_date' => $advisingEnd ?? now()->addDays(5)->toDateString(),
+        'advising_notes' => 'Perwalian wajib sebelum pengisian KRS.',
         'is_active' => true,
     ]);
 }
@@ -234,4 +237,125 @@ test('admin and kaprodi can monitor advising status and send whatsapp reminder',
         ])
         ->assertRedirect()
         ->assertSessionHas('success');
+});
+
+test('kaprodi sets advising schedule and students are limited to 1x mandatory perwalian within schedule while incidental consultation stays open', function () {
+    $period = AcademicPeriod::create([
+        'code' => '20262',
+        'name' => '2026/2027 Genap',
+        'academic_year' => '2026/2027',
+        'semester' => 'genap',
+        'start_date' => '2027-02-01',
+        'end_date' => '2027-06-30',
+        'is_active' => true,
+    ]);
+
+    $kaprodi = User::factory()->create(['role' => 'kaprodi', 'is_active' => true]);
+    $advisor = User::factory()->create(['role' => 'dosen', 'is_active' => true]);
+    $student = User::factory()->create(['role' => 'mahasiswa', 'identifier' => '2210550099', 'is_active' => true]);
+
+    AcademicAdvisor::create([
+        'student_id' => $student->id,
+        'advisor_id' => $advisor->id,
+        'assigned_at' => now(),
+    ]);
+
+    // Student & lecturer cannot update schedule
+    $this->actingAs($student)
+        ->put(route('perwalian.schedule.update'), [
+            'academic_period_id' => $period->id,
+            'advising_start_date' => now()->toDateString(),
+            'advising_end_date' => now()->addDays(3)->toDateString(),
+        ])
+        ->assertForbidden();
+
+    // Unscheduled period rejects mandatory advising, but allows incidental consultation
+    $this->actingAs($student)
+        ->post(route('perwalian.sessions.store'), [
+            'academic_period_id' => $period->id,
+            'session_type' => AdvisingSession::TYPE_MANDATORY,
+            'session_date' => now()->toDateString(),
+            'study_plan' => 'Rencana KRS semester genap.',
+        ])
+        ->assertRedirect(route('perwalian.index'))
+        ->assertSessionHas('error');
+
+    expect(AdvisingSession::where('student_id', $student->id)->where('session_type', AdvisingSession::TYPE_MANDATORY)->count())->toBe(0);
+
+    $this->actingAs($student)
+        ->post(route('perwalian.sessions.store'), [
+            'academic_period_id' => $period->id,
+            'session_type' => AdvisingSession::TYPE_CONSULTATION,
+            'session_date' => now()->toDateString(),
+            'study_plan' => 'Konsultasi insidental terkait mata kuliah pilihan.',
+        ])
+        ->assertRedirect(route('perwalian.index'))
+        ->assertSessionHas('success');
+
+    // Kaprodi sets closed/past schedule -> mandatory still rejected
+    $this->actingAs($kaprodi)
+        ->put(route('perwalian.schedule.update'), [
+            'academic_period_id' => $period->id,
+            'advising_start_date' => now()->subDays(10)->toDateString(),
+            'advising_end_date' => now()->subDays(5)->toDateString(),
+            'advising_notes' => 'Jadwal sudah lewat.',
+        ])
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    $this->actingAs($student)
+        ->post(route('perwalian.sessions.store'), [
+            'academic_period_id' => $period->id,
+            'session_type' => AdvisingSession::TYPE_MANDATORY,
+            'session_date' => now()->toDateString(),
+            'study_plan' => 'Coba ajukan setelah jadwal lewat.',
+        ])
+        ->assertRedirect(route('perwalian.index'))
+        ->assertSessionHas('error');
+
+    // Kaprodi opens active schedule -> first mandatory advising succeeds, second mandatory fails (1x limit)
+    $this->actingAs($kaprodi)
+        ->put(route('perwalian.schedule.update'), [
+            'academic_period_id' => $period->id,
+            'advising_start_date' => now()->subDay()->toDateString(),
+            'advising_end_date' => now()->addDays(4)->toDateString(),
+            'advising_notes' => 'Silakan perwalian sebelum batas akhir.',
+        ])
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    $this->actingAs($student)
+        ->post(route('perwalian.sessions.store'), [
+            'academic_period_id' => $period->id,
+            'session_type' => AdvisingSession::TYPE_MANDATORY,
+            'session_date' => now()->toDateString(),
+            'study_plan' => 'Rencana studi semester genap 22 SKS.',
+        ])
+        ->assertRedirect(route('perwalian.index'))
+        ->assertSessionHas('success');
+
+    $this->actingAs($student)
+        ->post(route('perwalian.sessions.store'), [
+            'academic_period_id' => $period->id,
+            'session_type' => AdvisingSession::TYPE_MANDATORY,
+            'session_date' => now()->toDateString(),
+            'study_plan' => 'Percobaan perwalian wajib kedua kali.',
+        ])
+        ->assertRedirect(route('perwalian.index'))
+        ->assertSessionHas('error');
+
+    expect(AdvisingSession::where('student_id', $student->id)->where('session_type', AdvisingSession::TYPE_MANDATORY)->count())->toBe(1);
+
+    // Student can still add another incidental consultation
+    $this->actingAs($student)
+        ->post(route('perwalian.sessions.store'), [
+            'academic_period_id' => $period->id,
+            'session_type' => AdvisingSession::TYPE_CONSULTATION,
+            'session_date' => now()->toDateString(),
+            'study_plan' => 'Konsultasi tambahan mengenai topik proyek.',
+        ])
+        ->assertRedirect(route('perwalian.index'))
+        ->assertSessionHas('success');
+
+    expect(AdvisingSession::where('student_id', $student->id)->where('session_type', AdvisingSession::TYPE_CONSULTATION)->count())->toBe(2);
 });

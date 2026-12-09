@@ -42,6 +42,9 @@ class AcademicPeriodController extends Controller
             'semester' => ['required', 'string', Rule::in(['ganjil', 'genap', 'pendek'])],
             'start_date' => ['required', 'date'],
             'end_date' => ['required', 'date', 'after_or_equal:start_date'],
+            'advising_start_date' => ['nullable', 'date'],
+            'advising_end_date' => ['nullable', 'date', 'required_with:advising_start_date', 'after_or_equal:advising_start_date'],
+            'advising_notes' => ['nullable', 'string', 'max:1000'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'is_active' => ['nullable', 'boolean'],
         ]);
@@ -77,6 +80,9 @@ class AcademicPeriodController extends Controller
             'semester' => ['required', 'string', Rule::in(['ganjil', 'genap', 'pendek'])],
             'start_date' => ['required', 'date'],
             'end_date' => ['required', 'date', 'after_or_equal:start_date'],
+            'advising_start_date' => ['nullable', 'date'],
+            'advising_end_date' => ['nullable', 'date', 'required_with:advising_start_date', 'after_or_equal:advising_start_date'],
+            'advising_notes' => ['nullable', 'string', 'max:1000'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 

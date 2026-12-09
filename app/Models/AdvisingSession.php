@@ -7,11 +7,12 @@ use Illuminate\Support\Str;
 
 class AdvisingSession extends Model
 {
+    public const TYPE_MANDATORY = 'pra_krs';
+    public const TYPE_CONSULTATION = 'konsultasi';
+
     public const TYPES = [
-        'pra_krs' => 'Perwalian Pra-KRS',
-        'tengah_semester' => 'Evaluasi Tengah Semester',
-        'akhir_semester' => 'Evaluasi Akhir Semester',
-        'konsultasi' => 'Konsultasi Akademik',
+        self::TYPE_MANDATORY => 'Perwalian Semester',
+        self::TYPE_CONSULTATION => 'Konsultasi Insidental',
     ];
 
     protected $fillable = [
@@ -56,7 +57,20 @@ class AdvisingSession extends Model
 
     public function getSessionTypeLabelAttribute(): string
     {
-        return self::TYPES[$this->session_type] ?? ucfirst(str_replace('_', ' ', (string) $this->session_type));
+        if (isset(self::TYPES[$this->session_type])) {
+            return self::TYPES[$this->session_type];
+        }
+
+        return match ($this->session_type) {
+            'tengah_semester' => 'Evaluasi Tengah Semester',
+            'akhir_semester' => 'Evaluasi Akhir Semester',
+            default => ucfirst(str_replace('_', ' ', (string) $this->session_type)),
+        };
+    }
+
+    public function isMandatory(): bool
+    {
+        return $this->session_type !== self::TYPE_CONSULTATION;
     }
 
     public function getStatusLabelAttribute(): string
