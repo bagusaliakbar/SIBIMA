@@ -62,20 +62,6 @@
                         };
                     @endphp
 
-                    <!-- Active Module Indicator & Switcher -->
-                    <div class="mb-6">
-                        <a href="{{ route('portal.index') }}"
-                           data-tooltip="Ganti Modul ({{ $activeModuleConfig['short_name'] }})"
-                           title="Ganti Modul"
-                           class="sidebar-link group flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 transition-all">
-                            <span class="flex items-center min-w-0 gap-2.5">
-                                <span class="w-2.5 h-2.5 rounded-full shrink-0 {{ $activeModule === 'perwalian' ? 'bg-blue-400' : ($activeModule === 'mbkm' ? 'bg-emerald-400' : 'bg-orange-400') }}"></span>
-                                <span class="sidebar-text text-xs font-bold text-slate-200 truncate">{{ $activeModuleConfig['short_name'] }}</span>
-                            </span>
-                            <span class="sidebar-badge px-2 py-0.5 rounded-lg bg-white/10 text-[11px] font-semibold text-slate-300 group-hover:text-white shrink-0">Ganti</span>
-                        </a>
-                    </div>
-
                     <!-- General Menu -->
                     <div class="sidebar-section-header px-4 mb-4">
                         <p class="sidebar-section-title text-[11px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-[0.18em]">Menu Utama</p>
