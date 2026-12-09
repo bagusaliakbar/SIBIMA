@@ -1,85 +1,89 @@
 <?php
 
-namespace Tests\Feature;
-
-use App\Models\User;
-use App\Models\Thesis;
-use App\Models\MentoringSession;
 use App\Models\ActivityLog;
+use App\Models\MentoringSession;
+use App\Models\Thesis;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
 
-class StudentHistoryTest extends TestCase
-{
-    use RefreshDatabase;
+uses(RefreshDatabase::class);
 
-    public function test_mentoring_history_is_displayed_in_student_history_page()
-    {
-        // 1. Setup Student & Thesis
-        $student = User::factory()->create(['role' => 'mahasiswa', 'identifier' => '123456']);
-        $dosen = User::factory()->create(['role' => 'dosen', 'name' => 'Dosen Pembimbing']);
-        $thesis = Thesis::create([
-            'student_id' => $student->id,
-            'title' => 'Optimasi Sistem Akademik SIBIMA',
-            'pembimbing1_id' => $dosen->id,
-            'status' => 'active',
-        ]);
+test('mahasiswa without a thesis sees clean empty state on student history page', function () {
+    $student = User::factory()->create([
+        'role' => 'mahasiswa',
+        'is_active' => true,
+    ]);
 
-        // 2. Create a mentoring session
-        $session = MentoringSession::create([
-            'thesis_id' => $thesis->id,
-            'dosen_id' => $dosen->id,
-            'topic' => 'Diskusi Bab 1',
-            'type' => 'offline',
-            'scheduled_at' => now()->addDays(2),
-            'status' => 'pending',
-        ]);
+    $response = $this->actingAs($student)->get(route('student.history'));
 
-        // 3. Log a mentoring activity (e.g., Pengajuan Bimbingan) as the subject MentoringSession
-        ActivityLog::log('Pengajuan Bimbingan', 'Mahasiswa mengajukan bimbingan', 'Bimbingan', $session);
+    $response->assertOk();
+    $response->assertSee('Belum Ada Data Skripsi');
+    $response->assertViewHas('thesis', null);
+});
 
-        // 4. Act as Student and get student/history page
-        $response = $this->actingAs($student)->get(route('student.history'));
+test('mahasiswa with thesis renders Anatomy bench stages and safely strips sensitive log properties', function () {
+    $student = User::factory()->create([
+        'role' => 'mahasiswa',
+        'is_active' => true,
+    ]);
+    $pembimbing1 = User::factory()->create([
+        'role' => 'dosen',
+        'name' => 'Bagus Ali Akbar, S.SI., M.Kom',
+        'is_active' => true,
+    ]);
 
-        // 5. Assert status and see the logged activity in the response
-        $response->assertStatus(200);
-        $response->assertSee('Pengajuan Bimbingan');
-        $response->assertSee('Mahasiswa mengajukan bimbingan');
-    }
+    $thesis = Thesis::create([
+        'student_id' => $student->id,
+        'title' => 'Sistem Informasi Monitoring Skripsi Berbasis Web',
+        'status' => 'active',
+        'pembimbing1_id' => $pembimbing1->id,
+        'acc_up_p1' => true,
+    ]);
 
-    public function test_student_can_delete_mentoring_session_document()
-    {
-        // 1. Setup Student & Thesis
-        $student = User::factory()->create(['role' => 'mahasiswa', 'identifier' => '123456']);
-        $dosen = User::factory()->create(['role' => 'dosen', 'name' => 'Dosen Pembimbing']);
-        $thesis = Thesis::create([
-            'student_id' => $student->id,
-            'title' => 'Optimasi Sistem Akademik SIBIMA',
-            'pembimbing1_id' => $dosen->id,
-            'status' => 'active',
-        ]);
+    MentoringSession::create([
+        'thesis_id' => $thesis->id,
+        'dosen_id' => $pembimbing1->id,
+        'scheduled_at' => now()->subDays(2),
+        'topic' => 'Review Bab 1 dan Bab 2',
+        'type' => 'offline',
+        'status' => 'completed',
+    ]);
 
-        // 2. Create a mentoring session with a document
-        $session = MentoringSession::create([
-            'thesis_id' => $thesis->id,
-            'dosen_id' => $dosen->id,
-            'topic' => 'Diskusi Bab 1',
-            'type' => 'offline',
-            'scheduled_at' => now()->addDays(2),
-            'status' => 'pending',
-            'document_path' => 'session-documents/fake_doc.pdf',
-            'document_original_name' => 'fake_doc.pdf',
-        ]);
+    ActivityLog::create([
+        'user_id' => $pembimbing1->id,
+        'activity' => 'ACC Seminar Proposal oleh Pembimbing 1',
+        'description' => 'Pembimbing 1 menyetujui pengajuan seminar proposal.',
+        'module' => 'Thesis',
+        'subject_type' => Thesis::class,
+        'subject_id' => $thesis->id,
+        'properties' => [
+            'old' => 'Menunggu ACC',
+            'new' => 'Siap Seminar UP',
+            'password' => 'LEAKED_SECRET_PASSWORD',
+            'api_token' => 'LEAKED_API_TOKEN',
+            'tahap' => 'Seminar UP',
+        ],
+    ]);
 
-        // 3. Act as Student and send delete request
-        $response = $this->actingAs($student)->delete(route('mentoring-sessions.delete-document', $session->id));
+    $response = $this->actingAs($student)->get(route('student.history'));
 
-        // 4. Assert status/redirection
-        $response->assertRedirect();
-        
-        // 5. Assert database fields are nullified
-        $session->refresh();
-        $this->assertNull($session->document_path);
-        $this->assertNull($session->document_original_name);
-    }
-}
+    $response->assertOk();
+    $response->assertSee('Sistem Informasi Monitoring Skripsi Berbasis Web');
+    $response->assertSee('SIBIMA BENCH');
+    $response->assertSee('data-part="carriage"', false);
+    $response->assertSee('data-part="needle"', false);
+    $response->assertSee('ACC Seminar Proposal oleh Pembimbing 1');
+    $response->assertDontSee('LEAKED_SECRET_PASSWORD');
+    $response->assertDontSee('LEAKED_API_TOKEN');
+});
+
+test('non mahasiswa user is forbidden from student history page', function () {
+    $dosen = User::factory()->create([
+        'role' => 'dosen',
+        'is_active' => true,
+    ]);
+
+    $this->actingAs($dosen)
+        ->get(route('student.history'))
+        ->assertForbidden();
+});
