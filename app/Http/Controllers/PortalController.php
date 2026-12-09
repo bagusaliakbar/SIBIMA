@@ -23,7 +23,10 @@ class PortalController extends Controller
         $role = $user->role ?? 'mahasiswa';
 
         $lastModuleKey = session('active_module') ?? $request->cookie('sibima_last_module');
-        $lastModule = ($lastModuleKey && isset($configuredModules[$lastModuleKey]) && in_array($role, $configuredModules[$lastModuleKey]['roles'] ?? [], true))
+        $lastModule = ($lastModuleKey
+            && isset($configuredModules[$lastModuleKey])
+            && ($configuredModules[$lastModuleKey]['is_available'] ?? false)
+            && in_array($role, $configuredModules[$lastModuleKey]['roles'] ?? [], true))
             ? $configuredModules[$lastModuleKey]
             : null;
 
@@ -57,10 +60,13 @@ class PortalController extends Controller
                     default => '',
                 };
 
+                $isAvailable = (bool) ($mod['is_available'] ?? false);
+
                 return array_merge($mod, [
-                    'status_text' => $statusText,
-                    'is_last' => $lastModuleKey === $mod['key'],
-                    'switch_url' => route('portal.switch', $mod['key']),
+                    'is_available' => $isAvailable,
+                    'status_text' => $isAvailable ? $statusText : 'Sedang dalam pengembangan',
+                    'is_last' => $isAvailable && $lastModuleKey === $mod['key'],
+                    'switch_url' => $isAvailable ? route('portal.switch', $mod['key']) : null,
                 ]);
             })
             ->values()
@@ -85,6 +91,11 @@ class PortalController extends Controller
         $user = Auth::user();
         if (! in_array($user->role, $target['roles'] ?? [], true)) {
             abort(403);
+        }
+
+        if (! ($target['is_available'] ?? false)) {
+            return redirect()->route('portal.index')
+                ->with('info', "Modul {$target['name']} segera hadir (Coming Soon).");
         }
 
         $request->session()->put('active_module', $module);

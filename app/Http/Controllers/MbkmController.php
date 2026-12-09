@@ -15,6 +15,11 @@ class MbkmController extends Controller
             abort(403);
         }
 
+        if (! config('modules.items.mbkm.is_available', false)) {
+            return redirect()->route('portal.index')
+                ->with('info', 'Modul MBKM & Praktik Kerja segera hadir (Coming Soon).');
+        }
+
         $request->session()->put('active_module', 'mbkm');
 
         $activePeriod = null;

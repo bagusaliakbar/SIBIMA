@@ -77,16 +77,34 @@
                                 </div>
                                 <div class="p-1.5 space-y-1">
                                     @foreach($topbarModules as $mod)
-                                        <a
-                                            href="{{ route('portal.switch', $mod['key']) }}"
-                                            class="flex items-start gap-2.5 px-3 py-2 rounded-xl transition-colors {{ $topbarActiveModuleKey === $mod['key'] ? 'bg-orange-50 dark:bg-orange-950/40 text-orange-900 dark:text-orange-100' : 'hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200' }}"
-                                        >
-                                            <span class="w-2 h-2 rounded-full mt-1.5 shrink-0 {{ $mod['accent'] === 'blue' ? 'bg-blue-500' : ($mod['accent'] === 'emerald' ? 'bg-emerald-500' : 'bg-orange-500') }}"></span>
-                                            <div class="min-w-0">
-                                                <p class="text-xs font-bold leading-tight">{{ $mod['name'] }}</p>
-                                                <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">{{ $mod['tagline'] }}</p>
+                                        @if($mod['is_available'] ?? false)
+                                            <a
+                                                href="{{ route('portal.switch', $mod['key']) }}"
+                                                class="flex items-start gap-2.5 px-3 py-2 rounded-xl transition-colors {{ $topbarActiveModuleKey === $mod['key'] ? 'bg-orange-50 dark:bg-orange-950/40 text-orange-900 dark:text-orange-100' : 'hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200' }}"
+                                            >
+                                                <span class="w-2 h-2 rounded-full mt-1.5 shrink-0 {{ $mod['accent'] === 'blue' ? 'bg-blue-500' : ($mod['accent'] === 'emerald' ? 'bg-emerald-500' : 'bg-orange-500') }}"></span>
+                                                <div class="min-w-0">
+                                                    <p class="text-xs font-bold leading-tight">{{ $mod['name'] }}</p>
+                                                    <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">{{ $mod['tagline'] }}</p>
+                                                </div>
+                                            </a>
+                                        @else
+                                            <div
+                                                aria-disabled="true"
+                                                class="flex items-start justify-between gap-2 px-3 py-2 rounded-xl opacity-60 cursor-not-allowed select-none text-slate-500 dark:text-slate-400"
+                                            >
+                                                <div class="flex items-start gap-2.5 min-w-0">
+                                                    <span class="w-2 h-2 rounded-full mt-1.5 shrink-0 {{ $mod['accent'] === 'blue' ? 'bg-blue-400' : ($mod['accent'] === 'emerald' ? 'bg-emerald-400' : 'bg-orange-400') }}"></span>
+                                                    <div class="min-w-0">
+                                                        <p class="text-xs font-bold leading-tight">{{ $mod['name'] }}</p>
+                                                        <p class="text-[11px] text-slate-400 dark:text-slate-500 truncate mt-0.5">{{ $mod['tagline'] }}</p>
+                                                    </div>
+                                                </div>
+                                                <span class="px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60 text-[10px] font-semibold shrink-0 mt-0.5">
+                                                    Coming Soon
+                                                </span>
                                             </div>
-                                        </a>
+                                        @endif
                                     @endforeach
                                 </div>
                             </div>

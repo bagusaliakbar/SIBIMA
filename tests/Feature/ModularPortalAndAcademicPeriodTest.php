@@ -6,7 +6,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-test('mahasiswa and dosen can view module portal and switch across all 3 modules', function () {
+test('mahasiswa sees coming soon non-clickable cards for perwalian and mbkm while skripsi remains active', function () {
     AcademicPeriod::create([
         'code' => '20261',
         'name' => '2026/2027 Ganjil',
@@ -27,25 +27,31 @@ test('mahasiswa and dosen can view module portal and switch across all 3 modules
     $portalResponse->assertSee('Perwalian Akademik');
     $portalResponse->assertSee('MBKM &amp; Praktik Kerja', false);
     $portalResponse->assertSee('Bimbingan Tugas Akhir');
+    $portalResponse->assertSee('Coming Soon');
     $portalResponse->assertSee('2026/2027 Ganjil');
+    $portalResponse->assertSee('href="' . route('portal.switch', 'skripsi') . '"', false);
+    $portalResponse->assertDontSee('href="' . route('portal.switch', 'perwalian') . '"', false);
+    $portalResponse->assertDontSee('href="' . route('portal.switch', 'mbkm') . '"', false);
 
     $this->actingAs($student)
         ->get(route('portal.switch', 'perwalian'))
-        ->assertRedirect(route('perwalian.index'));
+        ->assertRedirect(route('portal.index'))
+        ->assertSessionHas('info');
 
     $this->actingAs($student)
         ->get(route('perwalian.index'))
-        ->assertOk()
-        ->assertSee('Modul Perwalian Akademik');
+        ->assertRedirect(route('portal.index'))
+        ->assertSessionHas('info');
 
     $this->actingAs($student)
         ->get(route('portal.switch', 'mbkm'))
-        ->assertRedirect(route('mbkm.index'));
+        ->assertRedirect(route('portal.index'))
+        ->assertSessionHas('info');
 
     $this->actingAs($student)
         ->get(route('mbkm.index'))
-        ->assertOk()
-        ->assertSee('8 Bentuk Kegiatan Pembelajaran (BKP) MBKM');
+        ->assertRedirect(route('portal.index'))
+        ->assertSessionHas('info');
 
     $this->actingAs($student)
         ->get(route('portal.switch', 'skripsi'))
@@ -56,7 +62,7 @@ test('mahasiswa and dosen can view module portal and switch across all 3 modules
         ->assertNotFound();
 });
 
-test('mitra role only accesses mbkm module on portal and is blocked from skripsi and perwalian', function () {
+test('mitra role only sees mbkm coming soon card on portal and is blocked from skripsi and perwalian', function () {
     $mitra = User::factory()->create([
         'role' => 'mitra',
         'is_active' => true,
@@ -65,6 +71,7 @@ test('mitra role only accesses mbkm module on portal and is blocked from skripsi
     $portalRes = $this->actingAs($mitra)->get(route('portal.index'));
     $portalRes->assertOk();
     $portalRes->assertSee('MBKM &amp; Praktik Kerja', false);
+    $portalRes->assertSee('Coming Soon');
     $portalRes->assertDontSee('Bimbingan Tugas Akhir');
     $portalRes->assertDontSee('Perwalian Akademik');
 
@@ -78,7 +85,8 @@ test('mitra role only accesses mbkm module on portal and is blocked from skripsi
 
     $this->actingAs($mitra)
         ->get(route('portal.switch', 'mbkm'))
-        ->assertRedirect(route('mbkm.index'));
+        ->assertRedirect(route('portal.index'))
+        ->assertSessionHas('info');
 });
 
 test('admin and kaprodi can create update activate and safely delete academic periods', function () {

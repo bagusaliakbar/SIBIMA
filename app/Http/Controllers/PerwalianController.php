@@ -15,6 +15,11 @@ class PerwalianController extends Controller
             abort(403);
         }
 
+        if (! config('modules.items.perwalian.is_available', false)) {
+            return redirect()->route('portal.index')
+                ->with('info', 'Modul Perwalian Akademik segera hadir (Coming Soon).');
+        }
+
         $request->session()->put('active_module', 'perwalian');
 
         $activePeriod = null;

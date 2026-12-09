@@ -74,6 +74,15 @@
 
     {{-- Main Portal Content --}}
     <main class="flex-1 w-full px-4 sm:px-8 lg:px-12 py-8 sm:py-10 space-y-6">
+        @if(session('info'))
+            <div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 flex items-center gap-3">
+                <span class="w-8 h-8 rounded-full bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                </span>
+                <p class="text-xs sm:text-sm font-semibold text-amber-900 dark:text-amber-200">{{ session('info') }}</p>
+            </div>
+        @endif
+
         {{-- Greeting & Active Period Header --}}
         <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-7 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-5">
             <div class="space-y-1.5">
@@ -117,6 +126,7 @@
         <section class="grid grid-cols-1 md:grid-cols-3 gap-5">
             @foreach($modules as $mod)
                 @php
+                    $isAvailable = (bool) ($mod['is_available'] ?? false);
                     $accentClasses = match ($mod['accent']) {
                         'blue' => [
                             'icon_bg' => 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60',
@@ -135,6 +145,8 @@
                         ],
                     };
                 @endphp
+
+                @if($isAvailable)
                 <a
                     href="{{ $mod['switch_url'] }}"
                     class="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 {{ $accentClasses['hover'] }} rounded-2xl p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-6"
@@ -182,6 +194,48 @@
                         </span>
                     </div>
                 </a>
+                @else
+                <div
+                    aria-disabled="true"
+                    class="bg-white/75 dark:bg-slate-900/75 border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs opacity-75 cursor-not-allowed select-none flex flex-col justify-between gap-6"
+                >
+                    <div class="space-y-4">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="w-12 h-12 rounded-2xl border {{ $accentClasses['icon_bg'] }} opacity-80 flex items-center justify-center shrink-0">
+                                @if($mod['key'] === 'perwalian')
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                                @elseif($mod['key'] === 'mbkm')
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
+                                @else
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" /></svg>
+                                @endif
+                            </div>
+
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">
+                                Coming Soon
+                            </span>
+                        </div>
+
+                        <div>
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">{{ $mod['tagline'] }}</p>
+                            <h2 class="text-lg font-bold text-slate-700 dark:text-slate-200 mt-1">
+                                {{ $mod['name'] }}
+                            </h2>
+                            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed mt-2">
+                                {{ $mod['description'] }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+                        <span class="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">{{ $mod['status_text'] }}</span>
+                        <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 dark:text-slate-500 shrink-0">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+                            <span>Segera Hadir</span>
+                        </span>
+                    </div>
+                </div>
+                @endif
             @endforeach
         </section>
     </main>
