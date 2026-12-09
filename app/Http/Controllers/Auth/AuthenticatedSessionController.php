@@ -55,7 +55,7 @@ class AuthenticatedSessionController extends Controller
         
         ActivityLog::log('Login', 'User berhasil login ke sistem.', 'Auth');
 
-        return redirect()->intended(route('dashboard', absolute: false));
+        return redirect()->intended(route('portal.index', absolute: false));
     }
 
     /**

@@ -23,6 +23,12 @@ Route::get('/dashboard', [\App\Http\Controllers\DashboardController::class, 'ind
     ->name('dashboard');
 
 Route::middleware('auth')->group(function () {
+    // Portal Modul Terpadu & Workspace Perwalian / MBKM
+    Route::get('/portal', [App\Http\Controllers\PortalController::class, 'index'])->name('portal.index');
+    Route::get('/portal/switch/{module}', [App\Http\Controllers\PortalController::class, 'switch'])->name('portal.switch');
+    Route::get('/perwalian', [App\Http\Controllers\PerwalianController::class, 'index'])->name('perwalian.index');
+    Route::get('/mbkm', [App\Http\Controllers\MbkmController::class, 'index'])->name('mbkm.index');
+
     Route::get('/users/{user}/avatar', [App\Http\Controllers\UserController::class, 'avatar'])
         ->name('users.avatar');
 
@@ -324,6 +330,13 @@ Route::middleware('auth')->group(function () {
         Route::post('/users/{user}/reset-password', [App\Http\Controllers\UserController::class, 'resetPassword'])->name('users.reset-password');
         Route::post('/users/{user}/impersonate', [App\Http\Controllers\ImpersonationController::class, 'start'])->name('users.impersonate');
         Route::resource('users', App\Http\Controllers\UserController::class)->except(['show']);
+
+        // Academic Period Management (Master Semester Lintas Modul)
+        Route::get('/admin/academic-periods', [App\Http\Controllers\AcademicPeriodController::class, 'index'])->name('admin.academic-periods.index');
+        Route::post('/admin/academic-periods', [App\Http\Controllers\AcademicPeriodController::class, 'store'])->name('admin.academic-periods.store');
+        Route::put('/admin/academic-periods/{academicPeriod}', [App\Http\Controllers\AcademicPeriodController::class, 'update'])->name('admin.academic-periods.update');
+        Route::post('/admin/academic-periods/{academicPeriod}/activate', [App\Http\Controllers\AcademicPeriodController::class, 'activate'])->name('admin.academic-periods.activate');
+        Route::delete('/admin/academic-periods/{academicPeriod}', [App\Http\Controllers\AcademicPeriodController::class, 'destroy'])->name('admin.academic-periods.destroy');
 
         // Wave Management
         Route::post('/waves/{wave}/toggle', [App\Http\Controllers\WaveController::class, 'toggle'])->name('waves.toggle');

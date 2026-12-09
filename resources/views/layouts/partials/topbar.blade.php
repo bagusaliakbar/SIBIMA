@@ -1,3 +1,23 @@
+                @php
+                    $topbarUser = Auth::user();
+                    $topbarModules = collect(config('modules.items', []))
+                        ->filter(fn ($m) => in_array($topbarUser->role ?? 'mahasiswa', $m['roles'] ?? [], true));
+                    $topbarActiveModuleKey = request()->routeIs('perwalian.*')
+                        ? 'perwalian'
+                        : (request()->routeIs('mbkm.*')
+                            ? 'mbkm'
+                            : (request()->routeIs('admin.academic-periods.*')
+                                ? session('active_module', 'skripsi')
+                                : 'skripsi'));
+                    $topbarCurrentModule = $topbarModules->get($topbarActiveModuleKey) ?? $topbarModules->first();
+                    $topbarActivePeriod = null;
+                    try {
+                        $topbarActivePeriod = \App\Models\AcademicPeriod::active();
+                    } catch (\Throwable $e) {
+                        $topbarActivePeriod = null;
+                    }
+                @endphp
+
                 <!-- Top Header (Clean & Modern, Fluid Mobile Height h-14 sm:h-20) -->
                 <header class="h-14 sm:h-20 bg-white dark:bg-slate-800 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between px-3 sm:px-6 lg:px-10 shrink-0 transition-all duration-300">
                     <div class="flex items-center md:hidden gap-1.5 sm:gap-2">
@@ -7,14 +27,14 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 6h16M4 12h16M4 18h16" />
                             </svg>
                         </button>
-                        <div class="flex items-center gap-1.5 sm:gap-2">
+                        <a href="{{ route('portal.index') }}" class="flex items-center gap-1.5 sm:gap-2" title="Kembali ke Portal Modul">
                             <img src="{{ asset('logo_unsub.png') }}" alt="Logo UNSUB" class="w-7 h-7 sm:w-8 sm:h-8 object-contain">
                             <span class="text-base sm:text-lg font-black text-slate-800 dark:text-white tracking-tighter">SIBIMA</span>
-                        </div>
+                        </a>
                     </div>
 
-                    <!-- Desktop Sidebar Toggle -->
-                    <div class="hidden md:flex items-center">
+                    <!-- Desktop Sidebar Toggle & Modular Switcher -->
+                    <div class="hidden md:flex items-center gap-2.5">
                         <button type="button" 
                                 @click="sidebarCollapsed = !sidebarCollapsed" 
                                 :aria-expanded="!sidebarCollapsed"
@@ -28,6 +48,64 @@
                             </div>
                             <span class="text-xs font-bold text-slate-600 dark:text-slate-300 group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors" x-text="sidebarCollapsed ? 'Buka Menu' : 'Kecilkan'"></span>
                         </button>
+
+                        @if($topbarCurrentModule)
+                        <div class="relative" x-data="{ modOpen: false }">
+                            <button
+                                type="button"
+                                @click="modOpen = !modOpen"
+                                @keydown.escape.window="modOpen = false"
+                                class="h-10 px-3.5 rounded-xl flex items-center gap-2 bg-slate-50 hover:bg-slate-100 dark:bg-slate-900/70 dark:hover:bg-slate-700/70 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                            >
+                                <span class="w-2 h-2 rounded-full {{ $topbarActiveModuleKey === 'perwalian' ? 'bg-blue-500' : ($topbarActiveModuleKey === 'mbkm' ? 'bg-emerald-500' : 'bg-orange-500') }}"></span>
+                                <span>{{ $topbarCurrentModule['short_name'] }}</span>
+                                <svg class="w-3.5 h-3.5 text-slate-400 transition-transform" :class="{ 'rotate-180': modOpen }" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+
+                            <div
+                                x-show="modOpen"
+                                x-cloak
+                                @click.away="modOpen = false"
+                                x-transition
+                                class="absolute left-0 mt-2 w-72 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl py-2 z-50"
+                            >
+                                <div class="px-3.5 py-1.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Ganti Modul</span>
+                                    <a href="{{ route('portal.index') }}" class="text-[11px] font-semibold text-orange-600 dark:text-orange-400 hover:underline">Portal Hub</a>
+                                </div>
+                                <div class="p-1.5 space-y-1">
+                                    @foreach($topbarModules as $mod)
+                                        <a
+                                            href="{{ route('portal.switch', $mod['key']) }}"
+                                            class="flex items-start gap-2.5 px-3 py-2 rounded-xl transition-colors {{ $topbarActiveModuleKey === $mod['key'] ? 'bg-orange-50 dark:bg-orange-950/40 text-orange-900 dark:text-orange-100' : 'hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200' }}"
+                                        >
+                                            <span class="w-2 h-2 rounded-full mt-1.5 shrink-0 {{ $mod['accent'] === 'blue' ? 'bg-blue-500' : ($mod['accent'] === 'emerald' ? 'bg-emerald-500' : 'bg-orange-500') }}"></span>
+                                            <div class="min-w-0">
+                                                <p class="text-xs font-bold leading-tight">{{ $mod['name'] }}</p>
+                                                <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">{{ $mod['tagline'] }}</p>
+                                            </div>
+                                        </a>
+                                    @endforeach
+                                </div>
+                            </div>
+                        </div>
+                        @endif
+
+                        @if($topbarActivePeriod)
+                            @if(in_array($topbarUser->role ?? '', ['admin', 'kaprodi'], true))
+                                <a href="{{ route('admin.academic-periods.index') }}" class="hidden xl:inline-flex items-center gap-1.5 h-10 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/30 dark:hover:bg-emerald-900/40 border border-emerald-200 dark:border-emerald-800/60 text-xs font-semibold text-emerald-800 dark:text-emerald-300 transition-colors" title="Kelola Periode Akademik">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                    <span>{{ $topbarActivePeriod->name }}</span>
+                                </a>
+                            @else
+                                <span class="hidden xl:inline-flex items-center gap-1.5 h-10 px-3 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                    <span>{{ $topbarActivePeriod->name }}</span>
+                                </span>
+                            @endif
+                        @endif
                     </div>
 
 

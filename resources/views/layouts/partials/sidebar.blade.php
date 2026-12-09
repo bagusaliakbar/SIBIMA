@@ -45,17 +45,48 @@
                 
                 <div class="flex-1 overflow-y-auto py-6 custom-scrollbar relative z-10 transition-all duration-300"
                      :class="(sidebarCollapsed && !sidebarHovered) ? 'px-2 py-4' : 'px-4 py-6'">
+                    @php
+                        $activeModule = request()->routeIs('perwalian.*')
+                            ? 'perwalian'
+                            : (request()->routeIs('mbkm.*')
+                                ? 'mbkm'
+                                : (request()->routeIs('admin.academic-periods.*')
+                                    ? session('active_module', 'skripsi')
+                                    : 'skripsi'));
+                        $activeModuleConfig = config("modules.items.{$activeModule}") ?? config('modules.items.skripsi');
+                        $moduleHomeRoute = $activeModuleConfig['route'] ?? 'dashboard';
+                        $isModuleHomeActive = match ($activeModule) {
+                            'perwalian' => request()->routeIs('perwalian.index'),
+                            'mbkm' => request()->routeIs('mbkm.index'),
+                            default => request()->routeIs('dashboard'),
+                        };
+                    @endphp
+
+                    <!-- Active Module Indicator & Switcher -->
+                    <div class="mb-6">
+                        <a href="{{ route('portal.index') }}"
+                           data-tooltip="Ganti Modul ({{ $activeModuleConfig['short_name'] }})"
+                           title="Ganti Modul"
+                           class="sidebar-link group flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 transition-all">
+                            <span class="flex items-center min-w-0 gap-2.5">
+                                <span class="w-2.5 h-2.5 rounded-full shrink-0 {{ $activeModule === 'perwalian' ? 'bg-blue-400' : ($activeModule === 'mbkm' ? 'bg-emerald-400' : 'bg-orange-400') }}"></span>
+                                <span class="sidebar-text text-xs font-bold text-slate-200 truncate">{{ $activeModuleConfig['short_name'] }}</span>
+                            </span>
+                            <span class="sidebar-badge px-2 py-0.5 rounded-lg bg-white/10 text-[11px] font-semibold text-slate-300 group-hover:text-white shrink-0">Ganti</span>
+                        </a>
+                    </div>
+
                     <!-- General Menu -->
                     <div class="sidebar-section-header px-4 mb-4">
                         <p class="sidebar-section-title text-[11px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-[0.18em]">Menu Utama</p>
                         <div class="sidebar-section-divider hidden w-6 h-0.5 bg-white/10 rounded-full mx-auto my-2" title="Menu Utama"></div>
                     </div>
                     <nav class="space-y-1 mb-10">
-                        <a href="{{ route('dashboard') }}" 
-                           data-tooltip="Dashboard" title="Dashboard"
-                           class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('dashboard') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                            <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('dashboard') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
-                            <span class="sidebar-text">Dashboard</span>
+                        <a href="{{ route($moduleHomeRoute) }}" 
+                           data-tooltip="{{ $activeModule === 'skripsi' ? 'Dashboard' : 'Beranda ' . $activeModuleConfig['short_name'] }}" title="{{ $activeModule === 'skripsi' ? 'Dashboard' : 'Beranda ' . $activeModuleConfig['short_name'] }}"
+                           class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ $isModuleHomeActive ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
+                            <svg class="w-5 h-5 mr-3 transition-colors {{ $isModuleHomeActive ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+                            <span class="sidebar-text">{{ $activeModule === 'skripsi' ? 'Dashboard' : 'Beranda ' . $activeModuleConfig['short_name'] }}</span>
                         </a>
 
                         <a href="{{ route('chat.index') }}" 
@@ -98,7 +129,8 @@
                             <span class="sidebar-text">Lapor Kendala / Bug</span>
                         </button>
                     </nav>
-                        
+
+                        @if($activeModule === 'skripsi')
                         @if(Auth::user()->role === 'mahasiswa')
                         @php 
                             $thesis = cache()->remember('u_' . Auth::id() . '_thesis_sidebar', 30, fn() => \App\Models\Thesis::where('student_id', Auth::id())->first());
@@ -502,7 +534,7 @@
                         </div>
 
                         <!-- Dropdown 2: Konfigurasi Sistem -->
-                        @php $isConfigActive = request()->routeIs('waves.*') || request()->routeIs('admin.letter-settings.*') || request()->routeIs('wa-templates.*') || request()->routeIs('wa-broadcasts.*'); @endphp
+                        @php $isConfigActive = request()->routeIs('admin.academic-periods.*') || request()->routeIs('waves.*') || request()->routeIs('admin.letter-settings.*') || request()->routeIs('wa-templates.*') || request()->routeIs('wa-broadcasts.*'); @endphp
                         <div x-data="{ open: {{ $isConfigActive ? 'true' : 'false' }} }">
                             <button type="button" @click="if (sidebarCollapsed) { sidebarCollapsed = false; } open = !open" 
                                     data-tooltip="Konfigurasi Sistem" title="Konfigurasi Sistem"
@@ -514,6 +546,10 @@
                                 <svg class="sidebar-arrow w-4 h-4 transition-transform duration-200" :class="{ 'rotate-90': open }" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
                             </button>
                             <div x-show="open" x-cloak class="sidebar-dropdown-content pl-12 pr-2 py-1.5 space-y-1">
+                                <a href="{{ route('admin.academic-periods.index') }}" 
+                                   class="flex items-center px-3 py-2 rounded-lg text-xs transition-all {{ request()->routeIs('admin.academic-periods.*') ? 'text-orange-400 font-black bg-orange-500/10' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
+                                    • Periode Akademik
+                                </a>
                                 <a href="{{ route('waves.index') }}" 
                                    class="flex items-center px-3 py-2 rounded-lg text-xs transition-all {{ request()->routeIs('waves.*') ? 'text-orange-400 font-black bg-orange-500/10' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
                                     • Gelombang Pelaksanaan
@@ -684,6 +720,61 @@
                             </div>
                         </div>
                     </nav>
+                    @endif
+                    @elseif($activeModule === 'perwalian')
+                        <div class="sidebar-section-header px-4 pt-12 pb-4 border-t border-white/[0.05] mt-10">
+                            <p class="sidebar-section-title text-[11px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-[0.18em]">Perwalian Akademik</p>
+                            <div class="sidebar-section-divider hidden w-6 h-0.5 bg-white/10 rounded-full mx-auto my-2" title="Perwalian Akademik"></div>
+                        </div>
+                        <nav class="space-y-1 mb-10">
+                            <a href="{{ route('perwalian.index') }}"
+                               data-tooltip="Workspace Perwalian" title="Workspace Perwalian"
+                               class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('perwalian.index') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
+                                <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('perwalian.index') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                                <span class="sidebar-text">Ringkasan Perwalian</span>
+                            </a>
+                            @if(in_array(Auth::user()->role, ['admin', 'kaprodi'], true))
+                                <a href="{{ route('admin.academic-periods.index') }}"
+                                   data-tooltip="Periode Akademik" title="Periode Akademik"
+                                   class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('admin.academic-periods.*') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
+                                    <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('admin.academic-periods.*') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                                    <span class="sidebar-text">Periode Akademik</span>
+                                </a>
+                                <a href="{{ route('users.index') }}"
+                                   data-tooltip="Data Pengguna" title="Data Pengguna"
+                                   class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('users.*') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
+                                    <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('users.*') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
+                                    <span class="sidebar-text">Data Pengguna</span>
+                                </a>
+                            @endif
+                        </nav>
+                    @elseif($activeModule === 'mbkm')
+                        <div class="sidebar-section-header px-4 pt-12 pb-4 border-t border-white/[0.05] mt-10">
+                            <p class="sidebar-section-title text-[11px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-[0.18em]">MBKM &amp; Praktik Kerja</p>
+                            <div class="sidebar-section-divider hidden w-6 h-0.5 bg-white/10 rounded-full mx-auto my-2" title="MBKM & Praktik Kerja"></div>
+                        </div>
+                        <nav class="space-y-1 mb-10">
+                            <a href="{{ route('mbkm.index') }}"
+                               data-tooltip="Workspace MBKM" title="Workspace MBKM"
+                               class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('mbkm.index') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
+                                <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('mbkm.index') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
+                                <span class="sidebar-text">Program MBKM &amp; KP</span>
+                            </a>
+                            @if(in_array(Auth::user()->role, ['admin', 'kaprodi'], true))
+                                <a href="{{ route('admin.academic-periods.index') }}"
+                                   data-tooltip="Periode Akademik" title="Periode Akademik"
+                                   class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('admin.academic-periods.*') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
+                                    <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('admin.academic-periods.*') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                                    <span class="sidebar-text">Periode Akademik</span>
+                                </a>
+                                <a href="{{ route('users.index') }}"
+                                   data-tooltip="Data Pengguna" title="Data Pengguna"
+                                   class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('users.*') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
+                                    <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('users.*') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
+                                    <span class="sidebar-text">Data Pengguna</span>
+                                </a>
+                            @endif
+                        </nav>
                     @endif
                 </div>
             </aside>

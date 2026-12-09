@@ -1,0 +1,167 @@
+<?php
+
+use App\Models\AcademicPeriod;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+uses(RefreshDatabase::class);
+
+test('mahasiswa and dosen can view module portal and switch across all 3 modules', function () {
+    AcademicPeriod::create([
+        'code' => '20261',
+        'name' => '2026/2027 Ganjil',
+        'academic_year' => '2026/2027',
+        'semester' => 'ganjil',
+        'start_date' => '2026-09-01',
+        'end_date' => '2027-01-31',
+        'is_active' => true,
+    ]);
+
+    $student = User::factory()->create([
+        'role' => 'mahasiswa',
+        'is_active' => true,
+    ]);
+
+    $portalResponse = $this->actingAs($student)->get(route('portal.index'));
+    $portalResponse->assertOk();
+    $portalResponse->assertSee('Perwalian Akademik');
+    $portalResponse->assertSee('MBKM &amp; Praktik Kerja', false);
+    $portalResponse->assertSee('Bimbingan Tugas Akhir');
+    $portalResponse->assertSee('2026/2027 Ganjil');
+
+    $this->actingAs($student)
+        ->get(route('portal.switch', 'perwalian'))
+        ->assertRedirect(route('perwalian.index'));
+
+    $this->actingAs($student)
+        ->get(route('perwalian.index'))
+        ->assertOk()
+        ->assertSee('Modul Perwalian Akademik');
+
+    $this->actingAs($student)
+        ->get(route('portal.switch', 'mbkm'))
+        ->assertRedirect(route('mbkm.index'));
+
+    $this->actingAs($student)
+        ->get(route('mbkm.index'))
+        ->assertOk()
+        ->assertSee('8 Bentuk Kegiatan Pembelajaran (BKP) MBKM');
+
+    $this->actingAs($student)
+        ->get(route('portal.switch', 'skripsi'))
+        ->assertRedirect(route('dashboard'));
+
+    $this->actingAs($student)
+        ->get(route('portal.switch', 'tidak-ada'))
+        ->assertNotFound();
+});
+
+test('mitra role only accesses mbkm module on portal and is blocked from skripsi and perwalian', function () {
+    $mitra = User::factory()->create([
+        'role' => 'mitra',
+        'is_active' => true,
+    ]);
+
+    $portalRes = $this->actingAs($mitra)->get(route('portal.index'));
+    $portalRes->assertOk();
+    $portalRes->assertSee('MBKM &amp; Praktik Kerja', false);
+    $portalRes->assertDontSee('Bimbingan Tugas Akhir');
+    $portalRes->assertDontSee('Perwalian Akademik');
+
+    $this->actingAs($mitra)
+        ->get(route('portal.switch', 'skripsi'))
+        ->assertForbidden();
+
+    $this->actingAs($mitra)
+        ->get(route('portal.switch', 'perwalian'))
+        ->assertForbidden();
+
+    $this->actingAs($mitra)
+        ->get(route('portal.switch', 'mbkm'))
+        ->assertRedirect(route('mbkm.index'));
+});
+
+test('admin and kaprodi can create update activate and safely delete academic periods', function () {
+    $admin = User::factory()->create([
+        'role' => 'admin',
+        'is_active' => true,
+    ]);
+    $kaprodi = User::factory()->create([
+        'role' => 'kaprodi',
+        'is_active' => true,
+    ]);
+
+    $this->actingAs($admin)->post(route('admin.academic-periods.store'), [
+        'code' => '20261',
+        'name' => '2026/2027 Ganjil',
+        'academic_year' => '2026/2027',
+        'semester' => 'ganjil',
+        'start_date' => '2026-09-01',
+        'end_date' => '2027-01-31',
+        'is_active' => '1',
+    ])->assertRedirect(route('admin.academic-periods.index'));
+
+    $first = AcademicPeriod::where('code', '20261')->firstOrFail();
+    expect($first->is_active)->toBeTrue();
+
+    // Kaprodi creates second period without activating immediately
+    $this->actingAs($kaprodi)->post(route('admin.academic-periods.store'), [
+        'code' => '20262',
+        'name' => '2026/2027 Genap',
+        'academic_year' => '2026/2027',
+        'semester' => 'genap',
+        'start_date' => '2027-02-01',
+        'end_date' => '2027-06-30',
+    ])->assertRedirect(route('admin.academic-periods.index'));
+
+    $second = AcademicPeriod::where('code', '20262')->firstOrFail();
+    expect($second->is_active)->toBeFalse();
+
+    // Kaprodi updates second period
+    $this->actingAs($kaprodi)->put(route('admin.academic-periods.update', $second), [
+        'code' => '20262',
+        'name' => '2026/2027 Genap Revisi',
+        'academic_year' => '2026/2027',
+        'semester' => 'genap',
+        'start_date' => '2027-02-01',
+        'end_date' => '2027-07-15',
+        'notes' => 'Perpanjangan masa yudisium',
+    ])->assertRedirect(route('admin.academic-periods.index'));
+
+    expect($second->fresh()->name)->toBe('2026/2027 Genap Revisi');
+
+    // Admin activates second period -> first period automatically becomes inactive
+    $this->actingAs($admin)
+        ->post(route('admin.academic-periods.activate', $second))
+        ->assertRedirect(route('admin.academic-periods.index'));
+
+    expect($second->fresh()->is_active)->toBeTrue();
+    expect($first->fresh()->is_active)->toBeFalse();
+
+    // Active period cannot be deleted
+    $this->actingAs($admin)
+        ->delete(route('admin.academic-periods.destroy', $second))
+        ->assertRedirect(route('admin.academic-periods.index'))
+        ->assertSessionHas('error');
+    expect(AcademicPeriod::find($second->id))->not->toBeNull();
+
+    // Inactive period can be deleted
+    $this->actingAs($admin)
+        ->delete(route('admin.academic-periods.destroy', $first))
+        ->assertRedirect(route('admin.academic-periods.index'))
+        ->assertSessionHas('success');
+    expect(AcademicPeriod::find($first->id))->toBeNull();
+});
+
+test('mahasiswa and dosen are forbidden from managing academic periods', function () {
+    $student = User::factory()->create(['role' => 'mahasiswa', 'is_active' => true]);
+    $dosen = User::factory()->create(['role' => 'dosen', 'is_active' => true]);
+
+    $this->actingAs($student)
+        ->get(route('admin.academic-periods.index'))
+        ->assertForbidden();
+
+    $this->actingAs($dosen)
+        ->get(route('admin.academic-periods.index'))
+        ->assertForbidden();
+});

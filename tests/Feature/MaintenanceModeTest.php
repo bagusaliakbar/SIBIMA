@@ -192,7 +192,7 @@ class MaintenanceModeTest extends TestCase
         $this->post(route('login'), [
             'username' => 'adminmaint',
             'password' => 'secret123',
-        ])->assertRedirect(route('dashboard', absolute: false));
+        ])->assertRedirect(route('portal.index', absolute: false));
 
         $this->assertAuthenticatedAs($admin);
         $this->get(route('dashboard'))->assertOk();
