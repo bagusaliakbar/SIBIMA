@@ -342,6 +342,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/perwalian/assignments', [App\Http\Controllers\PerwalianAdminController::class, 'assign'])->name('perwalian.assignments.store');
         Route::post('/perwalian/assignments/import', [App\Http\Controllers\PerwalianAdminController::class, 'importAssignments'])->name('perwalian.assignments.import');
         Route::get('/perwalian/assignments/template', [App\Http\Controllers\PerwalianAdminController::class, 'downloadTemplate'])->name('perwalian.assignments.template');
+        Route::get('/perwalian/assignments/export', [App\Http\Controllers\PerwalianAdminController::class, 'exportAssignments'])->name('perwalian.assignments.export');
         Route::get('/perwalian/monitoring', [App\Http\Controllers\PerwalianAdminController::class, 'monitoring'])->name('perwalian.monitoring.index');
         Route::post('/perwalian/monitoring/{student}/remind', [App\Http\Controllers\PerwalianAdminController::class, 'remindStudent'])->name('perwalian.monitoring.remind');
 

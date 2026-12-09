@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\AcademicAdvisorsExport;
+use App\Exports\AcademicAdvisorTemplateExport;
 use App\Imports\AcademicAdvisorsImport;
 use App\Models\AcademicAdvisor;
 use App\Models\AcademicPeriod;
@@ -137,7 +139,7 @@ class PerwalianAdminController extends Controller
         $this->authorizeManager();
 
         $request->validate([
-            'file' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:5120'],
+            'file' => ['required', 'file', 'mimes:xlsx,xls', 'max:5120'],
         ]);
 
         $import = new AcademicAdvisorsImport(Auth::id());
@@ -163,14 +165,27 @@ class PerwalianAdminController extends Controller
     {
         $this->authorizeManager();
 
-        $csv = "npm,nidn_atau_nama_dosen_pa\n"
-            . "2210550001,0415089001\n"
-            . "2210550002,Bagus Ali Akbar, S.SI., M.Kom\n";
+        return Excel::download(
+            new AcademicAdvisorTemplateExport(),
+            'template_penetapan_dosen_pa.xlsx'
+        );
+    }
 
-        return response($csv, 200, [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="template_penetapan_dosen_pa.csv"',
-        ]);
+    public function exportAssignments(Request $request)
+    {
+        $this->authorizeManager();
+
+        $export = new AcademicAdvisorsExport(
+            search: $request->input('search'),
+            studyProgram: $request->input('study_program'),
+            entryYear: $request->input('entry_year'),
+            assignmentStatus: $request->input('assignment_status'),
+        );
+
+        return Excel::download(
+            $export,
+            'penetapan_dosen_pa_' . now()->format('Y-m-d') . '.xlsx'
+        );
     }
 
     public function updateSchedule(Request $request)

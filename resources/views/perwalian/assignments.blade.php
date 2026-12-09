@@ -10,7 +10,7 @@
                     Penetapan Dosen Wali (PA)
                 </h1>
                 <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-                    Tetapkan 1 Dosen Pembimbing Akademik tetap per mahasiswa atau lakukan pemetaan massal via Excel/CSV.
+                    Tetapkan 1 Dosen Pembimbing Akademik tetap per mahasiswa atau lakukan pemetaan massal via Excel (.xlsx/.xls).
                 </p>
             </div>
         </div>
@@ -76,11 +76,17 @@
                     <p class="text-xs text-slate-500 dark:text-slate-400">Penetapan berlaku berkelanjutan dari Semester 1 hingga Lulus (dapat dipindah sewaktu-waktu).</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <a href="{{ route('perwalian.assignments.export', request()->query()) }}" class="h-10 px-3.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 dark:text-emerald-300 dark:border-emerald-800/60 text-xs font-semibold inline-flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                        Export Excel
+                    </a>
                     <a href="{{ route('perwalian.assignments.template') }}" class="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5">
-                        Unduh Template CSV
+                        <svg class="w-4 h-4 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                        Template Excel
                     </a>
                     <button type="button" @click="importModalOpen = true" class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-1.5 cursor-pointer">
-                        Import Excel / CSV
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+                        Import Excel
                     </button>
                 </div>
             </div>
@@ -239,9 +245,9 @@
                 <form action="{{ route('perwalian.assignments.import') }}" method="POST" enctype="multipart/form-data" class="p-5 space-y-4">
                     @csrf
                     <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                        Unggah file Excel/CSV dengan header kolom <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono">npm</code> dan <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono">nidn_atau_nama_dosen_pa</code>.
+                        Unggah file Excel (<code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono">.xlsx</code> / <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono">.xls</code>) dengan header kolom <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono">npm</code> dan <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono">nidn_atau_nama_dosen_pa</code>.
                     </p>
-                    <input type="file" name="file" accept=".xlsx,.xls,.csv" required class="w-full text-xs text-slate-700 dark:text-slate-200 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-orange-50 file:text-orange-700 hover:file:bg-orange-100" />
+                    <input type="file" name="file" accept=".xlsx,.xls" required class="w-full text-xs text-slate-700 dark:text-slate-200 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-orange-50 file:text-orange-700 hover:file:bg-orange-100" />
                     <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2">
                         <button type="button" @click="importModalOpen = false" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer">Batal</button>
                         <button type="submit" class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">Proses Import</button>

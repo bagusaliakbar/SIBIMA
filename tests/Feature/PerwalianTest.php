@@ -49,7 +49,11 @@ test('admin and kaprodi can assign dosen pa and download template while student 
 
     $templateResponse = $this->actingAs($kaprodi)->get(route('perwalian.assignments.template'));
     $templateResponse->assertOk();
-    expect($templateResponse->headers->get('content-type'))->toContain('text/csv');
+    expect($templateResponse->headers->get('content-type'))->toContain('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+
+    $this->actingAs($student)
+        ->get(route('perwalian.assignments.export'))
+        ->assertForbidden();
 
     $this->actingAs($kaprodi)
         ->post(route('perwalian.assignments.store'), [
@@ -58,6 +62,10 @@ test('admin and kaprodi can assign dosen pa and download template while student 
             'notes' => 'Penetapan PA semester ganjil',
         ])
         ->assertRedirect();
+
+    $exportResponse = $this->actingAs($kaprodi)->get(route('perwalian.assignments.export'));
+    $exportResponse->assertOk();
+    expect($exportResponse->headers->get('content-type'))->toContain('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 
     $assignment = AcademicAdvisor::where('student_id', $student->id)->first();
     expect($assignment)->not->toBeNull();
