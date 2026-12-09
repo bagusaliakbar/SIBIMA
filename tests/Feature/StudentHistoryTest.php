@@ -4,6 +4,7 @@ use App\Models\ActivityLog;
 use App\Models\MentoringSession;
 use App\Models\Thesis;
 use App\Models\User;
+use App\Services\DashboardService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -65,6 +66,19 @@ test('mahasiswa with thesis renders 3D Journey Helix stage and safely strips sen
         ],
     ]);
 
+    $expectedProgress = app(DashboardService::class)->calculateStudentProgress(
+        $thesis,
+        1,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        true
+    );
+    $expectedPercent = (int) round((float) $expectedProgress['percent']);
+
     $response = $this->actingAs($student)->get(route('student.history'));
 
     $response->assertOk();
@@ -73,6 +87,14 @@ test('mahasiswa with thesis renders 3D Journey Helix stage and safely strips sen
     $response->assertSee('journey-3d-canvas', false);
     $response->assertSee('Reset Sudut');
     $response->assertSee('Putar Tur');
+    $response->assertSee('Pengajuan Judul');
+    $response->assertSee('Pendaftaran Seminar');
+    $response->assertSee('Revisi Seminar');
+    $response->assertSee('Pendaftaran Sidang');
+    $response->assertSee('Revisi Sidang');
+    $response->assertSee('Yudisium &amp; SKL', false);
+    $response->assertViewHas('progressPercent', $expectedPercent);
+    $response->assertViewHas('stages', fn ($stages) => count($stages) === 6);
     $response->assertSee('ACC Seminar Proposal oleh Pembimbing 1');
     $response->assertDontSee('LEAKED_SECRET_PASSWORD');
     $response->assertDontSee('LEAKED_API_TOKEN');

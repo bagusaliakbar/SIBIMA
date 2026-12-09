@@ -72,7 +72,7 @@
                 id="journey-3d-canvas"
                 tabindex="0"
                 role="img"
-                aria-label="Visualisasi 3D perjalanan 7 tahap skripsi SIBIMA. Seret untuk memutar sudut pandang atau klik node tahap."
+                aria-label="Visualisasi 3D perjalanan 6 tahap skripsi SIBIMA. Seret untuk memutar sudut pandang atau klik node tahap."
                 class="block w-full h-full cursor-grab active:cursor-grabbing focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50"
             ></canvas>
 
@@ -96,11 +96,11 @@
             </button>
         </div>
 
-        {{-- Synchronized 7-Stage Dock --}}
+        {{-- Synchronized 6-Stage Dock --}}
         <div class="p-3 sm:p-4 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
             <div
                 id="history-3d-dock"
-                class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2"
+                class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2"
                 role="tablist"
                 aria-label="Pilih tahap skripsi"
             >
@@ -128,7 +128,13 @@
                         </div>
                         <p class="text-xs font-semibold truncate mt-1">{{ $st['label'] }}</p>
                         <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                            {{ ($st['logCount'] ?? 0) > 0 ? $st['logCount'] . ' aktivitas' : ucfirst($st['state'] ?? 'pending') }}
+                            @if(!empty($st['badge']))
+                                {{ $st['badge'] }}
+                            @elseif(($st['logCount'] ?? 0) > 0)
+                                {{ $st['logCount'] }} aktivitas
+                            @else
+                                {{ $st['statusLabel'] ?? ucfirst($st['state'] ?? 'pending') }}
+                            @endif
                         </p>
                     </button>
                 @endforeach
@@ -168,7 +174,7 @@
 
     const nodeBasePositions = STAGES.map((_, idx) => {
         const t = STAGES.length > 1 ? idx / (STAGES.length - 1) : 0;
-        const angle = -Math.PI * 0.85 + idx * 0.82;
+        const angle = -Math.PI * 0.8 + idx * 0.96;
         const radius = 148;
         const y = 92 - t * 184;
         return {
