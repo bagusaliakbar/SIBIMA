@@ -49,10 +49,10 @@ class UsersImport implements ToCollection
                 continue;
             }
 
-            $name = trim($row[0]);
-            $email = trim($row[1]);
-            $role = strtolower(trim($row[2]));
-            $identifier = trim($row[3]);
+            $name = trim((string) $row[0]);
+            $email = strtolower(trim((string) $row[1]));
+            $role = strtolower(trim((string) $row[2]));
+            $identifier = trim((string) $row[3]);
 
             // Optional fields
             $entryYear = isset($row[4]) && trim($row[4]) !== '' ? intval(trim($row[4])) : null;
@@ -102,20 +102,29 @@ class UsersImport implements ToCollection
                 continue;
             }
 
-            // Check if user already exists
+            // Check if user already exists by email, identifier, or username
             $existsEmail = User::where('email', $email)->exists();
             $existsId = User::where('identifier', $identifier)->exists();
-            
-            if ($existsEmail || $existsId) {
+            $existsUsername = User::where('username', $identifier)->exists();
+
+            if ($existsEmail || $existsId || $existsUsername) {
                 $this->skippedCount++;
-                $reason = $existsEmail && $existsId 
-                    ? 'Email dan NPM/NIDN sudah terdaftar' 
-                    : ($existsEmail ? 'Email sudah terdaftar' : 'NPM/NIDN sudah terdaftar');
+                $reasons = [];
+                if ($existsEmail) {
+                    $reasons[] = 'Email';
+                }
+                if ($existsId) {
+                    $reasons[] = 'NPM/NIDN';
+                }
+                if ($existsUsername) {
+                    $reasons[] = 'Username';
+                }
+                $reason = implode(' / ', $reasons) . ' sudah terdaftar';
 
                 $this->skippedDetails[] = [
                     'row' => $rowNum,
                     'identifier' => $identifier,
-                    'reason' => $reason
+                    'reason' => $reason,
                 ];
                 continue;
             }
