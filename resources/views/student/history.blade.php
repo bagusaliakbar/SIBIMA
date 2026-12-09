@@ -100,8 +100,8 @@
                 </div>
             </section>
 
-            {{-- Anatomy Isometric Bench --}}
-            <x-student-history-anatomy-bench
+            {{-- 3D Journey Helix Stage --}}
+            <x-student-history-3d-stage
                 :stages="$stages"
                 :active-stage-index="$activeStageIndex"
                 :progress-percent="$progressPercent"
@@ -111,7 +111,7 @@
             {{-- Synchronized 2D Chronological Activity Feed --}}
             <section
                 x-data="studentHistoryFeed(@js($timelineItems), @js($stages))"
-                @anatomy-stage-select.window="onAnatomySelect($event.detail)"
+                @history-stage-select.window="onStageSelect($event.detail)"
                 class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden"
             >
                 {{-- Tier 1 Header --}}
@@ -396,12 +396,12 @@
                             }
                         },
 
-                        onAnatomySelect(detail) {
+                        onStageSelect(detail) {
                             this.stageFilter = detail && detail.stageId ? detail.stageId : '';
                         },
 
                         syncBenchFromDropdown() {
-                            window.dispatchEvent(new CustomEvent('anatomy-feed-sync', {
+                            window.dispatchEvent(new CustomEvent('history-feed-sync', {
                                 detail: { stageId: this.stageFilter || null },
                             }));
                         },

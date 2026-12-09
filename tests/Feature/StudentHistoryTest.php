@@ -21,7 +21,7 @@ test('mahasiswa without a thesis sees clean empty state on student history page'
     $response->assertViewHas('thesis', null);
 });
 
-test('mahasiswa with thesis renders Anatomy bench stages and safely strips sensitive log properties', function () {
+test('mahasiswa with thesis renders 3D Journey Helix stage and safely strips sensitive log properties', function () {
     $student = User::factory()->create([
         'role' => 'mahasiswa',
         'is_active' => true,
@@ -69,9 +69,10 @@ test('mahasiswa with thesis renders Anatomy bench stages and safely strips sensi
 
     $response->assertOk();
     $response->assertSee('Sistem Informasi Monitoring Skripsi Berbasis Web');
-    $response->assertSee('SIBIMA BENCH');
-    $response->assertSee('data-part="carriage"', false);
-    $response->assertSee('data-part="needle"', false);
+    $response->assertSee('3D Journey Helix');
+    $response->assertSee('journey-3d-canvas', false);
+    $response->assertSee('Reset Sudut');
+    $response->assertSee('Putar Tur');
     $response->assertSee('ACC Seminar Proposal oleh Pembimbing 1');
     $response->assertDontSee('LEAKED_SECRET_PASSWORD');
     $response->assertDontSee('LEAKED_API_TOKEN');
