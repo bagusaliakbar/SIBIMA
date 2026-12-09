@@ -26,14 +26,11 @@
     {{-- Top Navigation Bar --}}
     <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30">
         <div class="w-full px-4 sm:px-8 lg:px-12 h-16 sm:h-20 flex items-center justify-between gap-4">
-            <div class="flex items-center gap-3">
-                <img src="{{ asset('logo_unsub.png') }}" alt="Logo UNSUB" class="w-9 h-9 object-contain shrink-0">
-                <div>
-                    <div class="flex items-center gap-2">
-                        <span class="text-lg font-black tracking-tight text-slate-900 dark:text-white">SIBIMA</span>
-                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-orange-50 text-orange-700 border border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800/60">Fasilkom UNSUB</span>
-                    </div>
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">Sistem Informasi Bimbingan Mahasiswa Terpadu</p>
+            <div class="flex items-center gap-3 overflow-hidden">
+                <img src="{{ asset('logo_unsub.png') }}" alt="Logo UNSUB" class="w-10 h-10 object-contain shrink-0">
+                <div class="whitespace-nowrap overflow-hidden">
+                    <span class="text-xl font-black text-slate-900 dark:text-white tracking-tighter block">SIBIMA</span>
+                    <span class="text-[11px] uppercase tracking-wider text-orange-600 dark:text-orange-400 font-bold block -mt-1">Fasilkom UNSUB</span>
                 </div>
             </div>
 
