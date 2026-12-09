@@ -166,7 +166,7 @@ class SentryReporter
      */
     protected function buildEventPayload(Throwable $e, string $eventId, string $timestamp): array
     {
-        $version = (string) config('changelog.current_version', 'v2.7.0');
+        $version = (string) config('changelog.current_version', 'v2.9.0');
         $release = (string) config('analytics.sentry.release', '');
         if ($release === '') {
             $release = 'sibima@' . ltrim($version, 'v');

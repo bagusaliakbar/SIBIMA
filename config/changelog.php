@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'current_version' => 'v2.7.0',
+    'current_version' => 'v2.9.0',
 
     'section_meta' => [
         'added' => [
@@ -33,10 +33,67 @@ return [
 
     'releases' => [
         [
-            'version' => 'v2.7.0',
-            'date' => '27 Nov – 1 Des 2026',
+            'version' => 'v2.9.0',
+            'date' => '8–9 Des 2026',
             'badge' => 'Terbaru',
             'badge_type' => 'emerald',
+            'title' => 'Autentikasi Modern (OAuth, OTP WhatsApp & Passkey), Redesain Profil & Audit Keamanan Menyeluruh',
+            'sections' => [
+                'added' => [
+                    'Login & penautan akun (account linking Pola A) menggunakan Google OAuth 2.0 dan GitHub OAuth 2.0.',
+                    'Login dan Reset Password menggunakan kode OTP WhatsApp (dilengkapi ikon logo WhatsApp resmi).',
+                    'Dukungan WebAuthn Passkey (autentikasi biometrik / kunci perangkat) lengkap dengan pendaftaran dan manajemen passkey di halaman Profil.',
+                    'Tata letak split-screen interaktif 3D Constellation Orb beserta bottom stepper dock pada halaman Login & Registrasi desktop.',
+                    'Peningkatan fitur importer Excel Repositori Skripsi Fasilkom beserta normalisasi angkatan otomatis dari NPM dan deduplikasi filter dosen pembimbing.',
+                ],
+                'changed' => [
+                    'Redesain menyeluruh halaman Pengaturan Profil menjadi tata letak full-width dengan navigasi tab horizontal bergaya Clean Enterprise (Vercel/Linear) dan baris pengaturan yang rapi.',
+                ],
+                'fixed' => [
+                    'Penggabungan otomatis nama dosen pembimbing duplikat (variasi gelar, huruf besar/kecil, typo, dan fonetik) pada filter Repositori Skripsi disertai pembatalan cache katalog.',
+                    'Penyelarasan data angkatan skripsi dengan kode tahun pada NPM mahasiswa.',
+                    'Penanganan error transport SMTP secara ramah pada halaman reset password serta penghapusan duplikasi banner status OTP WhatsApp.',
+                    'Perbaikan JavaScript SyntaxError (unescaped line break) pada halaman Daftar Skripsi dan seluruh komponen Alpine/JS dengan migrasi penuh ke @js(...).',
+                ],
+                'security' => [
+                    'Audit & remediasi keamanan menyeluruh (41+ temuan di seluruh modul): eliminasi total celah reflected/stored XSS di Blade, Alpine, kalender, repositori, FAQ, dan monitoring.',
+                    'Penguatan autentikasi & sesi: aktivasi authenticateSessions(), rotasi remember_token & pencabutan seluruh sesi DB aktif saat reset/ganti password/OTP/deaktivasi akun, password reset acak 12 karakter, validasi status impersonator secara real-time, penghapusan password oracle akun nonaktif, serta penyatuan bucket rate-limit login lintas alias (username, identifier, email).',
+                    'Hardening WebAuthn (batas kedalaman & jumlah item CBOR, penolakan crossOrigin) dan konsumsi atomik sekali pakai pada WhatsApp OTP.',
+                    'Isolasi RBAC & privasi berkas: menu Backup DB eksklusif Admin (mengecualikan tabel sesi, token reset, cache, & OTP), penghapusan fallback catch-all pada DownloadController, kepemilikan sesi bimbingan ketat per dosen_id, pembatasan pembuatan/hapus SK Pembimbing & parameter ?stamp=, pembatasan unduh SKL & PDF jadwal ujian hanya untuk pihak terkait, pemblokiran enumerasi ucapan ulang tahun, serta pemindahan cache PDF repositori dan arsip ZIP berita acara ke penyimpanan privat (storage/app/private).',
+                    'Perlindungan integritas siklus akademik: syarat penilaian lengkap & nilai lulus ≥ 60 sebelum kelulusan/yudisium, penguncian nilai & yudisium pasca-lulus, penguncian revisi yang sudah disetujui (approved), penguncian edit judul pasca-ACC/lulus, penguncian hapus sesi bimbingan non-pending, penyelarasan validasi gelombang aktif (Wave::active()) antara tampilan dan submit mahasiswa, serta proteksi Excel Formula Injection (SafeExcelValueBinder).',
+                    'Penguatan endpoint & audit: kewajiban signed URL pada konfirmasi kehadiran bimbingan, redaksi atribut sensitif/terenkripsi pada trait Auditable dan log aktivitas, redaksi gambar TTD mentah pada halaman verifikasi QR publik, proteksi CSRF/Referer pada /clear-cache & halaman 419, pemindahan draft formulir mahasiswa dari localStorage ke sessionStorage, rate-limiting & batas parameter pada cek ketersediaan dosen & laporan bug, serta pemblokiran akses file *.md/AGENTS.md di .htaccess.',
+                ],
+            ],
+        ],
+        [
+            'version' => 'v2.8.0',
+            'date' => '2–4 Des 2026',
+            'badge' => 'Dashboard & Analitik',
+            'badge_type' => 'blue',
+            'title' => 'Roadmap Perjalanan Mahasiswa, Upgrade Dashboard Dosen/Mahasiswa & Observabilitas',
+            'sections' => [
+                'added' => [
+                    'Roadmap Perjalanan Skripsi Mahasiswa beranimasi interaktif menggantikan 3D cube stepper pada Dashboard Mahasiswa.',
+                    'Peningkatan Dashboard Mahasiswa: Action Center, kartu status ACC & gelombang aktif, aksi cepat pembimbing, rekomendasi kata kunci riset AI, checklist kelengkapan profil, serta feed logbook terbaru.',
+                    'Upgrade widget Dashboard Dosen beserta tombol aksi cepat dan tombol status Tidak Hadir pada tampilan tabel bimbingan.',
+                    'Integrasi observabilitas produksi: Cloudflare Web Analytics, Microsoft Clarity, dan Sentry error monitoring yang kompatibel dengan shared hosting.',
+                ],
+                'changed' => [
+                    'Pembaruan animasi grafik Chart.js ke gaya Clean Enterprise Smooth (easeOutQuart, 900ms, scroll-triggered) di seluruh halaman Analitik, Dashboard, dan Monitoring.',
+                    'Perapian kontrol aksi pada tampilan tabel bimbingan agar lebih ringkas dan mudah diakses.',
+                ],
+                'fixed' => [
+                    'Perbaikan error 403 pada polling dashboard dosen dan perbaikan null-safety pada notifikasi MentoringRequested.',
+                    'Definisi helper isSyncing dan live attendance pada scope Alpine mentoringSchedule.',
+                    'Dukungan subdomain regional Sentry CDN loader (seperti js-de.sentry-cdn.com) pada konfigurasi Content Security Policy (CSP).',
+                ],
+            ],
+        ],
+        [
+            'version' => 'v2.7.0',
+            'date' => '27 Nov – 1 Des 2026',
+            'badge' => 'Rilis Fitur',
+            'badge_type' => 'blue',
             'title' => 'Formulir Digital Seminar/Sidang, Date Picker SIBIMA, Slot Bimbingan Cerdas & Turnstile Modern',
             'sections' => [
                 'added' => [

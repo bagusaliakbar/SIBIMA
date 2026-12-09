@@ -19,7 +19,7 @@
         ? $rawSentryLoader
         : '';
 
-    $appVersion = (string) config('changelog.current_version', 'v2.7.0');
+    $appVersion = (string) config('changelog.current_version', 'v2.9.0');
     $sentryEnv = (string) config('analytics.sentry.environment', app()->environment());
     $sentryRelease = trim((string) config('analytics.sentry.release', '')) ?: ('sibima@' . ltrim($appVersion, 'v'));
 @endphp

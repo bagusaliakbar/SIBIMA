@@ -1,5 +1,5 @@
 @php
-    $currentVersion = config('changelog.current_version', 'v2.7.0');
+    $currentVersion = config('changelog.current_version', 'v2.9.0');
     $releases = config('changelog.releases', []);
     $sectionMeta = config('changelog.section_meta', [
         'added' => ['label' => 'Added', 'description' => 'Fitur baru', 'tone' => 'emerald'],
