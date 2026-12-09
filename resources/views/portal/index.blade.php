@@ -179,16 +179,11 @@
                                 @endif
                             </div>
 
-                            <div class="flex items-center gap-1.5">
-                                @if($mod['is_last'])
-                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">
-                                        Terakhir
-                                    </span>
-                                @endif
-                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {{ $accentClasses['badge'] }}">
-                                    {{ $mod['badge'] }}
+                            @if($mod['is_last'])
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">
+                                    Terakhir
                                 </span>
-                            </div>
+                            @endif
                         </div>
 
                         <div>
