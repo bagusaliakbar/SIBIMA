@@ -545,18 +545,15 @@ class MentoringSessionController extends Controller
     {
         $user = Auth::user();
 
-        // Handle GET requests (e.g. proxy redirect, browser refresh, history navigation, or direct link)
+        // Handle GET requests (only signed notification links may mutate state; ignore prefetchers)
         if ($request->isMethod('get')) {
             $status = $request->query('status');
 
-            // Ignore browser prefetchers (e.g. instantpage.js) and cross-site subresource requests on GET
             $isPrefetch = $request->header('Purpose') === 'prefetch'
                 || str_contains((string) $request->header('Sec-Purpose'), 'prefetch')
                 || $request->header('X-Moz') === 'prefetch';
-            $isCrossSiteOrSubresource = ($request->header('Sec-Fetch-Site') === 'cross-site' && !$request->hasValidSignature())
-                || ($request->header('Sec-Fetch-Mode') && !in_array($request->header('Sec-Fetch-Mode'), ['navigate', 'same-origin'], true));
 
-            if ($isPrefetch || $isCrossSiteOrSubresource) {
+            if ($isPrefetch || !$request->hasValidSignature()) {
                 $status = null;
             }
 

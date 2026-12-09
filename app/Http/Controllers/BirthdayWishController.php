@@ -15,6 +15,14 @@ class BirthdayWishController extends Controller
      */
     public function index(Request $request, User $user)
     {
+        $actor = Auth::user();
+        $isStaff = $actor && in_array($actor->role, ['admin', 'kaprodi'], true);
+        $isSelf = $actor && (int) $actor->id === (int) $user->id;
+
+        if (!$user->is_active || (!$user->is_birthday && !$isSelf && !$isStaff)) {
+            abort(403, 'Ucapan ulang tahun hanya dapat dilihat pada hari ulang tahun pengguna atau oleh pemilik akun.');
+        }
+
         $wishes = BirthdayWish::with('fromUser')
             ->where('to_user_id', $user->id)
             ->where('year', now()->year)

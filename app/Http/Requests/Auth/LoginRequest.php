@@ -54,6 +54,33 @@ class LoginRequest extends FormRequest
         ];
     }
 
+    private ?User $resolvedLoginUser = null;
+    private bool $loginUserResolved = false;
+
+    /**
+     * Resolve target user across username, identifier, and email aliases once per request.
+     */
+    protected function resolveLoginUser(): ?User
+    {
+        if ($this->loginUserResolved) {
+            return $this->resolvedLoginUser;
+        }
+
+        $loginInput = trim((string) $this->input('username', ''));
+        $this->loginUserResolved = true;
+
+        if ($loginInput === '') {
+            return $this->resolvedLoginUser = null;
+        }
+
+        $lower = Str::lower($loginInput);
+
+        return $this->resolvedLoginUser = User::where('username', $loginInput)
+            ->orWhere('identifier', $loginInput)
+            ->orWhereRaw('LOWER(email) = ?', [$lower])
+            ->first();
+    }
+
     /**
      * Attempt to authenticate the request's credentials.
      *
@@ -63,13 +90,18 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        $loginInput = $this->input('username');
-        $password = $this->input('password');
+        $password = (string) $this->input('password', '');
+        $user = $this->resolveLoginUser();
 
-        $user = User::where('username', $loginInput)
-            ->orWhere('identifier', $loginInput)
-            ->orWhere('email', $loginInput)
-            ->first();
+        if ($user && ! $user->is_active) {
+            RateLimiter::hit($this->throttleKey());
+            RateLimiter::hit($this->accountThrottleKey(), 300);
+            Auth::logout();
+
+            throw ValidationException::withMessages([
+                'username' => 'Akun Anda belum aktif. Silakan hubungi admin untuk validasi.',
+            ]);
+        }
 
         if (! $user || ! Hash::check($password, $user->password)) {
             RateLimiter::hit($this->throttleKey());
@@ -77,13 +109,6 @@ class LoginRequest extends FormRequest
 
             throw ValidationException::withMessages([
                 'username' => 'Username, NPM, Email, atau password yang Anda masukkan tidak sesuai.',
-            ]);
-        }
-
-        if (! $user->is_active) {
-            Auth::logout();
-            throw ValidationException::withMessages([
-                'username' => 'Akun Anda belum aktif. Silakan hubungi admin untuk validasi.',
             ]);
         }
 
@@ -129,11 +154,24 @@ class LoginRequest extends FormRequest
     }
 
     /**
-     * Get the rate limiting throttle key for the request (per username + IP).
+     * Normalize principal key across username/identifier/email aliases.
+     */
+    private function principalThrottleSubject(): string
+    {
+        $user = $this->resolveLoginUser();
+        if ($user) {
+            return 'user:' . $user->id;
+        }
+
+        return Str::transliterate(Str::lower($this->string('username')));
+    }
+
+    /**
+     * Get the rate limiting throttle key for the request (per normalized account + IP).
      */
     public function throttleKey(): string
     {
-        return Str::transliterate(Str::lower($this->string('username')).'|'.$this->ip());
+        return $this->principalThrottleSubject() . '|' . $this->ip();
     }
 
     /**
@@ -141,7 +179,7 @@ class LoginRequest extends FormRequest
      */
     public function accountThrottleKey(): string
     {
-        return 'login_account|'.Str::transliterate(Str::lower($this->string('username')));
+        return 'login_account|' . $this->principalThrottleSubject();
     }
 }
 

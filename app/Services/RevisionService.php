@@ -11,6 +11,10 @@ class RevisionService
      */
     public function storeReply($revision, $messageModel, array $data, $file = null)
     {
+        if ($revision->status === 'approved') {
+            throw new \Exception('Revisi ini sudah berstatus disetujui (Final) dan tidak dapat dibuka kembali.', 422);
+        }
+
         $user = Auth::user();
 
         $revision->update([

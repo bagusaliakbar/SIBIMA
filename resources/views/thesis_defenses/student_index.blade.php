@@ -297,7 +297,7 @@
             @endphp
 
             <!-- Status Application -->
-            <div x-data x-init="try { localStorage.removeItem('sibima_defense_draft_{{ Auth::id() }}_{{ $application->wave_id ?? ($activeWave?->id ?? 0) }}'); localStorage.removeItem('sibima_defense_draft_{{ Auth::id() }}_0'); } catch (e) {}"
+            <div x-data x-init="try { sessionStorage.removeItem('sibima_defense_draft_{{ Auth::id() }}_{{ $application->wave_id ?? ($activeWave?->id ?? 0) }}'); sessionStorage.removeItem('sibima_defense_draft_{{ Auth::id() }}_0'); localStorage.removeItem('sibima_defense_draft_{{ Auth::id() }}_{{ $application->wave_id ?? ($activeWave?->id ?? 0) }}'); localStorage.removeItem('sibima_defense_draft_{{ Auth::id() }}_0'); } catch (e) {}"
                  class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
                 <div class="p-6 border-b border-slate-200 dark:border-slate-800 {{ $application->status === 'approved' ? 'bg-emerald-50 dark:bg-emerald-950/30' : ($application->status === 'rejected' ? 'bg-rose-50 dark:bg-rose-950/30' : 'bg-amber-50 dark:bg-amber-950/30') }}">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -907,7 +907,8 @@
                     init() {
                         if (!this.hasServerOld) {
                             try {
-                                const raw = localStorage.getItem(this.draftKey);
+                                localStorage.removeItem(this.draftKey);
+                                const raw = sessionStorage.getItem(this.draftKey);
                                 if (raw) {
                                     const parsed = JSON.parse(raw);
                                     let restoredAny = false;
@@ -949,13 +950,14 @@
                                     files: { ...this.files },
                                     savedAt
                                 };
-                                localStorage.setItem(this.draftKey, JSON.stringify(payload));
+                                sessionStorage.setItem(this.draftKey, JSON.stringify(payload));
                                 this.draftSavedAt = savedAt;
                             } catch (e) {}
                         }, 350);
                     },
                     clearDraft() {
                         try {
+                            sessionStorage.removeItem(this.draftKey);
                             localStorage.removeItem(this.draftKey);
                         } catch (e) {}
                         Object.keys(this.files).forEach(k => { this.files[k] = ''; });

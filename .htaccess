@@ -12,8 +12,8 @@
     RewriteRule ^(app|bootstrap|config|database|docs|node_modules|resources|routes|scratch|temp_migrations|tests|vendor)(/|$) - [F,L,NC]
     RewriteRule ^storage/(?!app/public/) - [F,L,NC]
 
-    # 3. Block direct HTTP access to root project configuration & build files
-    RewriteRule ^(artisan|composer\.(json|lock)|package(-lock)?\.json|phpunit\.xml|(postcss|tailwind|vite)\.config\.js|README\.md|TECH_STACK\.md|LICENSE)$ - [F,L,NC]
+    # 3. Block direct HTTP access to root project configuration, build, and agent instruction files
+    RewriteRule ^(artisan|composer\.(json|lock)|package(-lock)?\.json|phpunit\.xml|(postcss|tailwind|vite)\.config\.js|README\.md|TECH_STACK\.md|AGENTS\.md|CLAUDE\.md|LICENSE|.*\.md)$ - [F,L,NC]
 
     # 4. Block direct HTTP access to sensitive file extensions anywhere
     RewriteRule \.(env|sqlite|sqlite3|sql|gz|log|bak|sh|bat|cmd|yml|yaml)$ - [F,L,NC]
@@ -46,7 +46,7 @@
 </IfModule>
 
 # Additional Apache protection for sensitive files
-<FilesMatch "^(\.env|composer\.(json|lock)|package(-lock)?\.json|phpunit\.xml|artisan)$|\.(sqlite|sqlite3|sql|log|bak)$">
+<FilesMatch "^(\.env|composer\.(json|lock)|package(-lock)?\.json|phpunit\.xml|artisan|AGENTS\.md|CLAUDE\.md)$|\.(sqlite|sqlite3|sql|log|bak|md)$">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>

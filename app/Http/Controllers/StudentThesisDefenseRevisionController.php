@@ -148,12 +148,20 @@ class StudentThesisDefenseRevisionController extends Controller implements HasMi
         $user = Auth::user();
         if ($revision->detail->thesis->student_id !== $user->id) abort(403);
 
+        if ($revision->status === 'approved') {
+            return redirect()->back()->with('error', 'Revisi ini sudah berstatus disetujui (Final) dan tidak dapat dibuka kembali.');
+        }
+
         $request->validate([
             'student_notes' => 'required|string',
             'student_link' => 'nullable|url:http,https|max:1000',
         ]);
 
-        $this->revisionService->storeReply($revision, ThesisDefenseRevisionMessage::class, $request->only('student_notes'), $request->input('student_link'));
+        try {
+            $this->revisionService->storeReply($revision, ThesisDefenseRevisionMessage::class, $request->only('student_notes'), $request->input('student_link'));
+        } catch (\Exception $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
 
         return redirect()->back()->with('success', 'Follow-up revisi berhasil dikirim.');
     }

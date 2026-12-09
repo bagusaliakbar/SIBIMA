@@ -59,9 +59,14 @@ return Application::configure(basePath: dirname(__DIR__))
 
             $isAuthenticated = Auth::check();
             $fallbackUrl = $isAuthenticated ? route('dashboard') : route('login');
-            $previousUrl = url()->previous();
+            $previousUrl = (string) url()->previous();
             $logoutUrl = route('logout');
-            $safePreviousUrl = ($previousUrl && $previousUrl !== $logoutUrl)
+            $prevParsed = parse_url($previousUrl);
+            $isSameOriginPrevious = is_array($prevParsed)
+                && in_array(strtolower((string) ($prevParsed['scheme'] ?? '')), ['http', 'https'], true)
+                && isset($prevParsed['host'])
+                && strcasecmp((string) $prevParsed['host'], $request->getHost()) === 0;
+            $safePreviousUrl = ($previousUrl !== '' && $isSameOriginPrevious && $previousUrl !== $logoutUrl)
                 ? $previousUrl
                 : $fallbackUrl;
 

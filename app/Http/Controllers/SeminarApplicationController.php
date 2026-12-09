@@ -439,9 +439,9 @@ class SeminarApplicationController extends Controller
 
     public function store(Request $request)
     {
-        $activeWave = Wave::getCurrentActive();
+        $activeWave = Wave::active();
         if (!$activeWave) {
-            return redirect()->back()->with('error', 'Pendaftaran seminar belum dibuka (tidak ada gelombang aktif).');
+            return redirect()->back()->with('error', 'Pendaftaran seminar belum dibuka (tidak ada gelombang aktif yang sedang berjalan).');
         }
 
         $thesis = Thesis::where('student_id', Auth::id())->with(['pembimbing1', 'pembimbing2'])->first();
