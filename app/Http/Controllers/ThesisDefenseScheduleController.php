@@ -266,7 +266,8 @@ class ThesisDefenseScheduleController extends Controller implements HasMiddlewar
             ->where('acc_sidang_p2', true)
             ->whereNotIn('id', $scheduledThesisIds)
             ->whereHas('defenseApplication', function($q) use ($targetWave) {
-                $q->where('wave_id', $targetWave->id);
+                $q->where('wave_id', $targetWave->id)
+                  ->where('status', 'approved');
             })
             ->get();
 
@@ -307,7 +308,8 @@ class ThesisDefenseScheduleController extends Controller implements HasMiddlewar
                 $query->where(function($q) {
                     $q->where('status', '!=', 'completed')
                       ->where('acc_sidang_p1', true)
-                      ->where('acc_sidang_p2', true);
+                      ->where('acc_sidang_p2', true)
+                      ->whereHas('defenseApplication', fn ($aq) => $aq->where('status', 'approved'));
                 })->orWhereIn('id', $currentScheduleThesisIds);
             })
             ->whereNotIn('id', $scheduledOtherThesisIds)

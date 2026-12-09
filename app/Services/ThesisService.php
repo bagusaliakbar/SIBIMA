@@ -149,6 +149,16 @@ class ThesisService
     public function updateThesis(Thesis $thesis, array $data)
     {
         if (Auth::user()->role === 'mahasiswa') {
+            if (
+                $thesis->status === 'completed'
+                || $thesis->acc_up_p1
+                || $thesis->acc_up_p2
+                || $thesis->acc_sidang_p1
+                || $thesis->acc_sidang_p2
+            ) {
+                abort(403, 'Judul skripsi tidak dapat diubah mandiri setelah mendapat ACC pembimbing atau dinyatakan lulus.');
+            }
+
             $thesis->update([
                 'title' => $data['title'],
                 'final_title' => $data['title'],

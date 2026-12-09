@@ -21,7 +21,7 @@ class ScheduleConflictController extends Controller
         }
 
         $request->validate([
-            'dosen_ids' => 'required|array',
+            'dosen_ids' => 'required|array|min:1|max:20',
             'dosen_ids.*' => 'exists:users,id',
             'date' => 'required|date',
             'start_time' => 'required',
@@ -30,8 +30,10 @@ class ScheduleConflictController extends Controller
             'schedule_type' => 'required|in:seminar,defense'
         ]);
 
+        $distinctDosenIds = array_values(array_unique(array_map('intval', $request->dosen_ids)));
+
         $conflicts = $this->conflictService->checkDosenConflicts(
-            $request->dosen_ids,
+            $distinctDosenIds,
             $request->date,
             $request->start_time,
             $request->end_time,

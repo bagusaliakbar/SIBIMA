@@ -168,14 +168,14 @@ class UnsubRepositorySyncService
     }
 
     /**
-     * Generic download for chapter PDF to local public storage disk.
+     * Generic download for chapter PDF to private local storage disk.
      */
     public function downloadChapterPdf(string $folder, string $gdriveId, string $localFilename): ?string
     {
         $relativePath = $folder . '/' . $localFilename;
 
-        // If already downloaded locally, return path immediately
-        if (Storage::disk('public')->exists($relativePath)) {
+        // If already downloaded locally on private disk, return path immediately
+        if (Storage::disk('local')->exists($relativePath)) {
             return $relativePath;
         }
 
@@ -189,7 +189,7 @@ class UnsubRepositorySyncService
                 $body = $res->body();
                 // Validate PDF magic bytes (%PDF)
                 if (str_starts_with($body, '%PDF')) {
-                    Storage::disk('public')->put($relativePath, $body);
+                    Storage::disk('local')->put($relativePath, $body);
                     return $relativePath;
                 }
             }

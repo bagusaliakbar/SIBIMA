@@ -114,8 +114,11 @@ class GraduationController extends Controller
         $thesis = Thesis::where('student_id', $user->id)->firstOrFail();
 
         $defenseDetail = \App\Models\ThesisDefenseScheduleDetail::where('thesis_id', $thesis->id)->latest()->first();
-        $isEligible = ($defenseDetail && ($defenseDetail->isRevisionAllApproved() || $thesis->status === 'completed'))
-            || $thesis->status === 'completed';
+        $passedDefense = $defenseDetail
+            && $defenseDetail->isRevisionAllApproved()
+            && $defenseDetail->isGraded()
+            && (app(\App\Services\MonitoringService::class)->calculateDefenseScores($defenseDetail)['finalScore'] ?? 0) >= 60;
+        $isEligible = $thesis->status === 'completed' || $passedDefense;
 
         if (!$isEligible) {
             abort(403, 'Anda belum memenuhi syarat kelulusan sidang dan penyelesaian revisi untuk mengajukan Yudisium.');
@@ -151,6 +154,10 @@ class GraduationController extends Controller
             'thesis_id' => $thesis->id,
             'student_id' => $user->id,
         ]);
+
+        if ($graduation->exists && $graduation->status === 'approved') {
+            abort(403, 'Berkas Yudisium Anda sudah disetujui dan tidak dapat diubah lagi.');
+        }
 
         $graduation->final_thesis_file = $request->final_thesis_file;
         $graduation->journal_article_file = $request->journal_article_file;

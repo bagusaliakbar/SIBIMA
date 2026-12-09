@@ -361,7 +361,9 @@ Route::middleware('auth')->group(function () {
     });
 
     // Bug Reports Submission & My Reports (All Authenticated Users)
-    Route::post('/bug-reports', [App\Http\Controllers\BugReportController::class, 'store'])->name('bug-reports.store');
+    Route::post('/bug-reports', [App\Http\Controllers\BugReportController::class, 'store'])
+        ->middleware('throttle:5,1')
+        ->name('bug-reports.store');
     Route::get('/bug-reports/my-reports', [App\Http\Controllers\BugReportController::class, 'myReports'])->name('bug-reports.my-reports');
     Route::get('/bug-reports/{bugReport}', [App\Http\Controllers\BugReportController::class, 'show'])->name('bug-reports.show');
     Route::get('/bug-reports/{bugReport}/attachment', [App\Http\Controllers\BugReportController::class, 'attachment'])->name('bug-reports.attachment');
@@ -382,7 +384,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/calendar/events', [App\Http\Controllers\CalendarController::class, 'events'])->name('calendar.events');
 
     // Conflict Check
-    Route::post('/check-dosen-availability', [App\Http\Controllers\ScheduleConflictController::class, 'checkDosenAvailability'])->name('check-dosen-availability');
+    Route::post('/check-dosen-availability', [App\Http\Controllers\ScheduleConflictController::class, 'checkDosenAvailability'])
+        ->middleware('throttle:30,1')
+        ->name('check-dosen-availability');
 
     // SK Dosen Pembimbing Skripsi & Surat Tugas Mandiri Dosen
     Route::get('/advisor-decrees', [App\Http\Controllers\AdvisorDecreeController::class, 'index'])->name('advisor-decrees.index');
@@ -407,12 +411,22 @@ Route::match(['get', 'post'], '/clear-cache', function (\Illuminate\Http\Request
         abort(403, 'Unauthorized access to cache clear');
     }
 
-    // Block cross-site GET-CSRF subresource triggers (e.g., <img>/<iframe>) when relying on browser Admin cookie
+    // Block cross-site / same-site GET-CSRF subresource triggers when relying on browser Admin cookie
     if (!$hasValidKey && $request->isMethod('get')) {
         $secFetchSite = strtolower((string) $request->header('Sec-Fetch-Site', ''));
         $secFetchMode = strtolower((string) $request->header('Sec-Fetch-Mode', ''));
-        if ($secFetchSite === 'cross-site' || ($secFetchMode !== '' && !in_array($secFetchMode, ['navigate', 'same-origin'], true))) {
+        $refererHost = parse_url((string) $request->header('Referer', ''), PHP_URL_HOST);
+
+        if (in_array($secFetchSite, ['cross-site', 'same-site'], true)) {
             abort(403, 'Cross-site cache clear request blocked.');
+        }
+
+        if ($secFetchMode !== '' && !in_array($secFetchMode, ['navigate', 'same-origin'], true)) {
+            abort(403, 'Cross-site cache clear request blocked.');
+        }
+
+        if ($refererHost && strcasecmp($refererHost, $request->getHost()) !== 0) {
+            abort(403, 'Cross-origin referer on cache clear request blocked.');
         }
     }
 

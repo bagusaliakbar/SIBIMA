@@ -266,7 +266,8 @@ class SeminarScheduleController extends Controller implements HasMiddleware
             ->where('acc_up_p2', true)
             ->whereNotIn('id', $scheduledThesisIds)
             ->whereHas('seminarApplication', function($q) use ($targetWave) {
-                $q->where('wave_id', $targetWave->id);
+                $q->where('wave_id', $targetWave->id)
+                  ->where('status', 'approved');
             })
             ->get();
 
@@ -307,7 +308,8 @@ class SeminarScheduleController extends Controller implements HasMiddleware
                 $query->where(function($q) {
                     $q->where('status', '!=', 'completed')
                       ->where('acc_up_p1', true)
-                      ->where('acc_up_p2', true);
+                      ->where('acc_up_p2', true)
+                      ->whereHas('seminarApplication', fn ($aq) => $aq->where('status', 'approved'));
                 })->orWhereIn('id', $currentScheduleThesisIds);
             })
             ->whereNotIn('id', $scheduledOtherThesisIds)

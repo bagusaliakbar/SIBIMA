@@ -618,6 +618,30 @@ class ThesisRepositoryController extends Controller
         }
 
         $title = $repository->title;
+
+        // Clean up any cached chapter PDFs for this repository from private & legacy public storage
+        $chapterColumns = [
+            1 => $repository->file_path,
+            2 => $repository->file_path_bab2,
+            3 => $repository->file_path_bab3,
+            4 => $repository->file_path_bab4,
+            5 => $repository->file_path_bab5,
+            6 => $repository->file_path_bab6,
+        ];
+        foreach ($chapterColumns as $chapterNo => $pathValue) {
+            if (empty($pathValue)) {
+                continue;
+            }
+            if (str_starts_with($pathValue, 'http://') || str_starts_with($pathValue, 'https://')) {
+                $relCache = "theses_cache/bab{$chapterNo}/" . md5($pathValue) . '.pdf';
+                Storage::disk('local')->delete($relCache);
+                Storage::disk('public')->delete($relCache);
+            } elseif (str_starts_with($pathValue, 'theses_cache/') || str_starts_with($pathValue, 'repositories/')) {
+                Storage::disk('local')->delete($pathValue);
+                Storage::disk('public')->delete($pathValue);
+            }
+        }
+
         $repository->delete();
 
         if ($request->wantsJson() || $request->ajax()) {
@@ -818,15 +842,31 @@ class ThesisRepositoryController extends Controller
 
         $safeFilename = preg_replace('/[^a-zA-Z0-9_\-\.]/', '_', $repository->identifier ?: "BAB{$chapterNumber}") . "_BAB{$chapterNumber}.pdf";
 
-        // 1. If it's already stored in public disk
+        // 1. Check private local storage first, then legacy public disk fallback
+        if (Storage::disk('local')->exists($filePath)) {
+            $fullPath = Storage::disk('local')->path($filePath);
+
+            $response = response()->file($fullPath, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'inline; filename="' . $safeFilename . '"',
+            ]);
+            $response->setPrivate();
+            $response->setMaxAge(3600);
+
+            return $response;
+        }
+
         if (Storage::disk('public')->exists($filePath)) {
             $fullPath = Storage::disk('public')->path($filePath);
 
-            return response()->file($fullPath, [
+            $response = response()->file($fullPath, [
                 'Content-Type' => 'application/pdf',
                 'Content-Disposition' => 'inline; filename="' . $safeFilename . '"',
-                'Cache-Control' => 'public, max-age=86400',
             ]);
+            $response->setPrivate();
+            $response->setMaxAge(3600);
+
+            return $response;
         }
 
         // 2. If it's a remote URL (e.g. from UNSUB repository proxy)
@@ -838,17 +878,20 @@ class ThesisRepositoryController extends Controller
             $cacheKey = md5($filePath);
             $cachedRelPath = "theses_cache/bab{$chapterNumber}/{$cacheKey}.pdf";
 
-            if (Storage::disk('public')->exists($cachedRelPath)) {
-                $cachedFullPath = Storage::disk('public')->path($cachedRelPath);
+            if (Storage::disk('local')->exists($cachedRelPath)) {
+                $cachedFullPath = Storage::disk('local')->path($cachedRelPath);
 
-                return response()->file($cachedFullPath, [
+                $response = response()->file($cachedFullPath, [
                     'Content-Type' => 'application/pdf',
                     'Content-Disposition' => 'inline; filename="' . $safeFilename . '"',
-                    'Cache-Control' => 'public, max-age=86400',
                 ]);
+                $response->setPrivate();
+                $response->setMaxAge(3600);
+
+                return $response;
             }
 
-            // Proxy-stream and cache through SIBIMA backend with SSRF-safe redirect hop validation
+            // Proxy-stream and cache through SIBIMA backend onto private local storage
             try {
                 $remoteRes = \App\Support\UrlSecurity::safeHttpGet($filePath, [
                     'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
@@ -857,14 +900,17 @@ class ThesisRepositoryController extends Controller
                 if ($remoteRes && $remoteRes->successful()) {
                     $body = $remoteRes->body();
                     if (str_starts_with($body, '%PDF')) {
-                        Storage::disk('public')->put($cachedRelPath, $body);
-                        $cachedFullPath = Storage::disk('public')->path($cachedRelPath);
+                        Storage::disk('local')->put($cachedRelPath, $body);
+                        $cachedFullPath = Storage::disk('local')->path($cachedRelPath);
 
-                        return response()->file($cachedFullPath, [
+                        $response = response()->file($cachedFullPath, [
                             'Content-Type' => 'application/pdf',
                             'Content-Disposition' => 'inline; filename="' . $safeFilename . '"',
-                            'Cache-Control' => 'public, max-age=86400',
                         ]);
+                        $response->setPrivate();
+                        $response->setMaxAge(3600);
+
+                        return $response;
                     }
                 }
             } catch (\Throwable $e) {

@@ -75,6 +75,10 @@ class MentoringSessionPolicy
      */
     public function uploadDocument(User $user, MentoringSession $mentoringSession): bool
     {
+        if ($mentoringSession->status === 'completed') {
+            return false;
+        }
+
         if ($user->role === 'mahasiswa') {
             return $user->id === $mentoringSession->thesis->student_id;
         }
@@ -87,6 +91,10 @@ class MentoringSessionPolicy
      */
     public function deleteDocument(User $user, MentoringSession $mentoringSession): bool
     {
+        if ($mentoringSession->status === 'completed') {
+            return false;
+        }
+
         if ($user->role === 'mahasiswa') {
             return $user->id === $mentoringSession->thesis->student_id;
         }
@@ -120,7 +128,8 @@ class MentoringSessionPolicy
         }
 
         if ($user->role === 'mahasiswa') {
-            return $user->id === $mentoringSession->thesis?->student_id;
+            return $mentoringSession->status === 'pending'
+                && (int) $user->id === (int) $mentoringSession->thesis?->student_id;
         }
 
         return false;

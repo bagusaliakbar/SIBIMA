@@ -58,6 +58,17 @@ class ExaminerService
      */
     public function storeGrading($revisionModel, $detail, array $data, $user)
     {
+        $detail->loadMissing('thesis');
+        $thesis = $detail->thesis;
+        $isStaff = in_array($user->role, ['admin', 'kaprodi'], true);
+        if (
+            !$isStaff
+            && $thesis
+            && ($thesis->status === 'completed' || $thesis->graduation()->where('status', 'approved')->exists())
+        ) {
+            throw new \Exception('Nilai tidak dapat diubah karena mahasiswa telah dinyatakan lulus / SKL diterbitkan.', 403);
+        }
+
         $foreignKey = str_replace('App\\Models\\', '', get_class($detail));
         $foreignKey = strtolower(preg_replace('/(?<!^)[A-Z]/', '_$0', $foreignKey)) . '_id';
 
@@ -131,6 +142,16 @@ class ExaminerService
             throw new \Exception('Unauthorized access to revision.', 403);
         }
 
+        $thesis = method_exists($revision, 'detail') ? $revision->detail?->thesis : null;
+        $isStaff = in_array(Auth::user()->role, ['admin', 'kaprodi'], true);
+        if (
+            !$isStaff
+            && $thesis
+            && ($thesis->status === 'completed' || $thesis->graduation()->where('status', 'approved')->exists())
+        ) {
+            throw new \Exception('Status revisi sudah dikunci karena mahasiswa telah dinyatakan lulus / SKL diterbitkan.', 403);
+        }
+
         $newStatus = 'revision';
         if ($revision->student_notes || $revision->student_file || $revision->resubmitted_at) {
             $newStatus = 'resubmitted';
@@ -155,28 +176,45 @@ class ExaminerService
      */
     public function checkGraduation($detail)
     {
-        if (method_exists($detail, 'isRevisionAllApproved') && $detail->isRevisionAllApproved()) {
-            $thesis = $detail->thesis;
-            $thesis->update(['status' => 'completed']);
-
-            // Auto-archive completed thesis to digital library catalog (Katalog Pustaka)
-            try {
-                \App\Models\ThesisRepository::archiveFromThesis($thesis);
-            } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::warning("Auto-archive to repository failed for thesis {$thesis->id}: " . $e->getMessage());
-            }
-            
-            $thesis->student->notify(new \App\Notifications\GeneralNotification(
-                'Selamat! Anda Lulus',
-                "Seluruh revisi sidang Anda telah disetujui. Anda dinyatakan LULUS.",
-                route('dashboard'),
-                'success'
-            ));
-
-            $thesis->student->notify(new \App\Notifications\ThesisCompleted($thesis));
-
-            ActivityLog::log('Kelulusan', "Mahasiswa {$thesis->student->name} dinyatakan LULUS (Yudisium).", 'Yudisium', $thesis, ['status' => 'completed']);
+        if (!($detail instanceof \App\Models\ThesisDefenseScheduleDetail)) {
+            return;
         }
+
+        $detail->loadMissing('thesis.student');
+
+        if (!method_exists($detail, 'isRevisionAllApproved') || !$detail->isRevisionAllApproved()) {
+            return;
+        }
+
+        if (!method_exists($detail, 'isGraded') || !$detail->isGraded()) {
+            return;
+        }
+
+        $scores = app(\App\Services\MonitoringService::class)->calculateDefenseScores($detail);
+        if (($scores['finalScore'] ?? 0) < 60) {
+            return;
+        }
+
+        $thesis = $detail->thesis;
+        $thesis->update(['status' => 'completed']);
+
+        // Auto-archive completed thesis to digital library catalog (Katalog Pustaka)
+        try {
+            \App\Models\ThesisRepository::archiveFromThesis($thesis);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning("Auto-archive to repository failed for thesis {$thesis->id}: " . $e->getMessage());
+        }
+
+        $thesis->student->notify(new \App\Notifications\GeneralNotification(
+            'Selamat! Anda Lulus',
+            "Seluruh revisi sidang Anda telah disetujui. Anda dinyatakan LULUS.",
+            route('dashboard'),
+            'success'
+        ));
+
+        $thesis->student->notify(new \App\Notifications\ThesisCompleted($thesis));
+
+        ActivityLog::log('Kelulusan', "Mahasiswa {$thesis->student->name} dinyatakan LULUS (Yudisium).", 'Yudisium', $thesis, ['status' => 'completed']);
     }
 
     /**

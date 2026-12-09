@@ -48,6 +48,16 @@ class ThesisPolicy
     public function update(User $user, Thesis $thesis): bool
     {
         if ($user->role === 'mahasiswa') {
+            if (
+                $thesis->status === 'completed'
+                || $thesis->acc_up_p1
+                || $thesis->acc_up_p2
+                || $thesis->acc_sidang_p1
+                || $thesis->acc_sidang_p2
+            ) {
+                return false;
+            }
+
             return $user->id === $thesis->student_id;
         }
 

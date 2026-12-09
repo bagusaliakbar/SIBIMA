@@ -19,6 +19,10 @@ class BugReportController extends Controller
      */
     public function store(Request $request)
     {
+        if (!\App\Models\Setting::isBugReportEnabled() && !in_array(Auth::user()?->role, ['admin', 'kaprodi'], true)) {
+            abort(403, 'Fitur pelaporan bug sedang dinonaktifkan.');
+        }
+
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'category' => 'required|string|in:ui_ux,functionality,performance,security,data_error,feature_request,improvement,other',
