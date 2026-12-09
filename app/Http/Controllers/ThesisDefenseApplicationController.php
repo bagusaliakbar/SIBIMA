@@ -45,7 +45,7 @@ class ThesisDefenseApplicationController extends Controller
                 return redirect()->route('dashboard')->with('warning', 'Pendaftaran sidang skripsi sudah ditutup karena Anda sudah mendaftar atau melaksanakan sidang.');
             }
 
-            $activeWave = Wave::getCurrentActive();
+            $activeWave = Wave::active();
             $application = null;
             if ($thesis) {
                 $application = ThesisDefenseApplication::where('thesis_id', $thesis->id)

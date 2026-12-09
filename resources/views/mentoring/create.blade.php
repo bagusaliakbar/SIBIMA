@@ -80,23 +80,23 @@
                 dosenOptions: {
                     @if(isset($dosens))
                         @foreach($dosens as $d)
-                            '{{ $d->id }}': '{{ addslashes($d->name) }}',
+                            '{{ $d->id }}': @js($d->name),
                         @endforeach
                     @endif
                     @if(isset($thesis))
                         @if($thesis->pembimbing1)
-                            '{{ $thesis->pembimbing1->id }}': 'Pembimbing 1: {{ addslashes($thesis->pembimbing1->name) }}',
+                            '{{ $thesis->pembimbing1->id }}': @js('Pembimbing 1: ' . $thesis->pembimbing1->name),
                         @endif
                         @if($thesis->pembimbing2)
-                            '{{ $thesis->pembimbing2->id }}': 'Pembimbing 2: {{ addslashes($thesis->pembimbing2->name) }}',
+                            '{{ $thesis->pembimbing2->id }}': @js('Pembimbing 2: ' . $thesis->pembimbing2->name),
                         @endif
                     @endif
                 },
 
                 today: '{{ date('Y-m-d') }}',
-                scheduledDate: '{{ old('scheduled_date', date('Y-m-d')) }}',
-                selectedTime: '{{ old('scheduled_hour', '09') }}:{{ old('scheduled_minute', '00') }}',
-                selectedEndTime: '{{ old('scheduled_end_time', '10:00') }}',
+                scheduledDate: @js(old('scheduled_date', date('Y-m-d'))),
+                selectedTime: @js(old('scheduled_hour', '09') . ':' . old('scheduled_minute', '00')),
+                selectedEndTime: @js(old('scheduled_end_time', '10:00')),
                 durationMinutes: 60,
                 durationPresets: [
                     { label: '+30 mnt', minutes: 30 },

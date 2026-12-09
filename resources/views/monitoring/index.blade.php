@@ -581,13 +581,13 @@
                                                     thesisId: {{ $thesis->id }},
                                                     type: 'up',
                                                     typeName: 'Seminar UP',
-                                                    studentName: '{{ addslashes(ucwords(strtolower($thesis->student->name))) }}',
-                                                    studentNpm: '{{ $thesis->student->identifier }}',
+                                                    studentName: @js(ucwords(strtolower($thesis->student->name))),
+                                                    studentNpm: @js($thesis->student->identifier),
                                                     isFinal: {{ $thesis->isAccUpFinal() ? 'true' : 'false' }},
                                                     accP1: {{ $thesis->acc_up_p1 ? 'true' : 'false' }},
                                                     accP2: {{ $thesis->acc_up_p2 ? 'true' : 'false' }},
-                                                    p1Name: '{{ addslashes($thesis->pembimbing1->name ?? 'Dosen 1') }}',
-                                                    p2Name: '{{ addslashes($thesis->pembimbing2->name ?? 'Dosen 2') }}'
+                                                    p1Name: @js($thesis->pembimbing1->name ?? 'Dosen 1'),
+                                                    p2Name: @js($thesis->pembimbing2->name ?? 'Dosen 2')
                                                 })"
                                                 class="p-1 rounded-md text-slate-500 hover:text-orange-600 hover:bg-orange-50 dark:hover:bg-slate-700 cursor-pointer"
                                                 title="Kelola ACC Seminar" aria-label="Kelola ACC Seminar {{ $thesis->student->name }}">
@@ -616,13 +616,13 @@
                                                     thesisId: {{ $thesis->id }},
                                                     type: 'sidang',
                                                     typeName: 'Sidang Akhir',
-                                                    studentName: '{{ addslashes(ucwords(strtolower($thesis->student->name))) }}',
-                                                    studentNpm: '{{ $thesis->student->identifier }}',
+                                                    studentName: @js(ucwords(strtolower($thesis->student->name))),
+                                                    studentNpm: @js($thesis->student->identifier),
                                                     isFinal: {{ $thesis->isAccSidangFinal() ? 'true' : 'false' }},
                                                     accP1: {{ $thesis->acc_sidang_p1 ? 'true' : 'false' }},
                                                     accP2: {{ $thesis->acc_sidang_p2 ? 'true' : 'false' }},
-                                                    p1Name: '{{ addslashes($thesis->pembimbing1->name ?? 'Dosen 1') }}',
-                                                    p2Name: '{{ addslashes($thesis->pembimbing2->name ?? 'Dosen 2') }}'
+                                                    p1Name: @js($thesis->pembimbing1->name ?? 'Dosen 1'),
+                                                    p2Name: @js($thesis->pembimbing2->name ?? 'Dosen 2')
                                                 })"
                                                 class="p-1 rounded-md text-slate-500 hover:text-orange-600 hover:bg-orange-50 dark:hover:bg-slate-700 cursor-pointer"
                                                 title="Kelola ACC Sidang" aria-label="Kelola ACC Sidang {{ $thesis->student->name }}">

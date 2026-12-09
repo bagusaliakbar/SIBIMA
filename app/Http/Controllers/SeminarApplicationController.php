@@ -45,7 +45,7 @@ class SeminarApplicationController extends Controller
                 return redirect()->route('dashboard')->with('warning', 'Pendaftaran seminar sudah ditutup karena Anda sudah mendaftar atau melaksanakan seminar.');
             }
 
-            $activeWave = Wave::getCurrentActive();
+            $activeWave = Wave::active();
             $application = null;
             if ($thesis) {
                 $application = SeminarApplication::where('thesis_id', $thesis->id)

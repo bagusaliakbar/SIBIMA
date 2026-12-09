@@ -332,11 +332,11 @@
                             <button type="button"
                                     @click="openReminderModal({
                                         id: {{ $thesis->id }},
-                                        studentName: '{{ addslashes($thesis->student ? $thesis->student->name : '') }}',
-                                        studentNpm: '{{ addslashes($thesis->student ? $thesis->student->identifier : '') }}',
-                                        studentPhone: '{{ addslashes($thesis->student ? $thesis->student->phone : '') }}',
-                                        p1Name: '{{ addslashes($thesis->pembimbing1 ? $thesis->pembimbing1->name : '-') }}',
-                                        p2Name: '{{ addslashes($thesis->pembimbing2 ? $thesis->pembimbing2->name : '-') }}',
+                                        studentName: @js($thesis->student ? $thesis->student->name : ''),
+                                        studentNpm: @js($thesis->student ? $thesis->student->identifier : ''),
+                                        studentPhone: @js($thesis->student ? $thesis->student->phone : ''),
+                                        p1Name: @js($thesis->pembimbing1 ? $thesis->pembimbing1->name : '-'),
+                                        p2Name: @js($thesis->pembimbing2 ? $thesis->pembimbing2->name : '-'),
                                         p1Count: {{ $thesis->weekly_p1_count }},
                                         p2Count: {{ $thesis->weekly_p2_count }}
                                     })"
@@ -513,11 +513,11 @@
                                         <button type="button" 
                                                 @click="openReminderModal({
                                                     id: {{ $thesis->id }},
-                                                    studentName: '{{ addslashes($thesis->student ? $thesis->student->name : '') }}',
-                                                    studentNpm: '{{ addslashes($thesis->student ? $thesis->student->identifier : '') }}',
-                                                    studentPhone: '{{ addslashes($thesis->student ? $thesis->student->phone : '') }}',
-                                                    p1Name: '{{ addslashes($thesis->pembimbing1 ? $thesis->pembimbing1->name : '-') }}',
-                                                    p2Name: '{{ addslashes($thesis->pembimbing2 ? $thesis->pembimbing2->name : '-') }}',
+                                                    studentName: @js($thesis->student ? $thesis->student->name : ''),
+                                                    studentNpm: @js($thesis->student ? $thesis->student->identifier : ''),
+                                                    studentPhone: @js($thesis->student ? $thesis->student->phone : ''),
+                                                    p1Name: @js($thesis->pembimbing1 ? $thesis->pembimbing1->name : '-'),
+                                                    p2Name: @js($thesis->pembimbing2 ? $thesis->pembimbing2->name : '-'),
                                                     p1Count: {{ $thesis->weekly_p1_count }},
                                                     p2Count: {{ $thesis->weekly_p2_count }}
                                                 })"

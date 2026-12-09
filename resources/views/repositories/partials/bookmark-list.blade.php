@@ -52,7 +52,7 @@
                          x-data="{ 
                             showAbstract: false, 
                             editingNotes: false, 
-                            notesText: '{{ addslashes($bookmark->notes ?? '') }}',
+                            notesText: @js($bookmark->notes ?? ''),
                             savingNotes: false,
                             saveNotes() {
                                 this.savingNotes = true;

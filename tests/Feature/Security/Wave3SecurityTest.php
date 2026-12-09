@@ -259,3 +259,57 @@ test('student draft persistence uses sessionStorage and htaccess blocks AGENTS.m
 
     expect($htaccess)->toContain('AGENTS\.md');
 });
+
+test('patched alpine views do not use addslashes and student application index aligns with Wave::active()', function () {
+    $patchedViews = [
+        resource_path('views/repositories/partials/filter-bar.blade.php'),
+        resource_path('views/repositories/partials/journal-scripts.blade.php'),
+        resource_path('views/repositories/partials/bookmark-list.blade.php'),
+        resource_path('views/monitoring/index.blade.php'),
+        resource_path('views/monitoring/weekly.blade.php'),
+        resource_path('views/components/birthday-board.blade.php'),
+        resource_path('views/dashboard/partials/banners.blade.php'),
+        resource_path('views/mentoring/create.blade.php'),
+    ];
+
+    foreach ($patchedViews as $path) {
+        expect(file_get_contents($path))->not->toContain('addslashes(');
+    }
+
+    $student = User::factory()->create(['role' => 'mahasiswa', 'is_active' => true]);
+    $dosen = User::factory()->create(['role' => 'dosen', 'is_active' => true]);
+
+    // Reflected search payload on /repositories must be safely JSON-encoded in Alpine x-data
+    $repoRes = $this->actingAs($student)->get(route('repositories.index', ['search' => "';alert(1)//"]));
+    $repoRes->assertOk();
+    $repoRes->assertDontSee("q: '';alert(1)//", false);
+
+    // Expired wave (is_active=true, end_date in the past) must show $activeWave === null on student index views
+    Wave::create([
+        'name' => 'Expired Wave UI Check',
+        'is_active' => true,
+        'start_date' => now()->subDays(15),
+        'end_date' => now()->subDays(2),
+    ]);
+
+    Thesis::create([
+        'student_id' => $student->id,
+        'title' => 'Active Wave UI Check',
+        'status' => 'active',
+        'pembimbing1_id' => $dosen->id,
+        'acc_up_p1' => true,
+        'acc_up_p2' => true,
+        'acc_sidang_p1' => true,
+        'acc_sidang_p2' => true,
+    ]);
+
+    $this->actingAs($student)
+        ->get(route('seminar-applications.index'))
+        ->assertOk()
+        ->assertViewHas('activeWave', null);
+
+    $this->actingAs($student)
+        ->get(route('thesis-defense-applications.index'))
+        ->assertOk()
+        ->assertViewHas('activeWave', null);
+});

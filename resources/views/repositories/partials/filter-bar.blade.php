@@ -7,7 +7,7 @@
                 <!-- Search & Filters Container (Spacious 2-Tier Layout) -->
                 <div class="space-y-4.5 sm:space-y-5">
                     <!-- Baris 1: Pencarian Utama (Full Width + Tombol Cari) -->
-                    <div x-data="{ q: '{{ addslashes($search) }}' }">
+                    <div x-data="{ q: @js($search ?? '') }">
                         <label for="search" class="block text-[11px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 mb-2">Kata Kunci / Judul / Nama</label>
                         <div class="flex items-center gap-2">
                             <!-- Input Wrapper -->

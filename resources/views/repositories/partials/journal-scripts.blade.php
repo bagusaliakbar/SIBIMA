@@ -2,12 +2,12 @@
     <script>
         function academicJournalApp() {
             return {
-                searchQuery: '{{ addslashes($query) }}',
+                searchQuery: @js($query ?? ''),
                 citationModalOpen: false,
                 activeCitationFormat: 'fasilkom',
                 copiedToast: false,
                 copiedToastMessage: '',
-                bookmarkedIds: {!! json_encode($userBookmarkIds ?? []) !!},
+                bookmarkedIds: @js($userBookmarkIds ?? []),
                 isSyncingBookmark: {},
 
                 isBookmarked(id) {

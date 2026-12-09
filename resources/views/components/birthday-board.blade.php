@@ -82,7 +82,7 @@
                     <div class="pt-2 border-t border-slate-200/50 dark:border-slate-700/50 flex items-center gap-2">
                         @if($isSelf)
                             <button type="button"
-                                    @click="openReceivedModal({{ $bUser->id }}, '{{ addslashes($bUser->name) }}', '{{ $roleLabel }}', '{{ $bUser->avatar_url }}')"
+                                    @click="openReceivedModal({{ $bUser->id }}, @js($bUser->name), @js($roleLabel), @js($bUser->avatar_url))"
                                     class="w-full py-2 px-3 rounded-xl bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-black uppercase tracking-wider shadow-2xs active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer">
                                 <svg aria-hidden="true" class="w-3.5 h-3.5 text-rose-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
@@ -101,7 +101,7 @@
                                         <span>Terkirim</span>
                                     </button>
                                     <button type="button"
-                                            @click="openReceivedModal({{ $bUser->id }}, '{{ addslashes($bUser->name) }}', '{{ $roleLabel }}', '{{ $bUser->avatar_url }}')"
+                                            @click="openReceivedModal({{ $bUser->id }}, @js($bUser->name), @js($roleLabel), @js($bUser->avatar_url))"
                                             class="p-2 rounded-xl bg-white dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white border border-slate-200 dark:border-slate-700 hover:bg-slate-50 transition-colors cursor-pointer shrink-0"
                                             title="Lihat seluruh ucapan untuk {{ $bUser->name }}" aria-label="Lihat seluruh ucapan untuk {{ $bUser->name }}">
                                         <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -114,7 +114,7 @@
                             <template x-if="!hasWished({{ $bUser->id }})">
                                 <div class="w-full flex items-center gap-2">
                                     <button type="button"
-                                            @click="openSendModal({{ $bUser->id }}, '{{ addslashes($bUser->name) }}', '{{ $roleLabel }}', '{{ $bUser->avatar_url }}')"
+                                            @click="openSendModal({{ $bUser->id }}, @js($bUser->name), @js($roleLabel), @js($bUser->avatar_url))"
                                             class="flex-1 py-2 px-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-black uppercase tracking-wider shadow-sm active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer">
                                         <svg aria-hidden="true" class="w-3.5 h-3.5 text-white shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
@@ -122,7 +122,7 @@
                                         <span>Kirim Ucapan</span>
                                     </button>
                                     <button type="button"
-                                            @click="openReceivedModal({{ $bUser->id }}, '{{ addslashes($bUser->name) }}', '{{ $roleLabel }}', '{{ $bUser->avatar_url }}')"
+                                            @click="openReceivedModal({{ $bUser->id }}, @js($bUser->name), @js($roleLabel), @js($bUser->avatar_url))"
                                             class="p-2 rounded-xl bg-white dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white border border-slate-200 dark:border-slate-700 hover:bg-slate-50 transition-colors cursor-pointer shrink-0"
                                             title="Lihat seluruh ucapan untuk {{ $bUser->name }}" aria-label="Lihat seluruh ucapan untuk {{ $bUser->name }}">
                                         <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
