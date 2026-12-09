@@ -422,5 +422,29 @@ class User extends Authenticatable
     {
         return $this->hasMany(\App\Models\Passkey::class)->orderBy('created_at', 'desc');
     }
+
+    /**
+     * Assigned academic advisor (Dosen PA) record for a student.
+     */
+    public function academicAdvisorAssignment(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(\App\Models\AcademicAdvisor::class, 'student_id');
+    }
+
+    /**
+     * Advisee assignments supervised by this lecturer as Dosen PA.
+     */
+    public function advisees(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(\App\Models\AcademicAdvisor::class, 'advisor_id');
+    }
+
+    /**
+     * Academic advising sessions submitted by this student.
+     */
+    public function advisingSessions(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(\App\Models\AdvisingSession::class, 'student_id')->orderByDesc('session_date')->orderByDesc('id');
+    }
 }
 

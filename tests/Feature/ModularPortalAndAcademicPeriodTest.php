@@ -6,7 +6,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-test('mahasiswa sees coming soon non-clickable cards for perwalian and mbkm while skripsi remains active', function () {
+test('mahasiswa sees perwalian active and mbkm coming soon non-clickable card while skripsi remains active', function () {
     AcademicPeriod::create([
         'code' => '20261',
         'name' => '2026/2027 Ganjil',
@@ -30,18 +30,17 @@ test('mahasiswa sees coming soon non-clickable cards for perwalian and mbkm whil
     $portalResponse->assertSee('Coming Soon');
     $portalResponse->assertSee('2026/2027 Ganjil');
     $portalResponse->assertSee('href="' . route('portal.switch', 'skripsi') . '"', false);
-    $portalResponse->assertDontSee('href="' . route('portal.switch', 'perwalian') . '"', false);
+    $portalResponse->assertSee('href="' . route('portal.switch', 'perwalian') . '"', false);
     $portalResponse->assertDontSee('href="' . route('portal.switch', 'mbkm') . '"', false);
 
     $this->actingAs($student)
         ->get(route('portal.switch', 'perwalian'))
-        ->assertRedirect(route('portal.index'))
-        ->assertSessionHas('info');
+        ->assertRedirect(route('perwalian.index'));
 
     $this->actingAs($student)
         ->get(route('perwalian.index'))
-        ->assertRedirect(route('portal.index'))
-        ->assertSessionHas('info');
+        ->assertOk()
+        ->assertSee('Perwalian Akademik (Dosen PA)');
 
     $this->actingAs($student)
         ->get(route('portal.switch', 'mbkm'))

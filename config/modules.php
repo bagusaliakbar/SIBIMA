@@ -11,9 +11,9 @@ return [
             'tagline' => 'Dosen Wali & Evaluasi Semester',
             'description' => 'Konsultasi rencana studi, catatan perkembangan IPS/IPK, persetujuan PA, dan Kartu Kendali Perwalian per semester.',
             'route' => 'perwalian.index',
-            'badge' => 'Coming Soon',
+            'badge' => 'Semester 1–8',
             'accent' => 'blue',
-            'is_available' => false,
+            'is_available' => true,
             'roles' => ['mahasiswa', 'dosen', 'kaprodi', 'admin'],
         ],
         'mbkm' => [

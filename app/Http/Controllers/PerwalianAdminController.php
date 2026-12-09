@@ -1,0 +1,344 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Imports\AcademicAdvisorsImport;
+use App\Models\AcademicAdvisor;
+use App\Models\AcademicPeriod;
+use App\Models\ActivityLog;
+use App\Models\User;
+use App\Services\WhatsAppService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
+use Maatwebsite\Excel\Facades\Excel;
+
+class PerwalianAdminController extends Controller
+{
+    private function authorizeManager(): void
+    {
+        if (! in_array(Auth::user()?->role, ['admin', 'kaprodi'], true)) {
+            abort(403);
+        }
+    }
+
+    public function assignments(Request $request)
+    {
+        $this->authorizeManager();
+
+        $request->session()->put('active_module', 'perwalian');
+
+        $studentsQuery = User::where('role', 'mahasiswa')
+            ->where('is_active', true)
+            ->with('academicAdvisorAssignment.advisor:id,name,identifier');
+
+        if ($request->filled('search')) {
+            $search = trim((string) $request->input('search'));
+            $studentsQuery->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('identifier', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('study_program')) {
+            $studentsQuery->where('study_program', $request->input('study_program'));
+        }
+
+        if ($request->filled('entry_year')) {
+            $studentsQuery->where('entry_year', $request->input('entry_year'));
+        }
+
+        if ($request->input('assignment_status') === 'assigned') {
+            $studentsQuery->whereHas('academicAdvisorAssignment');
+        } elseif ($request->input('assignment_status') === 'unassigned') {
+            $studentsQuery->whereDoesntHave('academicAdvisorAssignment');
+        }
+
+        $students = $studentsQuery
+            ->orderBy('name')
+            ->paginate(20)
+            ->withQueryString();
+
+        $advisors = User::whereIn('role', ['dosen', 'kaprodi'])
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'name', 'identifier']);
+
+        $studyPrograms = User::where('role', 'mahasiswa')
+            ->where('is_active', true)
+            ->whereNotNull('study_program')
+            ->where('study_program', '!=', '')
+            ->distinct()
+            ->orderBy('study_program')
+            ->pluck('study_program');
+
+        $entryYears = User::where('role', 'mahasiswa')
+            ->where('is_active', true)
+            ->whereNotNull('entry_year')
+            ->distinct()
+            ->orderByDesc('entry_year')
+            ->pluck('entry_year');
+
+        $totalStudents = User::where('role', 'mahasiswa')->where('is_active', true)->count();
+        $assignedCount = AcademicAdvisor::whereHas('student', fn ($q) => $q->where('role', 'mahasiswa')->where('is_active', true))->count();
+
+        $stats = [
+            'total' => $totalStudents,
+            'assigned' => $assignedCount,
+            'unassigned' => max(0, $totalStudents - $assignedCount),
+        ];
+
+        return view('perwalian.assignments', compact(
+            'students',
+            'advisors',
+            'studyPrograms',
+            'entryYears',
+            'stats'
+        ));
+    }
+
+    public function assign(Request $request)
+    {
+        $this->authorizeManager();
+
+        $validated = $request->validate([
+            'student_id' => ['required', 'integer', Rule::exists('users', 'id')->where('role', 'mahasiswa')],
+            'advisor_id' => ['required', 'integer', Rule::exists('users', 'id')->whereIn('role', ['dosen', 'kaprodi'])],
+            'notes' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $student = User::findOrFail($validated['student_id']);
+        $advisor = User::findOrFail($validated['advisor_id']);
+
+        $assignment = AcademicAdvisor::updateOrCreate(
+            ['student_id' => $student->id],
+            [
+                'advisor_id' => $advisor->id,
+                'assigned_by' => Auth::id(),
+                'assigned_at' => now(),
+                'notes' => $validated['notes'] ?? null,
+            ]
+        );
+
+        ActivityLog::log(
+            'Tetapkan Dosen PA',
+            "Menetapkan {$advisor->name} sebagai Dosen PA untuk {$student->name} ({$student->identifier}).",
+            'Perwalian',
+            $assignment
+        );
+
+        return redirect()->back()
+            ->with('success', "Dosen PA untuk {$student->name} berhasil ditetapkan ({$advisor->name}).");
+    }
+
+    public function importAssignments(Request $request)
+    {
+        $this->authorizeManager();
+
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:5120'],
+        ]);
+
+        $import = new AcademicAdvisorsImport(Auth::id());
+        Excel::import($import, $request->file('file'));
+
+        ActivityLog::log(
+            'Import Penetapan Dosen PA',
+            "Mengimpor penetapan Dosen PA: {$import->imported} berhasil, {$import->skipped} dilewati.",
+            'Perwalian'
+        );
+
+        $redirect = redirect()->route('perwalian.assignments.index')
+            ->with('success', "Import selesai: {$import->imported} mahasiswa berhasil dipetakan, {$import->skipped} baris dilewati.");
+
+        if (! empty($import->errors)) {
+            $redirect->with('import_errors', $import->errors);
+        }
+
+        return $redirect;
+    }
+
+    public function downloadTemplate()
+    {
+        $this->authorizeManager();
+
+        $csv = "npm,nidn_atau_nama_dosen_pa\n"
+            . "2210550001,0415089001\n"
+            . "2210550002,Bagus Ali Akbar, S.SI., M.Kom\n";
+
+        return response($csv, 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="template_penetapan_dosen_pa.csv"',
+        ]);
+    }
+
+    public function monitoring(Request $request)
+    {
+        $this->authorizeManager();
+
+        $request->session()->put('active_module', 'perwalian');
+
+        $periods = AcademicPeriod::orderByDesc('is_active')
+            ->orderByDesc('start_date')
+            ->orderByDesc('id')
+            ->get();
+
+        $selectedPeriod = $request->filled('period_id')
+            ? AcademicPeriod::find($request->input('period_id'))
+            : (AcademicPeriod::active() ?? $periods->first());
+
+        $periodId = $selectedPeriod?->id;
+
+        $studentsQuery = User::where('role', 'mahasiswa')
+            ->where('is_active', true)
+            ->with([
+                'academicAdvisorAssignment.advisor:id,name,identifier',
+                'advisingSessions' => fn ($q) => $q
+                    ->when($periodId, fn ($pq) => $pq->where('academic_period_id', $periodId))
+                    ->orderByDesc('session_date')
+                    ->orderByDesc('id'),
+            ]);
+
+        if ($request->filled('search')) {
+            $search = trim((string) $request->input('search'));
+            $studentsQuery->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('identifier', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('study_program')) {
+            $studentsQuery->where('study_program', $request->input('study_program'));
+        }
+
+        if ($request->filled('entry_year')) {
+            $studentsQuery->where('entry_year', $request->input('entry_year'));
+        }
+
+        if ($request->filled('advisor_id')) {
+            $advisorId = (int) $request->input('advisor_id');
+            $studentsQuery->whereHas('academicAdvisorAssignment', fn ($q) => $q->where('advisor_id', $advisorId));
+        }
+
+        $statusFilter = $request->input('status');
+        if ($periodId && $statusFilter) {
+            if ($statusFilter === 'belum') {
+                $studentsQuery->whereDoesntHave('advisingSessions', fn ($q) => $q->where('academic_period_id', $periodId));
+            } elseif (in_array($statusFilter, ['pending', 'approved', 'revision'], true)) {
+                $studentsQuery->whereHas('advisingSessions', fn ($q) => $q->where('academic_period_id', $periodId)->where('status', $statusFilter));
+            }
+        }
+
+        $students = $studentsQuery
+            ->orderBy('name')
+            ->paginate(20)
+            ->withQueryString();
+
+        // Period KPI summary across active students
+        $activeStudentsBase = User::where('role', 'mahasiswa')->where('is_active', true);
+        $totalStudents = (clone $activeStudentsBase)->count();
+
+        if ($periodId) {
+            $belumCount = (clone $activeStudentsBase)
+                ->whereDoesntHave('advisingSessions', fn ($q) => $q->where('academic_period_id', $periodId))
+                ->count();
+            $approvedCount = (clone $activeStudentsBase)
+                ->whereHas('advisingSessions', fn ($q) => $q->where('academic_period_id', $periodId)->where('status', 'approved'))
+                ->count();
+            $pendingCount = (clone $activeStudentsBase)
+                ->whereHas('advisingSessions', fn ($q) => $q->where('academic_period_id', $periodId)->where('status', 'pending'))
+                ->count();
+            $revisionCount = (clone $activeStudentsBase)
+                ->whereHas('advisingSessions', fn ($q) => $q->where('academic_period_id', $periodId)->where('status', 'revision'))
+                ->count();
+        } else {
+            $belumCount = $totalStudents;
+            $approvedCount = 0;
+            $pendingCount = 0;
+            $revisionCount = 0;
+        }
+
+        $stats = [
+            'total' => $totalStudents,
+            'belum' => $belumCount,
+            'approved' => $approvedCount,
+            'pending' => $pendingCount,
+            'revision' => $revisionCount,
+        ];
+
+        $advisors = User::whereIn('role', ['dosen', 'kaprodi'])
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'name', 'identifier']);
+
+        $studyPrograms = User::where('role', 'mahasiswa')
+            ->where('is_active', true)
+            ->whereNotNull('study_program')
+            ->where('study_program', '!=', '')
+            ->distinct()
+            ->orderBy('study_program')
+            ->pluck('study_program');
+
+        $entryYears = User::where('role', 'mahasiswa')
+            ->where('is_active', true)
+            ->whereNotNull('entry_year')
+            ->distinct()
+            ->orderByDesc('entry_year')
+            ->pluck('entry_year');
+
+        return view('perwalian.monitoring', compact(
+            'periods',
+            'selectedPeriod',
+            'students',
+            'stats',
+            'advisors',
+            'studyPrograms',
+            'entryYears'
+        ));
+    }
+
+    public function remindStudent(Request $request, User $student, WhatsAppService $whatsAppService)
+    {
+        $this->authorizeManager();
+
+        if ($student->role !== 'mahasiswa') {
+            abort(404);
+        }
+
+        $phone = $student->phone_number;
+        if (empty($phone)) {
+            return redirect()->back()
+                ->with('error', "Nomor WhatsApp {$student->name} tidak ditemukan atau belum diatur di profil.");
+        }
+
+        $period = $request->filled('period_id')
+            ? AcademicPeriod::find($request->input('period_id'))
+            : AcademicPeriod::active();
+
+        $periodLabel = $period ? "Periode {$period->name}" : 'semester berjalan';
+        $advisorName = $student->academicAdvisorAssignment?->advisor?->name;
+        $advisorLine = $advisorName ? " dengan Dosen PA Anda ({$advisorName})" : '';
+
+        $message = "Halo {$student->name} ({$student->identifier}),\n\n"
+            . "Pengingat dari Program Studi Fasilkom UNSUB: Anda tercatat belum menyelesaikan perwalian akademik untuk {$periodLabel}.\n"
+            . "Silakan segera mengajukan sesi konsultasi perwalian{$advisorLine} melalui SIBIMA pada menu Perwalian Akademik.\n\n"
+            . 'Terima kasih.';
+
+        $sent = $whatsAppService->sendMessage($phone, $message);
+
+        ActivityLog::log(
+            'Kirim Pengingat Perwalian WA',
+            "Mengirim pengingat perwalian {$periodLabel} ke {$student->name} ({$phone}). Status gateway: " . ($sent ? 'Terkirim' : 'Gagal/Offline'),
+            'Perwalian',
+            $student
+        );
+
+        if ($sent) {
+            return redirect()->back()
+                ->with('success', "Pesan pengingat perwalian berhasil dikirim via WhatsApp ke {$student->name} ({$phone}).");
+        }
+
+        return redirect()->back()
+            ->with('warning', "Pesan tidak dapat terkirim otomatis melalui gateway WhatsApp (gateway belum aktif atau sedang offline). Nomor WA mahasiswa: {$phone}.");
+    }
+}

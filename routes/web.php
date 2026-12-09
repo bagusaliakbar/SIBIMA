@@ -12,6 +12,7 @@ Route::middleware('throttle:30,1')->group(function () {
     Route::get('/verify/document/{token}', [App\Http\Controllers\DocumentVerificationController::class, 'verify'])->name('document.verify');
     Route::get('/verify/skl/{token}', [App\Http\Controllers\GraduationController::class, 'verifySkl'])->name('skl.verify');
     Route::get('/verify/sk-pembimbing/{token}', [App\Http\Controllers\AdvisorDecreeController::class, 'verify'])->name('sk-pembimbing.verify');
+    Route::get('/verify/perwalian/{token}', [App\Http\Controllers\PerwalianController::class, 'verifyCard'])->name('perwalian.verify');
 });
 Route::get('/faq', [App\Http\Controllers\FaqController::class, 'index'])->name('faqs.index');
 Route::get('/akses/{secret}', [App\Http\Controllers\MaintenanceModeController::class, 'bypass'])
@@ -27,6 +28,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/portal', [App\Http\Controllers\PortalController::class, 'index'])->name('portal.index');
     Route::get('/portal/switch/{module}', [App\Http\Controllers\PortalController::class, 'switch'])->name('portal.switch');
     Route::get('/perwalian', [App\Http\Controllers\PerwalianController::class, 'index'])->name('perwalian.index');
+    Route::post('/perwalian/sessions', [App\Http\Controllers\PerwalianController::class, 'storeSession'])->name('perwalian.sessions.store');
+    Route::put('/perwalian/sessions/{session}', [App\Http\Controllers\PerwalianController::class, 'updateSession'])->name('perwalian.sessions.update');
+    Route::post('/perwalian/sessions/{session}/review', [App\Http\Controllers\PerwalianController::class, 'reviewSession'])->name('perwalian.sessions.review');
+    Route::get('/perwalian/kartu-kendali/{student?}', [App\Http\Controllers\PerwalianController::class, 'printControlCard'])->name('perwalian.control-card');
     Route::get('/mbkm', [App\Http\Controllers\MbkmController::class, 'index'])->name('mbkm.index');
 
     Route::get('/users/{user}/avatar', [App\Http\Controllers\UserController::class, 'avatar'])
@@ -330,6 +335,14 @@ Route::middleware('auth')->group(function () {
         Route::post('/users/{user}/reset-password', [App\Http\Controllers\UserController::class, 'resetPassword'])->name('users.reset-password');
         Route::post('/users/{user}/impersonate', [App\Http\Controllers\ImpersonationController::class, 'start'])->name('users.impersonate');
         Route::resource('users', App\Http\Controllers\UserController::class)->except(['show']);
+
+        // Perwalian Akademik Management (Admin & Kaprodi)
+        Route::get('/perwalian/assignments', [App\Http\Controllers\PerwalianAdminController::class, 'assignments'])->name('perwalian.assignments.index');
+        Route::post('/perwalian/assignments', [App\Http\Controllers\PerwalianAdminController::class, 'assign'])->name('perwalian.assignments.store');
+        Route::post('/perwalian/assignments/import', [App\Http\Controllers\PerwalianAdminController::class, 'importAssignments'])->name('perwalian.assignments.import');
+        Route::get('/perwalian/assignments/template', [App\Http\Controllers\PerwalianAdminController::class, 'downloadTemplate'])->name('perwalian.assignments.template');
+        Route::get('/perwalian/monitoring', [App\Http\Controllers\PerwalianAdminController::class, 'monitoring'])->name('perwalian.monitoring.index');
+        Route::post('/perwalian/monitoring/{student}/remind', [App\Http\Controllers\PerwalianAdminController::class, 'remindStudent'])->name('perwalian.monitoring.remind');
 
         // Academic Period Management (Master Semester Lintas Modul)
         Route::get('/admin/academic-periods', [App\Http\Controllers\AcademicPeriodController::class, 'index'])->name('admin.academic-periods.index');

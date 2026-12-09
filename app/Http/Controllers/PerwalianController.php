@@ -2,9 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AcademicAdvisor;
 use App\Models\AcademicPeriod;
+use App\Models\ActivityLog;
+use App\Models\AdvisingSession;
+use App\Models\User;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 class PerwalianController extends Controller
 {
@@ -22,13 +28,365 @@ class PerwalianController extends Controller
 
         $request->session()->put('active_module', 'perwalian');
 
-        $activePeriod = null;
-        try {
-            $activePeriod = AcademicPeriod::active();
-        } catch (\Throwable $e) {
-            $activePeriod = null;
+        $periods = AcademicPeriod::orderByDesc('is_active')
+            ->orderByDesc('start_date')
+            ->orderByDesc('id')
+            ->get();
+
+        $activePeriod = AcademicPeriod::active() ?? $periods->first();
+        $selectedPeriodId = $request->filled('period_id')
+            ? (int) $request->input('period_id')
+            : ($activePeriod?->id);
+
+        $sessionTypes = AdvisingSession::TYPES;
+
+        if ($user->role === 'mahasiswa') {
+            $assignment = AcademicAdvisor::with('advisor:id,name,identifier,email,phone_number,avatar')
+                ->where('student_id', $user->id)
+                ->first();
+
+            $baseQuery = AdvisingSession::where('student_id', $user->id);
+            $stats = [
+                'total' => (clone $baseQuery)->count(),
+                'approved' => (clone $baseQuery)->where('status', 'approved')->count(),
+                'pending' => (clone $baseQuery)->where('status', 'pending')->count(),
+                'revision' => (clone $baseQuery)->where('status', 'revision')->count(),
+            ];
+
+            $sessions = AdvisingSession::with(['academicPeriod', 'advisor:id,name,identifier'])
+                ->where('student_id', $user->id)
+                ->when($request->filled('period_id'), fn ($q) => $q->where('academic_period_id', $selectedPeriodId))
+                ->orderByDesc('session_date')
+                ->orderByDesc('id')
+                ->paginate(10)
+                ->withQueryString();
+
+            return view('perwalian.index', compact(
+                'user',
+                'periods',
+                'activePeriod',
+                'selectedPeriodId',
+                'sessionTypes',
+                'assignment',
+                'sessions',
+                'stats'
+            ));
         }
 
-        return view('perwalian.index', compact('user', 'activePeriod'));
+        if ($user->role === 'dosen') {
+            $advisees = AcademicAdvisor::with('student:id,name,identifier,study_program,entry_year,phone_number,avatar')
+                ->where('advisor_id', $user->id)
+                ->get()
+                ->sortBy(fn ($a) => $a->student?->name ?? '')
+                ->values();
+
+            $baseQuery = AdvisingSession::where('advisor_id', $user->id);
+            $stats = [
+                'advisees' => $advisees->count(),
+                'pending' => (clone $baseQuery)->where('status', 'pending')->count(),
+                'approved' => (clone $baseQuery)->where('status', 'approved')->count(),
+                'revision' => (clone $baseQuery)->where('status', 'revision')->count(),
+            ];
+
+            $sessions = AdvisingSession::with(['academicPeriod', 'student:id,name,identifier,study_program,entry_year,avatar'])
+                ->where('advisor_id', $user->id)
+                ->when($request->filled('period_id'), fn ($q) => $q->where('academic_period_id', $selectedPeriodId))
+                ->when($request->filled('status'), fn ($q) => $q->where('status', $request->input('status')))
+                ->when($request->filled('search'), function ($q) use ($request) {
+                    $search = trim((string) $request->input('search'));
+                    $q->whereHas('student', fn ($sq) => $sq->where('name', 'like', "%{$search}%")->orWhere('identifier', 'like', "%{$search}%"));
+                })
+                ->orderByRaw("CASE WHEN status = 'pending' THEN 0 WHEN status = 'revision' THEN 1 ELSE 2 END")
+                ->orderByDesc('session_date')
+                ->orderByDesc('id')
+                ->paginate(12)
+                ->withQueryString();
+
+            return view('perwalian.index', compact(
+                'user',
+                'periods',
+                'activePeriod',
+                'selectedPeriodId',
+                'sessionTypes',
+                'advisees',
+                'sessions',
+                'stats'
+            ));
+        }
+
+        // Admin & Kaprodi Overview
+        $totalStudents = User::where('role', 'mahasiswa')->where('is_active', true)->count();
+        $assignedStudents = AcademicAdvisor::whereHas('student', fn ($q) => $q->where('role', 'mahasiswa')->where('is_active', true))->count();
+
+        $periodSessionsQuery = AdvisingSession::when($selectedPeriodId, fn ($q) => $q->where('academic_period_id', $selectedPeriodId));
+        $stats = [
+            'total_students' => $totalStudents,
+            'assigned_students' => $assignedStudents,
+            'unassigned_students' => max(0, $totalStudents - $assignedStudents),
+            'period_sessions' => (clone $periodSessionsQuery)->count(),
+            'approved_sessions' => (clone $periodSessionsQuery)->where('status', 'approved')->count(),
+            'pending_sessions' => (clone $periodSessionsQuery)->where('status', 'pending')->count(),
+        ];
+
+        $recentSessions = AdvisingSession::with(['academicPeriod', 'student:id,name,identifier,study_program,entry_year', 'advisor:id,name,identifier'])
+            ->when($selectedPeriodId, fn ($q) => $q->where('academic_period_id', $selectedPeriodId))
+            ->orderByDesc('session_date')
+            ->orderByDesc('id')
+            ->paginate(12)
+            ->withQueryString();
+
+        return view('perwalian.index', compact(
+            'user',
+            'periods',
+            'activePeriod',
+            'selectedPeriodId',
+            'sessionTypes',
+            'stats',
+            'recentSessions'
+        ));
+    }
+
+    public function storeSession(Request $request)
+    {
+        $user = Auth::user();
+        if ($user->role !== 'mahasiswa') {
+            abort(403);
+        }
+
+        $assignment = AcademicAdvisor::where('student_id', $user->id)->first();
+        if (! $assignment) {
+            return redirect()->route('perwalian.index')
+                ->with('error', 'Dosen Pembimbing Akademik (PA) Anda belum ditetapkan. Silakan hubungi Kaprodi atau Admin.');
+        }
+
+        $validated = $request->validate([
+            'academic_period_id' => ['required', 'integer', 'exists:academic_periods,id'],
+            'session_type' => ['required', 'string', Rule::in(array_keys(AdvisingSession::TYPES))],
+            'session_date' => ['required', 'date'],
+            'ips_previous' => ['nullable', 'numeric', 'min:0', 'max:4'],
+            'ipk_current' => ['nullable', 'numeric', 'min:0', 'max:4'],
+            'sks_planned' => ['nullable', 'integer', 'min:0', 'max:30'],
+            'study_plan' => ['required', 'string', 'min:5', 'max:3000'],
+            'student_notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $session = AdvisingSession::create([
+            'academic_period_id' => $validated['academic_period_id'],
+            'student_id' => $user->id,
+            'advisor_id' => $assignment->advisor_id,
+            'session_type' => $validated['session_type'],
+            'session_date' => $validated['session_date'],
+            'ips_previous' => $validated['ips_previous'] ?? null,
+            'ipk_current' => $validated['ipk_current'] ?? null,
+            'sks_planned' => $validated['sks_planned'] ?? null,
+            'study_plan' => $validated['study_plan'],
+            'student_notes' => $validated['student_notes'] ?? null,
+            'status' => 'pending',
+        ]);
+
+        ActivityLog::log(
+            'Pengajuan Perwalian Akademik',
+            "Mahasiswa mengajukan sesi {$session->session_type_label}.",
+            'Perwalian',
+            $session
+        );
+
+        return redirect()->route('perwalian.index')
+            ->with('success', 'Pengajuan konsultasi perwalian berhasil dikirim ke Dosen PA.');
+    }
+
+    public function updateSession(Request $request, AdvisingSession $session)
+    {
+        $user = Auth::user();
+        if ($user->role !== 'mahasiswa' || (int) $session->student_id !== (int) $user->id) {
+            abort(403);
+        }
+
+        if ($session->status === 'approved') {
+            return redirect()->route('perwalian.index')
+                ->with('error', 'Sesi perwalian yang sudah disetujui Dosen PA tidak dapat diubah.');
+        }
+
+        $validated = $request->validate([
+            'session_type' => ['required', 'string', Rule::in(array_keys(AdvisingSession::TYPES))],
+            'session_date' => ['required', 'date'],
+            'ips_previous' => ['nullable', 'numeric', 'min:0', 'max:4'],
+            'ipk_current' => ['nullable', 'numeric', 'min:0', 'max:4'],
+            'sks_planned' => ['nullable', 'integer', 'min:0', 'max:30'],
+            'study_plan' => ['required', 'string', 'min:5', 'max:3000'],
+            'student_notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $session->update([
+            'session_type' => $validated['session_type'],
+            'session_date' => $validated['session_date'],
+            'ips_previous' => $validated['ips_previous'] ?? null,
+            'ipk_current' => $validated['ipk_current'] ?? null,
+            'sks_planned' => $validated['sks_planned'] ?? null,
+            'study_plan' => $validated['study_plan'],
+            'student_notes' => $validated['student_notes'] ?? null,
+            'status' => 'pending',
+            'reviewed_at' => null,
+            'verification_token' => null,
+        ]);
+
+        ActivityLog::log(
+            'Perbarui Pengajuan Perwalian',
+            "Mahasiswa memperbarui sesi {$session->session_type_label}.",
+            'Perwalian',
+            $session
+        );
+
+        return redirect()->route('perwalian.index')
+            ->with('success', 'Data konsultasi perwalian berhasil diperbarui dan diajukan ulang.');
+    }
+
+    public function reviewSession(Request $request, AdvisingSession $session)
+    {
+        $user = Auth::user();
+        $isManager = in_array($user->role, ['admin', 'kaprodi'], true);
+        $isAssignedAdvisor = (int) $session->advisor_id === (int) $user->id && in_array($user->role, ['dosen', 'kaprodi'], true);
+
+        if (! $isManager && ! $isAssignedAdvisor) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'status' => ['required', 'string', Rule::in(['approved', 'revision'])],
+            'advisor_notes' => ['required_if:status,revision', 'nullable', 'string', 'max:2000'],
+        ], [
+            'advisor_notes.required_if' => 'Catatan revisi wajib diisi apabila meminta perbaikan kepada mahasiswa.',
+        ]);
+
+        $session->status = $validated['status'];
+        $session->advisor_notes = $validated['advisor_notes'] ?? null;
+        $session->reviewed_at = now();
+
+        if ($validated['status'] === 'approved') {
+            $session->verification_token = $session->verification_token
+                ?: hash('sha256', \Illuminate\Support\Str::uuid()->toString() . '|' . $session->id . '|' . microtime(true));
+        } else {
+            $session->verification_token = null;
+        }
+
+        $session->save();
+
+        ActivityLog::log(
+            $validated['status'] === 'approved' ? 'ACC Perwalian Akademik' : 'Revisi Perwalian Akademik',
+            "Dosen PA memberikan status {$session->status_label} untuk {$session->student?->name}.",
+            'Perwalian',
+            $session,
+            [
+                'status' => $session->status_label,
+                'catatan_pa' => $session->advisor_notes,
+            ]
+        );
+
+        return redirect()->route('perwalian.index')
+            ->with('success', $validated['status'] === 'approved'
+                ? 'Sesi perwalian berhasil disetujui (ACC PA).'
+                : 'Catatan revisi perwalian berhasil dikirim ke mahasiswa.');
+    }
+
+    public function printControlCard(Request $request, ?User $student = null)
+    {
+        $user = Auth::user();
+        $targetStudent = $student ?? $user;
+
+        if ($targetStudent->role !== 'mahasiswa') {
+            abort(404);
+        }
+
+        if ($user->role === 'mahasiswa') {
+            if ((int) $targetStudent->id !== (int) $user->id) {
+                abort(403);
+            }
+        } elseif ($user->role === 'dosen') {
+            $isAdvisee = AcademicAdvisor::where('student_id', $targetStudent->id)
+                ->where('advisor_id', $user->id)
+                ->exists();
+            if (! $isAdvisee) {
+                abort(403);
+            }
+        } elseif (! in_array($user->role, ['admin', 'kaprodi'], true)) {
+            abort(403);
+        }
+
+        $period = $request->filled('period_id')
+            ? AcademicPeriod::find($request->input('period_id'))
+            : AcademicPeriod::active();
+
+        $assignment = AcademicAdvisor::with('advisor')
+            ->where('student_id', $targetStudent->id)
+            ->first();
+
+        $sessions = AdvisingSession::with(['academicPeriod', 'advisor'])
+            ->where('student_id', $targetStudent->id)
+            ->when($period, fn ($q) => $q->where('academic_period_id', $period->id))
+            ->orderBy('session_date')
+            ->orderBy('id')
+            ->get();
+
+        $approvedSession = $sessions->where('status', 'approved')->sortByDesc('id')->first();
+        $advisor = $approvedSession?->advisor ?? $assignment?->advisor;
+
+        $qrSvgBase64 = null;
+        $verifyUrl = null;
+        if ($approvedSession) {
+            $token = $approvedSession->ensureVerificationToken();
+            $verifyUrl = route('perwalian.verify', $token);
+            try {
+                $qrSvg = \SimpleSoftwareIO\QrCode\Facades\QrCode::format('svg')
+                    ->size(64)
+                    ->margin(0)
+                    ->generate($verifyUrl);
+                $qrSvgBase64 = base64_encode($qrSvg);
+            } catch (\Throwable $e) {
+                $qrSvgBase64 = null;
+            }
+        }
+
+        $hasGd = extension_loaded('gd');
+        $advisorSignature = ($hasGd && $approvedSession) ? ($advisor?->decrypted_signature) : null;
+
+        $logoBase64 = null;
+        if ($hasGd) {
+            foreach ([public_path('logo_unsub.png'), base_path('logo_unsub.png')] as $candidate) {
+                if (is_file($candidate) && is_readable($candidate)) {
+                    $logoBase64 = base64_encode(file_get_contents($candidate));
+                    break;
+                }
+            }
+        }
+
+        $pdf = Pdf::loadView('perwalian.pdf_control_card', [
+            'student' => $targetStudent,
+            'advisor' => $advisor,
+            'period' => $period,
+            'sessions' => $sessions,
+            'approvedSession' => $approvedSession,
+            'advisorSignature' => $advisorSignature,
+            'qrSvgBase64' => $qrSvgBase64,
+            'verifyUrl' => $verifyUrl,
+            'logoBase64' => $logoBase64,
+        ])->setPaper('a4', 'portrait');
+
+        $filename = 'Kartu_Kendali_Perwalian_' . str_replace(' ', '_', $targetStudent->identifier ?? $targetStudent->name) . '.pdf';
+
+        return $pdf->stream($filename);
+    }
+
+    public function verifyCard(string $token)
+    {
+        $session = AdvisingSession::with(['student', 'advisor', 'academicPeriod'])
+            ->where('verification_token', $token)
+            ->where('status', 'approved')
+            ->first();
+
+        if (! $session) {
+            return view('verification.invalid');
+        }
+
+        return view('perwalian.verify', compact('session'));
     }
 }

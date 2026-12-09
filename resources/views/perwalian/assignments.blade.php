@@ -1,0 +1,281 @@
+<x-app-layout>
+    <x-slot name="header">
+        <div class="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <x-breadcrumb :items="[
+                    ['label' => 'Perwalian Akademik', 'route' => route('perwalian.index')],
+                    ['label' => 'Penetapan Dosen PA', 'route' => null],
+                ]" />
+                <h1 class="text-xl sm:text-2xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">
+                    Penetapan Dosen Wali (PA)
+                </h1>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                    Tetapkan 1 Dosen Pembimbing Akademik tetap per mahasiswa atau lakukan pemetaan massal via Excel/CSV.
+                </p>
+            </div>
+        </div>
+    </x-slot>
+
+    <div
+        x-data="paAssignmentsPage()"
+        class="w-full space-y-6"
+    >
+        @if(session('success'))
+            <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 flex items-center gap-3">
+                <span class="w-8 h-8 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" /></svg>
+                </span>
+                <p class="text-xs sm:text-sm font-semibold text-emerald-800 dark:text-emerald-200">{{ session('success') }}</p>
+            </div>
+        @endif
+
+        @if(session('import_errors'))
+            <div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 space-y-1">
+                <p class="text-xs font-bold text-amber-800 dark:text-amber-200">Catatan Baris Import:</p>
+                <ul class="list-disc list-inside text-xs text-amber-700 dark:text-amber-300 space-y-0.5">
+                    @foreach(session('import_errors') as $err)
+                        <li>{{ $err }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        @if($errors->any())
+            <div class="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 space-y-1">
+                <p class="text-xs font-bold text-rose-800 dark:text-rose-200">Periksa input penetapan PA:</p>
+                <ul class="list-disc list-inside text-xs text-rose-700 dark:text-rose-300 space-y-0.5">
+                    @foreach($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        {{-- Stats Row --}}
+        <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Total Mahasiswa Aktif</p>
+                <p class="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1 tabular-nums">{{ $stats['total'] }}</p>
+            </div>
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Sudah Punya Dosen PA</p>
+                <p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">{{ $stats['assigned'] }}</p>
+            </div>
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Belum Punya Dosen PA</p>
+                <p class="text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1 tabular-nums">{{ $stats['unassigned'] }}</p>
+            </div>
+        </section>
+
+        {{-- 2-Tier Table Card --}}
+        <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+            {{-- Tier 1 --}}
+            <div class="p-4 sm:px-6 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">Pemetaan Mahasiswa &amp; Dosen PA</h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Penetapan berlaku berkelanjutan dari Semester 1 hingga Lulus (dapat dipindah sewaktu-waktu).</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <a href="{{ route('perwalian.assignments.template') }}" class="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5">
+                        Unduh Template CSV
+                    </a>
+                    <button type="button" @click="importModalOpen = true" class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-1.5 cursor-pointer">
+                        Import Excel / CSV
+                    </button>
+                </div>
+            </div>
+
+            {{-- Tier 2 Filters --}}
+            <form method="GET" action="{{ route('perwalian.assignments.index') }}" class="px-4 sm:px-6 py-3.5 border-t border-b border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 flex-1">
+                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari nama atau NPM..." class="h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 sm:w-56" />
+                    <select name="study_program" class="h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200">
+                        <option value="">Semua Prodi</option>
+                        @foreach($studyPrograms as $prodi)
+                            <option value="{{ $prodi }}" @selected(request('study_program') === $prodi)>{{ $prodi }}</option>
+                        @endforeach
+                    </select>
+                    <select name="entry_year" class="h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200">
+                        <option value="">Semua Angkatan</option>
+                        @foreach($entryYears as $yr)
+                            <option value="{{ $yr }}" @selected((string) request('entry_year') === (string) $yr)>Angkatan {{ $yr }}</option>
+                        @endforeach
+                    </select>
+                    <select name="assignment_status" class="h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200">
+                        <option value="">Semua Status PA</option>
+                        <option value="assigned" @selected(request('assignment_status') === 'assigned')>Sudah Ada PA</option>
+                        <option value="unassigned" @selected(request('assignment_status') === 'unassigned')>Belum Ada PA</option>
+                    </select>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button type="submit" class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">Terapkan</button>
+                    @if(request()->hasAny(['search', 'study_program', 'entry_year', 'assignment_status']))
+                        <a href="{{ route('perwalian.assignments.index') }}" class="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center">Reset</a>
+                    @endif
+                </div>
+            </form>
+
+            {{-- Table --}}
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-left">
+                    <thead class="bg-slate-50/70 dark:bg-slate-800/50">
+                        <tr>
+                            <th class="px-4 sm:px-6 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Mahasiswa</th>
+                            <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Prodi &amp; Angkatan</th>
+                            <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Dosen Pembimbing Akademik (PA)</th>
+                            <th class="px-4 sm:px-6 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                        @forelse($students as $student)
+                            @php $pa = $student->academicAdvisorAssignment; @endphp
+                            <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
+                                <td class="px-4 sm:px-6 py-3.5">
+                                    <p class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100">{{ $student->name }}</p>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">{{ $student->identifier ?? '-' }}</p>
+                                </td>
+                                <td class="px-4 py-3.5 text-xs text-slate-600 dark:text-slate-300">
+                                    {{ $student->study_program ?? '-' }} &middot; {{ $student->entry_year ?? '-' }}
+                                </td>
+                                <td class="px-4 py-3.5">
+                                    @if($pa && $pa->advisor)
+                                        <div class="space-y-0.5">
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60">
+                                                {{ $pa->advisor->name }}
+                                            </span>
+                                            <p class="text-[11px] text-slate-500 dark:text-slate-400">NIDN: {{ $pa->advisor->identifier ?? '-' }}</p>
+                                        </div>
+                                    @else
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">
+                                            Belum Ditetapkan
+                                        </span>
+                                    @endif
+                                </td>
+                                <td class="px-4 sm:px-6 py-3.5 text-right whitespace-nowrap">
+                                    <button
+                                        type="button"
+                                        @click="openAssignModal(@js([
+                                            'student_id' => $student->id,
+                                            'student_name' => $student->name,
+                                            'student_identifier' => $student->identifier ?? '-',
+                                            'advisor_id' => $pa?->advisor_id ?? '',
+                                            'notes' => $pa?->notes ?? '',
+                                        ]))"
+                                        class="h-8 px-3 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer"
+                                    >
+                                        {{ $pa ? 'Ganti PA' : 'Tetapkan PA' }}
+                                    </button>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="4" class="px-6 py-10 text-center text-xs text-slate-500 dark:text-slate-400">
+                                    Tidak ada mahasiswa yang cocok dengan filter ini.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+
+            @if($students->hasPages())
+                <div class="px-4 sm:px-6 py-3 border-t border-slate-200 dark:border-slate-800">
+                    {{ $students->links() }}
+                </div>
+            @endif
+        </section>
+
+        {{-- Assign Modal --}}
+        <div x-show="assignModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs" role="dialog" aria-modal="true">
+            <div @click.away="assignModalOpen = false" class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Tetapkan Dosen PA</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400" x-text="assignForm.student_name + ' (' + assignForm.student_identifier + ')'"></p>
+                    </div>
+                    <button type="button" @click="assignModalOpen = false" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                    </button>
+                </div>
+
+                <form action="{{ route('perwalian.assignments.store') }}" method="POST" class="p-5 space-y-4">
+                    @csrf
+                    <input type="hidden" name="student_id" :value="assignForm.student_id" />
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Pilih Dosen PA</label>
+                        <select name="advisor_id" x-model="assignForm.advisor_id" required class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100">
+                            <option value="">-- Pilih Dosen --</option>
+                            @foreach($advisors as $adv)
+                                <option value="{{ $adv->id }}">{{ $adv->name }} ({{ $adv->identifier ?? '-' }})</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Catatan (Opsional)</label>
+                        <textarea name="notes" x-model="assignForm.notes" rows="2" placeholder="Nomor SK PA atau catatan perpindahan wali..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100"></textarea>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2">
+                        <button type="button" @click="assignModalOpen = false" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer">Batal</button>
+                        <button type="submit" class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">Simpan Penetapan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        {{-- Import Excel Modal --}}
+        <div x-show="importModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs" role="dialog" aria-modal="true">
+            <div @click.away="importModalOpen = false" class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                    <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Import Pemetaan Dosen PA</h3>
+                    <button type="button" @click="importModalOpen = false" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                    </button>
+                </div>
+
+                <form action="{{ route('perwalian.assignments.import') }}" method="POST" enctype="multipart/form-data" class="p-5 space-y-4">
+                    @csrf
+                    <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                        Unggah file Excel/CSV dengan header kolom <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono">npm</code> dan <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono">nidn_atau_nama_dosen_pa</code>.
+                    </p>
+                    <input type="file" name="file" accept=".xlsx,.xls,.csv" required class="w-full text-xs text-slate-700 dark:text-slate-200 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-orange-50 file:text-orange-700 hover:file:bg-orange-100" />
+                    <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2">
+                        <button type="button" @click="importModalOpen = false" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer">Batal</button>
+                        <button type="submit" class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">Proses Import</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    @push('scripts')
+        <script>
+            function paAssignmentsPage() {
+                return {
+                    assignModalOpen: false,
+                    importModalOpen: false,
+                    assignForm: {
+                        student_id: '',
+                        student_name: '',
+                        student_identifier: '',
+                        advisor_id: '',
+                        notes: '',
+                    },
+                    openAssignModal(item) {
+                        this.assignForm = {
+                            student_id: item.student_id,
+                            student_name: item.student_name,
+                            student_identifier: item.student_identifier,
+                            advisor_id: item.advisor_id || '',
+                            notes: item.notes || '',
+                        };
+                        this.assignModalOpen = true;
+                    },
+                };
+            }
+        </script>
+    @endpush
+</x-app-layout>
