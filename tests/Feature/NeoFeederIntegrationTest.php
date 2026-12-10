@@ -222,15 +222,15 @@ test('sync period pulls krs and akm into snapshots and surfaces them across perw
     $this->actingAs($dosen)
         ->get(route('perwalian.students.index'))
         ->assertOk()
-        ->assertSee('KRS Feeder: Sudah (7 SKS)')
-        ->assertSee('KRS Feeder: Belum')
+        ->assertSee('KRS (7 SKS)')
+        ->assertSee('KRS: Belum Ada Data')
         ->assertSee('IPK 3.68');
 
     $this->actingAs($kaprodi)
         ->get(route('perwalian.monitoring.index', ['period_id' => $period->id]))
         ->assertOk()
-        ->assertSee('KRS Feeder: Sudah (7 SKS)')
-        ->assertSee('KRS Feeder: Belum');
+        ->assertSee('KRS (7 SKS)')
+        ->assertSee('KRS: Belum Ada Data');
 
     // Auto-prefilled in student Perwalian workspace
     $this->actingAs($studentWithKrs)

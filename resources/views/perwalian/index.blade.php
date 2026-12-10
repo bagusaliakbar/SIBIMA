@@ -151,25 +151,8 @@
                 </div>
             </section>
 
-            {{-- Student Stats --}}
-            <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-                    <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Total Sesi Perwalian</p>
-                    <p class="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1 tabular-nums">{{ $stats['total'] }}</p>
-                </div>
-                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-                    <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Disetujui PA</p>
-                    <p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">{{ $stats['approved'] }}</p>
-                </div>
-                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-                    <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Menunggu ACC</p>
-                    <p class="text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1 tabular-nums">{{ $stats['pending'] }}</p>
-                </div>
-                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-                    <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Perlu Revisi</p>
-                    <p class="text-2xl font-bold text-rose-600 dark:text-rose-400 mt-1 tabular-nums">{{ $stats['revision'] }}</p>
-                </div>
-            </section>
+            {{-- Dashboard Perjalanan Perwalian (Mahasiswa) --}}
+            @include('perwalian.dashboard.student')
 
             {{-- Student Sessions List --}}
             <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
@@ -264,25 +247,8 @@
                 @endif
             </section>
         @elseif($user->role === 'dosen')
-            {{-- Dosen PA Stats --}}
-            <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-                    <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Mahasiswa Bimbingan PA</p>
-                    <p class="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1 tabular-nums">{{ $stats['advisees'] }}</p>
-                </div>
-                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-                    <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Menunggu Review PA</p>
-                    <p class="text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1 tabular-nums">{{ $stats['pending'] }}</p>
-                </div>
-                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-                    <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Sudah ACC PA</p>
-                    <p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">{{ $stats['approved'] }}</p>
-                </div>
-                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-                    <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Diminta Revisi</p>
-                    <p class="text-2xl font-bold text-rose-600 dark:text-rose-400 mt-1 tabular-nums">{{ $stats['revision'] }}</p>
-                </div>
-            </section>
+            {{-- Dashboard Dosen PA --}}
+            @include('perwalian.dashboard.advisor')
 
             {{-- Dosen PA Sessions Review Table --}}
             <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
@@ -390,25 +356,8 @@
                 @endif
             </section>
         @else
-            {{-- Admin & Kaprodi Overview --}}
-            <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-                    <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Mahasiswa Aktif</p>
-                    <p class="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1 tabular-nums">{{ $stats['total_students'] }}</p>
-                </div>
-                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-                    <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Sudah Punya Dosen PA</p>
-                    <p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">{{ $stats['assigned_students'] }}</p>
-                </div>
-                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-                    <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Belum Punya Dosen PA</p>
-                    <p class="text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1 tabular-nums">{{ $stats['unassigned_students'] }}</p>
-                </div>
-                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-                    <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Perwalian ACC Periode Ini</p>
-                    <p class="text-2xl font-bold text-blue-600 dark:text-blue-400 mt-1 tabular-nums">{{ $stats['approved_sessions'] }}</p>
-                </div>
-            </section>
+            {{-- Dashboard Admin & Kaprodi --}}
+            @include('perwalian.dashboard.manager')
 
             <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div class="space-y-1.5">

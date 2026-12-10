@@ -415,3 +415,41 @@ test('mahasiswa perwalian page scopes students strictly by logged-in dosen or ka
     expect($liveJson->json('html'))->toContain('Mahasiswa Milik A')
         ->not->toContain('Mahasiswa Milik B');
 });
+
+test('perwalian dashboard renders distinct views for mahasiswa, dosen pa, and kaprodi', function () {
+    $period = createActiveAcademicPeriod();
+    $dosen = User::factory()->create(['role' => 'dosen', 'name' => 'Dosen Dashboard', 'is_active' => true]);
+    $kaprodi = User::factory()->create(['role' => 'kaprodi', 'is_active' => true]);
+    $student = User::factory()->create(['role' => 'mahasiswa', 'name' => 'Mhs Dashboard', 'identifier' => '2210550201', 'entry_year' => 2022, 'is_active' => true]);
+
+    AcademicAdvisor::create(['student_id' => $student->id, 'advisor_id' => $dosen->id, 'assigned_at' => now()]);
+
+    AdvisingSession::create([
+        'academic_period_id' => $period->id,
+        'student_id' => $student->id,
+        'advisor_id' => $dosen->id,
+        'session_type' => AdvisingSession::TYPE_MANDATORY,
+        'session_date' => now()->toDateString(),
+        'study_plan' => 'Rencana studi semester berjalan.',
+        'status' => 'pending',
+    ]);
+
+    $this->actingAs($student)->get(route('perwalian.index'))
+        ->assertOk()
+        ->assertSee('Perjalanan Perwalian Semester Ini')
+        ->assertSee('Dosen PA Ditetapkan')
+        ->assertSee('Kartu Kendali');
+
+    $this->actingAs($dosen)->get(route('perwalian.index'))
+        ->assertOk()
+        ->assertSee('Perlu Tindakan Anda')
+        ->assertSee('Status Perwalian Semester')
+        ->assertSee('Sebaran IPK')
+        ->assertSee('Mhs Dashboard');
+
+    $this->actingAs($kaprodi)->get(route('perwalian.index'))
+        ->assertOk()
+        ->assertSee('Progres per Angkatan')
+        ->assertSee('Kepatuhan per Dosen PA')
+        ->assertSee('Angkatan 2022');
+});

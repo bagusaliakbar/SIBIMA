@@ -118,6 +118,31 @@ class PerwalianController extends Controller
                 ->paginate(12)
                 ->withQueryString();
 
+            $adviseeIds = $advisees->pluck('student_id')->all();
+            $dashboard = $this->summarizeStudents($adviseeIds, $selectedPeriodId);
+
+            $dashboard['pending_queue'] = $selectedPeriodId
+                ? AdvisingSession::with('student:id,name,identifier,entry_year,avatar')
+                    ->where('advisor_id', $user->id)
+                    ->where('academic_period_id', $selectedPeriodId)
+                    ->where('status', 'pending')
+                    ->orderBy('session_date')
+                    ->limit(6)
+                    ->get()
+                : collect();
+
+            $submittedIds = $selectedPeriodId
+                ? AdvisingSession::where('academic_period_id', $selectedPeriodId)
+                    ->where('session_type', AdvisingSession::TYPE_MANDATORY)
+                    ->whereIn('student_id', $adviseeIds)
+                    ->pluck('student_id')
+                    ->all()
+                : [];
+            $dashboard['not_yet'] = $advisees
+                ->filter(fn ($a) => $a->student && ! in_array($a->student_id, $submittedIds, true))
+                ->take(6)
+                ->values();
+
             return view('perwalian.index', compact(
                 'user',
                 'periods',
@@ -126,7 +151,8 @@ class PerwalianController extends Controller
                 'sessionTypes',
                 'advisees',
                 'sessions',
-                'stats'
+                'stats',
+                'dashboard'
             ));
         }
 
@@ -151,6 +177,52 @@ class PerwalianController extends Controller
             ->paginate(12)
             ->withQueryString();
 
+        $dashboard = $this->summarizeStudents(null, $selectedPeriodId);
+        $dashboard['unassigned'] = max(0, $totalStudents - $assignedStudents);
+        $dashboard['assigned'] = $assignedStudents;
+
+        $approvedIds = $selectedPeriodId
+            ? AdvisingSession::where('academic_period_id', $selectedPeriodId)
+                ->where('session_type', AdvisingSession::TYPE_MANDATORY)
+                ->where('status', 'approved')
+                ->pluck('student_id')
+                ->all()
+            : [];
+        $approvedLookup = array_flip($approvedIds);
+
+        $dashboard['by_cohort'] = User::where('role', 'mahasiswa')
+            ->where('is_active', true)
+            ->whereNotNull('entry_year')
+            ->get(['id', 'entry_year'])
+            ->groupBy('entry_year')
+            ->map(fn ($group, $year) => [
+                'year' => $year,
+                'total' => $group->count(),
+                'approved' => $group->filter(fn ($s) => isset($approvedLookup[$s->id]))->count(),
+            ])
+            ->sortByDesc('year')
+            ->take(8)
+            ->values();
+
+        $dashboard['by_advisor'] = AcademicAdvisor::with('advisor:id,name')
+            ->whereHas('student', fn ($q) => $q->where('role', 'mahasiswa')->where('is_active', true))
+            ->get(['student_id', 'advisor_id'])
+            ->groupBy('advisor_id')
+            ->map(function ($group) use ($approvedLookup) {
+                $total = $group->count();
+                $approved = $group->filter(fn ($a) => isset($approvedLookup[$a->student_id]))->count();
+
+                return [
+                    'name' => $group->first()->advisor?->name ?? '-',
+                    'total' => $total,
+                    'approved' => $approved,
+                    'rate' => $total > 0 ? round($approved / $total * 100) : 0,
+                ];
+            })
+            ->sortBy('rate')
+            ->take(6)
+            ->values();
+
         return view('perwalian.index', compact(
             'user',
             'periods',
@@ -158,8 +230,69 @@ class PerwalianController extends Controller
             'selectedPeriodId',
             'sessionTypes',
             'stats',
-            'recentSessions'
+            'recentSessions',
+            'dashboard'
         ));
+    }
+
+    /**
+     * Ringkasan status perwalian wajib, KRS (Neo Feeder), dan sebaran IPK.
+     * $studentIds = null berarti seluruh mahasiswa aktif.
+     */
+    private function summarizeStudents(?array $studentIds, ?int $periodId): array
+    {
+        $total = $studentIds === null
+            ? User::where('role', 'mahasiswa')->where('is_active', true)->count()
+            : count($studentIds);
+
+        $mandatory = collect();
+        $snapshots = collect();
+
+        if ($periodId) {
+            $mandatory = AdvisingSession::where('academic_period_id', $periodId)
+                ->where('session_type', AdvisingSession::TYPE_MANDATORY)
+                ->when($studentIds !== null, fn ($q) => $q->whereIn('student_id', $studentIds))
+                ->when($studentIds === null, fn ($q) => $q->whereHas('student', fn ($sq) => $sq->where('role', 'mahasiswa')->where('is_active', true)))
+                ->pluck('status', 'student_id');
+
+            $snapshots = StudentAcademicSnapshot::where('academic_period_id', $periodId)
+                ->when($studentIds !== null, fn ($q) => $q->whereIn('student_id', $studentIds))
+                ->when($studentIds === null, fn ($q) => $q->whereHas('student', fn ($sq) => $sq->where('role', 'mahasiswa')->where('is_active', true)))
+                ->get(['student_id', 'krs_submitted', 'ipk']);
+        }
+
+        $krsYes = $snapshots->where('krs_submitted', true)->count();
+
+        $buckets = [
+            ['label' => '< 2,00', 'count' => 0],
+            ['label' => '2,00 - 2,74', 'count' => 0],
+            ['label' => '2,75 - 3,24', 'count' => 0],
+            ['label' => '3,25 - 3,74', 'count' => 0],
+            ['label' => '≥ 3,75', 'count' => 0],
+        ];
+        $ipkKnown = 0;
+        foreach ($snapshots as $snap) {
+            if ($snap->ipk === null) {
+                continue;
+            }
+            $ipk = (float) $snap->ipk;
+            $ipkKnown++;
+            $idx = $ipk < 2.0 ? 0 : ($ipk < 2.75 ? 1 : ($ipk < 3.25 ? 2 : ($ipk < 3.75 ? 3 : 4)));
+            $buckets[$idx]['count']++;
+        }
+
+        return [
+            'total' => $total,
+            'approved' => $mandatory->filter(fn ($s) => $s === 'approved')->count(),
+            'pending' => $mandatory->filter(fn ($s) => $s === 'pending')->count(),
+            'revision' => $mandatory->filter(fn ($s) => $s === 'revision')->count(),
+            'belum' => max(0, $total - $mandatory->count()),
+            'krs_synced' => $snapshots->isNotEmpty(),
+            'krs_yes' => $krsYes,
+            'krs_no' => max(0, $total - $krsYes),
+            'ipk_buckets' => $buckets,
+            'ipk_known' => $ipkKnown,
+        ];
     }
 
     public function storeSession(Request $request)
