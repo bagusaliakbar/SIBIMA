@@ -403,4 +403,15 @@ test('mahasiswa perwalian page scopes students strictly by logged-in dosen or ka
         ->assertSee('Mahasiswa Milik Kaprodi')
         ->assertDontSee('Mahasiswa Milik A')
         ->assertDontSee('Mahasiswa Milik B');
+
+    // Live JSON search filters Dosen A's own students accurately
+    $liveJson = $this->actingAs($dosenA)
+        ->withHeaders(['X-Live-Filter' => '1'])
+        ->get(route('perwalian.students.index', ['search' => '2210550101']));
+
+    $liveJson->assertOk()
+        ->assertJsonPath('total', 1)
+        ->assertJsonStructure(['html', 'total', 'period_name', 'stats']);
+    expect($liveJson->json('html'))->toContain('Mahasiswa Milik A')
+        ->not->toContain('Mahasiswa Milik B');
 });

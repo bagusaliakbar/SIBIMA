@@ -1,0 +1,108 @@
+<div class="overflow-x-auto">
+    <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-left">
+        <thead class="bg-slate-50/70 dark:bg-slate-800/50">
+            <tr>
+                <th class="px-4 sm:px-6 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Mahasiswa</th>
+                <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Prodi &amp; Angkatan</th>
+                @if($user->role === 'admin')
+                    <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Dosen PA</th>
+                @endif
+                <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Kontak</th>
+                <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Status Perwalian</th>
+                <th class="px-4 sm:px-6 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-right">Aksi</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+            @forelse($students as $student)
+                @php
+                    $pa = $student->academicAdvisorAssignment;
+                    $mandatorySession = $student->advisingSessions->firstWhere('session_type', \App\Models\AdvisingSession::TYPE_MANDATORY);
+                    $latestSession = $mandatorySession ?? $student->advisingSessions->first();
+                    $consultationCount = $student->advisingSessions->where('session_type', \App\Models\AdvisingSession::TYPE_CONSULTATION)->count();
+                @endphp
+                <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
+                    <td class="px-4 sm:px-6 py-3.5">
+                        <div class="flex items-center gap-3">
+                            <img src="{{ $student->avatar_url }}" alt="{{ $student->name }}" class="w-9 h-9 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0">
+                            <div class="min-w-0">
+                                <p class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 truncate">{{ $student->name }}</p>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">{{ $student->identifier ?? '-' }}</p>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-4 py-3.5 text-xs text-slate-600 dark:text-slate-300">
+                        <p>{{ $student->study_program ?? '-' }}</p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Angkatan {{ $student->entry_year ?? '-' }}</p>
+                    </td>
+                    @if($user->role === 'admin')
+                        <td class="px-4 py-3.5 text-xs text-slate-700 dark:text-slate-200">
+                            {{ $pa?->advisor?->name ?? '-' }}
+                        </td>
+                    @endif
+                    <td class="px-4 py-3.5 text-xs text-slate-600 dark:text-slate-300">
+                        <p class="truncate max-w-[180px]">{{ $student->email ?? '-' }}</p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">{{ $student->phone_number ?: '-' }}</p>
+                    </td>
+                    <td class="px-4 py-3.5">
+                        @if($mandatorySession)
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border {{ $mandatorySession->status_badge_class }}">
+                                {{ $mandatorySession->status_label }}
+                            </span>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                                {{ $mandatorySession->session_date->locale('id')->translatedFormat('d M Y') }}
+                                @if($consultationCount > 0)
+                                    &middot; +{{ $consultationCount }} konsultasi
+                                @endif
+                            </p>
+                        @else
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60">
+                                Belum Perwalian
+                            </span>
+                            @if($consultationCount > 0)
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">+{{ $consultationCount }} konsultasi insidental</p>
+                            @endif
+                        @endif
+                    </td>
+                    <td class="px-4 sm:px-6 py-3.5 text-right whitespace-nowrap">
+                        <div class="inline-flex items-center justify-end gap-1.5">
+                            <a href="{{ route('perwalian.control-card', ['student' => $student->id, 'period_id' => $selectedPeriod?->id]) }}" target="_blank" class="h-8 px-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center">
+                                Kartu PDF
+                            </a>
+                            @if($latestSession)
+                                <button
+                                    type="button"
+                                    data-review-payload="{{ json_encode([
+                                        'studentName' => $student->name,
+                                        'studentIdentifier' => $student->identifier ?? '-',
+                                        'sessionType' => $latestSession->session_type_label,
+                                        'studyPlan' => $latestSession->study_plan,
+                                        'studentNotes' => $latestSession->student_notes ?? '',
+                                        'status' => $latestSession->status === 'revision' ? 'revision' : 'approved',
+                                        'advisorNotes' => $latestSession->advisor_notes ?? '',
+                                        'reviewUrl' => route('perwalian.sessions.review', $latestSession),
+                                    ]) }}"
+                                    class="h-8 px-3 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer"
+                                >
+                                    Tinjau / ACC
+                                </button>
+                            @endif
+                        </div>
+                    </td>
+                </tr>
+            @empty
+                <tr>
+                    <td colspan="{{ $user->role === 'admin' ? 6 : 5 }}" class="px-6 py-12 text-center space-y-1">
+                        <p class="text-sm font-bold text-slate-800 dark:text-slate-100">Belum Ada Mahasiswa Perwalian</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Belum ada mahasiswa bimbingan PA yang cocok dengan pencarian atau filter ini.</p>
+                    </td>
+                </tr>
+            @endforelse
+        </tbody>
+    </table>
+</div>
+
+@if($students->hasPages())
+    <div class="px-4 sm:px-6 py-3 border-t border-slate-200 dark:border-slate-800" data-live-pagination>
+        {{ $students->links() }}
+    </div>
+@endif

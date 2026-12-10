@@ -539,6 +539,15 @@ class PerwalianController extends Controller
             ->paginate(20)
             ->withQueryString();
 
+        if ($request->header('X-Live-Filter') === '1' || $request->wantsJson()) {
+            return response()->json([
+                'html' => view('perwalian.partials.students_table', compact('user', 'selectedPeriod', 'students'))->render(),
+                'total' => $students->total(),
+                'period_name' => $selectedPeriod?->name ?? 'Belum ada periode',
+                'stats' => $stats,
+            ]);
+        }
+
         $advisors = $user->role === 'admin'
             ? User::whereIn('role', ['dosen', 'kaprodi'])
                 ->where('is_active', true)
