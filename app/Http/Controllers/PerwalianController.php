@@ -6,6 +6,7 @@ use App\Models\AcademicAdvisor;
 use App\Models\AcademicPeriod;
 use App\Models\ActivityLog;
 use App\Models\AdvisingSession;
+use App\Models\StudentAcademicSnapshot;
 use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -68,6 +69,12 @@ class PerwalianController extends Controller
                     ->first()
                 : null;
 
+            $academicSnapshot = $activePeriod
+                ? StudentAcademicSnapshot::where('academic_period_id', $activePeriod->id)
+                    ->where('student_id', $user->id)
+                    ->first()
+                : null;
+
             return view('perwalian.index', compact(
                 'user',
                 'periods',
@@ -76,6 +83,7 @@ class PerwalianController extends Controller
                 'sessionTypes',
                 'assignment',
                 'mandatorySessionThisPeriod',
+                'academicSnapshot',
                 'sessions',
                 'stats'
             ));
@@ -505,6 +513,7 @@ class PerwalianController extends Controller
 
         $studentsQuery = (clone $scopedBase)->with([
             'academicAdvisorAssignment.advisor:id,name,identifier',
+            'academicSnapshots' => fn ($q) => $q->when($periodId, fn ($pq) => $pq->where('academic_period_id', $periodId)),
             'advisingSessions' => fn ($q) => $q
                 ->when($periodId, fn ($pq) => $pq->where('academic_period_id', $periodId))
                 ->orderByRaw('CASE WHEN session_type = ? THEN 0 ELSE 1 END', [AdvisingSession::TYPE_MANDATORY])

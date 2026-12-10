@@ -346,6 +346,10 @@ Route::middleware('auth')->group(function () {
         Route::get('/perwalian/assignments/export', [App\Http\Controllers\PerwalianAdminController::class, 'exportAssignments'])->name('perwalian.assignments.export');
         Route::get('/perwalian/monitoring', [App\Http\Controllers\PerwalianAdminController::class, 'monitoring'])->name('perwalian.monitoring.index');
         Route::post('/perwalian/monitoring/{student}/remind', [App\Http\Controllers\PerwalianAdminController::class, 'remindStudent'])->name('perwalian.monitoring.remind');
+        Route::get('/perwalian/neo-feeder', [App\Http\Controllers\NeoFeederController::class, 'index'])->name('perwalian.neo-feeder.index');
+        Route::put('/perwalian/neo-feeder', [App\Http\Controllers\NeoFeederController::class, 'update'])->name('perwalian.neo-feeder.update');
+        Route::post('/perwalian/neo-feeder/test', [App\Http\Controllers\NeoFeederController::class, 'testConnection'])->name('perwalian.neo-feeder.test');
+        Route::post('/perwalian/neo-feeder/sync', [App\Http\Controllers\NeoFeederController::class, 'sync'])->name('perwalian.neo-feeder.sync');
 
         // Academic Period Management (Master Semester Lintas Modul)
         Route::get('/admin/academic-periods', [App\Http\Controllers\AcademicPeriodController::class, 'index'])->name('admin.academic-periods.index');

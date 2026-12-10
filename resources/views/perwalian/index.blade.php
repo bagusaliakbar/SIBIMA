@@ -556,6 +556,19 @@
                             </div>
                         </div>
 
+                        @if(isset($academicSnapshot) && $academicSnapshot)
+                            <div class="p-3 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/60 text-xs text-blue-800 dark:text-blue-200">
+                                Data dari Neo Feeder tersedia:
+                                <strong class="font-semibold">
+                                    {{ $academicSnapshot->krs_submitted ? 'Sudah KRS (' . $academicSnapshot->krs_total_sks . ' SKS)' : 'Belum KRS' }}
+                                </strong>
+                                @if($academicSnapshot->ipk !== null)
+                                    &middot; IPK {{ number_format((float) $academicSnapshot->ipk, 2) }}
+                                @endif
+                                (nilai terisi otomatis, masih dapat disesuaikan).
+                            </div>
+                        @endif
+
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">IPS Semester Lalu</label>
@@ -682,6 +695,12 @@
     @push('scripts')
         <script>
             function perwalianWorkspace() {
+                const feederPrefill = @js([
+                    'ips' => isset($academicSnapshot) && $academicSnapshot?->ips !== null ? number_format((float) $academicSnapshot->ips, 2, '.', '') : '',
+                    'ipk' => isset($academicSnapshot) && $academicSnapshot?->ipk !== null ? number_format((float) $academicSnapshot->ipk, 2, '.', '') : '',
+                    'sks' => isset($academicSnapshot) && ($academicSnapshot?->krs_total_sks ?? 0) > 0 ? (string) $academicSnapshot->krs_total_sks : '',
+                ]);
+
                 return {
                     scheduleModalOpen: false,
                     sessionModalOpen: false,
@@ -690,9 +709,9 @@
                     sessionForm: {
                         session_type: @js(\App\Models\AdvisingSession::TYPE_MANDATORY),
                         session_date: @js(now()->format('Y-m-d')),
-                        ips_previous: '',
-                        ipk_current: '',
-                        sks_planned: '',
+                        ips_previous: feederPrefill.ips,
+                        ipk_current: feederPrefill.ipk,
+                        sks_planned: feederPrefill.sks,
                         study_plan: '',
                         student_notes: '',
                     },
@@ -713,9 +732,9 @@
                         this.sessionForm = {
                             session_type: type,
                             session_date: @js(now()->format('Y-m-d')),
-                            ips_previous: '',
-                            ipk_current: '',
-                            sks_planned: '',
+                            ips_previous: feederPrefill.ips,
+                            ipk_current: feederPrefill.ipk,
+                            sks_planned: feederPrefill.sks,
                             study_plan: '',
                             student_notes: '',
                         };

@@ -446,5 +446,13 @@ class User extends Authenticatable
     {
         return $this->hasMany(\App\Models\AdvisingSession::class, 'student_id')->orderByDesc('session_date')->orderByDesc('id');
     }
+
+    /**
+     * Academic snapshots synchronized from Neo Feeder PDDIKTI per period.
+     */
+    public function academicSnapshots(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(\App\Models\StudentAcademicSnapshot::class, 'student_id');
+    }
 }
 

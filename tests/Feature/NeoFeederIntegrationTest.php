@@ -1,0 +1,241 @@
+<?php
+
+use App\Models\AcademicAdvisor;
+use App\Models\AcademicPeriod;
+use App\Models\NeoFeederSetting;
+use App\Models\StudentAcademicSnapshot;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+
+uses(RefreshDatabase::class);
+
+test('admin and kaprodi can save encrypted neo feeder config while mahasiswa and dosen are forbidden', function () {
+    $kaprodi = User::factory()->create(['role' => 'kaprodi', 'is_active' => true]);
+    $dosen = User::factory()->create(['role' => 'dosen', 'is_active' => true]);
+    $student = User::factory()->create(['role' => 'mahasiswa', 'is_active' => true]);
+
+    $this->actingAs($student)
+        ->get(route('perwalian.neo-feeder.index'))
+        ->assertForbidden();
+
+    $this->actingAs($dosen)
+        ->put(route('perwalian.neo-feeder.update'), [
+            'ws_url' => 'http://feeder.unsub.ac.id:8100/ws/live2.php',
+        ])
+        ->assertForbidden();
+
+    $this->actingAs($kaprodi)
+        ->put(route('perwalian.neo-feeder.update'), [
+            'ws_url' => 'http://feeder.unsub.ac.id:8100/ws/live2.php',
+            'username' => '041010',
+            'password' => 'rahasia-feeder-123',
+            'prodi_ids_text' => 'prodi-si-1, prodi-ilkom-2',
+            'is_enabled' => '1',
+        ])
+        ->assertRedirect(route('perwalian.neo-feeder.index'))
+        ->assertSessionHas('success');
+
+    $setting = NeoFeederSetting::first();
+    expect($setting)->not->toBeNull();
+    expect($setting->ws_url)->toBe('http://feeder.unsub.ac.id:8100/ws/live2.php');
+    expect($setting->username)->toBe('041010');
+    expect($setting->password)->toBe('rahasia-feeder-123');
+    expect($setting->prodi_ids)->toBe(['prodi-si-1', 'prodi-ilkom-2']);
+    expect($setting->is_enabled)->toBeTrue();
+
+    // Ensure raw column in DB is encrypted (not plaintext)
+    $rawPassword = DB::table('neo_feeder_settings')->where('id', $setting->id)->value('password');
+    expect($rawPassword)->not->toBe('rahasia-feeder-123');
+});
+
+test('test connection verifies credentials and retrieves prodi list via neo feeder web service', function () {
+    $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+    NeoFeederSetting::create([
+        'ws_url' => 'http://feeder.unsub.ac.id:8100/ws/live2.php',
+        'username' => '041010',
+        'password' => 'rahasia-feeder-123',
+        'is_enabled' => true,
+    ]);
+
+    Http::fake([
+        'http://feeder.unsub.ac.id:8100/ws/live2.php' => function ($request) {
+            $act = $request['act'] ?? '';
+
+            if ($act === 'GetToken') {
+                return Http::response([
+                    'error_code' => 0,
+                    'error_desc' => '',
+                    'data' => ['token' => 'fake-feeder-token'],
+                ]);
+            }
+
+            if ($act === 'GetProdi') {
+                return Http::response([
+                    'error_code' => 0,
+                    'error_desc' => '',
+                    'data' => [
+                        [
+                            'id_prodi' => 'uuid-si',
+                            'kode_program_studi' => '57201',
+                            'nama_program_studi' => 'Sistem Informasi',
+                            'nama_jenjang_pendidikan' => 'S1',
+                        ],
+                    ],
+                ]);
+            }
+
+            return Http::response(['error_code' => 0, 'data' => []]);
+        },
+    ]);
+
+    $this->actingAs($admin)
+        ->post(route('perwalian.neo-feeder.test'))
+        ->assertRedirect(route('perwalian.neo-feeder.index'))
+        ->assertSessionHas('success');
+
+    $setting = NeoFeederSetting::first();
+    expect($setting->last_test_status)->toBe('ok');
+    expect($setting->last_test_message)->toContain('1 program studi');
+});
+
+test('sync period pulls krs and akm into snapshots and surfaces them across perwalian views', function () {
+    $period = AcademicPeriod::create([
+        'code' => '20261',
+        'name' => '2026/2027 Ganjil',
+        'academic_year' => '2026/2027',
+        'semester' => 'ganjil',
+        'start_date' => '2026-09-01',
+        'end_date' => '2027-01-31',
+        'advising_start_date' => now()->subDay()->toDateString(),
+        'advising_end_date' => now()->addDays(5)->toDateString(),
+        'is_active' => true,
+    ]);
+
+    $kaprodi = User::factory()->create(['role' => 'kaprodi', 'is_active' => true]);
+    $dosen = User::factory()->create(['role' => 'dosen', 'is_active' => true]);
+    $studentWithKrs = User::factory()->create([
+        'role' => 'mahasiswa',
+        'name' => 'Mahasiswa Sudah KRS',
+        'identifier' => 'D1A230001',
+        'is_active' => true,
+    ]);
+    $studentWithoutKrs = User::factory()->create([
+        'role' => 'mahasiswa',
+        'name' => 'Mahasiswa Belum KRS',
+        'identifier' => 'D1A230002',
+        'is_active' => true,
+    ]);
+
+    AcademicAdvisor::create(['student_id' => $studentWithKrs->id, 'advisor_id' => $dosen->id, 'assigned_at' => now()]);
+    AcademicAdvisor::create(['student_id' => $studentWithoutKrs->id, 'advisor_id' => $dosen->id, 'assigned_at' => now()]);
+
+    NeoFeederSetting::create([
+        'ws_url' => 'http://feeder.unsub.ac.id:8100/ws/live2.php',
+        'username' => '041010',
+        'password' => 'rahasia-feeder-123',
+        'is_enabled' => true,
+    ]);
+
+    Http::fake([
+        'http://feeder.unsub.ac.id:8100/ws/live2.php' => function ($request) {
+            $act = $request['act'] ?? '';
+            $filter = $request['filter'] ?? '';
+
+            if ($act === 'GetToken') {
+                return Http::response([
+                    'error_code' => 0,
+                    'data' => ['token' => 'fake-sync-token'],
+                ]);
+            }
+
+            if ($act === 'GetKRSMahasiswa') {
+                return Http::response([
+                    'error_code' => 0,
+                    'data' => [
+                        [
+                            'id_registrasi_mahasiswa' => 'reg-1',
+                            'nim' => 'D1A230001',
+                            'kode_mata_kuliah' => 'SI501',
+                            'nama_mata_kuliah' => 'Sistem Informasi Manajemen',
+                            'sks_mata_kuliah' => 3,
+                            'nama_kelas_kuliah' => 'A',
+                        ],
+                        [
+                            'id_registrasi_mahasiswa' => 'reg-1',
+                            'nim' => 'D1A230001',
+                            'kode_mata_kuliah' => 'SI502',
+                            'nama_mata_kuliah' => 'Basis Data Lanjut',
+                            'sks_mata_kuliah' => 4,
+                            'nama_kelas_kuliah' => 'A',
+                        ],
+                    ],
+                ]);
+            }
+
+            if ($act === 'GetListPerkuliahanMahasiswa') {
+                if (str_contains($filter, "'20252'")) {
+                    return Http::response([
+                        'error_code' => 0,
+                        'data' => [
+                            [
+                                'id_registrasi_mahasiswa' => 'reg-1',
+                                'nim' => 'D1A230001',
+                                'nama_status_mahasiswa' => 'Aktif',
+                                'ips' => '3.75',
+                                'ipk' => '3.68',
+                                'sks_semester' => 20,
+                                'sks_total' => 88,
+                            ],
+                        ],
+                    ]);
+                }
+
+                return Http::response(['error_code' => 0, 'data' => []]);
+            }
+
+            return Http::response(['error_code' => 0, 'data' => []]);
+        },
+    ]);
+
+    $this->actingAs($kaprodi)
+        ->post(route('perwalian.neo-feeder.sync'), ['academic_period_id' => $period->id])
+        ->assertRedirect(route('perwalian.neo-feeder.index'))
+        ->assertSessionHas('success');
+
+    $snapYes = StudentAcademicSnapshot::where('student_id', $studentWithKrs->id)->where('academic_period_id', $period->id)->first();
+    $snapNo = StudentAcademicSnapshot::where('student_id', $studentWithoutKrs->id)->where('academic_period_id', $period->id)->first();
+
+    expect($snapYes)->not->toBeNull();
+    expect($snapYes->krs_submitted)->toBeTrue();
+    expect($snapYes->krs_course_count)->toBe(2);
+    expect($snapYes->krs_total_sks)->toBe(7);
+    expect((float) $snapYes->ips)->toBe(3.75);
+    expect((float) $snapYes->ipk)->toBe(3.68);
+
+    expect($snapNo)->not->toBeNull();
+    expect($snapNo->krs_submitted)->toBeFalse();
+    expect($snapNo->krs_total_sks)->toBe(0);
+
+    // Visible on Dosen Mahasiswa Perwalian & Kaprodi Monitoring
+    $this->actingAs($dosen)
+        ->get(route('perwalian.students.index'))
+        ->assertOk()
+        ->assertSee('KRS Feeder: Sudah (7 SKS)')
+        ->assertSee('KRS Feeder: Belum')
+        ->assertSee('IPK 3.68');
+
+    $this->actingAs($kaprodi)
+        ->get(route('perwalian.monitoring.index', ['period_id' => $period->id]))
+        ->assertOk()
+        ->assertSee('KRS Feeder: Sudah (7 SKS)')
+        ->assertSee('KRS Feeder: Belum');
+
+    // Auto-prefilled in student Perwalian workspace
+    $this->actingAs($studentWithKrs)
+        ->get(route('perwalian.index'))
+        ->assertOk()
+        ->assertSee('Sudah KRS (7 SKS)')
+        ->assertSee('IPK 3.68');
+});

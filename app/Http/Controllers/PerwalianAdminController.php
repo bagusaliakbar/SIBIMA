@@ -245,6 +245,7 @@ class PerwalianAdminController extends Controller
             ->where('is_active', true)
             ->with([
                 'academicAdvisorAssignment.advisor:id,name,identifier',
+                'academicSnapshots' => fn ($q) => $q->when($periodId, fn ($pq) => $pq->where('academic_period_id', $periodId)),
                 'advisingSessions' => fn ($q) => $q
                     ->when($periodId, fn ($pq) => $pq->where('academic_period_id', $periodId))
                     ->orderByRaw("CASE WHEN session_type = ? THEN 0 ELSE 1 END", [AdvisingSession::TYPE_MANDATORY])

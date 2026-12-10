@@ -1,0 +1,184 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\AcademicPeriod;
+use App\Models\ActivityLog;
+use App\Models\NeoFeederSetting;
+use App\Models\StudentAcademicSnapshot;
+use App\Models\User;
+use App\Services\NeoFeederService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+
+class NeoFeederController extends Controller
+{
+    private function authorizeManager(): void
+    {
+        if (! in_array(Auth::user()?->role, ['admin', 'kaprodi'], true)) {
+            abort(403);
+        }
+    }
+
+    public function index(Request $request)
+    {
+        $this->authorizeManager();
+        $request->session()->put('active_module', 'perwalian');
+
+        $setting = NeoFeederSetting::current();
+        $periods = AcademicPeriod::orderByDesc('is_active')
+            ->orderByDesc('start_date')
+            ->orderByDesc('id')
+            ->get();
+        $activePeriod = AcademicPeriod::active() ?? $periods->first();
+
+        $prodiOptions = session('feeder_prodi_options', []);
+
+        $totalLocalStudents = User::where('role', 'mahasiswa')->where('is_active', true)->count();
+        $snapshotStats = [
+            'period_name' => $activePeriod?->name ?? 'Belum ada periode',
+            'total_local' => $totalLocalStudents,
+            'synced_count' => 0,
+            'krs_submitted' => 0,
+            'krs_not_submitted' => $totalLocalStudents,
+        ];
+
+        if ($activePeriod) {
+            $syncedQuery = StudentAcademicSnapshot::where('academic_period_id', $activePeriod->id);
+            $krsYes = (clone $syncedQuery)->where('krs_submitted', true)->count();
+            $syncedCount = (clone $syncedQuery)->count();
+
+            $snapshotStats['synced_count'] = $syncedCount;
+            $snapshotStats['krs_submitted'] = $krsYes;
+            $snapshotStats['krs_not_submitted'] = max(0, $totalLocalStudents - $krsYes);
+        }
+
+        return view('perwalian.neo_feeder', compact(
+            'setting',
+            'periods',
+            'activePeriod',
+            'prodiOptions',
+            'snapshotStats'
+        ));
+    }
+
+    public function update(Request $request)
+    {
+        $this->authorizeManager();
+
+        $validated = $request->validate([
+            'ws_url' => ['required', 'url', 'max:255'],
+            'username' => ['nullable', 'string', 'max:150'],
+            'password' => ['nullable', 'string', 'max:255'],
+            'prodi_ids_text' => ['nullable', 'string', 'max:1000'],
+            'prodi_ids' => ['nullable', 'array'],
+            'prodi_ids.*' => ['string', 'max:100'],
+            'is_enabled' => ['nullable', 'boolean'],
+        ]);
+
+        $setting = NeoFeederSetting::current();
+
+        $prodiIds = collect($validated['prodi_ids'] ?? [])
+            ->merge(preg_split('/[\r\n,;]+/', (string) ($validated['prodi_ids_text'] ?? '')) ?: [])
+            ->map(fn ($id) => trim((string) $id))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        $updateData = [
+            'ws_url' => trim($validated['ws_url']),
+            'username' => isset($validated['username']) ? trim($validated['username']) : null,
+            'prodi_ids' => ! empty($prodiIds) ? $prodiIds : null,
+            'is_enabled' => $request->boolean('is_enabled'),
+        ];
+
+        if (! empty($validated['password'])) {
+            $updateData['password'] = $validated['password'];
+        }
+
+        $setting->update($updateData);
+
+        ActivityLog::log(
+            'Perbarui Pengaturan Neo Feeder',
+            'Memperbarui konfigurasi Web Service Neo Feeder PDDIKTI.',
+            'Perwalian',
+            $setting,
+            [
+                'ws_url' => $setting->ws_url,
+                'is_enabled' => $setting->is_enabled ? 'Aktif' : 'Nonaktif',
+                'prodi_filter_count' => count($prodiIds),
+            ]
+        );
+
+        return redirect()->route('perwalian.neo-feeder.index')
+            ->with('success', 'Konfigurasi Web Service Neo Feeder berhasil disimpan.');
+    }
+
+    public function testConnection(NeoFeederService $neoFeederService)
+    {
+        $this->authorizeManager();
+
+        $setting = NeoFeederSetting::current();
+
+        try {
+            $result = $neoFeederService->testConnection($setting);
+            $message = "Koneksi berhasil! Ditemukan {$result['prodi_count']} program studi di Neo Feeder.";
+
+            $setting->update([
+                'last_tested_at' => now(),
+                'last_test_status' => 'ok',
+                'last_test_message' => $message,
+            ]);
+
+            session(['feeder_prodi_options' => $result['prodi_list']]);
+
+            return redirect()->route('perwalian.neo-feeder.index')
+                ->with('success', $message);
+        } catch (\Throwable $e) {
+            $setting->update([
+                'last_tested_at' => now(),
+                'last_test_status' => 'error',
+                'last_test_message' => mb_substr($e->getMessage(), 0, 480),
+            ]);
+
+            return redirect()->route('perwalian.neo-feeder.index')
+                ->with('error', 'Gagal terhubung ke Neo Feeder: ' . $e->getMessage());
+        }
+    }
+
+    public function sync(Request $request, NeoFeederService $neoFeederService)
+    {
+        $this->authorizeManager();
+
+        $validated = $request->validate([
+            'academic_period_id' => ['required', 'integer', 'exists:academic_periods,id'],
+        ]);
+
+        $setting = NeoFeederSetting::current();
+        $period = AcademicPeriod::findOrFail($validated['academic_period_id']);
+
+        try {
+            $summary = $neoFeederService->syncPeriod($setting, $period);
+            $summaryText = "Periode {$period->name} ({$period->code}): {$summary['krs_submitted']} sudah isi KRS, {$summary['krs_not_submitted']} belum KRS, {$summary['akm_updated']} data IPS/IPK diperbarui.";
+
+            $setting->update([
+                'last_synced_at' => now(),
+                'last_sync_summary' => $summaryText,
+            ]);
+
+            ActivityLog::log(
+                'Sinkronisasi KRS Neo Feeder',
+                $summaryText,
+                'Perwalian',
+                $period
+            );
+
+            return redirect()->route('perwalian.neo-feeder.index')
+                ->with('success', 'Sinkronisasi Neo Feeder selesai. ' . $summaryText);
+        } catch (\Throwable $e) {
+            return redirect()->route('perwalian.neo-feeder.index')
+                ->with('error', 'Sinkronisasi Neo Feeder gagal: ' . $e->getMessage());
+        }
+    }
+}
