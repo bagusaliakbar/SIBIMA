@@ -713,12 +713,14 @@
                             <div class="sidebar-section-divider hidden w-6 h-0.5 bg-white/10 rounded-full mx-auto my-2" title="Perwalian Akademik"></div>
                         </div>
                         <nav class="space-y-1 mb-10">
-                            <a href="{{ route('perwalian.index') }}"
-                               data-tooltip="Ringkasan Perwalian" title="Ringkasan Perwalian"
-                               class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('perwalian.index') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('perwalian.index') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-                                <span class="sidebar-text">Ringkasan Perwalian</span>
-                            </a>
+                            @if(in_array(Auth::user()->role, ['dosen', 'kaprodi', 'admin'], true))
+                                <a href="{{ route('perwalian.students.index') }}"
+                                   data-tooltip="Mahasiswa Perwalian" title="Mahasiswa Perwalian"
+                                   class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('perwalian.students.*') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
+                                    <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('perwalian.students.*') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                                    <span class="sidebar-text">Mahasiswa Perwalian</span>
+                                </a>
+                            @endif
                             @if(Auth::user()->role === 'mahasiswa')
                                 <a href="{{ route('perwalian.control-card') }}"
                                    target="_blank"

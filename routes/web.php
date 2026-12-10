@@ -28,6 +28,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/portal', [App\Http\Controllers\PortalController::class, 'index'])->name('portal.index');
     Route::get('/portal/switch/{module}', [App\Http\Controllers\PortalController::class, 'switch'])->name('portal.switch');
     Route::get('/perwalian', [App\Http\Controllers\PerwalianController::class, 'index'])->name('perwalian.index');
+    Route::get('/perwalian/mahasiswa', [App\Http\Controllers\PerwalianController::class, 'students'])->name('perwalian.students.index');
     Route::post('/perwalian/sessions', [App\Http\Controllers\PerwalianController::class, 'storeSession'])->name('perwalian.sessions.store');
     Route::put('/perwalian/sessions/{session}', [App\Http\Controllers\PerwalianController::class, 'updateSession'])->name('perwalian.sessions.update');
     Route::post('/perwalian/sessions/{session}/review', [App\Http\Controllers\PerwalianController::class, 'reviewSession'])->name('perwalian.sessions.review');

@@ -367,3 +367,40 @@ test('kaprodi sets advising schedule and students are limited to 1x mandatory pe
 
     expect(AdvisingSession::where('student_id', $student->id)->where('session_type', AdvisingSession::TYPE_CONSULTATION)->count())->toBe(2);
 });
+
+test('mahasiswa perwalian page scopes students strictly by logged-in dosen or kaprodi and forbids mahasiswa', function () {
+    $period = createActiveAcademicPeriod();
+    $dosenA = User::factory()->create(['role' => 'dosen', 'name' => 'Dosen PA A', 'is_active' => true]);
+    $dosenB = User::factory()->create(['role' => 'dosen', 'name' => 'Dosen PA B', 'is_active' => true]);
+    $kaprodi = User::factory()->create(['role' => 'kaprodi', 'name' => 'Kaprodi PA', 'is_active' => true]);
+
+    $studentA = User::factory()->create(['role' => 'mahasiswa', 'name' => 'Mahasiswa Milik A', 'identifier' => '2210550101', 'entry_year' => 2022, 'is_active' => true]);
+    $studentB = User::factory()->create(['role' => 'mahasiswa', 'name' => 'Mahasiswa Milik B', 'identifier' => '2210550102', 'entry_year' => 2022, 'is_active' => true]);
+    $studentKaprodi = User::factory()->create(['role' => 'mahasiswa', 'name' => 'Mahasiswa Milik Kaprodi', 'identifier' => '2210550103', 'entry_year' => 2023, 'is_active' => true]);
+
+    AcademicAdvisor::create(['student_id' => $studentA->id, 'advisor_id' => $dosenA->id, 'assigned_at' => now()]);
+    AcademicAdvisor::create(['student_id' => $studentB->id, 'advisor_id' => $dosenB->id, 'assigned_at' => now()]);
+    AcademicAdvisor::create(['student_id' => $studentKaprodi->id, 'advisor_id' => $kaprodi->id, 'assigned_at' => now()]);
+
+    // Mahasiswa cannot access Mahasiswa Perwalian list
+    $this->actingAs($studentA)
+        ->get(route('perwalian.students.index'))
+        ->assertForbidden();
+
+    // Dosen A only sees Mahasiswa Milik A and sidebar says Mahasiswa Perwalian (not Ringkasan Perwalian)
+    $responseA = $this->actingAs($dosenA)->get(route('perwalian.students.index'));
+    $responseA->assertOk()
+        ->assertSee('Mahasiswa Perwalian')
+        ->assertDontSee('Ringkasan Perwalian')
+        ->assertSee('Mahasiswa Milik A')
+        ->assertDontSee('Mahasiswa Milik B')
+        ->assertDontSee('Mahasiswa Milik Kaprodi');
+
+    // Kaprodi only sees Mahasiswa Milik Kaprodi on Mahasiswa Perwalian
+    $this->actingAs($kaprodi)
+        ->get(route('perwalian.students.index'))
+        ->assertOk()
+        ->assertSee('Mahasiswa Milik Kaprodi')
+        ->assertDontSee('Mahasiswa Milik A')
+        ->assertDontSee('Mahasiswa Milik B');
+});

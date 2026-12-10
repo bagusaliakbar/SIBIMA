@@ -316,7 +316,11 @@ class PerwalianController extends Controller
             ]
         );
 
-        return redirect()->route('perwalian.index')
+        $redirectRoute = $request->input('redirect_to') === 'students'
+            ? route('perwalian.students.index')
+            : route('perwalian.index');
+
+        return redirect($redirectRoute)
             ->with('success', $validated['status'] === 'approved'
                 ? 'Sesi perwalian berhasil disetujui (ACC PA).'
                 : 'Catatan revisi perwalian berhasil dikirim ke mahasiswa.');
@@ -422,5 +426,134 @@ class PerwalianController extends Controller
         }
 
         return view('perwalian.verify', compact('session'));
+    }
+
+    public function students(Request $request)
+    {
+        $user = Auth::user();
+        if (! in_array($user->role, ['dosen', 'kaprodi', 'admin'], true)) {
+            abort(403);
+        }
+
+        if (! config('modules.items.perwalian.is_available', false)) {
+            return redirect()->route('portal.index')
+                ->with('info', 'Modul Perwalian Akademik segera hadir (Coming Soon).');
+        }
+
+        $request->session()->put('active_module', 'perwalian');
+
+        $periods = AcademicPeriod::orderByDesc('is_active')
+            ->orderByDesc('start_date')
+            ->orderByDesc('id')
+            ->get();
+
+        $selectedPeriod = $request->filled('period_id')
+            ? AcademicPeriod::find($request->input('period_id'))
+            : (AcademicPeriod::active() ?? $periods->first());
+
+        $periodId = $selectedPeriod?->id;
+
+        $scopedBase = User::where('role', 'mahasiswa')
+            ->where('is_active', true);
+
+        if ($user->role === 'admin') {
+            $scopedBase->whereHas('academicAdvisorAssignment');
+            if ($request->filled('advisor_id')) {
+                $advisorId = (int) $request->input('advisor_id');
+                $scopedBase->whereHas('academicAdvisorAssignment', fn ($q) => $q->where('advisor_id', $advisorId));
+            }
+        } else {
+            // Dosen & Kaprodi hanya melihat mahasiswa perwalian miliknya masing-masing
+            $scopedBase->whereHas('academicAdvisorAssignment', fn ($q) => $q->where('advisor_id', $user->id));
+        }
+
+        $totalStudents = (clone $scopedBase)->count();
+
+        if ($periodId) {
+            $approvedCount = (clone $scopedBase)
+                ->whereHas('advisingSessions', fn ($q) => $q->where('academic_period_id', $periodId)->where('session_type', AdvisingSession::TYPE_MANDATORY)->where('status', 'approved'))
+                ->count();
+            $pendingCount = (clone $scopedBase)
+                ->whereHas('advisingSessions', fn ($q) => $q->where('academic_period_id', $periodId)->where('session_type', AdvisingSession::TYPE_MANDATORY)->where('status', 'pending'))
+                ->count();
+            $revisionCount = (clone $scopedBase)
+                ->whereHas('advisingSessions', fn ($q) => $q->where('academic_period_id', $periodId)->where('session_type', AdvisingSession::TYPE_MANDATORY)->where('status', 'revision'))
+                ->count();
+            $belumCount = (clone $scopedBase)
+                ->whereDoesntHave('advisingSessions', fn ($q) => $q->where('academic_period_id', $periodId)->where('session_type', AdvisingSession::TYPE_MANDATORY))
+                ->count();
+        } else {
+            $approvedCount = 0;
+            $pendingCount = 0;
+            $revisionCount = 0;
+            $belumCount = $totalStudents;
+        }
+
+        $stats = [
+            'total' => $totalStudents,
+            'approved' => $approvedCount,
+            'pending' => $pendingCount,
+            'revision' => $revisionCount,
+            'belum' => $belumCount,
+        ];
+
+        $entryYears = (clone $scopedBase)
+            ->whereNotNull('entry_year')
+            ->distinct()
+            ->orderByDesc('entry_year')
+            ->pluck('entry_year');
+
+        $studentsQuery = (clone $scopedBase)->with([
+            'academicAdvisorAssignment.advisor:id,name,identifier',
+            'advisingSessions' => fn ($q) => $q
+                ->when($periodId, fn ($pq) => $pq->where('academic_period_id', $periodId))
+                ->orderByRaw('CASE WHEN session_type = ? THEN 0 ELSE 1 END', [AdvisingSession::TYPE_MANDATORY])
+                ->orderByDesc('session_date')
+                ->orderByDesc('id'),
+        ]);
+
+        if ($request->filled('search')) {
+            $search = trim((string) $request->input('search'));
+            $studentsQuery->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('identifier', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('entry_year')) {
+            $studentsQuery->where('entry_year', $request->input('entry_year'));
+        }
+
+        $statusFilter = $request->input('status');
+        if ($periodId && $statusFilter) {
+            if ($statusFilter === 'belum') {
+                $studentsQuery->whereDoesntHave('advisingSessions', fn ($q) => $q->where('academic_period_id', $periodId)->where('session_type', AdvisingSession::TYPE_MANDATORY));
+            } elseif (in_array($statusFilter, ['pending', 'approved', 'revision'], true)) {
+                $studentsQuery->whereHas('advisingSessions', fn ($q) => $q->where('academic_period_id', $periodId)->where('session_type', AdvisingSession::TYPE_MANDATORY)->where('status', $statusFilter));
+            }
+        }
+
+        $students = $studentsQuery
+            ->orderByDesc('entry_year')
+            ->orderBy('name')
+            ->paginate(20)
+            ->withQueryString();
+
+        $advisors = $user->role === 'admin'
+            ? User::whereIn('role', ['dosen', 'kaprodi'])
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name', 'identifier'])
+            : collect();
+
+        return view('perwalian.students', compact(
+            'user',
+            'periods',
+            'selectedPeriod',
+            'students',
+            'stats',
+            'entryYears',
+            'advisors'
+        ));
     }
 }
