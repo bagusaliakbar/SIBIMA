@@ -171,7 +171,7 @@
                                     @if($snapshot)
                                         <div class="mt-1 flex flex-wrap items-center gap-1.5">
                                             <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border {{ $snapshot->krs_submitted ? 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60' : 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700' }}">
-                                                {{ $snapshot->krs_submitted ? 'KRS Feeder: Sudah (' . $snapshot->krs_total_sks . ' SKS)' : 'KRS Feeder: Belum' }}
+                                                {{ $snapshot->krs_submitted ? 'KRS (' . $snapshot->krs_total_sks . ' SKS)' : 'KRS: Belum Ada Data' }}
                                             </span>
                                             @if($snapshot->ipk !== null)
                                                 <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">IPK {{ number_format((float) $snapshot->ipk, 2) }}</span>
