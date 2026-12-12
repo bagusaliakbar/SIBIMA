@@ -497,9 +497,8 @@ test('perwalian dashboard renders distinct views for mahasiswa, dosen pa, and ka
 
     $this->actingAs($student)->get(route('perwalian.index'))
         ->assertOk()
-        ->assertSee('Perjalanan Perwalian Semester Ini')
-        ->assertSee('Dosen PA Ditetapkan')
-        ->assertSee('Kartu Kendali');
+        ->assertSee('Status Perwalian Semester Ini')
+        ->assertSee('Menunggu ACC PA');
 
     $this->actingAs($dosen)->get(route('perwalian.index'))
         ->assertOk()

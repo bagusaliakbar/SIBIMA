@@ -2,97 +2,79 @@
     $mandatory = $mandatorySessionThisPeriod;
     $hasPa = (bool) ($assignment && $assignment->advisor);
     $hasSchedule = $activePeriod && $activePeriod->hasAdvisingSchedule();
-    $scheduleOpen = $activePeriod && $activePeriod->isAdvisingOpen();
     $submitted = (bool) $mandatory;
     $approved = $mandatory && $mandatory->status === 'approved';
     $needsRevision = $mandatory && $mandatory->status === 'revision';
 
-    $steps = [
-        [
-            'title' => 'Dosen PA Ditetapkan',
-            'desc' => $hasPa ? $assignment->advisor->name : 'Menunggu penetapan Kaprodi',
-            'state' => $hasPa ? 'done' : 'pending',
-        ],
-        [
-            'title' => 'Jadwal Perwalian',
-            'desc' => $hasSchedule
-                ? $activePeriod->advising_start_date->locale('id')->translatedFormat('d M') . ' - ' . $activePeriod->advising_end_date->locale('id')->translatedFormat('d M Y')
-                : 'Belum ditetapkan Kaprodi',
-            'state' => ! $hasSchedule ? 'pending' : (($scheduleOpen || $submitted) ? 'done' : 'pending'),
-        ],
-        [
-            'title' => 'Pengajuan Perwalian',
-            'desc' => $submitted ? 'Diajukan ' . $mandatory->session_date->locale('id')->translatedFormat('d M Y') : ($scheduleOpen ? 'Silakan ajukan sekarang' : 'Menunggu jadwal dibuka'),
-            'state' => $submitted ? 'done' : 'pending',
-        ],
-        [
-            'title' => 'ACC Dosen PA',
-            'desc' => $approved ? 'Disetujui' : ($needsRevision ? 'Perlu revisi, cek catatan PA' : ($submitted ? 'Menunggu review PA' : 'Setelah pengajuan')),
-            'state' => $approved ? 'done' : ($needsRevision ? 'warn' : 'pending'),
-        ],
-        [
-            'title' => 'Kartu Kendali',
-            'desc' => $approved ? 'Siap dicetak' : 'Tersedia setelah ACC',
-            'state' => $approved ? 'done' : 'pending',
-        ],
-    ];
-
-    $currentIdx = null;
-    foreach ($steps as $i => $step) {
-        if ($step['state'] !== 'done') {
-            $currentIdx = $i;
-            break;
-        }
+    if ($approved) {
+        $statusTitle = 'Sudah Perwalian';
+        $statusDesc = 'Perwalian semester ini telah disetujui oleh Dosen PA' . ($mandatory->reviewed_at ? ' pada ' . $mandatory->reviewed_at->locale('id')->translatedFormat('d M Y') : '') . '. Kartu Kendali Perwalian siap dicetak.';
+        $statusPill = 'Disetujui PA';
+        $pillClass = 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60';
+        $iconWrapClass = 'bg-emerald-50 text-emerald-600 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800/60';
+        $titleClass = 'text-emerald-700 dark:text-emerald-400';
+    } elseif ($needsRevision) {
+        $statusTitle = 'Belum Perwalian (Perlu Revisi)';
+        $statusDesc = 'Pengajuan perwalian Anda memerlukan perbaikan. Silakan periksa catatan Dosen PA di bawah dan ajukan ulang.';
+        $statusPill = 'Perlu Revisi';
+        $pillClass = 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60';
+        $iconWrapClass = 'bg-rose-50 text-rose-600 border-rose-200 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800/60';
+        $titleClass = 'text-rose-700 dark:text-rose-400';
+    } elseif ($submitted) {
+        $statusTitle = 'Menunggu ACC PA';
+        $statusDesc = 'Pengajuan perwalian telah dikirim pada ' . $mandatory->session_date->locale('id')->translatedFormat('d M Y') . ' dan sedang menunggu persetujuan Dosen PA.';
+        $statusPill = 'Menunggu ACC PA';
+        $pillClass = 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60';
+        $iconWrapClass = 'bg-amber-50 text-amber-600 border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800/60';
+        $titleClass = 'text-amber-700 dark:text-amber-400';
+    } else {
+        $statusTitle = 'Belum Perwalian';
+        $statusDesc = $hasSchedule
+            ? 'Anda belum melaksanakan perwalian pada periode ' . $activePeriod->name . ' (jadwal: ' . $activePeriod->advising_start_date->locale('id')->translatedFormat('d M') . ' - ' . $activePeriod->advising_end_date->locale('id')->translatedFormat('d M Y') . ').'
+            : 'Anda belum melaksanakan perwalian pada periode ' . ($activePeriod?->name ?? 'berjalan') . '. Pantau jadwal perwalian dari Kaprodi atau Dosen PA.';
+        $statusPill = 'Belum Perwalian';
+        $pillClass = 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60';
+        $iconWrapClass = 'bg-rose-50 text-rose-600 border-rose-200 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800/60';
+        $titleClass = 'text-rose-700 dark:text-rose-400';
     }
-    $doneCount = collect($steps)->where('state', 'done')->count();
-    $progress = (int) round($doneCount / count($steps) * 100);
 @endphp
 
-<section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
-    <div class="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800">
-        <div>
-            <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">Perjalanan Perwalian Semester Ini</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">{{ $activePeriod?->name ?? 'Belum ada periode aktif' }} &middot; {{ $doneCount }} dari {{ count($steps) }} tahap selesai</p>
-        </div>
-        <div class="flex items-center gap-3 sm:w-64">
-            <div class="flex-1 h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden" role="progressbar" aria-valuenow="{{ $progress }}" aria-valuemin="0" aria-valuemax="100">
-                <div class="h-full rounded-full bg-orange-600" style="width: {{ $progress }}%"></div>
+<section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div class="flex items-start gap-4 min-w-0">
+        <span class="w-11 h-11 rounded-2xl border flex items-center justify-center shrink-0 {{ $iconWrapClass }}">
+            @if($approved)
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 13l4 4L19 7" /></svg>
+            @elseif($submitted && ! $needsRevision)
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+            @else
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+            @endif
+        </span>
+        <div class="min-w-0 space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+                <p class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Status Perwalian Semester Ini</p>
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {{ $pillClass }}">
+                    {{ $statusPill }}
+                </span>
             </div>
-            <span class="text-xs font-bold text-slate-700 dark:text-slate-200 tabular-nums">{{ $progress }}%</span>
+            <h2 class="text-lg sm:text-xl font-bold {{ $titleClass }}">{{ $statusTitle }}</h2>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{{ $statusDesc }}</p>
         </div>
     </div>
 
-    <ol class="p-5 sm:p-6 grid grid-cols-1 md:grid-cols-5 gap-4 md:gap-3">
-        @foreach($steps as $i => $step)
-            @php
-                $isCurrent = $currentIdx === $i;
-                $circle = match (true) {
-                    $step['state'] === 'done' => 'bg-emerald-600 text-white border-emerald-600',
-                    $step['state'] === 'warn' => 'bg-rose-600 text-white border-rose-600',
-                    $isCurrent => 'bg-orange-600 text-white border-orange-600 ring-4 ring-orange-500/20',
-                    default => 'bg-white text-slate-500 border-slate-300 dark:bg-slate-900 dark:text-slate-400 dark:border-slate-700',
-                };
-            @endphp
-            <li class="relative flex md:flex-col items-start md:items-center gap-3 md:gap-2 md:text-center">
-                @if(! $loop->last)
-                    <span class="hidden md:block absolute top-4 left-[calc(50%+1.25rem)] right-[calc(-50%+1.25rem)] h-0.5 {{ $step['state'] === 'done' ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-slate-700' }}" aria-hidden="true"></span>
-                @endif
-                <span class="relative z-10 w-8 h-8 rounded-full border-2 flex items-center justify-center text-xs font-bold shrink-0 {{ $circle }}">
-                    @if($step['state'] === 'done')
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" /></svg>
-                    @elseif($step['state'] === 'warn')
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 8v4m0 4h.01" /></svg>
-                    @else
-                        {{ $i + 1 }}
-                    @endif
-                </span>
-                <div class="min-w-0">
-                    <p class="text-xs font-bold {{ $isCurrent || $step['state'] !== 'pending' ? 'text-slate-800 dark:text-slate-100' : 'text-slate-500 dark:text-slate-400' }}">{{ $step['title'] }}</p>
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">{{ $step['desc'] }}</p>
-                </div>
-            </li>
-        @endforeach
-    </ol>
+    <div class="flex flex-wrap items-center gap-2 shrink-0">
+        @if($approved)
+            <a href="{{ route('perwalian.control-card') }}" target="_blank" class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                Cetak Kartu PDF
+            </a>
+        @else
+            <a href="{{ route('perwalian.schedule.index') }}" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                Lihat Jadwal Perwalian
+            </a>
+        @endif
+    </div>
 </section>
 
 <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
