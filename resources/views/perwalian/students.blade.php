@@ -79,6 +79,24 @@
                         Mencari...
                     </span>
                     <span x-text="'Menampilkan ' + total + ' mahasiswa'">Menampilkan {{ $students->total() }} mahasiswa</span>
+                    @if(in_array($user->role, ['dosen', 'kaprodi'], true))
+                        <button
+                            type="button"
+                            @click="openQrModal()"
+                            class="h-10 px-3.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                        >
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" /></svg>
+                            <span x-text="qrSession.is_active ? 'Absensi QR (Aktif)' : 'Absensi QR / PIN'">Absensi QR / PIN</span>
+                        </button>
+                    @endif
+                    <a
+                        :href="`{{ route('perwalian.attendance.pdf') }}?period_id=${encodeURIComponent(filters.period_id || '')}&entry_year=${encodeURIComponent(filters.entry_year || '')}&advisor_id=${encodeURIComponent(filters.advisor_id || '')}`"
+                        target="_blank"
+                        class="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+                    >
+                        <svg class="w-4 h-4 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>
+                        Daftar Hadir PDF
+                    </a>
                     <a
                         :href="`{{ route('perwalian.export.excel') }}?period_id=${encodeURIComponent(filters.period_id || '')}&entry_year=${encodeURIComponent(filters.entry_year || '')}&status=${encodeURIComponent(filters.status || '')}&advisor_id=${encodeURIComponent(filters.advisor_id || '')}&search=${encodeURIComponent(filters.search || '')}`"
                         class="h-10 px-3.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 dark:text-emerald-300 dark:border-emerald-800/60 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
@@ -162,8 +180,29 @@
                 </button>
             </form>
 
+            {{-- Bulk Attendance Action Bar --}}
+            <div x-show="selectedIds.length > 0" x-cloak class="px-4 sm:px-6 py-3 bg-orange-50/80 dark:bg-orange-950/30 border-b border-orange-200 dark:border-orange-800/60 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <span class="text-xs font-bold text-orange-900 dark:text-orange-200" x-text="selectedIds.length + ' mahasiswa dipilih'"></span>
+                    <input
+                        type="text"
+                        x-model="bulkNotes"
+                        placeholder="Catatan umum perwalian (opsional)..."
+                        class="h-9 w-64 px-3 rounded-xl border border-orange-200 dark:border-orange-800/60 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400"
+                    />
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" @click="markBulk('hadir')" :disabled="attSaving" class="h-9 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-60">Tandai Hadir</button>
+                    <button type="button" @click="markBulk('izin')" :disabled="attSaving" class="h-9 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold cursor-pointer disabled:opacity-60">Izin</button>
+                    <button type="button" @click="markBulk('tidak_hadir')" :disabled="attSaving" class="h-9 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-60">Tidak Hadir</button>
+                    <button type="button" @click="clearSelection()" class="h-9 px-3 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer">Batal</button>
+                </div>
+            </div>
+
+            <div x-show="attFeedback" x-cloak class="px-4 sm:px-6 py-2.5 text-xs font-semibold border-b" :class="attFeedbackError ? 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-200 dark:border-rose-800/60' : 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-200 dark:border-emerald-800/60'" x-text="attFeedback"></div>
+
             {{-- Table Container --}}
-            <div x-ref="tableContainer" @click="handleTableClick($event)" :class="{ 'opacity-60 transition-opacity': loading }">
+            <div x-ref="tableContainer" @click="handleTableClick($event)" @change="handleTableChange($event)" :class="{ 'opacity-60 transition-opacity': loading }">
                 @include('perwalian.partials.students_table')
             </div>
         </section>
@@ -314,6 +353,101 @@
                 </div>
             </div>
         </div>
+
+        {{-- Live QR & PIN Attendance Modal --}}
+        @if(in_array($user->role, ['dosen', 'kaprodi'], true))
+            <div x-show="qrModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs" role="dialog" aria-modal="true">
+                <div @click.away="closeQrModal()" class="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl">
+                    <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between sticky top-0 bg-white dark:bg-slate-900 z-10">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Sesi Absensi QR &amp; PIN Perwalian</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Tampilkan QR atau PIN ke mahasiswa agar langsung tercatat Hadir dan Sudah Perwalian.</p>
+                        </div>
+                        <button type="button" @click="closeQrModal()" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                        </button>
+                    </div>
+
+                    <div class="p-5 space-y-5">
+                        <template x-if="!qrSession.is_active">
+                            <div class="space-y-4">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Durasi Sesi Absensi</label>
+                                        <select x-model="qrForm.duration_minutes" class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100">
+                                            <option value="30">30 Menit</option>
+                                            <option value="60">60 Menit (1 Jam)</option>
+                                            <option value="120">120 Menit (2 Jam)</option>
+                                            <option value="180">180 Menit (3 Jam)</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Catatan Umum Perwalian (Opsional)</label>
+                                        <input type="text" x-model="qrForm.default_notes" placeholder="Misal: Arahan KRS & evaluasi studi" class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100" />
+                                    </div>
+                                </div>
+                                <div class="flex justify-end">
+                                    <button type="button" @click="startQrSession()" :disabled="qrLoading" class="h-10 px-5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer disabled:opacity-60">
+                                        <span x-text="qrLoading ? 'Membuka Sesi...' : 'Buka Sesi Absensi QR / PIN'"></span>
+                                    </button>
+                                </div>
+                            </div>
+                        </template>
+
+                        <template x-if="qrSession.is_active">
+                            <div class="space-y-5">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 items-center p-4 rounded-2xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700">
+                                    <div class="flex justify-center">
+                                        <template x-if="qrSession.qr_svg_base64">
+                                            <img :src="'data:image/svg+xml;base64,' + qrSession.qr_svg_base64" alt="QR Absensi Perwalian" class="w-48 h-48 rounded-xl bg-white p-2.5 border border-slate-200 shadow-xs">
+                                        </template>
+                                    </div>
+                                    <div class="space-y-3 text-center sm:text-left">
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                            Sesi Aktif
+                                        </span>
+                                        <div>
+                                            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">PIN Absensi Mahasiswa</p>
+                                            <p class="text-3xl font-black font-mono tracking-widest text-orange-600 dark:text-orange-400 mt-1" x-text="qrSession.pin_code"></p>
+                                        </div>
+                                        <p class="text-xs text-slate-500 dark:text-slate-400">
+                                            Berlaku hingga: <strong class="text-slate-700 dark:text-slate-200" x-text="qrSession.expires_at_label"></strong>
+                                        </p>
+                                        <button type="button" @click="closeQrSession()" class="h-9 px-3.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 dark:text-rose-300 dark:border-rose-800/60 text-xs font-semibold cursor-pointer">
+                                            Tutup Sesi Absensi
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="space-y-2">
+                                    <div class="flex items-center justify-between">
+                                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                                            Mahasiswa Hadir (<span x-text="qrSession.checked_in_count"></span>)
+                                        </h4>
+                                        <span class="text-[11px] text-slate-400">Diperbarui otomatis setiap 5 detik</span>
+                                    </div>
+                                    <div class="max-h-48 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
+                                        <template x-for="att in qrSession.attendees" :key="att.id">
+                                            <div class="px-3.5 py-2 flex items-center justify-between text-xs">
+                                                <div>
+                                                    <span class="font-bold text-slate-800 dark:text-slate-100" x-text="att.name"></span>
+                                                    <span class="ml-1.5 font-mono text-[11px] text-slate-500 dark:text-slate-400" x-text="att.identifier"></span>
+                                                </div>
+                                                <span class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400" x-text="att.method + ' · ' + att.checked_in_at"></span>
+                                            </div>
+                                        </template>
+                                        <div x-show="qrSession.attendees.length === 0" class="px-4 py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+                                            Menunggu mahasiswa melakukan scan QR atau input PIN...
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+        @endif
     </div>
 
     @push('scripts')
@@ -328,6 +462,26 @@
                     periodName: @js($selectedPeriod?->name ?? 'Belum ada periode'),
                     total: @js($students->total()),
                     stats: @js($stats),
+                    selectedIds: [],
+                    bulkNotes: '',
+                    attSaving: false,
+                    attFeedback: '',
+                    attFeedbackError: false,
+                    qrModalOpen: false,
+                    qrLoading: false,
+                    qrPollTimer: null,
+                    qrForm: { duration_minutes: '60', default_notes: '' },
+                    qrSession: @js($activeAttendanceSession ? [
+                        'id' => $activeAttendanceSession->id,
+                        'is_active' => true,
+                        'pin_code' => $activeAttendanceSession->pin_code,
+                        'qr_svg_base64' => null,
+                        'expires_at_label' => $activeAttendanceSession->expires_at?->locale('id')->translatedFormat('d M Y H:i') . ' WIB',
+                        'status_url' => route('perwalian.attendance.session.status', $activeAttendanceSession),
+                        'close_url' => route('perwalian.attendance.session.close', $activeAttendanceSession),
+                        'checked_in_count' => 0,
+                        'attendees' => [],
+                    ] : ['is_active' => false, 'attendees' => [], 'checked_in_count' => 0]),
                     filters: {
                         search: @js((string) request('search', '')),
                         period_id: @js((string) request('period_id', $selectedPeriod?->id ?? '')),
@@ -510,6 +664,17 @@
                         this.fetchStudents(this.baseUrl);
                     },
                     handleTableClick(event) {
+                        const attBtn = event.target.closest('button[data-att-student]');
+                        if (attBtn) {
+                            event.preventDefault();
+                            const sid = Number(attBtn.getAttribute('data-att-student'));
+                            const st = attBtn.getAttribute('data-att-status');
+                            if (sid && st) {
+                                this.markAttendance([sid], st, '');
+                            }
+                            return;
+                        }
+
                         const krsBtn = event.target.closest('button[data-krs-payload]');
                         if (krsBtn) {
                             event.preventDefault();
@@ -553,6 +718,159 @@
                             krs: item.krs || { synced: false, submitted: false, totalSks: 0, courseCount: 0, ips: null, ipk: null, courses: [] },
                         };
                         this.reviewModalOpen = true;
+                    },
+                    handleTableChange(event) {
+                        const selectAll = event.target.closest('input[data-select-all-students]');
+                        if (selectAll) {
+                            const boxes = this.$refs.tableContainer.querySelectorAll('input[data-student-checkbox]');
+                            const next = [];
+                            boxes.forEach((box) => {
+                                box.checked = selectAll.checked;
+                                if (selectAll.checked) {
+                                    next.push(Number(box.value));
+                                }
+                            });
+                            this.selectedIds = next;
+                            return;
+                        }
+
+                        const box = event.target.closest('input[data-student-checkbox]');
+                        if (box) {
+                            const id = Number(box.value);
+                            if (box.checked) {
+                                if (!this.selectedIds.includes(id)) {
+                                    this.selectedIds = [...this.selectedIds, id];
+                                }
+                            } else {
+                                this.selectedIds = this.selectedIds.filter((item) => item !== id);
+                            }
+                        }
+                    },
+                    clearSelection() {
+                        this.selectedIds = [];
+                        this.bulkNotes = '';
+                        if (this.$refs.tableContainer) {
+                            this.$refs.tableContainer.querySelectorAll('input[data-student-checkbox], input[data-select-all-students]')
+                                .forEach((el) => { el.checked = false; });
+                        }
+                    },
+                    async markBulk(status) {
+                        if (this.selectedIds.length === 0) return;
+                        await this.markAttendance(this.selectedIds, status, this.bulkNotes);
+                        this.clearSelection();
+                    },
+                    async markAttendance(studentIds, status, notes = '') {
+                        if (this.attSaving) return;
+                        this.attSaving = true;
+                        this.attFeedback = '';
+                        this.attFeedbackError = false;
+                        try {
+                            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                            const res = await fetch(@js(route('perwalian.attendance.mark')), {
+                                method: 'POST',
+                                headers: {
+                                    'Accept': 'application/json',
+                                    'Content-Type': 'application/json',
+                                    'X-CSRF-TOKEN': csrf,
+                                },
+                                body: JSON.stringify({
+                                    academic_period_id: this.filters.period_id || defaultPeriodId,
+                                    student_ids: studentIds,
+                                    status,
+                                    notes,
+                                }),
+                            });
+                            const data = await res.json().catch(() => ({}));
+                            if (!res.ok) {
+                                this.attFeedbackError = true;
+                                this.attFeedback = data.message || 'Gagal menyimpan absensi.';
+                                return;
+                            }
+                            this.attFeedback = data.message || 'Absensi berhasil disimpan.';
+                            this.fetchStudents();
+                        } catch (e) {
+                            this.attFeedbackError = true;
+                            this.attFeedback = 'Terjadi kesalahan jaringan saat menyimpan absensi.';
+                        } finally {
+                            this.attSaving = false;
+                        }
+                    },
+                    async openQrModal() {
+                        this.qrModalOpen = true;
+                        if (this.qrSession.is_active && this.qrSession.status_url) {
+                            await this.pollQrSession();
+                            this.startQrPolling();
+                        }
+                    },
+                    closeQrModal() {
+                        this.qrModalOpen = false;
+                        this.stopQrPolling();
+                    },
+                    startQrPolling() {
+                        this.stopQrPolling();
+                        this.qrPollTimer = setInterval(() => {
+                            if (this.qrModalOpen && this.qrSession.is_active) {
+                                this.pollQrSession();
+                            }
+                        }, 5000);
+                    },
+                    stopQrPolling() {
+                        if (this.qrPollTimer) {
+                            clearInterval(this.qrPollTimer);
+                            this.qrPollTimer = null;
+                        }
+                    },
+                    async startQrSession() {
+                        if (this.qrLoading) return;
+                        this.qrLoading = true;
+                        try {
+                            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                            const res = await fetch(@js(route('perwalian.attendance.session.open')), {
+                                method: 'POST',
+                                headers: {
+                                    'Accept': 'application/json',
+                                    'Content-Type': 'application/json',
+                                    'X-CSRF-TOKEN': csrf,
+                                },
+                                body: JSON.stringify({
+                                    academic_period_id: this.filters.period_id || defaultPeriodId,
+                                    duration_minutes: Number(this.qrForm.duration_minutes || 60),
+                                    default_notes: this.qrForm.default_notes || '',
+                                }),
+                            });
+                            if (res.ok) {
+                                this.qrSession = await res.json();
+                                this.startQrPolling();
+                            }
+                        } finally {
+                            this.qrLoading = false;
+                        }
+                    },
+                    async pollQrSession() {
+                        if (!this.qrSession.status_url) return;
+                        try {
+                            const res = await fetch(this.qrSession.status_url, {
+                                headers: { 'Accept': 'application/json' },
+                            });
+                            if (res.ok) {
+                                const data = await res.json();
+                                this.qrSession = data;
+                                if (!data.is_active) {
+                                    this.stopQrPolling();
+                                }
+                            }
+                        } catch (e) {}
+                    },
+                    async closeQrSession() {
+                        if (!this.qrSession.close_url) return;
+                        const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                        await fetch(this.qrSession.close_url, {
+                            method: 'POST',
+                            headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
+                        });
+                        this.qrSession.is_active = false;
+                        this.stopQrPolling();
+                        this.fetchStudents();
                     },
                 };
             }

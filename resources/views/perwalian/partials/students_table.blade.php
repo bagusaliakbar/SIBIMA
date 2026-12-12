@@ -2,12 +2,20 @@
     <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-left">
         <thead class="bg-slate-50/70 dark:bg-slate-800/50">
             <tr>
-                <th class="px-4 sm:px-6 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Mahasiswa</th>
+                <th class="pl-4 sm:pl-6 pr-2 py-3 w-9">
+                    <input
+                        type="checkbox"
+                        data-select-all-students
+                        class="rounded border-slate-300 dark:border-slate-600 text-orange-600 focus:ring-orange-500 cursor-pointer"
+                        aria-label="Pilih semua mahasiswa"
+                    />
+                </th>
+                <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Mahasiswa</th>
                 <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Prodi &amp; Angkatan</th>
                 @if($user->role === 'admin')
                     <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Dosen PA</th>
                 @endif
-                <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Kontak</th>
+                <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Kehadiran</th>
                 <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Status Perwalian</th>
                 <th class="px-4 sm:px-6 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-right">Aksi</th>
             </tr>
@@ -17,6 +25,8 @@
                 @php
                     $pa = $student->academicAdvisorAssignment;
                     $snapshot = $student->academicSnapshots->first();
+                    $attendance = $student->advisingAttendances->first();
+                    $attStatus = $attendance?->status;
                     $mandatorySession = $student->advisingSessions->firstWhere('session_type', \App\Models\AdvisingSession::TYPE_MANDATORY);
                     $latestSession = $mandatorySession ?? $student->advisingSessions->first();
                     $consultationCount = $student->advisingSessions->where('session_type', \App\Models\AdvisingSession::TYPE_CONSULTATION)->count();
@@ -39,7 +49,16 @@
                     ];
                 @endphp
                 <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
-                    <td class="px-4 sm:px-6 py-3.5">
+                    <td class="pl-4 sm:pl-6 pr-2 py-3.5">
+                        <input
+                            type="checkbox"
+                            data-student-checkbox="{{ $student->id }}"
+                            value="{{ $student->id }}"
+                            class="rounded border-slate-300 dark:border-slate-600 text-orange-600 focus:ring-orange-500 cursor-pointer"
+                            aria-label="Pilih {{ $student->name }}"
+                        />
+                    </td>
+                    <td class="px-4 py-3.5">
                         <div class="flex items-center gap-3">
                             <img src="{{ $student->avatar_url }}" alt="{{ $student->name }}" class="w-9 h-9 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0">
                             <div class="min-w-0">
@@ -57,9 +76,41 @@
                             {{ $pa?->advisor?->name ?? '-' }}
                         </td>
                     @endif
-                    <td class="px-4 py-3.5 text-xs text-slate-600 dark:text-slate-300">
-                        <p class="truncate max-w-[180px]">{{ $student->email ?? '-' }}</p>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400">{{ $student->phone_number ?: '-' }}</p>
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                        <div class="inline-flex items-center gap-1" role="group" aria-label="Kehadiran {{ $student->name }}">
+                            <button
+                                type="button"
+                                data-att-student="{{ $student->id }}"
+                                data-att-status="hadir"
+                                class="h-7 px-2 rounded-lg border text-[11px] font-semibold cursor-pointer transition-colors {{ $attStatus === 'hadir' ? 'bg-emerald-600 border-emerald-600 text-white shadow-xs' : 'bg-white hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 border-slate-200 dark:bg-slate-900 dark:hover:bg-emerald-950/40 dark:text-slate-300 dark:border-slate-700' }}"
+                            >
+                                Hadir
+                            </button>
+                            <button
+                                type="button"
+                                data-att-student="{{ $student->id }}"
+                                data-att-status="izin"
+                                class="h-7 px-2 rounded-lg border text-[11px] font-semibold cursor-pointer transition-colors {{ $attStatus === 'izin' ? 'bg-amber-500 border-amber-500 text-white shadow-xs' : 'bg-white hover:bg-amber-50 text-slate-600 hover:text-amber-700 border-slate-200 dark:bg-slate-900 dark:hover:bg-amber-950/40 dark:text-slate-300 dark:border-slate-700' }}"
+                            >
+                                Izin
+                            </button>
+                            <button
+                                type="button"
+                                data-att-student="{{ $student->id }}"
+                                data-att-status="tidak_hadir"
+                                class="h-7 px-2 rounded-lg border text-[11px] font-semibold cursor-pointer transition-colors {{ $attStatus === 'tidak_hadir' ? 'bg-rose-600 border-rose-600 text-white shadow-xs' : 'bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-700 border-slate-200 dark:bg-slate-900 dark:hover:bg-rose-950/40 dark:text-slate-300 dark:border-slate-700' }}"
+                            >
+                                Alpha
+                            </button>
+                        </div>
+                        @if($attendance)
+                            <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-1">
+                                {{ strtoupper((string) $attendance->check_in_method) }}
+                                @if($attendance->checked_in_at)
+                                    &middot; {{ $attendance->checked_in_at->locale('id')->translatedFormat('H:i') }}
+                                @endif
+                            </p>
+                        @endif
                     </td>
                     <td class="px-4 py-3.5">
                         @if($mandatorySession)
@@ -130,7 +181,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="{{ $user->role === 'admin' ? 6 : 5 }}" class="px-6 py-12 text-center space-y-1">
+                    <td colspan="{{ $user->role === 'admin' ? 7 : 6 }}" class="px-6 py-12 text-center space-y-1">
                         <p class="text-sm font-bold text-slate-800 dark:text-slate-100">Belum Ada Mahasiswa Perwalian</p>
                         <p class="text-xs text-slate-500 dark:text-slate-400">Belum ada mahasiswa bimbingan PA yang cocok dengan pencarian atau filter ini.</p>
                     </td>

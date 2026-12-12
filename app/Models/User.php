@@ -448,6 +448,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Academic advising attendances recorded for this student.
+     */
+    public function advisingAttendances(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(\App\Models\AdvisingAttendance::class, 'student_id');
+    }
+
+    /**
      * Academic snapshots synchronized from Neo Feeder PDDIKTI per period.
      */
     public function academicSnapshots(): \Illuminate\Database\Eloquent\Relations\HasMany

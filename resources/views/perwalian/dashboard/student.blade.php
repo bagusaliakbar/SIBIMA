@@ -27,7 +27,7 @@
 @endphp
 
 {{-- Row 1: Unified Status Perwalian & Dosen PA Card --}}
-<section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+<section x-data="{ pinModalOpen: false }" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
     <div class="p-5 sm:p-6 space-y-5">
         {{-- Top Meta Row: Period, Schedule Status & NPM --}}
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -128,6 +128,14 @@
                 Jadwal Perwalian
             </a>
             @if($hasPa)
+                <button
+                    type="button"
+                    @click="pinModalOpen = true"
+                    class="h-10 px-4 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer {{ !empty($openAttendanceSession) ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm' : 'bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700' }}"
+                >
+                    <svg class="w-4 h-4 {{ !empty($openAttendanceSession) ? 'text-white' : 'text-emerald-600 dark:text-emerald-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" /></svg>
+                    {{ !empty($openAttendanceSession) ? 'Absen Hadir (Sesi Aktif)' : 'Absen PIN' }}
+                </button>
                 <a href="{{ route('chat.show', $assignment->advisor) }}" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors">
                     <svg class="w-4 h-4 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" /></svg>
                     Chat Dosen PA
@@ -135,6 +143,46 @@
             @endif
         </div>
     </div>
+
+    {{-- Modal Check-in PIN Absensi Perwalian --}}
+    @if($hasPa)
+        <div x-show="pinModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs" role="dialog" aria-modal="true">
+            <div @click.away="pinModalOpen = false" class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Absensi Perwalian (PIN)</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Masukkan 6 digit PIN yang ditampilkan oleh Dosen PA.</p>
+                    </div>
+                    <button type="button" @click="pinModalOpen = false" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                    </button>
+                </div>
+
+                <form action="{{ route('perwalian.attendance.check-in') }}" method="POST" class="p-5 space-y-4">
+                    @csrf
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">PIN Absensi (6 Digit)</label>
+                        <input
+                            type="text"
+                            name="pin_code"
+                            required
+                            maxlength="8"
+                            placeholder="Contoh: 482910"
+                            class="w-full h-11 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-center text-lg font-mono font-bold tracking-widest text-slate-800 dark:text-slate-100 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
+                        />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Catatan / Pertanyaan (Opsional)</label>
+                        <textarea name="student_notes" rows="2" placeholder="Kendala KRS atau topik yang ingin dicatat..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100"></textarea>
+                    </div>
+                    <div class="pt-2 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2">
+                        <button type="button" @click="pinModalOpen = false" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer">Batal</button>
+                        <button type="submit" class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">Konfirmasi Hadir</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endif
 </section>
 
 {{-- Row 2: Balanced 4-Column Academic KPI Strip --}}

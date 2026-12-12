@@ -42,6 +42,13 @@ Route::middleware('auth')->group(function () {
     Route::delete('/perwalian/sessions/{session}', [App\Http\Controllers\PerwalianController::class, 'destroySession'])->name('perwalian.sessions.destroy');
     Route::post('/perwalian/sessions/{session}/review', [App\Http\Controllers\PerwalianController::class, 'reviewSession'])->name('perwalian.sessions.review');
     Route::get('/perwalian/kartu-kendali/{student?}', [App\Http\Controllers\PerwalianController::class, 'printControlCard'])->name('perwalian.control-card');
+    Route::post('/perwalian/absensi/mark', [App\Http\Controllers\PerwalianAttendanceController::class, 'mark'])->name('perwalian.attendance.mark');
+    Route::post('/perwalian/absensi/session/open', [App\Http\Controllers\PerwalianAttendanceController::class, 'openQrSession'])->name('perwalian.attendance.session.open');
+    Route::get('/perwalian/absensi/session/{attendanceSession}/status', [App\Http\Controllers\PerwalianAttendanceController::class, 'sessionStatus'])->name('perwalian.attendance.session.status');
+    Route::post('/perwalian/absensi/session/{attendanceSession}/close', [App\Http\Controllers\PerwalianAttendanceController::class, 'closeQrSession'])->name('perwalian.attendance.session.close');
+    Route::post('/perwalian/absensi/check-in', [App\Http\Controllers\PerwalianAttendanceController::class, 'studentCheckIn'])->name('perwalian.attendance.check-in');
+    Route::get('/perwalian/absensi/scan/{token}', [App\Http\Controllers\PerwalianAttendanceController::class, 'studentScanCheckIn'])->name('perwalian.attendance.scan');
+    Route::get('/perwalian/absensi/pdf', [App\Http\Controllers\PerwalianAttendanceController::class, 'printAttendancePdf'])->name('perwalian.attendance.pdf');
     Route::get('/mbkm', [App\Http\Controllers\MbkmController::class, 'index'])->name('mbkm.index');
 
     Route::get('/users/{user}/avatar', [App\Http\Controllers\UserController::class, 'avatar'])

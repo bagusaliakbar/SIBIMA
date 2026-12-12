@@ -836,3 +836,98 @@ test('PerwalianFromKrsSeeder marks students with submitted KRS as sudah perwalia
     $this->seed(\Database\Seeders\PerwalianFromKrsSeeder::class);
     expect(AdvisingSession::where('academic_period_id', $period->id)->count())->toBe(1);
 });
+
+test('advisor can mark quick & bulk attendance, open live QR/PIN session for student check-in, and download attendance PDF', function () {
+    $period = createActiveAcademicPeriod();
+    $advisor = User::factory()->create(['role' => 'dosen', 'name' => 'Dosen Absensi', 'is_active' => true]);
+    $otherAdvisor = User::factory()->create(['role' => 'dosen', 'is_active' => true]);
+
+    $student1 = User::factory()->create(['role' => 'mahasiswa', 'name' => 'Mhs Absen 1', 'identifier' => 'D1A240301', 'entry_year' => 2024, 'is_active' => true]);
+    $student2 = User::factory()->create(['role' => 'mahasiswa', 'name' => 'Mhs Absen 2', 'identifier' => 'D1A240302', 'entry_year' => 2024, 'is_active' => true]);
+    $otherStudent = User::factory()->create(['role' => 'mahasiswa', 'name' => 'Mhs Lain', 'identifier' => 'D1A240303', 'entry_year' => 2024, 'is_active' => true]);
+
+    AcademicAdvisor::create(['student_id' => $student1->id, 'advisor_id' => $advisor->id, 'assigned_at' => now()]);
+    AcademicAdvisor::create(['student_id' => $student2->id, 'advisor_id' => $advisor->id, 'assigned_at' => now()]);
+    AcademicAdvisor::create(['student_id' => $otherStudent->id, 'advisor_id' => $otherAdvisor->id, 'assigned_at' => now()]);
+
+    // Unassigned advisor cannot mark student1
+    $this->actingAs($otherAdvisor)
+        ->postJson(route('perwalian.attendance.mark'), [
+            'academic_period_id' => $period->id,
+            'student_ids' => [$student1->id],
+            'status' => 'hadir',
+        ])
+        ->assertForbidden();
+
+    // Assigned advisor marks student1 hadir -> auto-syncs AdvisingSession
+    $this->actingAs($advisor)
+        ->postJson(route('perwalian.attendance.mark'), [
+            'academic_period_id' => $period->id,
+            'student_ids' => [$student1->id],
+            'status' => 'hadir',
+            'notes' => 'Hadir tepat waktu',
+        ])
+        ->assertOk()
+        ->assertJsonPath('ok', true)
+        ->assertJsonPath('updated', 1);
+
+    expect(\App\Models\AdvisingAttendance::where('student_id', $student1->id)->value('status'))->toBe('hadir');
+    expect(AdvisingSession::where('student_id', $student1->id)->where('academic_period_id', $period->id)->exists())->toBeTrue();
+
+    // Advisor opens live QR/PIN session
+    $openRes = $this->actingAs($advisor)
+        ->postJson(route('perwalian.attendance.session.open'), [
+            'academic_period_id' => $period->id,
+            'duration_minutes' => 60,
+            'default_notes' => 'Arahan KRS semester ganjil',
+        ])
+        ->assertOk()
+        ->assertJsonPath('is_active', true);
+
+    $pinCode = $openRes->json('pin_code');
+    $statusUrl = $openRes->json('status_url');
+    $closeUrl = $openRes->json('close_url');
+    $scanUrl = $openRes->json('scan_url');
+
+    // Other student (different advisor) is rejected when trying this PIN
+    $this->actingAs($otherStudent)
+        ->post(route('perwalian.attendance.check-in'), ['pin_code' => $pinCode])
+        ->assertRedirect(route('perwalian.index'))
+        ->assertSessionHas('error');
+
+    // Student2 checks in using PIN -> marked hadir & auto-creates AdvisingSession
+    $this->actingAs($student2)
+        ->post(route('perwalian.attendance.check-in'), [
+            'pin_code' => $pinCode,
+            'student_notes' => 'Mohon arahan MK pilihan',
+        ])
+        ->assertRedirect(route('perwalian.index'))
+        ->assertSessionHas('success');
+
+    expect(\App\Models\AdvisingAttendance::where('student_id', $student2->id)->value('check_in_method'))->toBe('pin');
+    expect(AdvisingSession::where('student_id', $student2->id)->where('academic_period_id', $period->id)->exists())->toBeTrue();
+
+    // Live polling status returns checked-in attendees
+    $this->actingAs($advisor)
+        ->getJson($statusUrl)
+        ->assertOk()
+        ->assertJsonPath('is_active', true)
+        ->assertJsonPath('checked_in_count', 2);
+
+    // Close QR session -> subsequent scan is rejected
+    $this->actingAs($advisor)
+        ->postJson($closeUrl)
+        ->assertOk()
+        ->assertJsonPath('ok', true);
+
+    $this->actingAs($student2)
+        ->get($scanUrl)
+        ->assertRedirect(route('perwalian.index'))
+        ->assertSessionHas('error');
+
+    // Advisor downloads Daftar Hadir PDF
+    $this->actingAs($advisor)
+        ->get(route('perwalian.attendance.pdf', ['period_id' => $period->id]))
+        ->assertOk()
+        ->assertHeader('content-type', 'application/pdf');
+});

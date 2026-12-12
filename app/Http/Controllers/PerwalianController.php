@@ -6,6 +6,7 @@ use App\Exports\PerwalianReportExport;
 use App\Models\AcademicAdvisor;
 use App\Models\AcademicPeriod;
 use App\Models\ActivityLog;
+use App\Models\AdvisingAttendanceSession;
 use App\Models\AdvisingSession;
 use App\Models\NeoFeederSetting;
 use App\Models\StudentAcademicSnapshot;
@@ -89,6 +90,15 @@ class PerwalianController extends Controller
                 $previousSnapshot?->ips !== null ? (float) $previousSnapshot->ips : ($academicSnapshot?->ips !== null ? (float) $academicSnapshot->ips : null)
             );
 
+            $openAttendanceSession = ($assignment && $activePeriod)
+                ? AdvisingAttendanceSession::where('academic_period_id', $activePeriod->id)
+                    ->where('advisor_id', $assignment->advisor_id)
+                    ->whereNull('closed_at')
+                    ->where('expires_at', '>', now())
+                    ->orderByDesc('id')
+                    ->first()
+                : null;
+
             return view('perwalian.index', compact(
                 'user',
                 'periods',
@@ -100,6 +110,7 @@ class PerwalianController extends Controller
                 'academicSnapshot',
                 'previousSnapshot',
                 'recommendedMaxSks',
+                'openAttendanceSession',
                 'sessions',
                 'stats'
             ));
@@ -690,6 +701,7 @@ class PerwalianController extends Controller
         $studentsQuery = (clone $scopedBase)->with([
             'academicAdvisorAssignment.advisor:id,name,identifier',
             'academicSnapshots' => fn ($q) => $q->when($periodId, fn ($pq) => $pq->where('academic_period_id', $periodId)),
+            'advisingAttendances' => fn ($q) => $q->when($periodId, fn ($pq) => $pq->where('academic_period_id', $periodId)),
             'advisingSessions' => fn ($q) => $q
                 ->when($periodId, fn ($pq) => $pq->where('academic_period_id', $periodId))
                 ->orderByRaw('CASE WHEN session_type = ? THEN 0 ELSE 1 END', [AdvisingSession::TYPE_MANDATORY])
@@ -740,6 +752,15 @@ class PerwalianController extends Controller
                 ->get(['id', 'name', 'identifier'])
             : collect();
 
+        $activeAttendanceSession = ($periodId && in_array($user->role, ['dosen', 'kaprodi'], true))
+            ? AdvisingAttendanceSession::where('academic_period_id', $periodId)
+                ->where('advisor_id', $user->id)
+                ->whereNull('closed_at')
+                ->where('expires_at', '>', now())
+                ->orderByDesc('id')
+                ->first()
+            : null;
+
         return view('perwalian.students', compact(
             'user',
             'periods',
@@ -747,7 +768,8 @@ class PerwalianController extends Controller
             'students',
             'stats',
             'entryYears',
-            'advisors'
+            'advisors',
+            'activeAttendanceSession'
         ));
     }
 
