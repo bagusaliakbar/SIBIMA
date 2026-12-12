@@ -1085,8 +1085,10 @@ class PerwalianController extends Controller
                 'ips' => $snap->ips !== null ? number_format((float) $snap->ips, 2) : null,
                 'ipk' => $snap->ipk !== null ? number_format((float) $snap->ipk, 2) : null,
                 'sksTotal' => $snap->sks_total,
+                'sksLulus' => $snap->sks_lulus,
+                'failedCourseCount' => (int) ($snap->failed_course_count ?? 0),
                 'akmStatus' => $snap->akm_status ?? 'Aktif',
-                'courses' => array_values($snap->krs_courses ?? []),
+                'courses' => array_values(! empty($snap->krs_courses) ? $snap->krs_courses : ($snap->khs_courses ?? [])),
                 'syncedAt' => $snap->synced_at?->locale('id')->translatedFormat('d M Y H:i'),
             ])
             ->all();

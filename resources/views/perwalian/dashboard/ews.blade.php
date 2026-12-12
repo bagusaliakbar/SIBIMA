@@ -1,6 +1,6 @@
 @php
     $ews = $dashboard['ews'] ?? null;
-    $ewsSummary = $ews['summary'] ?? ['total_at_risk' => 0, 'low_ipk_count' => 0, 'ips_drop_count' => 0, 'no_krs_count' => 0, 'critical_semester_count' => 0];
+    $ewsSummary = $ews['summary'] ?? ['total_at_risk' => 0, 'low_ipk_count' => 0, 'ips_drop_count' => 0, 'no_krs_count' => 0, 'critical_semester_count' => 0, 'repeat_course_count' => 0];
     $ewsStudents = ($ews['students'] ?? collect())->take(8);
 @endphp
 
@@ -14,7 +14,7 @@
             </span>
             <div>
                 <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100">Early Warning System (EWS) Akademik</h3>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400">Deteksi otomatis mahasiswa berisiko (IPK &lt; 2,00, IPS turun &ge; 0,50, belum KRS/Non-Aktif, atau Semester &ge; 10).</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Deteksi otomatis mahasiswa berisiko (IPK &lt; 2,00, IPS turun &ge; 0,50, MK Nilai D/E, belum KRS/Non-Aktif, atau Semester &ge; 10).</p>
             </div>
         </div>
 
@@ -23,7 +23,7 @@
         </span>
     </div>
 
-    <div class="px-5 py-3.5 bg-slate-50/60 dark:bg-slate-800/30 border-b border-slate-100 dark:border-slate-800 grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <div class="px-5 py-3.5 bg-slate-50/60 dark:bg-slate-800/30 border-b border-slate-100 dark:border-slate-800 grid grid-cols-2 lg:grid-cols-5 gap-3">
         <div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">
             <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">IPK &lt; 2,00</p>
             <p class="text-lg font-bold text-rose-600 dark:text-rose-400 tabular-nums mt-0.5">{{ $ewsSummary['low_ipk_count'] }}</p>
@@ -33,10 +33,14 @@
             <p class="text-lg font-bold text-amber-600 dark:text-amber-400 tabular-nums mt-0.5">{{ $ewsSummary['ips_drop_count'] }}</p>
         </div>
         <div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">
+            <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">MK Nilai D/E</p>
+            <p class="text-lg font-bold text-rose-600 dark:text-rose-400 tabular-nums mt-0.5">{{ $ewsSummary['repeat_course_count'] ?? 0 }}</p>
+        </div>
+        <div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">
             <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Belum KRS / Non-Aktif</p>
             <p class="text-lg font-bold text-amber-600 dark:text-amber-400 tabular-nums mt-0.5">{{ $ewsSummary['no_krs_count'] }}</p>
         </div>
-        <div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">
+        <div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 col-span-2 lg:col-span-1">
             <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Masa Studi Kritis (&ge; Smt 10)</p>
             <p class="text-lg font-bold text-rose-600 dark:text-rose-400 tabular-nums mt-0.5">{{ $ewsSummary['critical_semester_count'] }}</p>
         </div>

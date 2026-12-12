@@ -563,3 +563,133 @@ test('neofeeder:sync artisan command skips when disabled and syncs active period
         ->and($snap->krs_submitted)->toBeTrue()
         ->and((float) $snap->ipk)->toBe(3.65);
 });
+
+test('sync period pulls KHS grades, detects D/E repeat courses in EWS and academic history, and sync-students updates PDDIKTI status', function () {
+    $period = AcademicPeriod::create([
+        'code' => '20261',
+        'name' => '2026/2027 Ganjil',
+        'academic_year' => '2026/2027',
+        'semester' => 'ganjil',
+        'start_date' => '2026-09-01',
+        'end_date' => '2027-01-31',
+        'is_active' => true,
+    ]);
+
+    $kaprodi = User::factory()->create(['role' => 'kaprodi', 'is_active' => true]);
+    $dosen = User::factory()->create(['role' => 'dosen', 'is_active' => true]);
+    $student = User::factory()->create([
+        'role' => 'mahasiswa',
+        'name' => 'Mahasiswa Nilai DE',
+        'identifier' => 'D1A230777',
+        'entry_year' => null,
+        'study_program' => null,
+        'is_active' => true,
+    ]);
+    $graduatedStudent = User::factory()->create([
+        'role' => 'mahasiswa',
+        'name' => 'Alumni Lulus',
+        'identifier' => 'D1A190001',
+        'is_active' => true,
+    ]);
+
+    AcademicAdvisor::create(['student_id' => $student->id, 'advisor_id' => $dosen->id, 'assigned_at' => now()]);
+
+    NeoFeederSetting::create([
+        'ws_url' => 'http://feeder.unsub.ac.id:8100/ws/live2.php',
+        'username' => '041010',
+        'password' => 'rahasia-feeder-123',
+        'is_enabled' => true,
+    ]);
+
+    Http::fake([
+        'http://feeder.unsub.ac.id:8100/ws/live2.php' => function ($request) {
+            $act = $request['act'] ?? '';
+
+            if ($act === 'GetToken') {
+                return Http::response(['error_code' => 0, 'data' => ['token' => 'tok-khs']]);
+            }
+
+            if ($act === 'GetKRSMahasiswa') {
+                return Http::response([
+                    'error_code' => 0,
+                    'data' => [
+                        ['nim' => 'D1A230777', 'id_registrasi_mahasiswa' => 'reg-777', 'kode_mata_kuliah' => 'SI201', 'nama_mata_kuliah' => 'Algoritma & Struktur Data', 'sks_mata_kuliah' => 3, 'nama_kelas_kuliah' => 'A'],
+                        ['nim' => 'D1A230777', 'id_registrasi_mahasiswa' => 'reg-777', 'kode_mata_kuliah' => 'SI202', 'nama_mata_kuliah' => 'Pemrograman Web', 'sks_mata_kuliah' => 3, 'nama_kelas_kuliah' => 'A'],
+                    ],
+                ]);
+            }
+
+            if ($act === 'GetRekapKHSMahasiswa') {
+                return Http::response([
+                    'error_code' => 0,
+                    'data' => [
+                        ['nim' => 'D1A230777', 'kode_mata_kuliah' => 'SI201', 'nama_mata_kuliah' => 'Algoritma & Struktur Data', 'sks_mata_kuliah' => 3, 'nilai_huruf' => 'D', 'nilai_indeks' => 1.00],
+                        ['nim' => 'D1A230777', 'kode_mata_kuliah' => 'SI202', 'nama_mata_kuliah' => 'Pemrograman Web', 'sks_mata_kuliah' => 3, 'nilai_huruf' => 'A', 'nilai_indeks' => 4.00],
+                    ],
+                ]);
+            }
+
+            if ($act === 'GetListPerkuliahanMahasiswa') {
+                return Http::response([
+                    'error_code' => 0,
+                    'data' => [
+                        ['nim' => 'D1A230777', 'id_registrasi_mahasiswa' => 'reg-777', 'nama_status_mahasiswa' => 'Aktif', 'ips' => '2.50', 'ipk' => '2.65', 'sks_semester' => 6, 'sks_total' => 44],
+                    ],
+                ]);
+            }
+
+            if ($act === 'GetListMahasiswa') {
+                return Http::response([
+                    'error_code' => 0,
+                    'data' => [
+                        ['nim' => 'D1A230777', 'nama_status_mahasiswa' => 'Aktif', 'nama_program_studi' => 'Sistem Informasi', 'id_periode' => '20231'],
+                        ['nim' => 'D1A190001', 'nama_status_mahasiswa' => 'Lulus', 'nama_program_studi' => 'Sistem Informasi', 'id_periode' => '20191'],
+                    ],
+                ]);
+            }
+
+            return Http::response(['error_code' => 0, 'data' => []]);
+        },
+    ]);
+
+    $this->actingAs($kaprodi)
+        ->post(route('perwalian.neo-feeder.sync'), ['academic_period_id' => $period->id])
+        ->assertRedirect(route('perwalian.neo-feeder.index'))
+        ->assertSessionHas('success');
+
+    $snap = StudentAcademicSnapshot::where('student_id', $student->id)
+        ->where('academic_period_id', $period->id)
+        ->first();
+
+    expect($snap)->not->toBeNull()
+        ->and($snap->failed_course_count)->toBe(1)
+        ->and($snap->sks_lulus)->toBe(3)
+        ->and($snap->khs_courses)->toHaveCount(2);
+
+    // Student academic history shows grades and repeat course alert
+    $this->actingAs($student)
+        ->get(route('perwalian.academic-history'))
+        ->assertOk()
+        ->assertSee('Mata Kuliah Perlu Diulang (Nilai D / E)')
+        ->assertSee('Algoritma &amp; Struktur Data', false);
+
+    // Dosen dashboard EWS flags 1 MK Nilai D/E
+    $this->actingAs($dosen)
+        ->get(route('perwalian.index'))
+        ->assertOk()
+        ->assertSee('1 MK Nilai D/E');
+
+    // Sync student statuses from GetListMahasiswa
+    $this->actingAs($kaprodi)
+        ->post(route('perwalian.neo-feeder.sync-students'))
+        ->assertRedirect(route('perwalian.neo-feeder.index'))
+        ->assertSessionHas('success');
+
+    $student->refresh();
+    $graduatedStudent->refresh();
+
+    expect($student->is_active)->toBeTrue()
+        ->and($student->study_program)->toBe('Sistem Informasi')
+        ->and((int) $student->entry_year)->toBe(2023)
+        ->and($graduatedStudent->is_active)->toBeFalse();
+});

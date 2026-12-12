@@ -10,7 +10,7 @@
                     Integrasi Neo Feeder PDDIKTI
                 </h1>
                 <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-                    Hubungkan Web Service Neo Feeder kampus untuk menarik status pengisian KRS, total SKS, dan IPS/IPK mahasiswa secara otomatis.
+                    Hubungkan Web Service Neo Feeder kampus untuk menarik status KRS, nilai KHS (deteksi MK D/E), IPS/IPK, dan status mahasiswa PDDIKTI secara otomatis.
                 </p>
             </div>
         </div>
@@ -201,8 +201,8 @@
             {{-- Manual Sync Panel --}}
             <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
                 <div class="p-4 sm:px-6 sm:py-4 border-b border-slate-200 dark:border-slate-800">
-                    <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">Sinkronisasi KRS &amp; AKM</h2>
-                    <p class="text-xs text-slate-500 dark:text-slate-400">Tarik status pengisian KRS, total SKS, IPS, dan IPK terbaru dari Neo Feeder.</p>
+                    <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">Sinkronisasi KRS, KHS &amp; AKM</h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Tarik status KRS, nilai mata kuliah KHS, total SKS, IPS, dan IPK terbaru dari Neo Feeder.</p>
                 </div>
 
                 <form action="{{ route('perwalian.neo-feeder.sync') }}" method="POST" class="p-5 sm:p-6 space-y-4">
@@ -263,6 +263,24 @@
                         class="w-full h-10 px-4 rounded-xl bg-white hover:bg-slate-50 disabled:opacity-60 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:cursor-not-allowed"
                     >
                         Tarik Riwayat Multi-Semester
+                    </button>
+                </form>
+
+                {{-- Student Status Sync (GetListMahasiswa) --}}
+                <form action="{{ route('perwalian.neo-feeder.sync-students') }}" method="POST" class="p-5 sm:p-6 border-t border-slate-200 dark:border-slate-800 space-y-3">
+                    @csrf
+                    <div>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">Sinkronisasi Status Mahasiswa (PDDIKTI)</h3>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                            Otomatis menonaktifkan mahasiswa berstatus <strong>Lulus / DO / Mengundurkan Diri</strong> dan melengkapi prodi/angkatan dari Feeder.
+                        </p>
+                    </div>
+                    <button
+                        type="submit"
+                        @disabled(! $setting->hasCredentials())
+                        class="w-full h-10 px-4 rounded-xl bg-white hover:bg-slate-50 disabled:opacity-60 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:cursor-not-allowed"
+                    >
+                        Sinkronkan Status Mahasiswa
                     </button>
                 </form>
             </section>

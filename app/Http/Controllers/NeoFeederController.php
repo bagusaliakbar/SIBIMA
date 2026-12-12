@@ -160,7 +160,10 @@ class NeoFeederController extends Controller
 
         try {
             $summary = $neoFeederService->syncPeriod($setting, $period);
-            $summaryText = "Periode {$period->name} ({$period->code}): {$summary['krs_submitted']} sudah isi KRS, {$summary['krs_not_submitted']} belum KRS, {$summary['akm_updated']} data IPS/IPK diperbarui.";
+            $khsPart = ($summary['khs_updated'] ?? 0) > 0
+                ? ", {$summary['khs_updated']} data KHS/nilai diperbarui"
+                : '';
+            $summaryText = "Periode {$period->name} ({$period->code}): {$summary['krs_submitted']} sudah isi KRS, {$summary['krs_not_submitted']} belum KRS, {$summary['akm_updated']} data IPS/IPK diperbarui{$khsPart}.";
 
             $setting->update([
                 'last_synced_at' => now(),
@@ -215,6 +218,36 @@ class NeoFeederController extends Controller
         } catch (\Throwable $e) {
             return redirect()->route('perwalian.neo-feeder.index')
                 ->with('error', 'Sinkronisasi riwayat multi-semester gagal: ' . $e->getMessage());
+        }
+    }
+
+    public function syncStudents(NeoFeederService $neoFeederService)
+    {
+        $this->authorizeManager();
+
+        $setting = NeoFeederSetting::current();
+
+        try {
+            $summary = $neoFeederService->syncStudentStatuses($setting);
+            $summaryText = "Status PDDIKTI: {$summary['matched']} mahasiswa cocok, {$summary['deactivated']} dinonaktifkan (Lulus/DO/Keluar), {$summary['profile_updated']} profil prodi/angkatan dilengkapi.";
+
+            $setting->update([
+                'last_synced_at' => now(),
+                'last_sync_summary' => $summaryText,
+            ]);
+
+            ActivityLog::log(
+                'Sinkronisasi Status Mahasiswa Neo Feeder',
+                $summaryText,
+                'Perwalian',
+                $setting
+            );
+
+            return redirect()->route('perwalian.neo-feeder.index')
+                ->with('success', $summaryText);
+        } catch (\Throwable $e) {
+            return redirect()->route('perwalian.neo-feeder.index')
+                ->with('error', 'Sinkronisasi status mahasiswa gagal: ' . $e->getMessage());
         }
     }
 }

@@ -54,6 +54,7 @@ class PerwalianEarlyWarningService
             'ips_drop_count' => 0,
             'no_krs_count' => 0,
             'critical_semester_count' => 0,
+            'repeat_course_count' => 0,
         ];
 
         $flagged = collect();
@@ -140,6 +141,50 @@ class PerwalianEarlyWarningService
                 ];
             }
 
+            // 5. Mata Kuliah Nilai D/E Belum Lulus (berdasarkan nilai terbaru tiap kode MK)
+            $latestByCourseCode = [];
+            foreach ($studentSnaps->sortBy(fn ($s) => $s->academicPeriod?->code ?? '') as $snap) {
+                $gradeCourses = ! empty($snap->khs_courses) ? $snap->khs_courses : ($snap->krs_courses ?? []);
+                if (! is_array($gradeCourses)) {
+                    continue;
+                }
+                foreach ($gradeCourses as $course) {
+                    $huruf = $course['nilai_huruf'] ?? null;
+                    $indeks = isset($course['nilai_indeks']) && is_numeric($course['nilai_indeks'])
+                        ? (float) $course['nilai_indeks']
+                        : null;
+                    if (($huruf === null || $huruf === '') && $indeks === null && ! array_key_exists('is_failed', $course)) {
+                        continue;
+                    }
+                    $codeKey = strtoupper(trim((string) ($course['kode'] ?? $course['nama'] ?? '')));
+                    if ($codeKey === '') {
+                        continue;
+                    }
+                    $isFailed = array_key_exists('is_failed', $course)
+                        ? (bool) $course['is_failed']
+                        : NeoFeederService::isFailingGrade($huruf, $indeks);
+                    $latestByCourseCode[$codeKey] = [
+                        'kode' => $course['kode'] ?? '-',
+                        'nama' => $course['nama'] ?? '-',
+                        'sks' => $course['sks'] ?? 0,
+                        'nilai_huruf' => $huruf,
+                        'is_failed' => $isFailed,
+                    ];
+                }
+            }
+
+            $repeatCourses = array_values(array_filter($latestByCourseCode, fn ($c) => $c['is_failed']));
+            $repeatCount = count($repeatCourses);
+            if ($repeatCount > 0) {
+                $summary['repeat_course_count']++;
+                $severityScore += ($repeatCount >= 3 ? 3 : 2);
+                $reasons[] = [
+                    'code' => 'repeat_courses',
+                    'label' => "{$repeatCount} MK Nilai D/E",
+                    'severity' => $repeatCount >= 3 ? 'high' : 'medium',
+                ];
+            }
+
             if (! empty($reasons)) {
                 $summary['total_at_risk']++;
                 $entry = [
@@ -147,6 +192,7 @@ class PerwalianEarlyWarningService
                     'ipk' => $ipk,
                     'ips' => $latestIps,
                     'estimated_semester' => $estimatedSemester,
+                    'repeat_courses' => $repeatCourses,
                     'reasons' => $reasons,
                     'reason_labels' => implode(', ', array_column($reasons, 'label')),
                     'severity_score' => $severityScore,
@@ -232,6 +278,7 @@ class PerwalianEarlyWarningService
                 'ips_drop_count' => 0,
                 'no_krs_count' => 0,
                 'critical_semester_count' => 0,
+                'repeat_course_count' => 0,
             ],
             'students' => collect(),
             'by_student' => [],

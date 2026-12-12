@@ -167,6 +167,22 @@ class NeoFeederService
         };
     }
 
+    public static function isFailingGrade(?string $huruf, ?float $indeks): bool
+    {
+        $normalized = strtoupper(trim((string) $huruf));
+        if ($normalized !== '') {
+            if (in_array($normalized, ['D', 'D+', 'D-', 'E', 'F', 'T', 'TL', 'K'], true)) {
+                return true;
+            }
+        }
+
+        if ($indeks !== null && $indeks < 2.00) {
+            return true;
+        }
+
+        return false;
+    }
+
     public function syncPeriod(NeoFeederSetting $setting, AcademicPeriod $period): array
     {
         $token = $this->getToken($setting);
@@ -313,15 +329,79 @@ class NeoFeederService
             }
         }
 
-        // 3. Upsert snapshots (on non-active historical periods, only keep students with actual KRS/AKM data)
+        // 2b. Fetch KHS (course grades) for the target period gracefully
+        $khsByStudentId = [];
+        try {
+            $khsRows = $this->fetchByStudentNims(
+                $setting,
+                $token,
+                'GetRekapKHSMahasiswa',
+                "id_periode = '{$periodCode}'{$prodiFilterSql}",
+                $nimChunks
+            );
+        } catch (\Throwable $e) {
+            $khsRows = [];
+        }
+
+        foreach ($khsRows as $row) {
+            $nim = strtolower(trim((string) ($row['nim'] ?? '')));
+            if ($nim === '' || ! isset($studentByNim[$nim])) {
+                continue;
+            }
+
+            $student = $studentByNim[$nim];
+            $sks = max(0, (int) round((float) ($row['sks_mata_kuliah'] ?? 0)));
+            $huruf = trim((string) ($row['nilai_huruf'] ?? ''));
+            $indeks = isset($row['nilai_indeks']) && is_numeric($row['nilai_indeks'])
+                ? (float) $row['nilai_indeks']
+                : null;
+            $isFailed = self::isFailingGrade($huruf, $indeks);
+
+            if (! isset($khsByStudentId[$student->id])) {
+                $khsByStudentId[$student->id] = [
+                    'courses' => [],
+                    'by_code' => [],
+                    'failed_count' => 0,
+                    'sks_lulus' => 0,
+                ];
+            }
+
+            $kode = trim((string) ($row['kode_mata_kuliah'] ?? ''));
+            $courseItem = [
+                'kode' => $kode,
+                'nama' => (string) ($row['nama_mata_kuliah'] ?? ''),
+                'sks' => $sks,
+                'nilai_huruf' => $huruf !== '' ? $huruf : null,
+                'nilai_indeks' => $indeks,
+                'is_failed' => $isFailed,
+            ];
+
+            if (count($khsByStudentId[$student->id]['courses']) < 30) {
+                $khsByStudentId[$student->id]['courses'][] = $courseItem;
+            }
+            if ($kode !== '') {
+                $khsByStudentId[$student->id]['by_code'][strtoupper($kode)] = $courseItem;
+            }
+
+            if ($isFailed) {
+                $khsByStudentId[$student->id]['failed_count']++;
+            } elseif ($huruf !== '' || $indeks !== null) {
+                $khsByStudentId[$student->id]['sks_lulus'] += $sks;
+            }
+        }
+
+        // 3. Upsert snapshots (on non-active historical periods, only keep students with actual KRS/AKM/KHS data)
         $syncedAt = now();
         $krsSubmittedCount = 0;
         $akmUpdatedCount = 0;
+        $khsUpdatedCount = 0;
+        $failedCoursesTotal = 0;
         $isActivePeriod = (bool) $period->is_active;
 
         foreach ($localStudents as $student) {
             $krs = $krsByStudentId[$student->id] ?? null;
             $akm = $akmByStudentId[$student->id] ?? null;
+            $khs = $khsByStudentId[$student->id] ?? null;
 
             $hasKrs = $krs !== null && $krs['course_count'] > 0;
             if ($hasKrs) {
@@ -330,14 +410,33 @@ class NeoFeederService
             if ($akm !== null) {
                 $akmUpdatedCount++;
             }
+            if ($khs !== null) {
+                $khsUpdatedCount++;
+                $failedCoursesTotal += $khs['failed_count'];
+            }
 
-            if (! $isActivePeriod && ! $hasKrs && $akm === null) {
+            if (! $isActivePeriod && ! $hasKrs && $akm === null && $khs === null) {
                 StudentAcademicSnapshot::where('academic_period_id', $period->id)
                     ->where('student_id', $student->id)
                     ->where('krs_submitted', false)
                     ->delete();
 
                 continue;
+            }
+
+            $krsCourses = $krs['courses'] ?? null;
+            if (is_array($krsCourses) && $khs !== null && ! empty($khs['by_code'])) {
+                $krsCourses = array_map(function ($course) use ($khs) {
+                    $codeKey = strtoupper(trim((string) ($course['kode'] ?? '')));
+                    if ($codeKey !== '' && isset($khs['by_code'][$codeKey])) {
+                        $graded = $khs['by_code'][$codeKey];
+                        $course['nilai_huruf'] = $graded['nilai_huruf'];
+                        $course['nilai_indeks'] = $graded['nilai_indeks'];
+                        $course['is_failed'] = $graded['is_failed'];
+                    }
+
+                    return $course;
+                }, $krsCourses);
             }
 
             StudentAcademicSnapshot::updateOrCreate(
@@ -351,12 +450,15 @@ class NeoFeederService
                     'krs_submitted' => $hasKrs,
                     'krs_course_count' => $krs['course_count'] ?? 0,
                     'krs_total_sks' => $krs['total_sks'] ?? ($akm['sks_semester'] ?? 0),
-                    'krs_courses' => $krs['courses'] ?? null,
+                    'krs_courses' => $krsCourses,
+                    'khs_courses' => $khs['courses'] ?? null,
                     'akm_status' => ($akm['status'] ?? '') ?: null,
                     'ips' => $akm['ips'] ?? null,
                     'ipk' => $akm['ipk'] ?? null,
                     'sks_semester' => $akm['sks_semester'] ?? ($krs['total_sks'] ?? null),
                     'sks_total' => $akm['sks_total'] ?? null,
+                    'failed_course_count' => $khs['failed_count'] ?? 0,
+                    'sks_lulus' => $khs['sks_lulus'] ?? null,
                     'synced_at' => $syncedAt,
                 ]
             );
@@ -367,6 +469,8 @@ class NeoFeederService
             'krs_submitted' => $krsSubmittedCount,
             'krs_not_submitted' => max(0, $localStudents->count() - $krsSubmittedCount),
             'akm_updated' => $akmUpdatedCount,
+            'khs_updated' => $khsUpdatedCount,
+            'failed_courses_total' => $failedCoursesTotal,
         ];
     }
 
@@ -412,6 +516,12 @@ class NeoFeederService
 
         $krsRows = $this->fetchPaginated($setting, $token, 'GetKRSMahasiswa', "nim = '{$safeNim}'");
         $akmRows = $this->fetchPaginated($setting, $token, 'GetListPerkuliahanMahasiswa', "nim = '{$safeNim}'");
+
+        try {
+            $khsRows = $this->fetchPaginated($setting, $token, 'GetRekapKHSMahasiswa', "nim = '{$safeNim}'");
+        } catch (\Throwable $e) {
+            $khsRows = [];
+        }
 
         $krsByPeriod = [];
         foreach ($krsRows as $row) {
@@ -460,7 +570,54 @@ class NeoFeederService
             ];
         }
 
-        $allCodes = array_values(array_unique(array_merge(array_keys($krsByPeriod), array_keys($akmByPeriod))));
+        $khsByPeriod = [];
+        foreach ($khsRows as $row) {
+            $code = preg_replace('/[^0-9]/', '', (string) ($row['id_periode'] ?? $row['id_semester'] ?? ''));
+            if (! preg_match('/^\d{4}[123]$/', $code)) {
+                continue;
+            }
+
+            $sks = max(0, (int) round((float) ($row['sks_mata_kuliah'] ?? 0)));
+            $huruf = trim((string) ($row['nilai_huruf'] ?? ''));
+            $indeks = isset($row['nilai_indeks']) && is_numeric($row['nilai_indeks'])
+                ? (float) $row['nilai_indeks']
+                : null;
+            $isFailed = self::isFailingGrade($huruf, $indeks);
+
+            if (! isset($khsByPeriod[$code])) {
+                $khsByPeriod[$code] = [
+                    'courses' => [],
+                    'by_code' => [],
+                    'failed_count' => 0,
+                    'sks_lulus' => 0,
+                ];
+            }
+
+            $kode = trim((string) ($row['kode_mata_kuliah'] ?? ''));
+            $courseItem = [
+                'kode' => $kode,
+                'nama' => (string) ($row['nama_mata_kuliah'] ?? ''),
+                'sks' => $sks,
+                'nilai_huruf' => $huruf !== '' ? $huruf : null,
+                'nilai_indeks' => $indeks,
+                'is_failed' => $isFailed,
+            ];
+
+            if (count($khsByPeriod[$code]['courses']) < 30) {
+                $khsByPeriod[$code]['courses'][] = $courseItem;
+            }
+            if ($kode !== '') {
+                $khsByPeriod[$code]['by_code'][strtoupper($kode)] = $courseItem;
+            }
+
+            if ($isFailed) {
+                $khsByPeriod[$code]['failed_count']++;
+            } elseif ($huruf !== '' || $indeks !== null) {
+                $khsByPeriod[$code]['sks_lulus'] += $sks;
+            }
+        }
+
+        $allCodes = array_values(array_unique(array_merge(array_keys($krsByPeriod), array_keys($akmByPeriod), array_keys($khsByPeriod))));
         rsort($allCodes);
 
         $syncedAt = now();
@@ -470,10 +627,26 @@ class NeoFeederService
             $period = $this->resolveOrCreatePeriod($code);
             $krs = $krsByPeriod[$code] ?? null;
             $akm = $akmByPeriod[$code] ?? null;
+            $khs = $khsByPeriod[$code] ?? null;
             $hasKrs = $krs !== null && $krs['course_count'] > 0;
 
             if ($hasKrs) {
                 $krsPeriods++;
+            }
+
+            $krsCourses = $krs['courses'] ?? null;
+            if (is_array($krsCourses) && $khs !== null && ! empty($khs['by_code'])) {
+                $krsCourses = array_map(function ($course) use ($khs) {
+                    $codeKey = strtoupper(trim((string) ($course['kode'] ?? '')));
+                    if ($codeKey !== '' && isset($khs['by_code'][$codeKey])) {
+                        $graded = $khs['by_code'][$codeKey];
+                        $course['nilai_huruf'] = $graded['nilai_huruf'];
+                        $course['nilai_indeks'] = $graded['nilai_indeks'];
+                        $course['is_failed'] = $graded['is_failed'];
+                    }
+
+                    return $course;
+                }, $krsCourses);
             }
 
             StudentAcademicSnapshot::updateOrCreate(
@@ -487,12 +660,15 @@ class NeoFeederService
                     'krs_submitted' => $hasKrs,
                     'krs_course_count' => $krs['course_count'] ?? 0,
                     'krs_total_sks' => $krs['total_sks'] ?? ($akm['sks_semester'] ?? 0),
-                    'krs_courses' => $krs['courses'] ?? null,
+                    'krs_courses' => $krsCourses,
+                    'khs_courses' => $khs['courses'] ?? null,
                     'akm_status' => ($akm['status'] ?? '') ?: null,
                     'ips' => $akm['ips'] ?? null,
                     'ipk' => $akm['ipk'] ?? null,
                     'sks_semester' => $akm['sks_semester'] ?? ($krs['total_sks'] ?? null),
                     'sks_total' => $akm['sks_total'] ?? null,
+                    'failed_course_count' => $khs['failed_count'] ?? 0,
+                    'sks_lulus' => $khs['sks_lulus'] ?? null,
                     'synced_at' => $syncedAt,
                 ]
             );
@@ -502,6 +678,124 @@ class NeoFeederService
             'periods_synced' => count($allCodes),
             'krs_periods' => $krsPeriods,
             'period_codes' => $allCodes,
+        ];
+    }
+
+    public function syncStudentStatuses(NeoFeederSetting $setting): array
+    {
+        $token = $this->getToken($setting);
+
+        $localStudents = User::where('role', 'mahasiswa')
+            ->whereNotNull('identifier')
+            ->where('identifier', '!=', '')
+            ->get();
+
+        if ($localStudents->isEmpty()) {
+            return [
+                'matched' => 0,
+                'deactivated' => 0,
+                'profile_updated' => 0,
+                'active_count' => 0,
+            ];
+        }
+
+        $studentByNim = [];
+        foreach ($localStudents as $student) {
+            $key = strtolower(trim((string) $student->identifier));
+            if ($key !== '') {
+                $studentByNim[$key] = $student;
+            }
+        }
+
+        $nimChunks = $localStudents
+            ->pluck('identifier')
+            ->map(fn ($id) => trim((string) $id))
+            ->filter()
+            ->unique()
+            ->chunk(80);
+
+        $prodiIds = collect($setting->prodi_ids ?? [])
+            ->map(fn ($id) => preg_replace('/[^A-Za-z0-9\-]/', '', (string) $id))
+            ->filter()
+            ->values()
+            ->all();
+
+        $baseFilter = '1=1';
+        if (! empty($prodiIds)) {
+            $quoted = implode(',', array_map(fn ($id) => "'{$id}'", $prodiIds));
+            $baseFilter = "id_prodi IN ({$quoted})";
+        }
+
+        $rows = $this->fetchByStudentNims(
+            $setting,
+            $token,
+            'GetListMahasiswa',
+            $baseFilter,
+            $nimChunks
+        );
+
+        $exitKeywords = ['lulus', 'dikeluarkan', 'mengundurkan', 'drop', 'wafat', 'meninggal', 'mutasi', 'putus', 'hilang'];
+        $matched = 0;
+        $deactivated = 0;
+        $profileUpdated = 0;
+        $activeCount = 0;
+
+        foreach ($rows as $row) {
+            $nim = strtolower(trim((string) ($row['nim'] ?? '')));
+            if ($nim === '' || ! isset($studentByNim[$nim])) {
+                continue;
+            }
+
+            $student = $studentByNim[$nim];
+            $matched++;
+
+            $statusStr = strtolower(trim((string) ($row['nama_status_mahasiswa'] ?? '')));
+            $isExitStatus = false;
+            foreach ($exitKeywords as $kw) {
+                if ($statusStr !== '' && str_contains($statusStr, $kw)) {
+                    $isExitStatus = true;
+                    break;
+                }
+            }
+
+            $dirty = false;
+            if ($isExitStatus && $student->is_active) {
+                $student->is_active = false;
+                $deactivated++;
+                $dirty = true;
+            } elseif (! $isExitStatus && $student->is_active) {
+                $activeCount++;
+            }
+
+            $feederProdi = trim((string) ($row['nama_program_studi'] ?? ''));
+            if (empty($student->study_program) && $feederProdi !== '') {
+                $student->study_program = $feederProdi;
+                $profileUpdated++;
+                $dirty = true;
+            }
+
+            $feederPeriod = preg_replace('/[^0-9]/', '', (string) ($row['id_periode'] ?? ''));
+            if (empty($student->entry_year) && strlen($feederPeriod) >= 4) {
+                $year = (int) substr($feederPeriod, 0, 4);
+                if ($year >= 2000 && $year <= 2100) {
+                    $student->entry_year = $year;
+                    if (! $dirty) {
+                        $profileUpdated++;
+                    }
+                    $dirty = true;
+                }
+            }
+
+            if ($dirty) {
+                $student->save();
+            }
+        }
+
+        return [
+            'matched' => $matched,
+            'deactivated' => $deactivated,
+            'profile_updated' => $profileUpdated,
+            'active_count' => $activeCount,
         ];
     }
 

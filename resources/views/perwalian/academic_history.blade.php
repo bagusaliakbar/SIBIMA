@@ -34,6 +34,37 @@
             ->filter(fn ($s) => $s->ips !== null || $s->ipk !== null)
             ->sortBy(fn ($s) => $s->academicPeriod?->code ?? '')
             ->values();
+
+        $latestCourseGrades = [];
+        foreach ($snapshots->sortBy(fn ($s) => $s->academicPeriod?->code ?? '') as $snapItem) {
+            $gradeList = ! empty($snapItem->khs_courses) ? $snapItem->khs_courses : ($snapItem->krs_courses ?? []);
+            if (! is_array($gradeList)) {
+                continue;
+            }
+            foreach ($gradeList as $gc) {
+                $huruf = $gc['nilai_huruf'] ?? null;
+                $indeks = isset($gc['nilai_indeks']) && is_numeric($gc['nilai_indeks']) ? (float) $gc['nilai_indeks'] : null;
+                if (($huruf === null || $huruf === '') && $indeks === null && ! array_key_exists('is_failed', $gc)) {
+                    continue;
+                }
+                $key = strtoupper(trim((string) ($gc['kode'] ?? $gc['nama'] ?? '')));
+                if ($key === '') {
+                    continue;
+                }
+                $isFailed = array_key_exists('is_failed', $gc)
+                    ? (bool) $gc['is_failed']
+                    : \App\Services\NeoFeederService::isFailingGrade($huruf, $indeks);
+                $latestCourseGrades[$key] = [
+                    'kode' => $gc['kode'] ?? '-',
+                    'nama' => $gc['nama'] ?? '-',
+                    'sks' => $gc['sks'] ?? 0,
+                    'nilai_huruf' => $huruf ?: '-',
+                    'period' => $snapItem->academicPeriod?->name ?? '-',
+                    'is_failed' => $isFailed,
+                ];
+            }
+        }
+        $unpassedCourses = array_values(array_filter($latestCourseGrades, fn ($c) => $c['is_failed']));
     @endphp
 
     <div
@@ -85,6 +116,27 @@
                 @endif
             </div>
         </section>
+
+        {{-- 1b. Repeat / Failing Courses Alert (D/E) --}}
+        @if(! empty($unpassedCourses))
+            <section class="p-5 rounded-2xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/60 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-sm font-bold text-rose-900 dark:text-rose-200">Mata Kuliah Perlu Diulang (Nilai D / E)</h2>
+                        <p class="text-xs text-rose-700 dark:text-rose-300">Terdapat {{ count($unpassedCourses) }} mata kuliah dengan nilai terakhir belum lulus. Prioritaskan untuk diambil ulang pada KRS berikutnya.</p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    @foreach($unpassedCourses as $uc)
+                        <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800/60 text-xs">
+                            <span class="font-mono font-semibold text-slate-600 dark:text-slate-300">{{ $uc['kode'] }}</span>
+                            <span class="font-semibold text-slate-800 dark:text-slate-100">{{ $uc['nama'] }}</span>
+                            <span class="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-900/60 text-rose-800 dark:text-rose-200 font-bold text-[11px]">{{ $uc['nilai_huruf'] }}</span>
+                        </span>
+                    @endforeach
+                </div>
+            </section>
+        @endif
 
         {{-- 2. Analytics Row: Trend Chart + Compact Semester Summary --}}
         @if($chartPoints->isNotEmpty())
@@ -271,7 +323,10 @@
                             @endif
                         </div>
 
-                        @if($snap->krs_submitted && ! empty($snap->krs_courses))
+                        @php
+                            $displayCourses = ! empty($snap->khs_courses) ? $snap->khs_courses : ($snap->krs_courses ?? []);
+                        @endphp
+                        @if(! empty($displayCourses))
                             <div class="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
                                 <div class="overflow-x-auto">
                                     <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-left text-xs">
@@ -281,23 +336,40 @@
                                                 <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Kode MK</th>
                                                 <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Nama Mata Kuliah</th>
                                                 <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-center">Kelas</th>
+                                                <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-center">Nilai</th>
                                                 <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-right">SKS</th>
                                             </tr>
                                         </thead>
                                         <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                                            @foreach($snap->krs_courses as $idx => $course)
+                                            @foreach($displayCourses as $idx => $course)
+                                                @php
+                                                    $huruf = strtoupper(trim((string) ($course['nilai_huruf'] ?? '')));
+                                                    $isFailed = (bool) ($course['is_failed'] ?? false);
+                                                    $gradeBadge = match (true) {
+                                                        $huruf === '' => 'bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700',
+                                                        $isFailed => 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60',
+                                                        str_starts_with($huruf, 'A') => 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
+                                                        str_starts_with($huruf, 'B') => 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60',
+                                                        default => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
+                                                    };
+                                                @endphp
                                                 <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/20">
                                                     <td class="px-4 py-3 text-slate-500 dark:text-slate-400 tabular-nums">{{ $idx + 1 }}</td>
                                                     <td class="px-4 py-3 font-mono text-slate-700 dark:text-slate-300 whitespace-nowrap">{{ $course['kode'] ?? '-' }}</td>
                                                     <td class="px-4 py-3 font-semibold text-slate-800 dark:text-slate-100">{{ $course['nama'] ?? '-' }}</td>
                                                     <td class="px-4 py-3 text-center text-slate-600 dark:text-slate-300 whitespace-nowrap">{{ $course['kelas'] ?? '-' }}</td>
+                                                    <td class="px-4 py-3 text-center whitespace-nowrap">
+                                                        <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold border {{ $gradeBadge }}">
+                                                            {{ $huruf !== '' ? $huruf : '-' }}
+                                                        </span>
+                                                    </td>
                                                     <td class="px-4 py-3 text-right font-bold text-slate-800 dark:text-slate-100 tabular-nums whitespace-nowrap">{{ $course['sks'] ?? 0 }}</td>
                                                 </tr>
                                             @endforeach
                                         </tbody>
                                         <tfoot class="bg-slate-50/70 dark:bg-slate-800/40 border-t border-slate-200 dark:border-slate-800">
                                             <tr>
-                                                <td colspan="4" class="px-4 py-3 text-right font-bold text-slate-700 dark:text-slate-200">Total SKS Diambil</td>
+                                                <td colspan="5" class="px-4 py-3 text-right font-bold text-slate-700 dark:text-slate-200">Total SKS Diambil</td>
                                                 <td class="px-4 py-3 text-right font-bold text-orange-600 dark:text-orange-400 tabular-nums">{{ $snap->krs_total_sks }} SKS</td>
                                             </tr>
                                         </tfoot>

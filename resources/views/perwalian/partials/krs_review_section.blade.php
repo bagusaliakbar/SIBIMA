@@ -27,6 +27,7 @@
                         <th class="px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Kode</th>
                         <th class="px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Mata Kuliah</th>
                         <th class="px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-center">Kelas</th>
+                        <th class="px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-center">Nilai</th>
                         <th class="px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-right">SKS</th>
                     </tr>
                 </thead>
@@ -36,6 +37,15 @@
                             <td class="px-3 py-2 font-mono text-[11px] text-slate-600 dark:text-slate-300 whitespace-nowrap" x-text="mk.kode || '-'"></td>
                             <td class="px-3 py-2 text-slate-800 dark:text-slate-100 font-medium" x-text="mk.nama || '-'"></td>
                             <td class="px-3 py-2 text-center text-slate-600 dark:text-slate-300 whitespace-nowrap" x-text="mk.kelas || '-'"></td>
+                            <td class="px-3 py-2 text-center whitespace-nowrap">
+                                <span
+                                    x-show="mk.nilai_huruf"
+                                    :class="mk.is_failed ? 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60' : 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60'"
+                                    class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold border"
+                                    x-text="mk.nilai_huruf"
+                                ></span>
+                                <span x-show="!mk.nilai_huruf" class="text-slate-400">-</span>
+                            </td>
                             <td class="px-3 py-2 text-right font-semibold text-slate-800 dark:text-slate-100 tabular-nums whitespace-nowrap" x-text="mk.sks ?? 0"></td>
                         </tr>
                     </template>
