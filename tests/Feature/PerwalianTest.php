@@ -474,3 +474,101 @@ test('shared pages like profile and library preserve active perwalian module unt
         ->assertOk()
         ->assertDontSee('Beranda Perwalian PA');
 });
+
+test('ews flags at-risk students on dashboards, exports excel/pdf enforce roles, and student history shows trend chart', function () {
+    $prevPeriod = AcademicPeriod::create([
+        'code' => '20252',
+        'name' => '2025/2026 Genap',
+        'academic_year' => '2025/2026',
+        'semester' => 'Genap',
+        'start_date' => '2026-02-01',
+        'end_date' => '2026-07-31',
+        'is_active' => false,
+    ]);
+    $activePeriod = AcademicPeriod::create([
+        'code' => '20261',
+        'name' => '2026/2027 Ganjil',
+        'academic_year' => '2026/2027',
+        'semester' => 'Ganjil',
+        'start_date' => '2026-09-01',
+        'end_date' => '2027-01-31',
+        'is_active' => true,
+    ]);
+
+    $kaprodi = User::factory()->create(['role' => 'kaprodi', 'is_active' => true]);
+    $dosen = User::factory()->create(['role' => 'dosen', 'is_active' => true]);
+    $atRiskStudent = User::factory()->create([
+        'role' => 'mahasiswa',
+        'name' => 'Mahasiswa Berisiko EWS',
+        'identifier' => 'D1A210001',
+        'entry_year' => 2021,
+        'is_active' => true,
+    ]);
+
+    AcademicAdvisor::create([
+        'student_id' => $atRiskStudent->id,
+        'advisor_id' => $dosen->id,
+        'assigned_at' => now(),
+    ]);
+
+    \App\Models\StudentAcademicSnapshot::create([
+        'academic_period_id' => $prevPeriod->id,
+        'student_id' => $atRiskStudent->id,
+        'nim' => 'D1A210001',
+        'krs_submitted' => true,
+        'krs_course_count' => 1,
+        'krs_total_sks' => 3,
+        'ips' => 2.80,
+        'ipk' => 2.10,
+        'synced_at' => now(),
+    ]);
+
+    \App\Models\StudentAcademicSnapshot::create([
+        'academic_period_id' => $activePeriod->id,
+        'student_id' => $atRiskStudent->id,
+        'nim' => 'D1A210001',
+        'krs_submitted' => true,
+        'krs_course_count' => 1,
+        'krs_total_sks' => 3,
+        'krs_courses' => [['kode' => 'SI901', 'nama' => 'Proyek Akhir', 'sks' => 3, 'kelas' => 'A']],
+        'ips' => 1.80,
+        'ipk' => 1.92,
+        'synced_at' => now(),
+    ]);
+
+    // Dosen PA & Kaprodi dashboards surface EWS flags
+    $this->actingAs($dosen)->get(route('perwalian.index'))
+        ->assertOk()
+        ->assertSee('Early Warning System (EWS) Akademik')
+        ->assertSee('Mahasiswa Berisiko EWS')
+        ->assertSee('IPK 1.92')
+        ->assertSee('IPS Turun -1.00')
+        ->assertSee('Semester 11');
+
+    $this->actingAs($kaprodi)->get(route('perwalian.index'))
+        ->assertOk()
+        ->assertSee('Early Warning System (EWS) Akademik')
+        ->assertSee('Mahasiswa Berisiko EWS');
+
+    // Student history shows SVG IPS/IPK trend chart & advising page shows KRS preview
+    $this->actingAs($atRiskStudent)->get(route('perwalian.academic-history'))
+        ->assertOk()
+        ->assertSee('Grafik Tren IPS &amp; IPK per Semester', false)
+        ->assertSee('1.92');
+
+    $this->actingAs($atRiskStudent)->get(route('perwalian.index'))
+        ->assertOk()
+        ->assertSee('Salin Daftar MK ke Rencana Studi')
+        ->assertSee('SI901');
+
+    // Export Excel & PDF work for dosen/kaprodi and forbid mahasiswa
+    $this->actingAs($atRiskStudent)->get(route('perwalian.export.excel'))->assertForbidden();
+    $this->actingAs($atRiskStudent)->get(route('perwalian.export.pdf'))->assertForbidden();
+
+    $this->actingAs($dosen)->get(route('perwalian.export.excel', ['period_id' => $activePeriod->id]))
+        ->assertOk();
+
+    $this->actingAs($kaprodi)->get(route('perwalian.export.pdf', ['period_id' => $activePeriod->id]))
+        ->assertOk()
+        ->assertHeader('content-type', 'application/pdf');
+});

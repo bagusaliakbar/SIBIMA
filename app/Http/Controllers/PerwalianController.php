@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\PerwalianReportExport;
 use App\Models\AcademicAdvisor;
 use App\Models\AcademicPeriod;
 use App\Models\ActivityLog;
@@ -10,14 +11,16 @@ use App\Models\NeoFeederSetting;
 use App\Models\StudentAcademicSnapshot;
 use App\Models\User;
 use App\Services\NeoFeederService;
+use App\Services\PerwalianEarlyWarningService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
+use Maatwebsite\Excel\Facades\Excel;
 
 class PerwalianController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, PerwalianEarlyWarningService $ewsService)
     {
         $user = Auth::user();
         if (! in_array($user->role, ['mahasiswa', 'dosen', 'kaprodi', 'admin'], true)) {
@@ -77,6 +80,18 @@ class PerwalianController extends Controller
                     ->first()
                 : null;
 
+            $previousSnapshot = StudentAcademicSnapshot::with('academicPeriod')
+                ->where('student_id', $user->id)
+                ->when($activePeriod, fn ($q) => $q->where('academic_period_id', '!=', $activePeriod->id))
+                ->get()
+                ->filter(fn ($s) => $s->ips !== null || $s->ipk !== null)
+                ->sortByDesc(fn ($s) => $s->academicPeriod?->code ?? '')
+                ->first();
+
+            $recommendedMaxSks = PerwalianEarlyWarningService::recommendedMaxSks(
+                $previousSnapshot?->ips !== null ? (float) $previousSnapshot->ips : ($academicSnapshot?->ips !== null ? (float) $academicSnapshot->ips : null)
+            );
+
             return view('perwalian.index', compact(
                 'user',
                 'periods',
@@ -86,6 +101,8 @@ class PerwalianController extends Controller
                 'assignment',
                 'mandatorySessionThisPeriod',
                 'academicSnapshot',
+                'previousSnapshot',
+                'recommendedMaxSks',
                 'sessions',
                 'stats'
             ));
@@ -122,6 +139,7 @@ class PerwalianController extends Controller
 
             $adviseeIds = $advisees->pluck('student_id')->all();
             $dashboard = $this->summarizeStudents($adviseeIds, $selectedPeriodId);
+            $dashboard['ews'] = $ewsService->analyze($adviseeIds, $selectedPeriodId);
 
             $dashboard['pending_queue'] = $selectedPeriodId
                 ? AdvisingSession::with('student:id,name,identifier,entry_year,avatar')
@@ -190,6 +208,7 @@ class PerwalianController extends Controller
             ->withQueryString();
 
         $dashboard = $this->summarizeStudents(null, $selectedPeriodId);
+        $dashboard['ews'] = $ewsService->analyze(null, $selectedPeriodId);
         $dashboard['unassigned'] = max(0, $totalStudents - $assignedStudents);
         $dashboard['assigned'] = $assignedStudents;
 
@@ -824,6 +843,126 @@ class PerwalianController extends Controller
             'academicSnapshots' => $academicSnapshots,
             'activeAcademicPeriod' => $activeAcademicPeriod,
         ]);
+    }
+
+    public function exportExcel(Request $request, PerwalianEarlyWarningService $ewsService)
+    {
+        $payload = $this->buildExportPayload($request, $ewsService);
+        $slug = $payload['period']?->code ?? 'semua';
+
+        return Excel::download(
+            new PerwalianReportExport($payload['rows']),
+            "rekap-perwalian-{$slug}.xlsx"
+        );
+    }
+
+    public function exportPdf(Request $request, PerwalianEarlyWarningService $ewsService)
+    {
+        $payload = $this->buildExportPayload($request, $ewsService);
+        $slug = $payload['period']?->code ?? 'semua';
+
+        $pdf = Pdf::loadView('perwalian.report_pdf', [
+            'period' => $payload['period'],
+            'rows' => $payload['rows'],
+            'scopeLabel' => $payload['scopeLabel'],
+        ])->setPaper('a4', 'landscape');
+
+        return $pdf->stream("rekap-perwalian-{$slug}.pdf");
+    }
+
+    private function buildExportPayload(Request $request, PerwalianEarlyWarningService $ewsService): array
+    {
+        $user = Auth::user();
+        if (! $user || ! in_array($user->role, ['dosen', 'kaprodi', 'admin'], true)) {
+            abort(403);
+        }
+
+        $period = $request->filled('period_id')
+            ? AcademicPeriod::find((int) $request->input('period_id'))
+            : AcademicPeriod::active();
+
+        $isAdmin = in_array($user->role, ['admin', 'kaprodi'], true);
+        $advisorFilterId = $isAdmin
+            ? ($request->filled('advisor_id') ? (int) $request->input('advisor_id') : null)
+            : $user->id;
+
+        $assignmentsQuery = AcademicAdvisor::with([
+            'student:id,name,identifier,entry_year,study_program,is_active',
+            'advisor:id,name',
+        ])->whereHas('student', function ($q) use ($request) {
+            $q->where('role', 'mahasiswa')->where('is_active', true);
+            if ($request->filled('entry_year')) {
+                $q->where('entry_year', (int) $request->input('entry_year'));
+            }
+            if ($request->filled('search')) {
+                $search = trim((string) $request->input('search'));
+                $q->where(fn ($sq) => $sq->where('name', 'like', "%{$search}%")->orWhere('identifier', 'like', "%{$search}%"));
+            }
+        });
+
+        if ($advisorFilterId !== null) {
+            $assignmentsQuery->where('advisor_id', $advisorFilterId);
+        }
+
+        $assignments = $assignmentsQuery->get()
+            ->sortBy(fn ($a) => $a->student?->identifier ?? '')
+            ->values();
+
+        $studentIds = $assignments->pluck('student_id')->all();
+
+        $sessionsByStudent = ($period && ! empty($studentIds))
+            ? AdvisingSession::where('academic_period_id', $period->id)
+                ->where('session_type', AdvisingSession::TYPE_MANDATORY)
+                ->whereIn('student_id', $studentIds)
+                ->get()
+                ->keyBy('student_id')
+            : collect();
+
+        $snapshotsByStudent = ($period && ! empty($studentIds))
+            ? StudentAcademicSnapshot::where('academic_period_id', $period->id)
+                ->whereIn('student_id', $studentIds)
+                ->get()
+                ->keyBy('student_id')
+            : collect();
+
+        $ews = $ewsService->analyze($studentIds, $period?->id);
+        $ewsByStudent = $ews['by_student'];
+        $statusFilter = $request->input('status');
+
+        $rows = $assignments->map(function ($assignment) use ($sessionsByStudent, $snapshotsByStudent, $ewsByStudent) {
+            $student = $assignment->student;
+            $session = $sessionsByStudent->get($student->id);
+            $snap = $snapshotsByStudent->get($student->id);
+            $ewsRow = $ewsByStudent[$student->id] ?? null;
+
+            $statusCode = $session?->status ?? 'belum';
+            $statusLabel = match ($statusCode) {
+                'approved' => 'Disetujui PA',
+                'pending' => 'Menunggu ACC',
+                'revision' => 'Perlu Revisi',
+                default => 'Belum Perwalian',
+            };
+
+            return [
+                'status_code' => $statusCode,
+                'nim' => $student->identifier ?? '-',
+                'name' => $student->name,
+                'entry_year' => $student->entry_year ?? '-',
+                'advisor_name' => $assignment->advisor?->name ?? '-',
+                'advising_status' => $statusLabel,
+                'krs_status' => $snap ? ($snap->krs_submitted ? 'Sudah KRS' : 'Belum KRS') : 'Belum Sinkron',
+                'krs_sks' => $snap?->krs_total_sks ?? '-',
+                'ips' => $snap?->ips !== null ? number_format((float) $snap->ips, 2) : '-',
+                'ipk' => $snap?->ipk !== null ? number_format((float) $snap->ipk, 2) : '-',
+                'ews_notes' => $ewsRow ? $ewsRow['reason_labels'] : '-',
+            ];
+        })->when($statusFilter, fn ($col) => $col->where('status_code', $statusFilter))->values();
+
+        return [
+            'period' => $period,
+            'rows' => $rows,
+            'scopeLabel' => $isAdmin ? 'Seluruh Mahasiswa Perwalian' : ('Mahasiswa Bimbingan ' . $user->name),
+        ];
     }
 
     private function formatStudentKrsHistory(User $student): array

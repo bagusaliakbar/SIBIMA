@@ -32,6 +32,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/perwalian/mahasiswa/{student}/krs-history', [App\Http\Controllers\PerwalianController::class, 'studentKrsHistory'])->name('perwalian.students.krs-history');
     Route::post('/perwalian/mahasiswa/{student}/sync-krs-history', [App\Http\Controllers\PerwalianController::class, 'syncStudentKrsHistory'])->name('perwalian.students.sync-krs-history');
     Route::get('/perwalian/riwayat-akademik', [App\Http\Controllers\PerwalianController::class, 'academicHistory'])->name('perwalian.academic-history');
+    Route::get('/perwalian/export/excel', [App\Http\Controllers\PerwalianController::class, 'exportExcel'])->name('perwalian.export.excel');
+    Route::get('/perwalian/export/pdf', [App\Http\Controllers\PerwalianController::class, 'exportPdf'])->name('perwalian.export.pdf');
     Route::post('/perwalian/sessions', [App\Http\Controllers\PerwalianController::class, 'storeSession'])->name('perwalian.sessions.store');
     Route::put('/perwalian/sessions/{session}', [App\Http\Controllers\PerwalianController::class, 'updateSession'])->name('perwalian.sessions.update');
     Route::post('/perwalian/sessions/{session}/review', [App\Http\Controllers\PerwalianController::class, 'reviewSession'])->name('perwalian.sessions.review');

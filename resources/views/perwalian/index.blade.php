@@ -529,15 +529,41 @@
                         </div>
 
                         @if(isset($academicSnapshot) && $academicSnapshot)
-                            <div class="p-3 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/60 text-xs text-blue-800 dark:text-blue-200">
-                                Data dari Neo Feeder tersedia:
-                                <strong class="font-semibold">
-                                    {{ $academicSnapshot->krs_submitted ? 'Sudah KRS (' . $academicSnapshot->krs_total_sks . ' SKS)' : 'Belum KRS' }}
-                                </strong>
-                                @if($academicSnapshot->ipk !== null)
-                                    &middot; IPK {{ number_format((float) $academicSnapshot->ipk, 2) }}
+                            <div class="p-3.5 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/60 space-y-2.5">
+                                <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-blue-800 dark:text-blue-200">
+                                    <div>
+                                        Data dari Neo Feeder tersedia:
+                                        <strong class="font-semibold">
+                                            {{ $academicSnapshot->krs_submitted ? 'Sudah KRS (' . $academicSnapshot->krs_total_sks . ' SKS)' : 'Belum KRS' }}
+                                        </strong>
+                                        @if($academicSnapshot->ipk !== null)
+                                            &middot; IPK {{ number_format((float) $academicSnapshot->ipk, 2) }}
+                                        @endif
+                                    </div>
+                                    @if(! empty($academicSnapshot->krs_courses))
+                                        <button
+                                            type="button"
+                                            @click="fillStudyPlanFromKrs()"
+                                            class="px-2.5 py-1 rounded-lg bg-white hover:bg-blue-50 dark:bg-slate-900 dark:hover:bg-slate-800 border border-blue-200 dark:border-blue-700 text-[11px] font-semibold text-blue-700 dark:text-blue-300 transition-colors cursor-pointer"
+                                        >
+                                            Salin Daftar MK ke Rencana Studi
+                                        </button>
+                                    @endif
+                                </div>
+
+                                @if(! empty($academicSnapshot->krs_courses))
+                                    <div class="max-h-36 overflow-y-auto rounded-lg bg-white/80 dark:bg-slate-900/70 border border-blue-100 dark:border-blue-900/50 divide-y divide-slate-100 dark:divide-slate-800">
+                                        @foreach($academicSnapshot->krs_courses as $course)
+                                            <div class="px-3 py-1.5 flex items-center justify-between gap-2 text-[11px]">
+                                                <span class="text-slate-700 dark:text-slate-200 truncate">
+                                                    <span class="font-mono font-semibold text-slate-500 dark:text-slate-400">{{ $course['kode'] ?? '-' }}</span>
+                                                    &mdash; {{ $course['nama'] ?? '-' }}
+                                                </span>
+                                                <span class="font-semibold text-slate-600 dark:text-slate-300 shrink-0 tabular-nums">{{ $course['sks'] ?? 0 }} SKS</span>
+                                            </div>
+                                        @endforeach
+                                    </div>
                                 @endif
-                                (nilai terisi otomatis, masih dapat disesuaikan).
                             </div>
                         @endif
 
@@ -551,8 +577,18 @@
                                 <input type="number" step="0.01" min="0" max="4" name="ipk_current" x-model="sessionForm.ipk_current" placeholder="3.62" class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100" />
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Rencana SKS</label>
+                                <div class="flex items-center justify-between gap-1 mb-1">
+                                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200">Rencana SKS</label>
+                                    <span class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400" x-text="'Maks. ' + recommendedMaxSks() + ' SKS'"></span>
+                                </div>
                                 <input type="number" min="0" max="30" name="sks_planned" x-model="sessionForm.sks_planned" placeholder="22" class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100" />
+                                <p
+                                    x-show="Number(sessionForm.sks_planned) > recommendedMaxSks()"
+                                    x-cloak
+                                    class="mt-1 text-[11px] font-semibold text-amber-700 dark:text-amber-400"
+                                >
+                                    Melebihi rekomendasi batas SKS (<span x-text="recommendedMaxSks()"></span> SKS). Diskusikan dengan Dosen PA.
+                                </p>
                             </div>
                         </div>
 
@@ -670,9 +706,14 @@
         <script>
             function perwalianWorkspace() {
                 const feederPrefill = @js([
-                    'ips' => isset($academicSnapshot) && $academicSnapshot?->ips !== null ? number_format((float) $academicSnapshot->ips, 2, '.', '') : '',
-                    'ipk' => isset($academicSnapshot) && $academicSnapshot?->ipk !== null ? number_format((float) $academicSnapshot->ipk, 2, '.', '') : '',
+                    'ips' => (isset($previousSnapshot) && $previousSnapshot?->ips !== null)
+                        ? number_format((float) $previousSnapshot->ips, 2, '.', '')
+                        : (isset($academicSnapshot) && $academicSnapshot?->ips !== null ? number_format((float) $academicSnapshot->ips, 2, '.', '') : ''),
+                    'ipk' => (isset($academicSnapshot) && $academicSnapshot?->ipk !== null)
+                        ? number_format((float) $academicSnapshot->ipk, 2, '.', '')
+                        : (isset($previousSnapshot) && $previousSnapshot?->ipk !== null ? number_format((float) $previousSnapshot->ipk, 2, '.', '') : ''),
                     'sks' => isset($academicSnapshot) && ($academicSnapshot?->krs_total_sks ?? 0) > 0 ? (string) $academicSnapshot->krs_total_sks : '',
+                    'courses' => array_values($academicSnapshot?->krs_courses ?? []),
                 ]);
 
                 return {
@@ -688,6 +729,19 @@
                         sks_planned: feederPrefill.sks,
                         study_plan: '',
                         student_notes: '',
+                    },
+                    recommendedMaxSks() {
+                        const raw = parseFloat(this.sessionForm.ips_previous);
+                        if (Number.isNaN(raw)) return 24;
+                        if (raw >= 3.0) return 24;
+                        if (raw >= 2.5) return 21;
+                        if (raw >= 2.0) return 18;
+                        return 15;
+                    },
+                    fillStudyPlanFromKrs() {
+                        if (!Array.isArray(feederPrefill.courses) || feederPrefill.courses.length === 0) return;
+                        const lines = feederPrefill.courses.map((c) => `- ${c.kode || '-'} ${c.nama || '-'} (${c.sks || 0} SKS)`);
+                        this.sessionForm.study_plan = `Rencana KRS Semester Aktif (${feederPrefill.sks || 0} SKS):\n` + lines.join('\n');
                     },
                     reviewModalOpen: false,
                     reviewAction: '',

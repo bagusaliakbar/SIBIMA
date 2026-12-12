@@ -19,6 +19,8 @@
 
 @include('perwalian.dashboard.insights')
 
+@include('perwalian.dashboard.ews')
+
 <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
         <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100">Progres per Angkatan</h3>

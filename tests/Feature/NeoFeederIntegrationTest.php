@@ -489,3 +489,77 @@ test('per-student and multi-semester krs history sync stores multiple periods an
         ->toContain('&quot;syncUrl&quot;:&quot;&quot;')
         ->not->toContain('sync-krs-history');
 });
+
+test('neofeeder:sync artisan command skips when disabled and syncs active period when configured', function () {
+    $this->artisan('neofeeder:sync')
+        ->expectsOutputToContain('belum aktif')
+        ->assertSuccessful();
+
+    $period = AcademicPeriod::create([
+        'code' => '20261',
+        'name' => '2026/2027 Ganjil',
+        'academic_year' => '2026/2027',
+        'semester' => 'Ganjil',
+        'start_date' => '2026-09-01',
+        'end_date' => '2027-01-31',
+        'is_active' => true,
+    ]);
+
+    $student = User::factory()->create([
+        'role' => 'mahasiswa',
+        'name' => 'Auto Sync Student',
+        'identifier' => 'D1A230123',
+        'entry_year' => 2023,
+        'is_active' => true,
+    ]);
+
+    NeoFeederSetting::current()->update([
+        'ws_url' => 'http://feeder.unsub.ac.id:8100/ws/live2.php',
+        'username' => 'prodi_si',
+        'password' => 'secret123',
+        'prodi_ids' => ['prodi-uuid-si'],
+        'is_enabled' => true,
+    ]);
+
+    Http::fake([
+        'http://feeder.unsub.ac.id:8100/ws/live2.php' => function ($request) {
+            $act = $request['act'] ?? '';
+
+            if ($act === 'GetToken') {
+                return Http::response(['error_code' => 0, 'data' => ['token' => 'auto-tok']]);
+            }
+
+            if ($act === 'GetKRSMahasiswa') {
+                return Http::response([
+                    'error_code' => 0,
+                    'data' => [
+                        ['nim' => 'D1A230123', 'id_registrasi_mahasiswa' => 'reg-123', 'kode_mata_kuliah' => 'SI401', 'nama_mata_kuliah' => 'Rekayasa Perangkat Lunak', 'sks_mata_kuliah' => 3, 'nama_kelas_kuliah' => 'A'],
+                    ],
+                ]);
+            }
+
+            if ($act === 'GetListPerkuliahanMahasiswa') {
+                return Http::response([
+                    'error_code' => 0,
+                    'data' => [
+                        ['nim' => 'D1A230123', 'id_registrasi_mahasiswa' => 'reg-123', 'nama_status_mahasiswa' => 'Aktif', 'ips' => '3.70', 'ipk' => '3.65', 'sks_semester' => 3, 'sks_total' => 84],
+                    ],
+                ]);
+            }
+
+            return Http::response(['error_code' => 0, 'data' => []]);
+        },
+    ]);
+
+    $this->artisan('neofeeder:sync')
+        ->expectsOutputToContain('berhasil')
+        ->assertSuccessful();
+
+    $snap = StudentAcademicSnapshot::where('academic_period_id', $period->id)
+        ->where('student_id', $student->id)
+        ->first();
+
+    expect($snap)->not->toBeNull()
+        ->and($snap->krs_submitted)->toBeTrue()
+        ->and((float) $snap->ipk)->toBe(3.65);
+});

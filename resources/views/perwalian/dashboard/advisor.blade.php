@@ -19,6 +19,8 @@
 
 @include('perwalian.dashboard.insights')
 
+@include('perwalian.dashboard.ews')
+
 <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
         <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">

@@ -26,3 +26,6 @@ Schedule::command('repositories:clean-cache --days=7')->weeklyOn(0, '02:00');
 // 5. Sinkronisasi Otomatis Artikel Jurnal GLOBAL FASILKOM UNSUB setiap hari Minggu jam 03:00 WIB
 Schedule::command('journals:sync-fasilkom')->weeklyOn(0, '03:00');
 
+// 6. Sinkronisasi Otomatis KRS & AKM Neo Feeder PDDIKTI setiap hari jam 02:30 WIB
+Schedule::command('neofeeder:sync')->dailyAt('02:30')->withoutOverlapping();
+
