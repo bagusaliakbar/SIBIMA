@@ -476,6 +476,29 @@ class PerwalianController extends Controller
             ->with('success', 'Catatan Dosen PA berhasil disimpan.');
     }
 
+    public function destroySession(AdvisingSession $session)
+    {
+        $user = Auth::user();
+        if (! $user || ! in_array($user->role, ['admin', 'kaprodi'], true)) {
+            abort(403);
+        }
+
+        $studentName = $session->student?->name ?? 'Mahasiswa';
+        $periodName = $session->academicPeriod?->name ?? '-';
+
+        ActivityLog::log(
+            'Hapus Riwayat Perwalian',
+            "Menghapus catatan perwalian {$studentName} ({$periodName}).",
+            'Perwalian',
+            $session
+        );
+
+        $session->delete();
+
+        return redirect()->back()
+            ->with('success', "Riwayat perwalian {$studentName} berhasil dihapus.");
+    }
+
     public function printControlCard(Request $request, ?User $student = null)
     {
         $user = Auth::user();

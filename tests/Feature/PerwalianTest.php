@@ -704,7 +704,7 @@ test('riwayat perwalian menu and page are accessible and properly scoped for mah
     $studentA = User::factory()->create(['role' => 'mahasiswa', 'name' => 'Mhs Riwayat A', 'identifier' => 'D1A240101', 'entry_year' => 2024, 'is_active' => true]);
     $studentB = User::factory()->create(['role' => 'mahasiswa', 'name' => 'Mhs Riwayat B', 'identifier' => 'D1A240102', 'entry_year' => 2024, 'is_active' => true]);
 
-    AdvisingSession::create([
+    $sessionA = AdvisingSession::create([
         'academic_period_id' => $period->id,
         'student_id' => $studentA->id,
         'advisor_id' => $dosenA->id,
@@ -733,25 +733,44 @@ test('riwayat perwalian menu and page are accessible and properly scoped for mah
         ->assertOk()
         ->assertSee('Riwayat Perwalian')
         ->assertSee('Rencana studi milik mahasiswa A.')
-        ->assertDontSee('Rencana studi milik mahasiswa B.');
+        ->assertDontSee('Rencana studi milik mahasiswa B.')
+        ->assertDontSee(route('perwalian.sessions.destroy', $sessionA));
 
     $this->actingAs($dosenA)
         ->get(route('perwalian.history.index'))
         ->assertOk()
         ->assertSee('Riwayat Perwalian')
         ->assertSee('Mhs Riwayat A')
-        ->assertDontSee('Mhs Riwayat B');
+        ->assertDontSee('Mhs Riwayat B')
+        ->assertDontSee(route('perwalian.sessions.destroy', $sessionA));
 
     $this->actingAs($kaprodi)
         ->get(route('perwalian.history.index'))
         ->assertOk()
         ->assertSee('Riwayat Perwalian')
         ->assertSee('Mhs Riwayat A')
-        ->assertSee('Mhs Riwayat B');
+        ->assertSee('Mhs Riwayat B')
+        ->assertSee(route('perwalian.sessions.destroy', $sessionA));
 
     $this->actingAs($kaprodi)
         ->get(route('perwalian.history.index', ['advisor_id' => $dosenB->id, 'period_id' => $period->id]))
         ->assertOk()
         ->assertSee('Mhs Riwayat B')
         ->assertDontSee('Mhs Riwayat A');
+
+    // Only admin/kaprodi can delete advising history
+    $this->actingAs($studentA)
+        ->delete(route('perwalian.sessions.destroy', $sessionA))
+        ->assertForbidden();
+
+    $this->actingAs($dosenA)
+        ->delete(route('perwalian.sessions.destroy', $sessionA))
+        ->assertForbidden();
+
+    $this->actingAs($kaprodi)
+        ->delete(route('perwalian.sessions.destroy', $sessionA))
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    expect(AdvisingSession::find($sessionA->id))->toBeNull();
 });

@@ -39,6 +39,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/perwalian/export/pdf', [App\Http\Controllers\PerwalianController::class, 'exportPdf'])->name('perwalian.export.pdf');
     Route::post('/perwalian/sessions', [App\Http\Controllers\PerwalianController::class, 'storeSession'])->name('perwalian.sessions.store');
     Route::put('/perwalian/sessions/{session}', [App\Http\Controllers\PerwalianController::class, 'updateSession'])->name('perwalian.sessions.update');
+    Route::delete('/perwalian/sessions/{session}', [App\Http\Controllers\PerwalianController::class, 'destroySession'])->name('perwalian.sessions.destroy');
     Route::post('/perwalian/sessions/{session}/review', [App\Http\Controllers\PerwalianController::class, 'reviewSession'])->name('perwalian.sessions.review');
     Route::get('/perwalian/kartu-kendali/{student?}', [App\Http\Controllers\PerwalianController::class, 'printControlCard'])->name('perwalian.control-card');
     Route::get('/mbkm', [App\Http\Controllers\MbkmController::class, 'index'])->name('mbkm.index');
