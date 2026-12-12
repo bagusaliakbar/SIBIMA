@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Kartu Kendali Perwalian Akademik</title>
+    <title>Kartu Perwalian Akademik</title>
     <style>
         @page { margin: 15mm 18mm 18mm 18mm; }
         body {
@@ -170,17 +170,14 @@
         @endif
     </div>
 
-    <div class="doc-title">Kartu Kendali Perwalian Akademik</div>
-    <div class="doc-period">
-        Periode Akademik: <strong>{{ $period ? $period->name : 'Seluruh Periode' }}</strong>
-    </div>
+    <div class="doc-title">Kartu Perwalian Akademik</div>
 
     <table class="meta-table">
         <tr>
             <td class="meta-label">Nama Mahasiswa</td>
             <td class="meta-sep">:</td>
             <td>{{ $student->name }}</td>
-            <td class="meta-label">Dosen Wali (PA)</td>
+            <td class="meta-label">Dosen Wali</td>
             <td class="meta-sep">:</td>
             <td>{{ $advisor?->name ?? 'Belum Ditetapkan' }}</td>
         </tr>
@@ -188,14 +185,14 @@
             <td class="meta-label">NPM</td>
             <td class="meta-sep">:</td>
             <td>{{ $student->identifier ?? '-' }}</td>
-            <td class="meta-label">NIDN Dosen Wali</td>
+            <td class="meta-label">NIDN</td>
             <td class="meta-sep">:</td>
             <td>{{ $advisor?->identifier ?? '-' }}</td>
         </tr>
         <tr>
             <td class="meta-label">Program Studi</td>
             <td class="meta-sep">:</td>
-            <td>{{ $student->study_program ?? '-' }}</td>
+            <td>{{ $student->study_program ?? 'Sistem Informasi' }}</td>
             <td class="meta-label">Angkatan</td>
             <td class="meta-sep">:</td>
             <td>{{ $student->entry_year ?? '-' }}</td>
@@ -248,42 +245,6 @@
                 </tr>
             @endforelse
         </tbody>
-    </table>
-
-    <table class="sign-table">
-        <tr>
-            <td style="width: 55%;">
-                @if($approvedSession && $qrSvgBase64)
-                    <div class="qr-box">
-                        <table style="border-collapse: collapse;">
-                            <tr>
-                                <td style="width: 68px;">
-                                    <img src="data:image/svg+xml;base64,{{ $qrSvgBase64 }}" style="width: 60px; height: 60px;" alt="QR Verifikasi">
-                                </td>
-                                <td style="padding-left: 8px; font-size: 8px; color: #475569;">
-                                    <strong style="color: #0f172a; font-size: 8.5px;">Dokumen Terverifikasi Elektronik</strong><br>
-                                    Disetujui PA pada {{ $approvedSession->reviewed_at?->locale('id')->translatedFormat('d M Y H:i') ?? '-' }} WIB<br>
-                                    Pindai QR untuk memvalidasi keaslian dokumen di portal SIBIMA.
-                                </td>
-                            </tr>
-                        </table>
-                    </div>
-                @endif
-            </td>
-            <td style="width: 45%; text-align: center;">
-                Subang, {{ now()->locale('id')->translatedFormat('d F Y') }}<br>
-                Dosen Pembimbing Akademik (PA),<br>
-                @if(!empty($advisorSignature))
-                    <div style="margin: 8px 0;">
-                        <img src="{{ $advisorSignature }}" style="height: 54px; max-width: 150px;" alt="TTD Digital PA">
-                    </div>
-                @else
-                    <div style="height: 54px;"></div>
-                @endif
-                <strong><u>{{ $advisor?->name ?? '........................' }}</u></strong><br>
-                NIDN: {{ $advisor?->identifier ?? '-' }}
-            </td>
-        </tr>
     </table>
 </body>
 </html>
