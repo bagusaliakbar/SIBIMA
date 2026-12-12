@@ -558,9 +558,24 @@ class PerwalianController extends Controller
 
         $hasGd = extension_loaded('gd');
         $advisorSignature = ($hasGd && $approvedSession) ? ($advisor?->decrypted_signature) : null;
+        $studentSignature = $hasGd ? $targetStudent->decrypted_signature : null;
 
         $logoBase64 = null;
+        $kopBase64 = null;
         if ($hasGd) {
+            foreach ([
+                public_path('images/kop_fasilkom.png'),
+                public_path('kop_fasilkom.png'),
+                base_path('public/images/kop_fasilkom.png'),
+                base_path('public/kop_fasilkom.png'),
+                resource_path('images/kop_fasilkom.png'),
+            ] as $candidate) {
+                if (is_file($candidate) && is_readable($candidate)) {
+                    $kopBase64 = base64_encode(file_get_contents($candidate));
+                    break;
+                }
+            }
+
             foreach ([public_path('logo_unsub.png'), base_path('logo_unsub.png')] as $candidate) {
                 if (is_file($candidate) && is_readable($candidate)) {
                     $logoBase64 = base64_encode(file_get_contents($candidate));
@@ -576,9 +591,11 @@ class PerwalianController extends Controller
             'sessions' => $sessions,
             'approvedSession' => $approvedSession,
             'advisorSignature' => $advisorSignature,
+            'studentSignature' => $studentSignature,
             'qrSvgBase64' => $qrSvgBase64,
             'verifyUrl' => $verifyUrl,
             'logoBase64' => $logoBase64,
+            'kopBase64' => $kopBase64,
         ])->setPaper('a4', 'portrait');
 
         $filename = 'Kartu_Kendali_Perwalian_' . str_replace(' ', '_', $targetStudent->identifier ?? $targetStudent->name) . '.pdf';
