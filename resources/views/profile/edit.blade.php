@@ -40,6 +40,7 @@
 
         $validTabs = array_values(array_filter([
             'profile',
+            $user->role === 'mahasiswa' ? 'krs' : null,
             'card',
             ($hasSocialProviders && !$isImpersonating) ? 'connections' : null,
             'security',
@@ -105,6 +106,20 @@
                     <span>Profil &amp; Biodata</span>
                 </button>
 
+                @if($user->role === 'mahasiswa')
+                    <button type="button"
+                            @click="setTab('krs')"
+                            :class="tab === 'krs'
+                                ? 'border-orange-600 text-slate-900 dark:text-white font-semibold'
+                                : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium'"
+                            class="py-3 text-sm whitespace-nowrap border-b-2 transition-colors cursor-pointer inline-flex items-center gap-2 shrink-0">
+                        <svg class="w-4 h-4 shrink-0" :class="tab === 'krs' ? 'text-orange-600 dark:text-orange-400' : 'text-slate-400 dark:text-slate-500'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                        </svg>
+                        <span>Akademik &amp; KRS</span>
+                    </button>
+                @endif
+
                 <button type="button"
                         @click="setTab('card')"
                         :class="tab === 'card'
@@ -152,6 +167,15 @@
                         @include('profile.partials.update-profile-information-form')
                     </div>
                 </div>
+
+                <!-- Tab 1b: Akademik & KRS (Mahasiswa) -->
+                @if($user->role === 'mahasiswa')
+                    <div x-show="tab === 'krs'" @if($defaultTab !== 'krs') x-cloak @endif>
+                        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-2xs overflow-hidden">
+                            @include('profile.partials.student-krs-card')
+                        </div>
+                    </div>
+                @endif
 
                 <!-- Tab 2: Kartu Digital & TTD -->
                 <div x-show="tab === 'card'" @if($defaultTab !== 'card') x-cloak @endif class="space-y-8">

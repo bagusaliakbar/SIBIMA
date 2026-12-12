@@ -122,3 +122,39 @@
         <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{{ $stats['approved'] }} disetujui &middot; {{ $stats['pending'] }} menunggu &middot; {{ $stats['revision'] }} revisi</p>
     </div>
 </section>
+
+@if($academicSnapshot && $academicSnapshot->krs_submitted && ! empty($academicSnapshot->krs_courses))
+    <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+            <div>
+                <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100">Mata Kuliah KRS Semester Ini</h3>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Tersinkron dari Neo Feeder PDDIKTI &middot; {{ $academicSnapshot->krs_course_count }} mata kuliah</p>
+            </div>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-800 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60">
+                Total {{ $academicSnapshot->krs_total_sks }} SKS
+            </span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-100 dark:divide-slate-800 text-left text-xs">
+                <thead class="bg-slate-50/70 dark:bg-slate-800/40">
+                    <tr>
+                        <th class="px-5 py-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Kode</th>
+                        <th class="px-4 py-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Nama Mata Kuliah</th>
+                        <th class="px-4 py-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-center">Kelas</th>
+                        <th class="px-5 py-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-right">SKS</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    @foreach($academicSnapshot->krs_courses as $course)
+                        <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/20">
+                            <td class="px-5 py-2.5 font-mono text-slate-600 dark:text-slate-300 whitespace-nowrap">{{ $course['kode'] ?? '-' }}</td>
+                            <td class="px-4 py-2.5 font-medium text-slate-800 dark:text-slate-100">{{ $course['nama'] ?? '-' }}</td>
+                            <td class="px-4 py-2.5 text-center text-slate-600 dark:text-slate-300 whitespace-nowrap">{{ $course['kelas'] ?? '-' }}</td>
+                            <td class="px-5 py-2.5 text-right font-semibold text-slate-800 dark:text-slate-100 tabular-nums whitespace-nowrap">{{ $course['sks'] ?? 0 }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </section>
+@endif

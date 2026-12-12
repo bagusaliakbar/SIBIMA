@@ -2,6 +2,7 @@
 
 use App\Models\AcademicAdvisor;
 use App\Models\AcademicPeriod;
+use App\Models\AdvisingSession;
 use App\Models\NeoFeederSetting;
 use App\Models\StudentAcademicSnapshot;
 use App\Models\User;
@@ -232,10 +233,52 @@ test('sync period pulls krs and akm into snapshots and surfaces them across perw
         ->assertSee('KRS (7 SKS)')
         ->assertSee('KRS: Belum Ada Data');
 
-    // Auto-prefilled in student Perwalian workspace
+    // Auto-prefilled in student Perwalian workspace + KRS courses table
     $this->actingAs($studentWithKrs)
         ->get(route('perwalian.index'))
         ->assertOk()
         ->assertSee('Sudah KRS (7 SKS)')
-        ->assertSee('IPK 3.68');
+        ->assertSee('IPK 3.68')
+        ->assertSee('Mata Kuliah KRS Semester Ini')
+        ->assertSee('Sistem Informasi Manajemen');
+
+    // Create advising session so Dosen PA review modal includes KRS courses payload
+    AdvisingSession::create([
+        'academic_period_id' => $period->id,
+        'student_id' => $studentWithKrs->id,
+        'advisor_id' => $dosen->id,
+        'session_type' => AdvisingSession::TYPE_MANDATORY,
+        'session_date' => now()->toDateString(),
+        'study_plan' => 'Konsultasi rencana studi 7 SKS.',
+        'status' => 'pending',
+    ]);
+
+    $this->actingAs($dosen)
+        ->get(route('perwalian.index'))
+        ->assertOk()
+        ->assertSee('Data KRS Neo Feeder')
+        ->assertSee('SI501')
+        ->assertSee('Sistem Informasi Manajemen')
+        ->assertSee('Basis Data Lanjut');
+
+    $this->actingAs($dosen)
+        ->get(route('perwalian.students.index'))
+        ->assertOk()
+        ->assertSee('SI501')
+        ->assertSee('Sistem Informasi Manajemen');
+
+    // Student Profile shows Akademik & KRS tab with synced courses, while Dosen Profile does not
+    $this->actingAs($studentWithKrs)
+        ->get(route('profile.edit'))
+        ->assertOk()
+        ->assertSee('Akademik &amp; KRS', false)
+        ->assertSee('SI501')
+        ->assertSee('Sistem Informasi Manajemen')
+        ->assertSee('Basis Data Lanjut')
+        ->assertSee('7 SKS');
+
+    $this->actingAs($dosen)
+        ->get(route('profile.edit'))
+        ->assertOk()
+        ->assertDontSee('Riwayat Akademik &amp; Kartu Rencana Studi', false);
 });

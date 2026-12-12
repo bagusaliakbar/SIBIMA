@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Models\AcademicPeriod;
 use App\Models\ActivityLog;
 use App\Models\Graduation;
 use App\Models\MentoringSession;
+use App\Models\StudentAcademicSnapshot;
 use App\Models\Thesis;
 use App\Models\User;
 use App\Services\UserService;
@@ -35,8 +37,16 @@ class ProfileController extends Controller
         $p2Sessions = collect();
         $academicStage = null;
         $dosenStats = null;
+        $academicSnapshots = collect();
+        $activeAcademicPeriod = null;
 
         if ($user->role === 'mahasiswa') {
+            $academicSnapshots = StudentAcademicSnapshot::with('academicPeriod')
+                ->where('student_id', $user->id)
+                ->orderByDesc('academic_period_id')
+                ->get();
+            $activeAcademicPeriod = AcademicPeriod::active();
+
             $thesis = Thesis::where('student_id', $user->id)
                 ->with(['pembimbing1', 'pembimbing2', 'graduation'])
                 ->first();
@@ -81,6 +91,8 @@ class ProfileController extends Controller
             'p2Sessions' => $p2Sessions,
             'academicStage' => $academicStage,
             'dosenStats' => $dosenStats,
+            'academicSnapshots' => $academicSnapshots,
+            'activeAcademicPeriod' => $activeAcademicPeriod,
             'deletionBlockReason' => $this->getDeletionBlockReason($user),
         ]);
     }

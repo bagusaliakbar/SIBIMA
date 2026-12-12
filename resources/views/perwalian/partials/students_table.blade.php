@@ -20,6 +20,23 @@
                     $mandatorySession = $student->advisingSessions->firstWhere('session_type', \App\Models\AdvisingSession::TYPE_MANDATORY);
                     $latestSession = $mandatorySession ?? $student->advisingSessions->first();
                     $consultationCount = $student->advisingSessions->where('session_type', \App\Models\AdvisingSession::TYPE_CONSULTATION)->count();
+                    $krsPayload = $snapshot ? [
+                        'synced' => true,
+                        'submitted' => (bool) $snapshot->krs_submitted,
+                        'totalSks' => (int) ($snapshot->krs_total_sks ?? 0),
+                        'courseCount' => (int) ($snapshot->krs_course_count ?? 0),
+                        'ips' => $snapshot->ips !== null ? number_format((float) $snapshot->ips, 2) : null,
+                        'ipk' => $snapshot->ipk !== null ? number_format((float) $snapshot->ipk, 2) : null,
+                        'courses' => array_values($snapshot->krs_courses ?? []),
+                    ] : [
+                        'synced' => false,
+                        'submitted' => false,
+                        'totalSks' => 0,
+                        'courseCount' => 0,
+                        'ips' => null,
+                        'ipk' => null,
+                        'courses' => [],
+                    ];
                 @endphp
                 <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
                     <td class="px-4 sm:px-6 py-3.5">
@@ -65,9 +82,25 @@
                         @endif
                         @if($snapshot)
                             <div class="mt-1 flex flex-wrap items-center gap-1.5">
-                                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border {{ $snapshot->krs_submitted ? 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60' : 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700' }}">
-                                    {{ $snapshot->krs_submitted ? 'KRS (' . $snapshot->krs_total_sks . ' SKS)' : 'KRS: Belum Ada Data' }}
-                                </span>
+                                @if($snapshot->krs_submitted && ! empty($snapshot->krs_courses))
+                                    <button
+                                        type="button"
+                                        data-krs-payload="{{ json_encode([
+                                            'studentName' => $student->name,
+                                            'studentIdentifier' => $student->identifier ?? '-',
+                                            'krs' => $krsPayload,
+                                        ]) }}"
+                                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border bg-blue-50 hover:bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:hover:bg-blue-900/50 dark:text-blue-300 dark:border-blue-800/60 cursor-pointer transition-colors"
+                                        title="Klik untuk melihat daftar mata kuliah KRS"
+                                    >
+                                        <span>KRS ({{ $snapshot->krs_total_sks }} SKS)</span>
+                                        <span class="underline">Detail</span>
+                                    </button>
+                                @else
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border {{ $snapshot->krs_submitted ? 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60' : 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700' }}">
+                                        {{ $snapshot->krs_submitted ? 'KRS (' . $snapshot->krs_total_sks . ' SKS)' : 'KRS: Belum Ada Data' }}
+                                    </span>
+                                @endif
                                 @if($snapshot->ipk !== null)
                                     <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">IPK {{ number_format((float) $snapshot->ipk, 2) }}</span>
                                 @endif
@@ -91,6 +124,7 @@
                                         'status' => $latestSession->status === 'revision' ? 'revision' : 'approved',
                                         'advisorNotes' => $latestSession->advisor_notes ?? '',
                                         'reviewUrl' => route('perwalian.sessions.review', $latestSession),
+                                        'krs' => $krsPayload,
                                     ]) }}"
                                     class="h-8 px-3 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer"
                                 >

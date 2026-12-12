@@ -1,0 +1,126 @@
+@php
+    $snapshots = ($academicSnapshots ?? collect())->values();
+    $defaultSnapshot = $snapshots->firstWhere('academic_period_id', $activeAcademicPeriod?->id) ?? $snapshots->first();
+@endphp
+
+<div
+    x-data="{ selectedId: @js((string) ($defaultSnapshot?->id ?? '')) }"
+    class="p-6 sm:p-8 space-y-6"
+>
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200/80 dark:border-slate-800">
+        <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Riwayat Akademik &amp; Kartu Rencana Studi (KRS)</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Data akademik tersinkronisasi dari Neo Feeder PDDIKTI untuk keperluan perwalian dan pemantauan studi.
+            </p>
+        </div>
+
+        @if($snapshots->count() > 1)
+            <select
+                x-model="selectedId"
+                aria-label="Pilih Periode Akademik"
+                class="h-10 pl-3.5 pr-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
+            >
+                @foreach($snapshots as $snap)
+                    <option value="{{ $snap->id }}">{{ $snap->academicPeriod?->name ?? ('Periode #' . $snap->academic_period_id) }}</option>
+                @endforeach
+            </select>
+        @elseif($defaultSnapshot)
+            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700">
+                {{ $defaultSnapshot->academicPeriod?->name ?? '-' }}
+            </span>
+        @endif
+    </div>
+
+    @forelse($snapshots as $snap)
+        <div x-show="selectedId === @js((string) $snap->id)" @if($defaultSnapshot && $snap->id !== $defaultSnapshot->id) x-cloak @endif class="space-y-6">
+            {{-- Summary KPI --}}
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="p-4 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80">
+                    <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Status KRS</p>
+                    <p class="text-base font-bold mt-1 {{ $snap->krs_submitted ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400' }}">
+                        {{ $snap->krs_submitted ? 'Sudah Isi KRS' : 'Belum Isi KRS' }}
+                    </p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{{ $snap->krs_course_count }} mata kuliah</p>
+                </div>
+                <div class="p-4 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80">
+                    <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Total SKS Semester</p>
+                    <p class="text-xl font-bold text-slate-800 dark:text-slate-100 mt-1 tabular-nums">{{ $snap->krs_total_sks }} SKS</p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Status: {{ $snap->akm_status ?? 'Aktif' }}</p>
+                </div>
+                <div class="p-4 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80">
+                    <p class="text-xs font-medium text-slate-500 dark:text-slate-400">IPS Terakhir</p>
+                    <p class="text-xl font-bold text-slate-800 dark:text-slate-100 mt-1 tabular-nums">
+                        {{ $snap->ips !== null ? number_format((float) $snap->ips, 2) : '-' }}
+                    </p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Indeks Prestasi Semester</p>
+                </div>
+                <div class="p-4 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80">
+                    <p class="text-xs font-medium text-slate-500 dark:text-slate-400">IPK Kumulatif</p>
+                    <p class="text-xl font-bold text-slate-800 dark:text-slate-100 mt-1 tabular-nums">
+                        {{ $snap->ipk !== null ? number_format((float) $snap->ipk, 2) : '-' }}
+                    </p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        {{ $snap->sks_total !== null ? 'Total lulus: ' . $snap->sks_total . ' SKS' : 'Kumulatif Neo Feeder' }}
+                    </p>
+                </div>
+            </div>
+
+            {{-- Courses Table --}}
+            @if($snap->krs_submitted && ! empty($snap->krs_courses))
+                <div class="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-left text-xs">
+                            <thead class="bg-slate-50/80 dark:bg-slate-800/50">
+                                <tr>
+                                    <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 w-12">No</th>
+                                    <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Kode MK</th>
+                                    <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Nama Mata Kuliah</th>
+                                    <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-center">Kelas</th>
+                                    <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-right">SKS</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                                @foreach($snap->krs_courses as $idx => $course)
+                                    <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/20">
+                                        <td class="px-4 py-3 text-slate-500 dark:text-slate-400 tabular-nums">{{ $idx + 1 }}</td>
+                                        <td class="px-4 py-3 font-mono text-slate-700 dark:text-slate-300 whitespace-nowrap">{{ $course['kode'] ?? '-' }}</td>
+                                        <td class="px-4 py-3 font-semibold text-slate-800 dark:text-slate-100">{{ $course['nama'] ?? '-' }}</td>
+                                        <td class="px-4 py-3 text-center text-slate-600 dark:text-slate-300 whitespace-nowrap">{{ $course['kelas'] ?? '-' }}</td>
+                                        <td class="px-4 py-3 text-right font-bold text-slate-800 dark:text-slate-100 tabular-nums whitespace-nowrap">{{ $course['sks'] ?? 0 }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                            <tfoot class="bg-slate-50/70 dark:bg-slate-800/40 border-t border-slate-200 dark:border-slate-800">
+                                <tr>
+                                    <td colspan="4" class="px-4 py-3 text-right font-bold text-slate-700 dark:text-slate-200">Total SKS Diambil</td>
+                                    <td class="px-4 py-3 text-right font-bold text-orange-600 dark:text-orange-400 tabular-nums">{{ $snap->krs_total_sks }} SKS</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            @else
+                <div class="p-6 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/80 text-center space-y-1">
+                    <p class="text-sm font-bold text-slate-800 dark:text-slate-100">Belum Ada Daftar Mata Kuliah KRS</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">
+                        Data mata kuliah KRS pada periode ini belum terdeteksi pada hasil sinkronisasi Neo Feeder terakhir.
+                    </p>
+                </div>
+            @endif
+
+            @if($snap->synced_at)
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                    Terakhir disinkronkan: {{ $snap->synced_at->locale('id')->translatedFormat('d M Y H:i') }} WIB
+                </p>
+            @endif
+        </div>
+    @empty
+        <div class="p-8 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/80 text-center space-y-1">
+            <p class="text-sm font-bold text-slate-800 dark:text-slate-100">Data KRS Belum Tersinkron</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+                Data KRS dan IPS/IPK dari Neo Feeder PDDIKTI belum disinkronkan untuk akun Anda. Silakan hubungi Admin/Kaprodi atau pantau setelah sinkronisasi berkala.
+            </p>
+        </div>
+    @endforelse
+</div>

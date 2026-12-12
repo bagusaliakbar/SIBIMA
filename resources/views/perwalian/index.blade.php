@@ -324,6 +324,28 @@
                                         PDF
                                     </a>
                                 @endif
+                                @php
+                                    $snap = isset($snapshotsByKey)
+                                        ? $snapshotsByKey->get($session->academic_period_id . ':' . $session->student_id)
+                                        : null;
+                                    $krsPayload = $snap ? [
+                                        'synced' => true,
+                                        'submitted' => (bool) $snap->krs_submitted,
+                                        'totalSks' => (int) ($snap->krs_total_sks ?? 0),
+                                        'courseCount' => (int) ($snap->krs_course_count ?? 0),
+                                        'ips' => $snap->ips !== null ? number_format((float) $snap->ips, 2) : null,
+                                        'ipk' => $snap->ipk !== null ? number_format((float) $snap->ipk, 2) : null,
+                                        'courses' => array_values($snap->krs_courses ?? []),
+                                    ] : [
+                                        'synced' => false,
+                                        'submitted' => false,
+                                        'totalSks' => 0,
+                                        'courseCount' => 0,
+                                        'ips' => null,
+                                        'ipk' => null,
+                                        'courses' => [],
+                                    ];
+                                @endphp
                                 <button
                                     type="button"
                                     @click="openReviewModal(@js([
@@ -335,6 +357,7 @@
                                         'status' => $session->status === 'revision' ? 'revision' : 'approved',
                                         'advisorNotes' => $session->advisor_notes ?? '',
                                         'reviewUrl' => route('perwalian.sessions.review', $session),
+                                        'krs' => $krsPayload,
                                     ]))"
                                     class="h-9 px-3.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer"
                                 >
@@ -555,8 +578,8 @@
         {{-- Dosen / Manager Review Modal --}}
         @if(in_array($user->role, ['dosen', 'admin', 'kaprodi'], true))
             <div x-show="reviewModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs" role="dialog" aria-modal="true">
-                <div @click.away="reviewModalOpen = false" class="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden">
-                    <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <div @click.away="reviewModalOpen = false" class="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl">
+                    <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between sticky top-0 bg-white dark:bg-slate-900 z-10">
                         <div>
                             <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Tinjau Perwalian Mahasiswa</h3>
                             <p class="text-xs text-slate-500 dark:text-slate-400" x-text="reviewData.studentName + ' (' + reviewData.studentIdentifier + ')'"></p>
@@ -573,6 +596,8 @@
                             <p class="text-xs text-slate-700 dark:text-slate-200 whitespace-pre-line" x-text="reviewData.studyPlan"></p>
                             <p x-show="reviewData.studentNotes" class="text-xs text-slate-500 dark:text-slate-400 pt-1" x-text="'Catatan: ' + reviewData.studentNotes"></p>
                         </div>
+
+                        @include('perwalian.partials.krs_review_section')
 
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Keputusan Dosen PA</label>
@@ -674,6 +699,7 @@
                         studentNotes: '',
                         status: 'approved',
                         advisorNotes: '',
+                        krs: { synced: false, submitted: false, totalSks: 0, courseCount: 0, ips: null, ipk: null, courses: [] },
                     },
                     openCreateSession(type = @js(\App\Models\AdvisingSession::TYPE_MANDATORY)) {
                         this.editingSession = false;
@@ -713,6 +739,7 @@
                             studentNotes: item.studentNotes || '',
                             status: item.status || 'approved',
                             advisorNotes: item.advisorNotes || '',
+                            krs: item.krs || { synced: false, submitted: false, totalSks: 0, courseCount: 0, ips: null, ipk: null, courses: [] },
                         };
                         this.reviewModalOpen = true;
                     },

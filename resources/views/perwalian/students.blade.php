@@ -157,8 +157,8 @@
 
         {{-- Review Modal --}}
         <div x-show="reviewModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs" role="dialog" aria-modal="true">
-            <div @click.away="reviewModalOpen = false" class="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden">
-                <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+            <div @click.away="reviewModalOpen = false" class="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl">
+                <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between sticky top-0 bg-white dark:bg-slate-900 z-10">
                     <div>
                         <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Tinjau Perwalian Mahasiswa</h3>
                         <p class="text-xs text-slate-500 dark:text-slate-400" x-text="reviewData.studentName + ' (' + reviewData.studentIdentifier + ')'"></p>
@@ -178,6 +178,8 @@
                         <p x-show="reviewData.studentNotes" class="text-xs text-slate-500 dark:text-slate-400 pt-1" x-text="'Catatan: ' + reviewData.studentNotes"></p>
                     </div>
 
+                    @include('perwalian.partials.krs_review_section')
+
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Keputusan Dosen PA</label>
                         <select name="status" x-model="reviewData.status" required class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100">
@@ -196,6 +198,53 @@
                         <button type="submit" class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">Simpan Keputusan</button>
                     </div>
                 </form>
+            </div>
+        </div>
+
+        {{-- Quick KRS Preview Modal --}}
+        <div x-show="krsModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs" role="dialog" aria-modal="true">
+            <div @click.away="krsModalOpen = false" class="w-full max-w-2xl max-h-[85vh] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl">
+                <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between sticky top-0 bg-white dark:bg-slate-900 z-10">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Detail Mata Kuliah KRS (Neo Feeder)</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400" x-text="krsModalData.studentName + ' (' + krsModalData.studentIdentifier + ')'"></p>
+                    </div>
+                    <button type="button" @click="krsModalOpen = false" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                    </button>
+                </div>
+                <div class="p-5 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full font-semibold bg-blue-50 text-blue-800 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60"
+                              x-text="krsModalData.krs.totalSks + ' SKS (' + krsModalData.krs.courseCount + ' Mata Kuliah)'"></span>
+                        <div class="flex items-center gap-3 font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+                            <span x-show="krsModalData.krs.ips !== null" x-text="'IPS: ' + krsModalData.krs.ips"></span>
+                            <span x-show="krsModalData.krs.ipk !== null" x-text="'IPK: ' + krsModalData.krs.ipk"></span>
+                        </div>
+                    </div>
+                    <div class="rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+                        <table class="min-w-full divide-y divide-slate-100 dark:divide-slate-800 text-left text-xs">
+                            <thead class="bg-slate-50/70 dark:bg-slate-800/40">
+                                <tr>
+                                    <th class="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Kode</th>
+                                    <th class="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Mata Kuliah</th>
+                                    <th class="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-center">Kelas</th>
+                                    <th class="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-right">SKS</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                                <template x-for="(mk, idx) in krsModalData.krs.courses" :key="idx">
+                                    <tr>
+                                        <td class="px-3.5 py-2.5 font-mono text-slate-600 dark:text-slate-300 whitespace-nowrap" x-text="mk.kode || '-'"></td>
+                                        <td class="px-3.5 py-2.5 text-slate-800 dark:text-slate-100 font-medium" x-text="mk.nama || '-'"></td>
+                                        <td class="px-3.5 py-2.5 text-center text-slate-600 dark:text-slate-300 whitespace-nowrap" x-text="mk.kelas || '-'"></td>
+                                        <td class="px-3.5 py-2.5 text-right font-semibold text-slate-800 dark:text-slate-100 tabular-nums whitespace-nowrap" x-text="mk.sks ?? 0"></td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -229,6 +278,13 @@
                         studentNotes: '',
                         status: 'approved',
                         advisorNotes: '',
+                        krs: { synced: false, submitted: false, totalSks: 0, courseCount: 0, ips: null, ipk: null, courses: [] },
+                    },
+                    krsModalOpen: false,
+                    krsModalData: {
+                        studentName: '',
+                        studentIdentifier: '',
+                        krs: { synced: false, submitted: false, totalSks: 0, courseCount: 0, ips: null, ipk: null, courses: [] },
                     },
                     hasActiveFilters() {
                         return (this.filters.search || '').trim() !== ''
@@ -299,6 +355,18 @@
                         this.fetchStudents(this.baseUrl);
                     },
                     handleTableClick(event) {
+                        const krsBtn = event.target.closest('button[data-krs-payload]');
+                        if (krsBtn) {
+                            event.preventDefault();
+                            try {
+                                this.krsModalData = JSON.parse(krsBtn.getAttribute('data-krs-payload'));
+                                this.krsModalOpen = true;
+                            } catch (e) {
+                                console.error('Payload KRS tidak valid:', e);
+                            }
+                            return;
+                        }
+
                         const reviewBtn = event.target.closest('button[data-review-payload]');
                         if (reviewBtn) {
                             event.preventDefault();
@@ -327,6 +395,7 @@
                             studentNotes: item.studentNotes || '',
                             status: item.status || 'approved',
                             advisorNotes: item.advisorNotes || '',
+                            krs: item.krs || { synced: false, submitted: false, totalSks: 0, courseCount: 0, ips: null, ipk: null, courses: [] },
                         };
                         this.reviewModalOpen = true;
                     },

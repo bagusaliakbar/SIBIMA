@@ -143,6 +143,15 @@ class PerwalianController extends Controller
                 ->take(6)
                 ->values();
 
+            $sessionStudentIds = $sessions->pluck('student_id')->filter()->unique()->values()->all();
+            $sessionPeriodIds = $sessions->pluck('academic_period_id')->filter()->unique()->values()->all();
+            $snapshotsByKey = (! empty($sessionStudentIds) && ! empty($sessionPeriodIds))
+                ? StudentAcademicSnapshot::whereIn('student_id', $sessionStudentIds)
+                    ->whereIn('academic_period_id', $sessionPeriodIds)
+                    ->get()
+                    ->keyBy(fn ($s) => $s->academic_period_id . ':' . $s->student_id)
+                : collect();
+
             return view('perwalian.index', compact(
                 'user',
                 'periods',
@@ -152,7 +161,8 @@ class PerwalianController extends Controller
                 'advisees',
                 'sessions',
                 'stats',
-                'dashboard'
+                'dashboard',
+                'snapshotsByKey'
             ));
         }
 
