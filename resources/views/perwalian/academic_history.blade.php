@@ -19,9 +19,15 @@
 
     @php
         $snapshots = ($academicSnapshots ?? collect())->values();
+        $defaultSnapshot = $snapshots->firstWhere('academic_period_id', $activeAcademicPeriod?->id) ?? $snapshots->first();
+        $activeSnapshot = $activeAcademicPeriod
+            ? $snapshots->firstWhere('academic_period_id', $activeAcademicPeriod->id)
+            : $defaultSnapshot;
+
         $latestWithMetrics = $snapshots->first(fn ($s) => $s->ipk !== null || $s->ips !== null);
         $latestIpk = $latestWithMetrics?->ipk;
         $latestIps = $latestWithMetrics?->ips;
+        $latestMetricPeriod = $latestWithMetrics?->academicPeriod?->name;
         $totalSksKumulatif = $snapshots->max('sks_total') ?? $snapshots->sum('krs_total_sks');
 
         $chartPoints = $snapshots
@@ -30,38 +36,62 @@
             ->values();
     @endphp
 
-    <div class="w-full space-y-6">
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div
+        x-data="{ selectedId: @js((string) ($defaultSnapshot?->id ?? '')) }"
+        class="w-full space-y-6"
+    >
+        {{-- 1. Single Top KPI Row --}}
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-                <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Total Semester</p>
-                <p class="mt-2 text-2xl font-bold text-slate-800 dark:text-slate-100">{{ $snapshots->count() }}</p>
-            </div>
-
-            <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-                <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">IPK Terbaru</p>
-                <p class="mt-2 text-2xl font-bold text-emerald-600 dark:text-emerald-400">
+                <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">IPK Kumulatif</p>
+                <p class="mt-2 text-2xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
                     {{ $latestIpk !== null ? number_format((float) $latestIpk, 2) : '-' }}
+                </p>
+                <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                    {{ $latestMetricPeriod ? 'Per ' . $latestMetricPeriod : 'Sinkronisasi Neo Feeder' }}
                 </p>
             </div>
 
             <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-                <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">IPS Terbaru</p>
-                <p class="mt-2 text-2xl font-bold text-orange-600 dark:text-orange-400">
+                <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">IPS Terakhir</p>
+                <p class="mt-2 text-2xl font-bold text-orange-600 dark:text-orange-400 tabular-nums">
                     {{ $latestIps !== null ? number_format((float) $latestIps, 2) : '-' }}
+                </p>
+                <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                    Indeks Prestasi Semester
                 </p>
             </div>
 
             <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
                 <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Total SKS Kumulatif</p>
-                <p class="mt-2 text-2xl font-bold text-slate-800 dark:text-slate-100">{{ $totalSksKumulatif ?? 0 }}</p>
+                <p class="mt-2 text-2xl font-bold text-slate-800 dark:text-slate-100 tabular-nums">{{ $totalSksKumulatif ?? 0 }} SKS</p>
+                <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                    Tercatat pada {{ $snapshots->count() }} semester
+                </p>
             </div>
-        </div>
 
+            <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+                <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">KRS Semester Aktif</p>
+                @if($activeSnapshot && $activeSnapshot->krs_submitted)
+                    <p class="mt-2 text-xl sm:text-2xl font-bold text-emerald-600 dark:text-emerald-400">Sudah KRS</p>
+                    <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                        {{ $activeSnapshot->krs_total_sks }} SKS &middot; {{ $activeSnapshot->krs_course_count }} Mata Kuliah
+                    </p>
+                @else
+                    <p class="mt-2 text-xl sm:text-2xl font-bold text-amber-600 dark:text-amber-400">Belum KRS</p>
+                    <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                        {{ $activeAcademicPeriod?->name ?? 'Menunggu sinkronisasi' }}
+                    </p>
+                @endif
+            </div>
+        </section>
+
+        {{-- 2. Analytics Row: Trend Chart + Compact Semester Summary --}}
         @if($chartPoints->isNotEmpty())
             @php
-                $svgW = 680;
+                $svgW = 620;
                 $svgH = 220;
-                $padL = 42;
+                $padL = 40;
                 $padR = 24;
                 $padT = 20;
                 $padB = 38;
@@ -85,63 +115,213 @@
                 $ipsPolyline = implode(' ', array_map(fn ($p) => "{$p['x']},{$p['y']}", $ipsCoords));
                 $ipkPolyline = implode(' ', array_map(fn ($p) => "{$p['x']},{$p['y']}", $ipkCoords));
             @endphp
-            <section class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div>
-                        <h2 class="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100">Grafik Tren IPS &amp; IPK per Semester</h2>
-                        <p class="text-xs text-slate-500 dark:text-slate-400">Perkembangan Indeks Prestasi Semester (IPS) dan Indeks Prestasi Kumulatif (IPK) skala 0,00 &ndash; 4,00.</p>
+            <section class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+                <div class="xl:col-span-7 p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100">Grafik Tren IPS &amp; IPK per Semester</h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Perkembangan Indeks Prestasi skala 0,00 &ndash; 4,00.</p>
+                        </div>
+                        <div class="flex items-center gap-4 text-xs font-semibold">
+                            <span class="inline-flex items-center gap-1.5 text-orange-600 dark:text-orange-400">
+                                <span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span> IPS
+                            </span>
+                            <span class="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> IPK
+                            </span>
+                        </div>
                     </div>
-                    <div class="flex items-center gap-4 text-xs font-semibold">
-                        <span class="inline-flex items-center gap-1.5 text-orange-600 dark:text-orange-400">
-                            <span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span> IPS
-                        </span>
-                        <span class="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
-                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> IPK
-                        </span>
+
+                    <div class="w-full overflow-x-auto">
+                        <svg viewBox="0 0 {{ $svgW }} {{ $svgH }}" class="w-full min-w-[420px] h-56" role="img" aria-label="Grafik Tren IPS dan IPK">
+                            @foreach([0, 1, 2, 3, 4] as $tick)
+                                @php $gy = round($yFor((float) $tick), 1); @endphp
+                                <line x1="{{ $padL }}" y1="{{ $gy }}" x2="{{ $svgW - $padR }}" y2="{{ $gy }}" class="stroke-slate-200 dark:stroke-slate-800" stroke-dasharray="3 3" stroke-width="1" />
+                                <text x="{{ $padL - 8 }}" y="{{ $gy + 4 }}" text-anchor="end" class="fill-slate-400 dark:fill-slate-500 text-[10px] font-mono">{{ number_format($tick, 1) }}</text>
+                            @endforeach
+
+                            @if(count($ipkCoords) > 1)
+                                <polyline fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="{{ $ipkPolyline }}" />
+                            @endif
+                            @if(count($ipsCoords) > 1)
+                                <polyline fill="none" stroke="#ea580c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="{{ $ipsPolyline }}" />
+                            @endif
+
+                            @foreach($ipkCoords as $p)
+                                <circle cx="{{ $p['x'] }}" cy="{{ $p['y'] }}" r="4" fill="#10b981" class="stroke-white dark:stroke-slate-900" stroke-width="1.5">
+                                    <title>IPK {{ $p['label'] }}: {{ $p['val'] }}</title>
+                                </circle>
+                                <text x="{{ $p['x'] }}" y="{{ $p['y'] - 8 }}" text-anchor="middle" class="fill-emerald-600 dark:fill-emerald-400 text-[10px] font-bold">{{ $p['val'] }}</text>
+                            @endforeach
+
+                            @foreach($ipsCoords as $p)
+                                <circle cx="{{ $p['x'] }}" cy="{{ $p['y'] }}" r="4" fill="#ea580c" class="stroke-white dark:stroke-slate-900" stroke-width="1.5">
+                                    <title>IPS {{ $p['label'] }}: {{ $p['val'] }}</title>
+                                </circle>
+                                <text x="{{ $p['x'] }}" y="{{ $p['y'] + 14 }}" text-anchor="middle" class="fill-orange-600 dark:fill-orange-400 text-[10px] font-bold">{{ $p['val'] }}</text>
+                            @endforeach
+
+                            @foreach($chartPoints as $i => $pt)
+                                <text x="{{ round($xFor($i), 1) }}" y="{{ $svgH - 10 }}" text-anchor="middle" class="fill-slate-500 dark:fill-slate-400 text-[10px] font-semibold">
+                                    {{ $pt->academicPeriod?->name ?? $pt->academicPeriod?->code ?? '-' }}
+                                </text>
+                            @endforeach
+                        </svg>
                     </div>
                 </div>
 
-                <div class="w-full overflow-x-auto">
-                    <svg viewBox="0 0 {{ $svgW }} {{ $svgH }}" class="w-full min-w-[460px] h-56" role="img" aria-label="Grafik Tren IPS dan IPK">
-                        @foreach([0, 1, 2, 3, 4] as $tick)
-                            @php $gy = round($yFor((float) $tick), 1); @endphp
-                            <line x1="{{ $padL }}" y1="{{ $gy }}" x2="{{ $svgW - $padR }}" y2="{{ $gy }}" class="stroke-slate-200 dark:stroke-slate-800" stroke-dasharray="3 3" stroke-width="1" />
-                            <text x="{{ $padL - 8 }}" y="{{ $gy + 4 }}" text-anchor="end" class="fill-slate-400 dark:fill-slate-500 text-[10px] font-mono">{{ number_format($tick, 1) }}</text>
-                        @endforeach
-
-                        @if(count($ipkCoords) > 1)
-                            <polyline fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="{{ $ipkPolyline }}" />
-                        @endif
-                        @if(count($ipsCoords) > 1)
-                            <polyline fill="none" stroke="#ea580c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="{{ $ipsPolyline }}" />
-                        @endif
-
-                        @foreach($ipkCoords as $p)
-                            <circle cx="{{ $p['x'] }}" cy="{{ $p['y'] }}" r="4" fill="#10b981" class="stroke-white dark:stroke-slate-900" stroke-width="1.5">
-                                <title>IPK {{ $p['label'] }}: {{ $p['val'] }}</title>
-                            </circle>
-                            <text x="{{ $p['x'] }}" y="{{ $p['y'] - 8 }}" text-anchor="middle" class="fill-emerald-600 dark:fill-emerald-400 text-[10px] font-bold">{{ $p['val'] }}</text>
-                        @endforeach
-
-                        @foreach($ipsCoords as $p)
-                            <circle cx="{{ $p['x'] }}" cy="{{ $p['y'] }}" r="4" fill="#ea580c" class="stroke-white dark:stroke-slate-900" stroke-width="1.5">
-                                <title>IPS {{ $p['label'] }}: {{ $p['val'] }}</title>
-                            </circle>
-                            <text x="{{ $p['x'] }}" y="{{ $p['y'] + 14 }}" text-anchor="middle" class="fill-orange-600 dark:fill-orange-400 text-[10px] font-bold">{{ $p['val'] }}</text>
-                        @endforeach
-
-                        @foreach($chartPoints as $i => $pt)
-                            <text x="{{ round($xFor($i), 1) }}" y="{{ $svgH - 10 }}" text-anchor="middle" class="fill-slate-500 dark:fill-slate-400 text-[10px] font-semibold">
-                                {{ $pt->academicPeriod?->name ?? $pt->academicPeriod?->code ?? '-' }}
-                            </text>
-                        @endforeach
-                    </svg>
+                <div class="xl:col-span-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden flex flex-col">
+                    <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800">
+                        <h2 class="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100">Rekap Prestasi per Semester</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Klik baris semester untuk melihat daftar mata kuliah KRS.</p>
+                    </div>
+                    <div class="overflow-x-auto flex-1">
+                        <table class="min-w-full divide-y divide-slate-100 dark:divide-slate-800 text-left text-xs">
+                            <thead class="bg-slate-50/60 dark:bg-slate-800/40">
+                                <tr>
+                                    <th class="px-4 py-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Semester</th>
+                                    <th class="px-3 py-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-right">SKS</th>
+                                    <th class="px-3 py-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-right">IPS</th>
+                                    <th class="px-4 py-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-right">IPK</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                                @foreach($snapshots as $row)
+                                    <tr
+                                        @click="selectedId = @js((string) $row->id)"
+                                        :class="selectedId === @js((string) $row->id) ? 'bg-orange-50/70 dark:bg-orange-950/25' : 'hover:bg-slate-50/60 dark:hover:bg-slate-800/30'"
+                                        class="cursor-pointer transition-colors"
+                                    >
+                                        <td class="px-4 py-2.5 font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap">
+                                            {{ $row->academicPeriod?->name ?? ('Periode #' . $row->academic_period_id) }}
+                                            @if($row->academicPeriod?->is_active)
+                                                <span class="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60">Aktif</span>
+                                            @endif
+                                        </td>
+                                        <td class="px-3 py-2.5 text-right text-slate-700 dark:text-slate-200 tabular-nums">{{ $row->krs_total_sks }}</td>
+                                        <td class="px-3 py-2.5 text-right font-semibold text-orange-600 dark:text-orange-400 tabular-nums">{{ $row->ips !== null ? number_format((float) $row->ips, 2) : '-' }}</td>
+                                        <td class="px-4 py-2.5 text-right font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">{{ $row->ipk !== null ? number_format((float) $row->ipk, 2) : '-' }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </section>
         @endif
 
-        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
-            @include('profile.partials.student-krs-card', ['previousOnly' => false])
-        </div>
+        {{-- 3. Unified Detail KRS per Semester --}}
+        <section class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 sm:px-6 border-b border-slate-200/80 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">Detail Mata Kuliah KRS</h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Pilih periode akademik untuk melihat daftar mata kuliah yang ditempuh.</p>
+                </div>
+
+                @if($snapshots->isNotEmpty())
+                    <div class="flex flex-wrap items-center gap-2">
+                        @foreach($snapshots as $snap)
+                            <button
+                                type="button"
+                                @click="selectedId = @js((string) $snap->id)"
+                                :class="selectedId === @js((string) $snap->id)
+                                    ? 'bg-orange-600 text-white border-orange-600 shadow-xs'
+                                    : 'bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border-slate-200 dark:border-slate-700'"
+                                class="h-9 px-3 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                            >
+                                @if($snap->academicPeriod?->is_active)
+                                    <span class="w-1.5 h-1.5 rounded-full" :class="selectedId === @js((string) $snap->id) ? 'bg-white' : 'bg-emerald-500'"></span>
+                                @endif
+                                {{ $snap->academicPeriod?->name ?? ('Periode #' . $snap->academic_period_id) }}
+                            </button>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+
+            <div class="p-5 sm:p-6">
+                @forelse($snapshots as $snap)
+                    <div x-show="selectedId === @js((string) $snap->id)" @if($defaultSnapshot && $snap->id !== $defaultSnapshot->id) x-cloak @endif class="space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 text-xs">
+                            <div class="flex flex-wrap items-center gap-2.5">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full font-semibold border {{ $snap->krs_submitted ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60' }}">
+                                    {{ $snap->krs_submitted ? 'Sudah Isi KRS (' . $snap->krs_course_count . ' MK)' : 'Belum Isi KRS' }}
+                                </span>
+                                <span class="text-slate-600 dark:text-slate-300">
+                                    Total: <strong class="text-slate-800 dark:text-slate-100">{{ $snap->krs_total_sks }} SKS</strong>
+                                </span>
+                                <span class="text-slate-500 dark:text-slate-400">&middot;</span>
+                                <span class="text-slate-600 dark:text-slate-300">
+                                    Status: <strong class="text-slate-800 dark:text-slate-100">{{ $snap->akm_status ?? 'Aktif' }}</strong>
+                                </span>
+                                @if($snap->ips !== null)
+                                    <span class="text-slate-500 dark:text-slate-400">&middot;</span>
+                                    <span class="text-slate-600 dark:text-slate-300">IPS: <strong class="text-orange-600 dark:text-orange-400">{{ number_format((float) $snap->ips, 2) }}</strong></span>
+                                @endif
+                                @if($snap->ipk !== null)
+                                    <span class="text-slate-500 dark:text-slate-400">&middot;</span>
+                                    <span class="text-slate-600 dark:text-slate-300">IPK: <strong class="text-emerald-600 dark:text-emerald-400">{{ number_format((float) $snap->ipk, 2) }}</strong></span>
+                                @endif
+                            </div>
+
+                            @if($snap->synced_at)
+                                <span class="text-[11px] text-slate-500 dark:text-slate-400">
+                                    Sinkronisasi: {{ $snap->synced_at->locale('id')->translatedFormat('d M Y H:i') }} WIB
+                                </span>
+                            @endif
+                        </div>
+
+                        @if($snap->krs_submitted && ! empty($snap->krs_courses))
+                            <div class="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+                                <div class="overflow-x-auto">
+                                    <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-left text-xs">
+                                        <thead class="bg-slate-50/80 dark:bg-slate-800/50">
+                                            <tr>
+                                                <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 w-12">No</th>
+                                                <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Kode MK</th>
+                                                <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Nama Mata Kuliah</th>
+                                                <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-center">Kelas</th>
+                                                <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-right">SKS</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                                            @foreach($snap->krs_courses as $idx => $course)
+                                                <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/20">
+                                                    <td class="px-4 py-3 text-slate-500 dark:text-slate-400 tabular-nums">{{ $idx + 1 }}</td>
+                                                    <td class="px-4 py-3 font-mono text-slate-700 dark:text-slate-300 whitespace-nowrap">{{ $course['kode'] ?? '-' }}</td>
+                                                    <td class="px-4 py-3 font-semibold text-slate-800 dark:text-slate-100">{{ $course['nama'] ?? '-' }}</td>
+                                                    <td class="px-4 py-3 text-center text-slate-600 dark:text-slate-300 whitespace-nowrap">{{ $course['kelas'] ?? '-' }}</td>
+                                                    <td class="px-4 py-3 text-right font-bold text-slate-800 dark:text-slate-100 tabular-nums whitespace-nowrap">{{ $course['sks'] ?? 0 }}</td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                        <tfoot class="bg-slate-50/70 dark:bg-slate-800/40 border-t border-slate-200 dark:border-slate-800">
+                                            <tr>
+                                                <td colspan="4" class="px-4 py-3 text-right font-bold text-slate-700 dark:text-slate-200">Total SKS Diambil</td>
+                                                <td class="px-4 py-3 text-right font-bold text-orange-600 dark:text-orange-400 tabular-nums">{{ $snap->krs_total_sks }} SKS</td>
+                                            </tr>
+                                        </tfoot>
+                                    </table>
+                                </div>
+                            </div>
+                        @else
+                            <div class="p-6 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/80 text-center space-y-1">
+                                <p class="text-sm font-bold text-slate-800 dark:text-slate-100">Belum Ada Daftar Mata Kuliah KRS</p>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">
+                                    Data mata kuliah KRS pada periode ini belum terdeteksi pada hasil sinkronisasi Neo Feeder terakhir.
+                                </p>
+                            </div>
+                        @endif
+                    </div>
+                @empty
+                    <div class="p-8 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/80 text-center space-y-1">
+                        <p class="text-sm font-bold text-slate-800 dark:text-slate-100">Data KRS Belum Tersinkron</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">
+                            Data KRS dan IPS/IPK dari Neo Feeder PDDIKTI belum disinkronkan untuk akun Anda. Silakan hubungi Admin/Kaprodi atau pantau setelah sinkronisasi berkala.
+                        </p>
+                    </div>
+                @endforelse
+            </div>
+        </section>
     </div>
 </x-app-layout>
