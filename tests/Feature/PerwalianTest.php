@@ -835,6 +835,20 @@ test('PerwalianFromKrsSeeder marks students with submitted KRS as sudah perwalia
     // Idempotent when run a second time
     $this->seed(\Database\Seeders\PerwalianFromKrsSeeder::class);
     expect(AdvisingSession::where('academic_period_id', $period->id)->count())->toBe(1);
+
+    // AdvisingAttendanceFromKrsSeeder marks studentWithKrs as hadir idempotently
+    $this->seed(\Database\Seeders\AdvisingAttendanceFromKrsSeeder::class);
+    $attendance = \App\Models\AdvisingAttendance::where('academic_period_id', $period->id)
+        ->where('student_id', $studentWithKrs->id)
+        ->first();
+
+    expect($attendance)->not->toBeNull()
+        ->and($attendance->status)->toBe('hadir')
+        ->and(\App\Models\AdvisingAttendance::where('student_id', $studentWithoutKrs->id)->exists())->toBeFalse()
+        ->and(\App\Models\AdvisingAttendance::where('student_id', $studentNoAdvisor->id)->exists())->toBeFalse();
+
+    $this->seed(\Database\Seeders\AdvisingAttendanceFromKrsSeeder::class);
+    expect(\App\Models\AdvisingAttendance::where('academic_period_id', $period->id)->count())->toBe(1);
 });
 
 test('advisor can mark quick & bulk attendance, open live QR/PIN session for student check-in, and download attendance PDF', function () {

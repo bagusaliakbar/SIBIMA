@@ -95,6 +95,8 @@ class PerwalianFromKrsSeeder extends Seeder
             $created++;
         }
 
+        (new AdvisingAttendanceFromKrsSeeder())->seedForPeriod($period);
+
         return [
             'created' => $created,
             'skipped_existing' => $skippedExisting,
