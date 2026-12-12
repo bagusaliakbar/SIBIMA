@@ -198,13 +198,21 @@ class NeoFeederService
             $prodiFilterSql = " AND id_prodi IN ({$quoted})";
         }
 
-        // 1. Fetch KRS rows for the target period
+        $nimChunks = $localStudents
+            ->pluck('identifier')
+            ->map(fn ($id) => trim((string) $id))
+            ->filter()
+            ->unique()
+            ->chunk(80);
+
+        // 1. Fetch KRS rows for local students in the target period
         $krsByStudentId = [];
-        $krsRows = $this->fetchPaginated(
+        $krsRows = $this->fetchByStudentNims(
             $setting,
             $token,
             'GetKRSMahasiswa',
-            "id_periode = '{$periodCode}'{$prodiFilterSql}"
+            "id_periode = '{$periodCode}'{$prodiFilterSql}",
+            $nimChunks
         );
 
         foreach ($krsRows as $row) {
@@ -238,13 +246,14 @@ class NeoFeederService
             }
         }
 
-        // 2. Fetch AKM (current semester + previous semester fallback for IPS/IPK)
+        // 2. Fetch AKM (current semester + previous semester fallback for IPS/IPK on active period)
         $akmByStudentId = [];
-        $akmCurrentRows = $this->fetchPaginated(
+        $akmCurrentRows = $this->fetchByStudentNims(
             $setting,
             $token,
             'GetListPerkuliahanMahasiswa',
-            "id_semester = '{$periodCode}'{$prodiFilterSql}"
+            "id_semester = '{$periodCode}'{$prodiFilterSql}",
+            $nimChunks
         );
 
         foreach ($akmCurrentRows as $row) {
@@ -264,12 +273,13 @@ class NeoFeederService
         }
 
         $prevCode = $this->previousSemesterCode($periodCode);
-        if ($prevCode) {
-            $akmPrevRows = $this->fetchPaginated(
+        if ($prevCode && $period->is_active) {
+            $akmPrevRows = $this->fetchByStudentNims(
                 $setting,
                 $token,
                 'GetListPerkuliahanMahasiswa',
-                "id_semester = '{$prevCode}'{$prodiFilterSql}"
+                "id_semester = '{$prevCode}'{$prodiFilterSql}",
+                $nimChunks
             );
 
             foreach ($akmPrevRows as $row) {
@@ -303,10 +313,11 @@ class NeoFeederService
             }
         }
 
-        // 3. Upsert snapshots for all local active students
+        // 3. Upsert snapshots (on non-active historical periods, only keep students with actual KRS/AKM data)
         $syncedAt = now();
         $krsSubmittedCount = 0;
         $akmUpdatedCount = 0;
+        $isActivePeriod = (bool) $period->is_active;
 
         foreach ($localStudents as $student) {
             $krs = $krsByStudentId[$student->id] ?? null;
@@ -318,6 +329,15 @@ class NeoFeederService
             }
             if ($akm !== null) {
                 $akmUpdatedCount++;
+            }
+
+            if (! $isActivePeriod && ! $hasKrs && $akm === null) {
+                StudentAcademicSnapshot::where('academic_period_id', $period->id)
+                    ->where('student_id', $student->id)
+                    ->where('krs_submitted', false)
+                    ->delete();
+
+                continue;
             }
 
             StudentAcademicSnapshot::updateOrCreate(
@@ -514,6 +534,35 @@ class NeoFeederService
             'period_codes' => $syncedPeriods,
             'total_krs_records' => $totalKrsRows,
         ];
+    }
+
+    private function fetchByStudentNims(
+        NeoFeederSetting $setting,
+        string $token,
+        string $act,
+        string $baseFilter,
+        $nimChunks
+    ): array {
+        $all = [];
+
+        foreach ($nimChunks as $chunk) {
+            $quotedNims = collect($chunk)
+                ->flatMap(fn ($nim) => [$nim, strtoupper($nim)])
+                ->unique()
+                ->map(fn ($nim) => "'" . str_replace("'", "''", $nim) . "'")
+                ->implode(',');
+
+            if ($quotedNims === '') {
+                continue;
+            }
+
+            $rows = $this->fetchPaginated($setting, $token, $act, "{$baseFilter} AND nim IN ({$quotedNims})");
+            foreach ($rows as $row) {
+                $all[] = $row;
+            }
+        }
+
+        return $all;
     }
 
     private function fetchPaginated(NeoFeederSetting $setting, string $token, string $act, string $filter, int $limit = 500, int $maxPages = 20): array

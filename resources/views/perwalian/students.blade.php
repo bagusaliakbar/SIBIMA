@@ -302,7 +302,8 @@
                     <template x-if="!krsLoading && krsHistory.length === 0">
                         <div class="p-6 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 text-center space-y-1.5">
                             <p class="text-sm font-bold text-slate-800 dark:text-slate-100">Belum Ada Riwayat KRS Tersimpan</p>
-                            <p class="text-xs text-slate-500 dark:text-slate-400">Klik tombol <strong>Tarik Riwayat Feeder</strong> di kanan atas untuk mengambil seluruh riwayat KRS per semester dari Neo Feeder.</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400" x-show="krsModalData.syncUrl">Klik tombol <strong>Tarik Riwayat Feeder</strong> di kanan atas untuk mengambil seluruh riwayat KRS per semester dari Neo Feeder.</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400" x-show="!krsModalData.syncUrl">Data riwayat KRS mahasiswa ini belum disinkronkan oleh Admin/Kaprodi melalui menu Integrasi Neo Feeder.</p>
                         </div>
                     </template>
                 </div>
@@ -391,7 +392,8 @@
                             if (res.ok) {
                                 const data = await res.json();
                                 this.krsHistory = data.history || [];
-                                this.selectedKrsIndex = 0;
+                                const firstWithKrs = this.krsHistory.findIndex((item) => item.submitted);
+                                this.selectedKrsIndex = firstWithKrs >= 0 ? firstWithKrs : 0;
                             }
                         } catch (e) {
                             console.error('Gagal memuat riwayat KRS:', e);

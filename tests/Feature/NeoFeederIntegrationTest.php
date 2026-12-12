@@ -431,4 +431,39 @@ test('per-student and multi-semester krs history sync stores multiple periods an
         ])
         ->assertRedirect(route('perwalian.neo-feeder.index'))
         ->assertSessionHas('success');
+
+    // Sync uses chunked NIM IN (...) filter and omits empty historical snapshots for newer students
+    $newerStudent = User::factory()->create([
+        'role' => 'mahasiswa',
+        'name' => 'Mahasiswa Angkatan Baru',
+        'identifier' => 'D1A260040',
+        'entry_year' => 2026,
+        'is_active' => true,
+    ]);
+    AcademicAdvisor::create(['student_id' => $newerStudent->id, 'advisor_id' => $assignedDosen->id, 'assigned_at' => now()]);
+
+    Http::assertSent(function ($request) {
+        $act = $request['act'] ?? '';
+        $filter = $request['filter'] ?? '';
+
+        return $act === 'GetKRSMahasiswa'
+            && str_contains($filter, 'nim IN (')
+            && str_contains($filter, 'D1A230088');
+    });
+
+    $historical20241 = AcademicPeriod::where('code', '20241')->first();
+    expect(
+        StudentAcademicSnapshot::where('academic_period_id', $historical20241->id)
+            ->where('student_id', $newerStudent->id)
+            ->exists()
+    )->toBeFalse();
+
+    // Dosen PA views student KRS history without per-student syncUrl button
+    $dosenStudentsHtml = $this->actingAs($assignedDosen)
+        ->get(route('perwalian.students.index'))
+        ->assertOk()
+        ->getContent();
+    expect($dosenStudentsHtml)
+        ->toContain('&quot;syncUrl&quot;:&quot;&quot;')
+        ->not->toContain('sync-krs-history');
 });

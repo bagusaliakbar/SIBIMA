@@ -89,7 +89,7 @@
                                             'studentName' => $student->name,
                                             'studentIdentifier' => $student->identifier ?? '-',
                                             'historyUrl' => route('perwalian.students.krs-history', $student),
-                                            'syncUrl' => route('perwalian.students.sync-krs-history', $student),
+                                            'syncUrl' => in_array($user->role, ['admin', 'kaprodi'], true) ? route('perwalian.students.sync-krs-history', $student) : '',
                                             'krs' => $krsPayload,
                                         ]) }}"
                                         class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border bg-blue-50 hover:bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:hover:bg-blue-900/50 dark:text-blue-300 dark:border-blue-800/60 cursor-pointer transition-colors"
@@ -117,7 +117,7 @@
                                     'studentName' => $student->name,
                                     'studentIdentifier' => $student->identifier ?? '-',
                                     'historyUrl' => route('perwalian.students.krs-history', $student),
-                                    'syncUrl' => route('perwalian.students.sync-krs-history', $student),
+                                    'syncUrl' => in_array($user->role, ['admin', 'kaprodi'], true) ? route('perwalian.students.sync-krs-history', $student) : '',
                                     'krs' => $krsPayload,
                                 ]) }}"
                                 class="h-8 px-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer"
