@@ -82,6 +82,47 @@
                     notes: item.notes || '',
                 };
                 this.editModalOpen = true;
+            },
+            adviseesByAdvisor: @js($adviseesByAdvisor ?? []),
+            noteModalOpen: false,
+            noteAction: '',
+            noteSlot: { advisor_id: '', advisor_name: '', date_label: '', time_range: '', class_type: '', delivery_mode: '' },
+            noteStudentSearch: '',
+            noteForm: {
+                student_id: '',
+                session_type: @js(\App\Models\AdvisingSession::TYPE_MANDATORY),
+                study_plan: '',
+                advisor_notes: '',
+            },
+            openNoteModal(slot) {
+                this.noteAction = slot.noteUrl;
+                this.noteSlot = slot;
+                this.noteStudentSearch = '';
+                const list = this.adviseesByAdvisor[String(slot.advisor_id)] || [];
+                const firstStudent = list[0] || null;
+                this.noteForm = {
+                    student_id: firstStudent ? String(firstStudent.id) : '',
+                    session_type: @js(\App\Models\AdvisingSession::TYPE_MANDATORY),
+                    study_plan: `Perwalian terjadwal (${slot.date_label}, ${slot.time_range} - Kelas ${slot.class_type} / ${slot.delivery_mode})`,
+                    advisor_notes: firstStudent && firstStudent.existing_notes ? firstStudent.existing_notes : '',
+                };
+                this.noteModalOpen = true;
+            },
+            filteredAdvisees() {
+                const list = this.adviseesByAdvisor[String(this.noteSlot.advisor_id)] || [];
+                const q = (this.noteStudentSearch || '').trim().toLowerCase();
+                if (!q) return list;
+                return list.filter((s) =>
+                    (s.name || '').toLowerCase().includes(q) ||
+                    (s.identifier || '').toLowerCase().includes(q)
+                );
+            },
+            onNoteStudentChange() {
+                const list = this.adviseesByAdvisor[String(this.noteSlot.advisor_id)] || [];
+                const found = list.find((s) => String(s.id) === String(this.noteForm.student_id));
+                if (found && found.existing_notes && this.noteForm.session_type === @js(\App\Models\AdvisingSession::TYPE_MANDATORY)) {
+                    this.noteForm.advisor_notes = found.existing_notes;
+                }
             }
         }"
         class="w-full space-y-6"
@@ -212,6 +253,27 @@
                                 @if($slot->notes)
                                     <p class="text-xs text-slate-500 dark:text-slate-400">{{ $slot->notes }}</p>
                                 @endif
+
+                                @if($user->role === 'dosen' && (int) $slot->advisor_id === (int) $user->id)
+                                    <div class="pt-2 border-t border-slate-200/70 dark:border-slate-700/70 flex items-center justify-end">
+                                        <button
+                                            type="button"
+                                            @click="openNoteModal(@js([
+                                                'noteUrl' => route('perwalian.schedule.slots.notes.store', $slot),
+                                                'advisor_id' => $slot->advisor_id,
+                                                'advisor_name' => $slot->advisor?->name ?? '-',
+                                                'date_label' => $slot->day_name . ', ' . $slot->schedule_date->locale('id')->translatedFormat('d M Y'),
+                                                'time_range' => $slot->time_range,
+                                                'class_type' => $slot->class_type_label,
+                                                'delivery_mode' => $slot->delivery_mode_label,
+                                            ]))"
+                                            class="h-8 px-3 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                                        >
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                                            Isi Catatan Perwalian
+                                        </button>
+                                    </div>
+                                @endif
                             </div>
                         @endforeach
                     </div>
@@ -292,7 +354,7 @@
                             <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Jenis Kelas</th>
                             <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Pelaksanaan</th>
                             <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Ruang / Link</th>
-                            @if($isManager)
+                            @if($isManager || $user->role === 'dosen')
                                 <th class="px-5 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-right">Aksi</th>
                             @endif
                         </tr>
@@ -331,41 +393,60 @@
                                         {{ $slot->location_or_link ?: '-' }}
                                     @endif
                                 </td>
-                                @if($isManager)
+                                @if($isManager || $user->role === 'dosen')
                                     <td class="px-5 py-3.5 text-right whitespace-nowrap">
                                         <div class="inline-flex items-center gap-1.5">
-                                            <button
-                                                type="button"
-                                                @click="openEditSlot(@js([
-                                                    'updateUrl' => route('perwalian.schedule.slots.update', $slot),
-                                                    'academic_period_id' => $slot->academic_period_id,
-                                                    'advisor_id' => $slot->advisor_id,
-                                                    'schedule_date' => $slot->schedule_date->format('Y-m-d'),
-                                                    'start_time' => $slot->start_time,
-                                                    'end_time' => $slot->end_time,
-                                                    'class_type' => $slot->class_type,
-                                                    'delivery_mode' => $slot->delivery_mode,
-                                                    'location_or_link' => $slot->location_or_link,
-                                                    'notes' => $slot->notes,
-                                                ]))"
-                                                class="h-8 px-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer"
-                                            >
-                                                Edit
-                                            </button>
-                                            <form action="{{ route('perwalian.schedule.slots.destroy', $slot) }}" method="POST" onsubmit="return confirm('Hapus jadwal perwalian ini?');">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="h-8 px-2.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 dark:text-rose-300 dark:border-rose-800/60 text-xs font-semibold cursor-pointer">
-                                                    Hapus
+                                            @if($isManager || (int) $slot->advisor_id === (int) $user->id)
+                                                <button
+                                                    type="button"
+                                                    @click="openNoteModal(@js([
+                                                        'noteUrl' => route('perwalian.schedule.slots.notes.store', $slot),
+                                                        'advisor_id' => $slot->advisor_id,
+                                                        'advisor_name' => $slot->advisor?->name ?? '-',
+                                                        'date_label' => $slot->day_name . ', ' . $slot->schedule_date->locale('id')->translatedFormat('d M Y'),
+                                                        'time_range' => $slot->time_range,
+                                                        'class_type' => $slot->class_type_label,
+                                                        'delivery_mode' => $slot->delivery_mode_label,
+                                                    ]))"
+                                                    class="h-8 px-2.5 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 dark:bg-orange-950/40 dark:hover:bg-orange-900/50 dark:text-orange-300 dark:border-orange-800/60 text-xs font-semibold cursor-pointer"
+                                                >
+                                                    Isi Catatan
                                                 </button>
-                                            </form>
+                                            @endif
+                                            @if($isManager)
+                                                <button
+                                                    type="button"
+                                                    @click="openEditSlot(@js([
+                                                        'updateUrl' => route('perwalian.schedule.slots.update', $slot),
+                                                        'academic_period_id' => $slot->academic_period_id,
+                                                        'advisor_id' => $slot->advisor_id,
+                                                        'schedule_date' => $slot->schedule_date->format('Y-m-d'),
+                                                        'start_time' => $slot->start_time,
+                                                        'end_time' => $slot->end_time,
+                                                        'class_type' => $slot->class_type,
+                                                        'delivery_mode' => $slot->delivery_mode,
+                                                        'location_or_link' => $slot->location_or_link,
+                                                        'notes' => $slot->notes,
+                                                    ]))"
+                                                    class="h-8 px-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer"
+                                                >
+                                                    Edit
+                                                </button>
+                                                <form action="{{ route('perwalian.schedule.slots.destroy', $slot) }}" method="POST" onsubmit="return confirm('Hapus jadwal perwalian ini?');">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="h-8 px-2.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 dark:text-rose-300 dark:border-rose-800/60 text-xs font-semibold cursor-pointer">
+                                                        Hapus
+                                                    </button>
+                                                </form>
+                                            @endif
                                         </div>
                                     </td>
                                 @endif
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="{{ $isManager ? 7 : 6 }}" class="px-5 py-8 text-center text-xs text-slate-500 dark:text-slate-400">
+                                <td colspan="{{ ($isManager || $user->role === 'dosen') ? 7 : 6 }}" class="px-5 py-8 text-center text-xs text-slate-500 dark:text-slate-400">
                                     Belum ada jadwal perwalian dosen wali pada periode atau filter ini.
                                 </td>
                             </tr>
@@ -657,6 +738,77 @@
                         <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2">
                             <button type="button" @click="editModalOpen = false" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer">Batal</button>
                             <button type="submit" class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">Simpan Jadwal</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        @endif
+
+        {{-- Isi Catatan Perwalian Modal (Dosen PA & Manager) --}}
+        @if($isManager || $user->role === 'dosen')
+            <div x-show="noteModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs" role="dialog" aria-modal="true">
+                <div @click.away="noteModalOpen = false" class="w-full max-w-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+                    <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Isi Catatan Perwalian</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400" x-text="noteSlot.advisor_name + ' · ' + noteSlot.date_label + ' (' + noteSlot.time_range + ')'"></p>
+                        </div>
+                        <button type="button" @click="noteModalOpen = false" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                        </button>
+                    </div>
+
+                    <form :action="noteAction" method="POST" class="p-5 space-y-4">
+                        @csrf
+                        <div class="p-3 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/60 text-xs text-blue-800 dark:text-blue-200">
+                            Catatan yang disimpan di sini akan langsung berstatus <strong>Disetujui PA (ACC)</strong> dan masuk ke dalam <strong>Kartu Kendali Perwalian (PDF)</strong> mahasiswa.
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Cari &amp; Pilih Mahasiswa Bimbingan</label>
+                            <input
+                                type="text"
+                                x-model="noteStudentSearch"
+                                placeholder="Ketik nama atau NPM untuk menyaring..."
+                                class="w-full h-9 px-3.5 mb-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-800 dark:text-slate-100"
+                            />
+                            <select
+                                name="student_id"
+                                x-model="noteForm.student_id"
+                                @change="onNoteStudentChange()"
+                                required
+                                class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100"
+                            >
+                                <template x-if="filteredAdvisees().length === 0">
+                                    <option value="">-- Belum ada mahasiswa bimbingan pada Dosen PA ini --</option>
+                                </template>
+                                <template x-for="st in filteredAdvisees()" :key="st.id">
+                                    <option :value="st.id" x-text="st.name + ' (' + st.identifier + ')' + (st.mandatory_status === 'approved' ? ' ✓ Sudah ACC' : '')"></option>
+                                </template>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Jenis Sesi Perwalian</label>
+                            <select name="session_type" x-model="noteForm.session_type" @change="onNoteStudentChange()" required class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100">
+                                <option value="{{ \App\Models\AdvisingSession::TYPE_MANDATORY }}">Perwalian Semester (Wajib)</option>
+                                <option value="{{ \App\Models\AdvisingSession::TYPE_CONSULTATION }}">Konsultasi Insidental</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Ringkasan / Topik Perwalian</label>
+                            <textarea name="study_plan" x-model="noteForm.study_plan" rows="2" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100"></textarea>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Catatan / Arahan Dosen PA (Masuk ke Kartu Perwalian)</label>
+                            <textarea name="advisor_notes" x-model="noteForm.advisor_notes" rows="3" required placeholder="Tuliskan hasil evaluasi studi, arahan KRS, atau catatan penting untuk mahasiswa..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100"></textarea>
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2">
+                            <button type="button" @click="noteModalOpen = false" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer">Batal</button>
+                            <button type="submit" :disabled="!noteForm.student_id" class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white text-xs font-semibold shadow-sm cursor-pointer disabled:cursor-not-allowed">Simpan ke Kartu Perwalian</button>
                         </div>
                     </form>
                 </div>

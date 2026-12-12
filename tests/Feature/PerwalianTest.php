@@ -327,7 +327,8 @@ test('kaprodi sets advising schedule and students are limited to 1x mandatory pe
         ->get(route('perwalian.schedule.index'))
         ->assertOk()
         ->assertSee('09:30 - 11:30 WIB')
-        ->assertSee('Bawa draft KRS');
+        ->assertSee('Bawa draft KRS')
+        ->assertSee('Isi Catatan Perwalian');
 
     $this->actingAs($student)
         ->put(route('perwalian.schedule.update'), [
@@ -629,6 +630,82 @@ test('ews flags at-risk students on dashboards, exports excel/pdf enforce roles,
         ->assertOk();
 
     $this->actingAs($kaprodi)->get(route('perwalian.export.pdf', ['period_id' => $activePeriod->id]))
+        ->assertOk()
+        ->assertHeader('content-type', 'application/pdf');
+});
+
+test('advisor can record advising notes from scheduled slot directly into student control card', function () {
+    $period = AcademicPeriod::create([
+        'code' => '20261',
+        'name' => '2026/2027 Ganjil',
+        'academic_year' => '2026/2027',
+        'semester' => 'Ganjil',
+        'start_date' => now()->subMonth()->toDateString(),
+        'end_date' => now()->addMonths(4)->toDateString(),
+        'is_active' => true,
+    ]);
+
+    $advisor = User::factory()->create(['role' => 'dosen', 'is_active' => true]);
+    $otherAdvisor = User::factory()->create(['role' => 'dosen', 'is_active' => true]);
+    $student = User::factory()->create(['role' => 'mahasiswa', 'identifier' => 'D1A230555', 'is_active' => true]);
+
+    AcademicAdvisor::create([
+        'student_id' => $student->id,
+        'advisor_id' => $advisor->id,
+        'assigned_at' => now(),
+    ]);
+
+    $scheduleSlot = \App\Models\AdvisingSchedule::create([
+        'academic_period_id' => $period->id,
+        'advisor_id' => $advisor->id,
+        'schedule_date' => now()->toDateString(),
+        'start_time' => '10:00',
+        'end_time' => '12:00',
+        'class_type' => 'regular',
+        'delivery_mode' => 'offline',
+        'location_or_link' => 'Ruang Dosen Lt. 2',
+    ]);
+
+    $this->actingAs($student)
+        ->post(route('perwalian.schedule.slots.notes.store', $scheduleSlot), [
+            'student_id' => $student->id,
+            'session_type' => AdvisingSession::TYPE_MANDATORY,
+            'study_plan' => 'Rencana KRS',
+            'advisor_notes' => 'Tidak sah',
+        ])
+        ->assertForbidden();
+
+    $this->actingAs($otherAdvisor)
+        ->post(route('perwalian.schedule.slots.notes.store', $scheduleSlot), [
+            'student_id' => $student->id,
+            'session_type' => AdvisingSession::TYPE_MANDATORY,
+            'study_plan' => 'Rencana KRS',
+            'advisor_notes' => 'Bukan dosen wali mahasiswa',
+        ])
+        ->assertForbidden();
+
+    $this->actingAs($advisor)
+        ->post(route('perwalian.schedule.slots.notes.store', $scheduleSlot), [
+            'student_id' => $student->id,
+            'session_type' => AdvisingSession::TYPE_MANDATORY,
+            'study_plan' => 'Evaluasi rencana studi semester berjalan',
+            'advisor_notes' => 'Disetujui mengambil 22 SKS dan fokus mata kuliah inti.',
+        ])
+        ->assertRedirect(route('perwalian.schedule.index', ['period_id' => $period->id]))
+        ->assertSessionHas('success');
+
+    $recordedSession = AdvisingSession::where('academic_period_id', $period->id)
+        ->where('student_id', $student->id)
+        ->where('session_type', AdvisingSession::TYPE_MANDATORY)
+        ->first();
+
+    expect($recordedSession)->not->toBeNull()
+        ->and($recordedSession->status)->toBe('approved')
+        ->and($recordedSession->advisor_notes)->toBe('Disetujui mengambil 22 SKS dan fokus mata kuliah inti.')
+        ->and($recordedSession->verification_token)->not->toBeEmpty();
+
+    $this->actingAs($student)
+        ->get(route('perwalian.control-card'))
         ->assertOk()
         ->assertHeader('content-type', 'application/pdf');
 });

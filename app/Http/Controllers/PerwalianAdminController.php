@@ -10,6 +10,7 @@ use App\Models\AcademicPeriod;
 use App\Models\ActivityLog;
 use App\Models\AdvisingSchedule;
 use App\Models\AdvisingSession;
+use App\Models\StudentAcademicSnapshot;
 use App\Models\User;
 use App\Services\WhatsAppService;
 use Illuminate\Http\Request;
@@ -254,6 +255,48 @@ class PerwalianAdminController extends Controller
                 ])
             : collect();
 
+        $adviseesByAdvisor = [];
+        if ($isManager || $user->role === 'dosen') {
+            $advisorIds = $isManager
+                ? $advisorSchedules->pluck('advisor_id')->unique()->values()->all()
+                : [$user->id];
+
+            $periodSessionsByStudent = $selectedPeriod
+                ? AdvisingSession::where('academic_period_id', $selectedPeriod->id)
+                    ->whereIn('advisor_id', $advisorIds)
+                    ->orderByDesc('id')
+                    ->get(['student_id', 'session_type', 'status', 'advisor_notes'])
+                    ->groupBy('student_id')
+                : collect();
+
+            if (! empty($advisorIds)) {
+                $adviseesByAdvisor = AcademicAdvisor::with('student:id,name,identifier,entry_year,is_active')
+                    ->whereIn('advisor_id', $advisorIds)
+                    ->whereHas('student', fn ($q) => $q->where('role', 'mahasiswa')->where('is_active', true))
+                    ->get()
+                    ->groupBy('advisor_id')
+                    ->map(fn ($group) => $group
+                        ->sortBy(fn ($a) => $a->student?->name ?? '')
+                        ->values()
+                        ->map(function ($a) use ($periodSessionsByStudent) {
+                            $stSessions = $periodSessionsByStudent->get($a->student_id) ?? collect();
+                            $mandatory = $stSessions->firstWhere('session_type', AdvisingSession::TYPE_MANDATORY);
+
+                            return [
+                                'id' => $a->student_id,
+                                'name' => $a->student?->name ?? '-',
+                                'identifier' => $a->student?->identifier ?? '-',
+                                'entry_year' => $a->student?->entry_year ?? '-',
+                                'mandatory_status' => $mandatory?->status,
+                                'existing_notes' => $mandatory?->advisor_notes,
+                            ];
+                        })
+                        ->all()
+                    )
+                    ->all();
+            }
+        }
+
         return view('perwalian.schedule', compact(
             'user',
             'isManager',
@@ -264,8 +307,97 @@ class PerwalianAdminController extends Controller
             'advisorSchedules',
             'myAdvisorAssignment',
             'myAdvisorSchedules',
-            'sessionCounts'
+            'sessionCounts',
+            'adviseesByAdvisor'
         ));
+    }
+
+    public function storeScheduleNote(Request $request, AdvisingSchedule $schedule)
+    {
+        $user = Auth::user();
+        $isManager = in_array($user?->role, ['admin', 'kaprodi'], true);
+        $isScheduleAdvisor = $user?->role === 'dosen' && (int) $schedule->advisor_id === (int) $user->id;
+
+        if (! $isManager && ! $isScheduleAdvisor) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'student_id' => [
+                'required',
+                'integer',
+                Rule::exists('academic_advisors', 'student_id')->where(fn ($q) => $q->where('advisor_id', $schedule->advisor_id)),
+            ],
+            'session_type' => ['required', 'string', Rule::in([AdvisingSession::TYPE_MANDATORY, AdvisingSession::TYPE_CONSULTATION])],
+            'study_plan' => ['required', 'string', 'min:3', 'max:3000'],
+            'advisor_notes' => ['required', 'string', 'min:3', 'max:2000'],
+        ]);
+
+        $student = User::findOrFail($validated['student_id']);
+        $snapshot = StudentAcademicSnapshot::where('academic_period_id', $schedule->academic_period_id)
+            ->where('student_id', $student->id)
+            ->first();
+
+        $prevSnapshot = StudentAcademicSnapshot::with('academicPeriod')
+            ->where('student_id', $student->id)
+            ->where('academic_period_id', '!=', $schedule->academic_period_id)
+            ->get()
+            ->filter(fn ($s) => $s->ips !== null)
+            ->sortByDesc(fn ($s) => $s->academicPeriod?->code ?? '')
+            ->first();
+
+        $ipsPrevious = $prevSnapshot?->ips ?? $snapshot?->ips;
+        $ipkCurrent = $snapshot?->ipk;
+        $sksPlanned = $snapshot && $snapshot->krs_total_sks > 0 ? $snapshot->krs_total_sks : null;
+
+        $session = null;
+        if ($validated['session_type'] === AdvisingSession::TYPE_MANDATORY) {
+            $session = AdvisingSession::where('academic_period_id', $schedule->academic_period_id)
+                ->where('student_id', $student->id)
+                ->where('session_type', AdvisingSession::TYPE_MANDATORY)
+                ->first();
+        }
+
+        if ($session) {
+            $session->update([
+                'advisor_id' => $schedule->advisor_id,
+                'session_date' => $schedule->schedule_date,
+                'ips_previous' => $session->ips_previous ?? $ipsPrevious,
+                'ipk_current' => $session->ipk_current ?? $ipkCurrent,
+                'sks_planned' => $session->sks_planned ?? $sksPlanned,
+                'study_plan' => $validated['study_plan'],
+                'advisor_notes' => $validated['advisor_notes'],
+                'status' => 'approved',
+                'reviewed_at' => now(),
+            ]);
+        } else {
+            $session = AdvisingSession::create([
+                'academic_period_id' => $schedule->academic_period_id,
+                'student_id' => $student->id,
+                'advisor_id' => $schedule->advisor_id,
+                'session_type' => $validated['session_type'],
+                'session_date' => $schedule->schedule_date,
+                'ips_previous' => $ipsPrevious,
+                'ipk_current' => $ipkCurrent,
+                'sks_planned' => $sksPlanned,
+                'study_plan' => $validated['study_plan'],
+                'advisor_notes' => $validated['advisor_notes'],
+                'status' => 'approved',
+                'reviewed_at' => now(),
+            ]);
+        }
+
+        $session->ensureVerificationToken();
+
+        ActivityLog::log(
+            'Isi Catatan Perwalian dari Jadwal',
+            "Mencatat hasil perwalian {$student->name} ({$student->identifier}) pada jadwal {$schedule->day_name}, {$schedule->schedule_date->format('Y-m-d')} dan langsung masuk ke Kartu Perwalian.",
+            'Perwalian',
+            $session
+        );
+
+        return redirect()->route('perwalian.schedule.index', ['period_id' => $schedule->academic_period_id])
+            ->with('success', "Catatan perwalian untuk {$student->name} berhasil disimpan dan otomatis masuk ke Kartu Perwalian.");
     }
 
     public function storeAdvisorSchedule(Request $request)

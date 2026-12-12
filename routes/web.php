@@ -33,6 +33,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/perwalian/mahasiswa/{student}/sync-krs-history', [App\Http\Controllers\PerwalianController::class, 'syncStudentKrsHistory'])->name('perwalian.students.sync-krs-history');
     Route::get('/perwalian/riwayat-akademik', [App\Http\Controllers\PerwalianController::class, 'academicHistory'])->name('perwalian.academic-history');
     Route::get('/perwalian/schedule', [App\Http\Controllers\PerwalianAdminController::class, 'schedule'])->name('perwalian.schedule.index');
+    Route::post('/perwalian/schedule/slots/{schedule}/notes', [App\Http\Controllers\PerwalianAdminController::class, 'storeScheduleNote'])->name('perwalian.schedule.slots.notes.store');
     Route::get('/perwalian/export/excel', [App\Http\Controllers\PerwalianController::class, 'exportExcel'])->name('perwalian.export.excel');
     Route::get('/perwalian/export/pdf', [App\Http\Controllers\PerwalianController::class, 'exportPdf'])->name('perwalian.export.pdf');
     Route::post('/perwalian/sessions', [App\Http\Controllers\PerwalianController::class, 'storeSession'])->name('perwalian.sessions.store');
