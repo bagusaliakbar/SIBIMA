@@ -1,6 +1,6 @@
 <div class="overflow-x-auto">
     <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-left">
-        <thead class="bg-slate-50/70 dark:bg-slate-800/50">
+        <thead class="bg-slate-50/80 dark:bg-slate-800/50">
             <tr>
                 <th class="pl-4 sm:pl-6 pr-2 py-3 w-9">
                     <input
@@ -11,12 +11,11 @@
                     />
                 </th>
                 <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Mahasiswa</th>
-                <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Prodi &amp; Angkatan</th>
                 @if($user->role === 'admin')
                     <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Dosen PA</th>
                 @endif
                 <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Kehadiran</th>
-                <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Status Perwalian</th>
+                <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Perwalian &amp; Akademik</th>
                 <th class="px-4 sm:px-6 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-right">Aksi</th>
             </tr>
         </thead>
@@ -30,6 +29,9 @@
                     $mandatorySession = $student->advisingSessions->firstWhere('session_type', \App\Models\AdvisingSession::TYPE_MANDATORY);
                     $latestSession = $mandatorySession ?? $student->advisingSessions->first();
                     $consultationCount = $student->advisingSessions->where('session_type', \App\Models\AdvisingSession::TYPE_CONSULTATION)->count();
+                    $krsCourses = $snapshot
+                        ? (! empty($snapshot->krs_courses) ? $snapshot->krs_courses : ($snapshot->khs_courses ?? []))
+                        : [];
                     $krsPayload = $snapshot ? [
                         'synced' => true,
                         'submitted' => (bool) $snapshot->krs_submitted,
@@ -37,7 +39,7 @@
                         'courseCount' => (int) ($snapshot->krs_course_count ?? 0),
                         'ips' => $snapshot->ips !== null ? number_format((float) $snapshot->ips, 2) : null,
                         'ipk' => $snapshot->ipk !== null ? number_format((float) $snapshot->ipk, 2) : null,
-                        'courses' => array_values($snapshot->krs_courses ?? []),
+                        'courses' => array_values($krsCourses),
                     ] : [
                         'synced' => false,
                         'submitted' => false,
@@ -48,8 +50,8 @@
                         'courses' => [],
                     ];
                 @endphp
-                <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
-                    <td class="pl-4 sm:pl-6 pr-2 py-3.5">
+                <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors">
+                    <td class="pl-4 sm:pl-6 pr-2 py-3.5 align-middle">
                         <input
                             type="checkbox"
                             data-student-checkbox="{{ $student->id }}"
@@ -60,29 +62,31 @@
                     </td>
                     <td class="px-4 py-3.5">
                         <div class="flex items-center gap-3">
-                            <img src="{{ $student->avatar_url }}" alt="{{ $student->name }}" class="w-9 h-9 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0">
+                            <img src="{{ $student->avatar_url }}" alt="{{ $student->name }}" class="w-10 h-10 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0">
                             <div class="min-w-0">
                                 <p class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 truncate">{{ $student->name }}</p>
-                                <p class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">{{ $student->identifier ?? '-' }}</p>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                    <span class="font-mono font-semibold text-slate-600 dark:text-slate-300">{{ $student->identifier ?? '-' }}</span>
+                                    &middot; Angk. {{ $student->entry_year ?? '-' }}
+                                    @if($student->study_program)
+                                        &middot; {{ $student->study_program }}
+                                    @endif
+                                </p>
                             </div>
                         </div>
                     </td>
-                    <td class="px-4 py-3.5 text-xs text-slate-600 dark:text-slate-300">
-                        <p>{{ $student->study_program ?? '-' }}</p>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Angkatan {{ $student->entry_year ?? '-' }}</p>
-                    </td>
                     @if($user->role === 'admin')
-                        <td class="px-4 py-3.5 text-xs text-slate-700 dark:text-slate-200">
+                        <td class="px-4 py-3.5 text-xs text-slate-700 dark:text-slate-200 whitespace-nowrap">
                             {{ $pa?->advisor?->name ?? '-' }}
                         </td>
                     @endif
                     <td class="px-4 py-3.5 whitespace-nowrap">
-                        <div class="inline-flex items-center gap-1" role="group" aria-label="Kehadiran {{ $student->name }}">
+                        <div class="inline-flex items-center gap-0.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70" role="group" aria-label="Kehadiran {{ $student->name }}">
                             <button
                                 type="button"
                                 data-att-student="{{ $student->id }}"
                                 data-att-status="hadir"
-                                class="h-7 px-2 rounded-lg border text-[11px] font-semibold cursor-pointer transition-colors {{ $attStatus === 'hadir' ? 'bg-emerald-600 border-emerald-600 text-white shadow-xs' : 'bg-white hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 border-slate-200 dark:bg-slate-900 dark:hover:bg-emerald-950/40 dark:text-slate-300 dark:border-slate-700' }}"
+                                class="h-7 px-2.5 rounded-lg text-[11px] font-semibold cursor-pointer transition-all {{ $attStatus === 'hadir' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 hover:text-emerald-700 hover:bg-white/70 dark:text-slate-300 dark:hover:bg-slate-900/60' }}"
                             >
                                 Hadir
                             </button>
@@ -90,7 +94,7 @@
                                 type="button"
                                 data-att-student="{{ $student->id }}"
                                 data-att-status="izin"
-                                class="h-7 px-2 rounded-lg border text-[11px] font-semibold cursor-pointer transition-colors {{ $attStatus === 'izin' ? 'bg-amber-500 border-amber-500 text-white shadow-xs' : 'bg-white hover:bg-amber-50 text-slate-600 hover:text-amber-700 border-slate-200 dark:bg-slate-900 dark:hover:bg-amber-950/40 dark:text-slate-300 dark:border-slate-700' }}"
+                                class="h-7 px-2.5 rounded-lg text-[11px] font-semibold cursor-pointer transition-all {{ $attStatus === 'izin' ? 'bg-amber-500 text-white shadow-xs' : 'text-slate-600 hover:text-amber-700 hover:bg-white/70 dark:text-slate-300 dark:hover:bg-slate-900/60' }}"
                             >
                                 Izin
                             </button>
@@ -98,13 +102,13 @@
                                 type="button"
                                 data-att-student="{{ $student->id }}"
                                 data-att-status="tidak_hadir"
-                                class="h-7 px-2 rounded-lg border text-[11px] font-semibold cursor-pointer transition-colors {{ $attStatus === 'tidak_hadir' ? 'bg-rose-600 border-rose-600 text-white shadow-xs' : 'bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-700 border-slate-200 dark:bg-slate-900 dark:hover:bg-rose-950/40 dark:text-slate-300 dark:border-slate-700' }}"
+                                class="h-7 px-2.5 rounded-lg text-[11px] font-semibold cursor-pointer transition-all {{ $attStatus === 'tidak_hadir' ? 'bg-rose-600 text-white shadow-xs' : 'text-slate-600 hover:text-rose-700 hover:bg-white/70 dark:text-slate-300 dark:hover:bg-slate-900/60' }}"
                             >
                                 Alpha
                             </button>
                         </div>
                         @if($attendance)
-                            <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-1">
+                            <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-1 pl-1">
                                 {{ strtoupper((string) $attendance->check_in_method) }}
                                 @if($attendance->checked_in_at)
                                     &middot; {{ $attendance->checked_in_at->locale('id')->translatedFormat('H:i') }}
@@ -113,28 +117,34 @@
                         @endif
                     </td>
                     <td class="px-4 py-3.5">
-                        @if($mandatorySession)
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border {{ $mandatorySession->status_badge_class }}">
-                                {{ $mandatorySession->status_label }}
-                            </span>
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                                {{ $mandatorySession->session_date->locale('id')->translatedFormat('d M Y') }}
-                                @if($consultationCount > 0)
-                                    &middot; +{{ $consultationCount }} konsultasi
-                                @endif
-                            </p>
-                        @else
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60">
-                                Belum Perwalian
-                            </span>
-                        @endif
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            @if($mandatorySession)
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {{ $mandatorySession->status_badge_class }}">
+                                    {{ $mandatorySession->status_label }}
+                                </span>
+                                <span class="text-[11px] text-slate-500 dark:text-slate-400">
+                                    {{ $mandatorySession->session_date->locale('id')->translatedFormat('d M Y') }}
+                                </span>
+                            @else
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60">
+                                    Belum Perwalian
+                                </span>
+                            @endif
+                        </div>
                         @if($snapshot)
-                            <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                            <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
                                 <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border {{ $snapshot->krs_submitted ? 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60' : 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700' }}">
                                     {{ $snapshot->krs_submitted ? 'KRS (' . $snapshot->krs_total_sks . ' SKS)' : 'KRS: Belum Ada Data' }}
                                 </span>
                                 @if($snapshot->ipk !== null)
-                                    <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">IPK {{ number_format((float) $snapshot->ipk, 2) }}</span>
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 tabular-nums">
+                                        IPK {{ number_format((float) $snapshot->ipk, 2) }}
+                                    </span>
+                                @endif
+                                @if(($snapshot->failed_course_count ?? 0) > 0)
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-50 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60">
+                                        {{ $snapshot->failed_course_count }} MK D/E
+                                    </span>
                                 @endif
                             </div>
                         @endif
@@ -150,12 +160,20 @@
                                     'syncUrl' => in_array($user->role, ['admin', 'kaprodi'], true) ? route('perwalian.students.sync-krs-history', $student) : '',
                                     'krs' => $krsPayload,
                                 ]) }}"
-                                class="h-8 px-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer"
+                                title="Lihat Riwayat KRS"
+                                class="h-8 px-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
                             >
-                                Riwayat KRS
+                                <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
+                                KRS
                             </button>
-                            <a href="{{ route('perwalian.control-card', ['student' => $student->id, 'period_id' => $selectedPeriod?->id]) }}" target="_blank" class="h-8 px-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center">
-                                Kartu PDF
+                            <a
+                                href="{{ route('perwalian.control-card', ['student' => $student->id, 'period_id' => $selectedPeriod?->id]) }}"
+                                target="_blank"
+                                title="Cetak Kartu Kendali PDF"
+                                class="h-8 px-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1 transition-colors"
+                            >
+                                <svg class="w-3.5 h-3.5 text-rose-500 dark:text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
+                                PDF
                             </a>
                             @if($latestSession)
                                 <button
@@ -171,9 +189,10 @@
                                         'reviewUrl' => route('perwalian.sessions.review', $latestSession),
                                         'krs' => $krsPayload,
                                     ]) }}"
-                                    class="h-8 px-3 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer"
+                                    class="h-8 px-2.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-xs inline-flex items-center gap-1 cursor-pointer transition-colors"
                                 >
-                                    Catatan PA
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                                    Catatan
                                 </button>
                             @endif
                         </div>
@@ -181,7 +200,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="{{ $user->role === 'admin' ? 7 : 6 }}" class="px-6 py-12 text-center space-y-1">
+                    <td colspan="{{ $user->role === 'admin' ? 6 : 5 }}" class="px-6 py-12 text-center space-y-1">
                         <p class="text-sm font-bold text-slate-800 dark:text-slate-100">Belum Ada Mahasiswa Perwalian</p>
                         <p class="text-xs text-slate-500 dark:text-slate-400">Belum ada mahasiswa bimbingan PA yang cocok dengan pencarian atau filter ini.</p>
                     </td>

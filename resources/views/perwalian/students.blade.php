@@ -42,76 +42,141 @@
 
         {{-- KPI Cards --}}
         <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Mahasiswa Perwalian</p>
-                <p class="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1 tabular-nums" x-text="stats.total">{{ $stats['total'] }}</p>
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm flex items-start justify-between gap-3">
+                <div>
+                    <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Mahasiswa Perwalian</p>
+                    <p class="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1 tabular-nums" x-text="stats.total">{{ $stats['total'] }}</p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Total bimbingan aktif</p>
+                </div>
+                <span class="w-10 h-10 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                </span>
             </div>
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Sudah Perwalian</p>
-                <p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums" x-text="stats.completed">{{ $stats['completed'] }}</p>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm flex items-start justify-between gap-3">
+                <div>
+                    <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Sudah Perwalian</p>
+                    <p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums" x-text="stats.completed">{{ $stats['completed'] }}</p>
+                    <p class="text-[11px] text-emerald-700/80 dark:text-emerald-400/80 mt-1 tabular-nums" x-text="(stats.total > 0 ? Math.round((stats.completed / stats.total) * 100) : 0) + '% dari total'">
+                        {{ $stats['total'] > 0 ? round($stats['completed'] / $stats['total'] * 100) : 0 }}% dari total
+                    </p>
+                </div>
+                <span class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                </span>
             </div>
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Belum Perwalian</p>
-                <p class="text-2xl font-bold text-rose-600 dark:text-rose-400 mt-1 tabular-nums" x-text="stats.belum">{{ $stats['belum'] }}</p>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm flex items-start justify-between gap-3">
+                <div>
+                    <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Belum Perwalian</p>
+                    <p class="text-2xl font-bold text-rose-600 dark:text-rose-400 mt-1 tabular-nums" x-text="stats.belum">{{ $stats['belum'] }}</p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Perlu tindak lanjut</p>
+                </div>
+                <span class="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                </span>
             </div>
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Sudah Isi KRS</p>
-                <p class="text-2xl font-bold text-blue-600 dark:text-blue-400 mt-1 tabular-nums" x-text="stats.krs_yes">{{ $stats['krs_yes'] }}</p>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm flex items-start justify-between gap-3">
+                <div>
+                    <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Sudah Isi KRS</p>
+                    <p class="text-2xl font-bold text-blue-600 dark:text-blue-400 mt-1 tabular-nums" x-text="stats.krs_yes">{{ $stats['krs_yes'] }}</p>
+                    <p class="text-[11px] text-blue-700/80 dark:text-blue-400/80 mt-1 tabular-nums" x-text="(stats.total > 0 ? Math.round((stats.krs_yes / stats.total) * 100) : 0) + '% sinkron Feeder'">
+                        {{ $stats['total'] > 0 ? round($stats['krs_yes'] / $stats['total'] * 100) : 0 }}% sinkron Feeder
+                    </p>
+                </div>
+                <span class="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                </span>
             </div>
         </section>
 
         {{-- 2-Tier Table Card --}}
         <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
             {{-- Tier 1 --}}
-            <div class="p-4 sm:px-6 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                    <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">Daftar Mahasiswa Bimbingan PA</h2>
+            <div class="p-4 sm:px-6 sm:py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div class="space-y-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">Daftar Mahasiswa Bimbingan PA</h2>
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700" x-text="periodName">
+                            {{ $selectedPeriod?->name ?? 'Belum ada periode' }}
+                        </span>
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-orange-50 text-orange-700 border border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800/60 tabular-nums" x-text="total + ' mahasiswa'">
+                            {{ $students->total() }} mahasiswa
+                        </span>
+                        <span x-show="loading" x-cloak class="inline-flex items-center gap-1 text-xs font-semibold text-orange-600 dark:text-orange-400">
+                            <svg class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                            </svg>
+                            Memuat...
+                        </span>
+                    </div>
                     <p class="text-xs text-slate-500 dark:text-slate-400">
-                        Status perwalian pada periode: <strong class="text-slate-700 dark:text-slate-200" x-text="periodName">{{ $selectedPeriod?->name ?? 'Belum ada periode' }}</strong>
+                        Kelola kehadiran tatap muka, cek status KRS, dan berikan catatan arahan perwalian.
                     </p>
                 </div>
-                <div class="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
-                    <span x-show="loading" x-cloak class="inline-flex items-center gap-1.5 text-orange-600 dark:text-orange-400">
-                        <svg class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
-                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-                        </svg>
-                        Mencari...
-                    </span>
-                    <span x-text="'Menampilkan ' + total + ' mahasiswa'">Menampilkan {{ $students->total() }} mahasiswa</span>
+
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
                     @if(in_array($user->role, ['dosen', 'kaprodi'], true))
                         <button
                             type="button"
                             @click="openQrModal()"
-                            class="h-10 px-3.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                            class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 dark:bg-orange-600 dark:hover:bg-orange-500 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-2 cursor-pointer transition-colors"
                         >
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" /></svg>
+                            <span x-show="qrSession.is_active" x-cloak class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
+                            <svg x-show="!qrSession.is_active" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" /></svg>
                             <span x-text="qrSession.is_active ? 'Absensi QR (Aktif)' : 'Absensi QR / PIN'">Absensi QR / PIN</span>
                         </button>
                     @endif
-                    <a
-                        :href="`{{ route('perwalian.attendance.pdf') }}?period_id=${encodeURIComponent(filters.period_id || '')}&entry_year=${encodeURIComponent(filters.entry_year || '')}&advisor_id=${encodeURIComponent(filters.advisor_id || '')}`"
-                        target="_blank"
-                        class="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
-                    >
-                        <svg class="w-4 h-4 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>
-                        Daftar Hadir PDF
-                    </a>
-                    <a
-                        :href="`{{ route('perwalian.export.excel') }}?period_id=${encodeURIComponent(filters.period_id || '')}&entry_year=${encodeURIComponent(filters.entry_year || '')}&status=${encodeURIComponent(filters.status || '')}&advisor_id=${encodeURIComponent(filters.advisor_id || '')}&search=${encodeURIComponent(filters.search || '')}`"
-                        class="h-10 px-3.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 dark:text-emerald-300 dark:border-emerald-800/60 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
-                    >
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
-                        Export Excel
-                    </a>
-                    <a
-                        :href="`{{ route('perwalian.export.pdf') }}?period_id=${encodeURIComponent(filters.period_id || '')}&entry_year=${encodeURIComponent(filters.entry_year || '')}&status=${encodeURIComponent(filters.status || '')}&advisor_id=${encodeURIComponent(filters.advisor_id || '')}&search=${encodeURIComponent(filters.search || '')}`"
-                        target="_blank"
-                        class="h-10 px-3.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 dark:text-rose-300 dark:border-rose-800/60 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
-                    >
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
-                        Cetak PDF
-                    </a>
+
+                    {{-- Unified Export & Print Dropdown --}}
+                    <div x-data="{ exportOpen: false }" class="relative">
+                        <button
+                            type="button"
+                            @click="exportOpen = !exportOpen"
+                            @click.away="exportOpen = false"
+                            class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors"
+                        >
+                            <svg class="w-4 h-4 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
+                            <span>Cetak &amp; Ekspor</span>
+                            <svg class="w-3.5 h-3.5 text-slate-400 transition-transform" :class="{ 'rotate-180': exportOpen }" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+                        </button>
+
+                        <div
+                            x-show="exportOpen"
+                            x-cloak
+                            x-transition
+                            class="absolute right-0 mt-2 w-52 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-lg py-1.5 z-30"
+                        >
+                            <a
+                                :href="`{{ route('perwalian.attendance.pdf') }}?period_id=${encodeURIComponent(filters.period_id || '')}&entry_year=${encodeURIComponent(filters.entry_year || '')}&advisor_id=${encodeURIComponent(filters.advisor_id || '')}`"
+                                target="_blank"
+                                @click="exportOpen = false"
+                                class="px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5"
+                            >
+                                <svg class="w-4 h-4 text-orange-600 dark:text-orange-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>
+                                Daftar Hadir PDF
+                            </a>
+                            <a
+                                :href="`{{ route('perwalian.export.pdf') }}?period_id=${encodeURIComponent(filters.period_id || '')}&entry_year=${encodeURIComponent(filters.entry_year || '')}&status=${encodeURIComponent(filters.status || '')}&advisor_id=${encodeURIComponent(filters.advisor_id || '')}&search=${encodeURIComponent(filters.search || '')}`"
+                                target="_blank"
+                                @click="exportOpen = false"
+                                class="px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5"
+                            >
+                                <svg class="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
+                                Rekap Perwalian PDF
+                            </a>
+                            <a
+                                :href="`{{ route('perwalian.export.excel') }}?period_id=${encodeURIComponent(filters.period_id || '')}&entry_year=${encodeURIComponent(filters.entry_year || '')}&status=${encodeURIComponent(filters.status || '')}&advisor_id=${encodeURIComponent(filters.advisor_id || '')}&search=${encodeURIComponent(filters.search || '')}`"
+                                @click="exportOpen = false"
+                                class="px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5"
+                            >
+                                <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                                Export Excel
+                            </a>
+                        </div>
+                    </div>
                 </div>
             </div>
 
