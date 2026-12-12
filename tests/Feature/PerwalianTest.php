@@ -774,3 +774,65 @@ test('riwayat perwalian menu and page are accessible and properly scoped for mah
 
     expect(AdvisingSession::find($sessionA->id))->toBeNull();
 });
+
+test('PerwalianFromKrsSeeder marks students with submitted KRS as sudah perwalian idempotently', function () {
+    $period = createActiveAcademicPeriod();
+    $advisor = User::factory()->create(['role' => 'dosen', 'is_active' => true]);
+
+    $studentWithKrs = User::factory()->create(['role' => 'mahasiswa', 'identifier' => 'D1A240201', 'is_active' => true]);
+    $studentWithoutKrs = User::factory()->create(['role' => 'mahasiswa', 'identifier' => 'D1A240202', 'is_active' => true]);
+    $studentNoAdvisor = User::factory()->create(['role' => 'mahasiswa', 'identifier' => 'D1A240203', 'is_active' => true]);
+
+    AcademicAdvisor::create(['student_id' => $studentWithKrs->id, 'advisor_id' => $advisor->id, 'assigned_at' => now()]);
+    AcademicAdvisor::create(['student_id' => $studentWithoutKrs->id, 'advisor_id' => $advisor->id, 'assigned_at' => now()]);
+
+    \App\Models\StudentAcademicSnapshot::create([
+        'academic_period_id' => $period->id,
+        'student_id' => $studentWithKrs->id,
+        'nim' => 'D1A240201',
+        'krs_submitted' => true,
+        'krs_course_count' => 7,
+        'krs_total_sks' => 21,
+        'ips' => 3.55,
+        'ipk' => 3.60,
+        'synced_at' => now(),
+    ]);
+
+    \App\Models\StudentAcademicSnapshot::create([
+        'academic_period_id' => $period->id,
+        'student_id' => $studentWithoutKrs->id,
+        'nim' => 'D1A240202',
+        'krs_submitted' => false,
+        'krs_course_count' => 0,
+        'krs_total_sks' => 0,
+        'synced_at' => now(),
+    ]);
+
+    \App\Models\StudentAcademicSnapshot::create([
+        'academic_period_id' => $period->id,
+        'student_id' => $studentNoAdvisor->id,
+        'nim' => 'D1A240203',
+        'krs_submitted' => true,
+        'krs_course_count' => 6,
+        'krs_total_sks' => 18,
+        'synced_at' => now(),
+    ]);
+
+    $this->seed(\Database\Seeders\PerwalianFromKrsSeeder::class);
+
+    $seeded = AdvisingSession::where('academic_period_id', $period->id)
+        ->where('student_id', $studentWithKrs->id)
+        ->first();
+
+    expect($seeded)->not->toBeNull()
+        ->and($seeded->status)->toBe('approved')
+        ->and($seeded->sks_planned)->toBe(21)
+        ->and($seeded->verification_token)->not->toBeEmpty();
+
+    expect(AdvisingSession::where('student_id', $studentWithoutKrs->id)->exists())->toBeFalse();
+    expect(AdvisingSession::where('student_id', $studentNoAdvisor->id)->exists())->toBeFalse();
+
+    // Idempotent when run a second time
+    $this->seed(\Database\Seeders\PerwalianFromKrsSeeder::class);
+    expect(AdvisingSession::where('academic_period_id', $period->id)->count())->toBe(1);
+});
