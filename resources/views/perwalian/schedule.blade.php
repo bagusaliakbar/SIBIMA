@@ -88,6 +88,7 @@
             noteAction: '',
             noteSlot: { advisor_id: '', advisor_name: '', date_label: '', time_range: '', class_type: '', delivery_mode: '' },
             noteStudentSearch: '',
+            selectedNoteStudent: null,
             noteForm: {
                 student_id: '',
                 session_type: @js(\App\Models\AdvisingSession::TYPE_MANDATORY),
@@ -98,15 +99,23 @@
                 this.noteAction = slot.noteUrl;
                 this.noteSlot = slot;
                 this.noteStudentSearch = '';
-                const list = this.adviseesByAdvisor[String(slot.advisor_id)] || [];
-                const firstStudent = list[0] || null;
+                this.selectedNoteStudent = null;
                 this.noteForm = {
-                    student_id: firstStudent ? String(firstStudent.id) : '',
+                    student_id: '',
                     session_type: @js(\App\Models\AdvisingSession::TYPE_MANDATORY),
                     study_plan: `Perwalian terjadwal (${slot.date_label}, ${slot.time_range} - Kelas ${slot.class_type} / ${slot.delivery_mode})`,
-                    advisor_notes: firstStudent && firstStudent.existing_notes ? firstStudent.existing_notes : '',
+                    advisor_notes: '',
                 };
                 this.noteModalOpen = true;
+            },
+            selectNoteStudent(st) {
+                this.selectedNoteStudent = st;
+                this.noteForm.student_id = String(st.id);
+                if (st.existing_notes && this.noteForm.session_type === @js(\App\Models\AdvisingSession::TYPE_MANDATORY)) {
+                    this.noteForm.advisor_notes = st.existing_notes;
+                } else {
+                    this.noteForm.advisor_notes = '';
+                }
             },
             filteredAdvisees() {
                 const list = this.adviseesByAdvisor[String(this.noteSlot.advisor_id)] || [];
@@ -118,10 +127,8 @@
                 );
             },
             onNoteStudentChange() {
-                const list = this.adviseesByAdvisor[String(this.noteSlot.advisor_id)] || [];
-                const found = list.find((s) => String(s.id) === String(this.noteForm.student_id));
-                if (found && found.existing_notes && this.noteForm.session_type === @js(\App\Models\AdvisingSession::TYPE_MANDATORY)) {
-                    this.noteForm.advisor_notes = found.existing_notes;
+                if (this.selectedNoteStudent && this.selectedNoteStudent.existing_notes && this.noteForm.session_type === @js(\App\Models\AdvisingSession::TYPE_MANDATORY)) {
+                    this.noteForm.advisor_notes = this.selectedNoteStudent.existing_notes;
                 }
             }
         }"
@@ -747,8 +754,8 @@
         {{-- Isi Catatan Perwalian Modal (Dosen PA & Manager) --}}
         @if($isManager || $user->role === 'dosen')
             <div x-show="noteModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs" role="dialog" aria-modal="true">
-                <div @click.away="noteModalOpen = false" class="w-full max-w-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden">
-                    <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <div @click.away="noteModalOpen = false" class="w-full max-w-2xl max-h-[90vh] flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+                    <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
                         <div>
                             <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Isi Catatan Perwalian</h3>
                             <p class="text-xs text-slate-500 dark:text-slate-400" x-text="noteSlot.advisor_name + ' · ' + noteSlot.date_label + ' (' + noteSlot.time_range + ')'"></p>
@@ -758,34 +765,74 @@
                         </button>
                     </div>
 
-                    <form :action="noteAction" method="POST" class="p-5 space-y-4">
-                        @csrf
-                        <div class="p-3 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/60 text-xs text-blue-800 dark:text-blue-200">
-                            Catatan yang disimpan di sini akan langsung berstatus <strong>Disetujui PA (ACC)</strong> dan masuk ke dalam <strong>Kartu Kendali Perwalian (PDF)</strong> mahasiswa.
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Cari &amp; Pilih Mahasiswa Bimbingan</label>
+                    {{-- Step 1: Searchable Student List with Direct Action Buttons --}}
+                    <div x-show="!selectedNoteStudent" class="p-5 space-y-4 overflow-y-auto">
+                        <div class="relative">
+                            <svg class="w-4 h-4 text-slate-400 pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
                             <input
                                 type="text"
                                 x-model="noteStudentSearch"
-                                placeholder="Ketik nama atau NPM untuk menyaring..."
-                                class="w-full h-9 px-3.5 mb-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-800 dark:text-slate-100"
+                                placeholder="Cari nama atau NPM mahasiswa bimbingan..."
+                                class="w-full h-10 pl-10 pr-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-800 dark:text-slate-100 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
                             />
-                            <select
-                                name="student_id"
-                                x-model="noteForm.student_id"
-                                @change="onNoteStudentChange()"
-                                required
-                                class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100"
+                        </div>
+
+                        <div class="rounded-xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 max-h-96 overflow-y-auto">
+                            <template x-if="filteredAdvisees().length === 0">
+                                <div class="p-6 text-center text-xs text-slate-500 dark:text-slate-400">
+                                    Tidak ada mahasiswa bimbingan yang cocok pada Dosen PA ini.
+                                </div>
+                            </template>
+                            <template x-for="st in filteredAdvisees()" :key="st.id">
+                                <div class="px-4 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                                    <div class="min-w-0">
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <p class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate" x-text="st.name"></p>
+                                            <span
+                                                class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border"
+                                                :class="st.mandatory_status === 'approved'
+                                                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60'
+                                                    : 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'"
+                                                x-text="st.mandatory_status === 'approved' ? 'Sudah ACC' : 'Belum ACC'"
+                                            ></span>
+                                        </div>
+                                        <p class="text-[11px] text-slate-500 dark:text-slate-400 font-mono mt-0.5" x-text="st.identifier + ' · Angkatan ' + st.entry_year"></p>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        @click="selectNoteStudent(st)"
+                                        :class="st.mandatory_status === 'approved'
+                                            ? 'bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700'
+                                            : 'bg-orange-600 hover:bg-orange-700 text-white shadow-xs'"
+                                        class="h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors"
+                                        x-text="st.mandatory_status === 'approved' ? 'Edit Catatan' : 'Isi Catatan'"
+                                    ></button>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+
+                    {{-- Step 2: Fill Note Form for Selected Student --}}
+                    <form x-show="selectedNoteStudent" x-cloak :action="noteAction" method="POST" class="p-5 space-y-4 overflow-y-auto">
+                        @csrf
+                        <input type="hidden" name="student_id" :value="noteForm.student_id">
+
+                        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate" x-text="selectedNoteStudent ? selectedNoteStudent.name : ''"></p>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 font-mono" x-text="selectedNoteStudent ? (selectedNoteStudent.identifier + ' · Angkatan ' + selectedNoteStudent.entry_year) : ''"></p>
+                            </div>
+                            <button
+                                type="button"
+                                @click="selectedNoteStudent = null"
+                                class="h-8 px-3 rounded-lg bg-white hover:bg-slate-100 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold shrink-0 cursor-pointer"
                             >
-                                <template x-if="filteredAdvisees().length === 0">
-                                    <option value="">-- Belum ada mahasiswa bimbingan pada Dosen PA ini --</option>
-                                </template>
-                                <template x-for="st in filteredAdvisees()" :key="st.id">
-                                    <option :value="st.id" x-text="st.name + ' (' + st.identifier + ')' + (st.mandatory_status === 'approved' ? ' ✓ Sudah ACC' : '')"></option>
-                                </template>
-                            </select>
+                                Ganti Mahasiswa
+                            </button>
+                        </div>
+
+                        <div class="p-3 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/60 text-xs text-blue-800 dark:text-blue-200">
+                            Catatan yang disimpan di sini akan langsung berstatus <strong>Disetujui PA (ACC)</strong> dan masuk ke dalam <strong>Kartu Kendali Perwalian (PDF)</strong> mahasiswa.
                         </div>
 
                         <div>
