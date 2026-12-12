@@ -461,18 +461,18 @@ test('shared pages like profile and library preserve active perwalian module unt
 
     $this->actingAs($dosen)->get(route('profile.edit'))
         ->assertOk()
-        ->assertSee('Beranda Perwalian PA')
+        ->assertSee('Mahasiswa Perwalian')
         ->assertDontSee('Tahapan Skripsi');
 
     $this->actingAs($dosen)->get(route('repositories.index'))
         ->assertOk()
-        ->assertSee('Beranda Perwalian PA');
+        ->assertSee('Mahasiswa Perwalian');
 
     $this->actingAs($dosen)->get(route('dashboard'))->assertOk();
 
     $this->actingAs($dosen)->get(route('profile.edit'))
         ->assertOk()
-        ->assertDontSee('Beranda Perwalian PA');
+        ->assertDontSee('Mahasiswa Perwalian');
 });
 
 test('ews flags at-risk students on dashboards, exports excel/pdf enforce roles, and student history shows trend chart', function () {
