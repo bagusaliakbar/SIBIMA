@@ -188,6 +188,35 @@ class PerwalianAdminController extends Controller
         );
     }
 
+    public function schedule(Request $request)
+    {
+        $this->authorizeManager();
+
+        $request->session()->put('active_module', 'perwalian');
+
+        $periods = AcademicPeriod::orderByDesc('is_active')
+            ->orderByDesc('start_date')
+            ->orderByDesc('id')
+            ->get();
+
+        $activePeriod = AcademicPeriod::active() ?? $periods->first();
+
+        $sessionCounts = AdvisingSession::query()
+            ->where('session_type', AdvisingSession::TYPE_MANDATORY)
+            ->get(['academic_period_id', 'status'])
+            ->groupBy('academic_period_id')
+            ->map(fn ($group) => [
+                'total' => $group->count(),
+                'approved' => $group->where('status', 'approved')->count(),
+            ]);
+
+        return view('perwalian.schedule', compact(
+            'periods',
+            'activePeriod',
+            'sessionCounts'
+        ));
+    }
+
     public function updateSchedule(Request $request)
     {
         $this->authorizeManager();

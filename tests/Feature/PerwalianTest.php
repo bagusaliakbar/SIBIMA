@@ -268,7 +268,21 @@ test('kaprodi sets advising schedule and students are limited to 1x mandatory pe
         'assigned_at' => now(),
     ]);
 
-    // Student & lecturer cannot update schedule
+    // Student & lecturer cannot access schedule page or update schedule
+    $this->actingAs($student)
+        ->get(route('perwalian.schedule.index'))
+        ->assertForbidden();
+
+    $this->actingAs($advisor)
+        ->get(route('perwalian.schedule.index'))
+        ->assertForbidden();
+
+    $this->actingAs($kaprodi)
+        ->get(route('perwalian.schedule.index'))
+        ->assertOk()
+        ->assertSee('Jadwal Perwalian Akademik')
+        ->assertSee($period->name);
+
     $this->actingAs($student)
         ->put(route('perwalian.schedule.update'), [
             'academic_period_id' => $period->id,

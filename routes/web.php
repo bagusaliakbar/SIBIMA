@@ -343,6 +343,7 @@ Route::middleware('auth')->group(function () {
         Route::resource('users', App\Http\Controllers\UserController::class)->except(['show']);
 
         // Perwalian Akademik Management (Admin & Kaprodi)
+        Route::get('/perwalian/schedule', [App\Http\Controllers\PerwalianAdminController::class, 'schedule'])->name('perwalian.schedule.index');
         Route::put('/perwalian/schedule', [App\Http\Controllers\PerwalianAdminController::class, 'updateSchedule'])->name('perwalian.schedule.update');
         Route::get('/perwalian/assignments', [App\Http\Controllers\PerwalianAdminController::class, 'assignments'])->name('perwalian.assignments.index');
         Route::post('/perwalian/assignments', [App\Http\Controllers\PerwalianAdminController::class, 'assign'])->name('perwalian.assignments.store');
