@@ -122,7 +122,7 @@
                                     ]) }}"
                                     class="h-8 px-3 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer"
                                 >
-                                    Tinjau / ACC
+                                    Catatan PA
                                 </button>
                             @endif
                         </div>

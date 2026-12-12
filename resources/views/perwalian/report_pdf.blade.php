@@ -57,7 +57,7 @@
                     <td>{{ $row['name'] }}</td>
                     <td class="num">{{ $row['entry_year'] }}</td>
                     <td>{{ $row['advisor_name'] }}</td>
-                    <td class="{{ $row['advising_status'] === 'Disetujui PA' ? 'ok' : '' }}">{{ $row['advising_status'] }}</td>
+                    <td class="{{ $row['advising_status'] === 'Sudah Perwalian' ? 'ok' : '' }}">{{ $row['advising_status'] }}</td>
                     <td>{{ $row['krs_status'] }}</td>
                     <td class="num">{{ $row['krs_sks'] }}</td>
                     <td class="num">{{ $row['ips'] }}</td>

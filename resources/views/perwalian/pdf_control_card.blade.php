@@ -232,7 +232,7 @@
                         @endif
                     </td>
                     <td class="sig-cell">
-                        @if($session->status === 'approved' && !empty($advisorSignature))
+                        @if(!empty($advisorSignature))
                             <img src="{{ $advisorSignature }}" class="sig-img" alt="TTD Dosen Wali">
                         @endif
                     </td>

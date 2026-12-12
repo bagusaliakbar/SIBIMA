@@ -54,9 +54,6 @@ class PerwalianController extends Controller
             $baseQuery = AdvisingSession::where('student_id', $user->id);
             $stats = [
                 'total' => (clone $baseQuery)->count(),
-                'approved' => (clone $baseQuery)->where('status', 'approved')->count(),
-                'pending' => (clone $baseQuery)->where('status', 'pending')->count(),
-                'revision' => (clone $baseQuery)->where('status', 'revision')->count(),
             ];
 
             $sessions = AdvisingSession::with(['academicPeriod', 'advisor:id,name,identifier'])
@@ -118,20 +115,16 @@ class PerwalianController extends Controller
             $baseQuery = AdvisingSession::where('advisor_id', $user->id);
             $stats = [
                 'advisees' => $advisees->count(),
-                'pending' => (clone $baseQuery)->where('status', 'pending')->count(),
-                'approved' => (clone $baseQuery)->where('status', 'approved')->count(),
-                'revision' => (clone $baseQuery)->where('status', 'revision')->count(),
+                'total_sessions' => (clone $baseQuery)->count(),
             ];
 
             $sessions = AdvisingSession::with(['academicPeriod', 'student:id,name,identifier,study_program,entry_year,avatar'])
                 ->where('advisor_id', $user->id)
                 ->when($request->filled('period_id'), fn ($q) => $q->where('academic_period_id', $selectedPeriodId))
-                ->when($request->filled('status'), fn ($q) => $q->where('status', $request->input('status')))
                 ->when($request->filled('search'), function ($q) use ($request) {
                     $search = trim((string) $request->input('search'));
                     $q->whereHas('student', fn ($sq) => $sq->where('name', 'like', "%{$search}%")->orWhere('identifier', 'like', "%{$search}%"));
                 })
-                ->orderByRaw("CASE WHEN status = 'pending' THEN 0 WHEN status = 'revision' THEN 1 ELSE 2 END")
                 ->orderByDesc('session_date')
                 ->orderByDesc('id')
                 ->paginate(12)
@@ -141,12 +134,12 @@ class PerwalianController extends Controller
             $dashboard = $this->summarizeStudents($adviseeIds, $selectedPeriodId);
             $dashboard['ews'] = $ewsService->analyze($adviseeIds, $selectedPeriodId);
 
-            $dashboard['pending_queue'] = $selectedPeriodId
+            $dashboard['recent_completed'] = $selectedPeriodId
                 ? AdvisingSession::with('student:id,name,identifier,entry_year,avatar')
                     ->where('advisor_id', $user->id)
                     ->where('academic_period_id', $selectedPeriodId)
-                    ->where('status', 'pending')
-                    ->orderBy('session_date')
+                    ->orderByDesc('session_date')
+                    ->orderByDesc('id')
                     ->limit(6)
                     ->get()
                 : collect();
@@ -196,8 +189,6 @@ class PerwalianController extends Controller
             'assigned_students' => $assignedStudents,
             'unassigned_students' => max(0, $totalStudents - $assignedStudents),
             'period_sessions' => (clone $periodSessionsQuery)->count(),
-            'approved_sessions' => (clone $periodSessionsQuery)->where('status', 'approved')->count(),
-            'pending_sessions' => (clone $periodSessionsQuery)->where('status', 'pending')->count(),
         ];
 
         $recentSessions = AdvisingSession::with(['academicPeriod', 'student:id,name,identifier,study_program,entry_year', 'advisor:id,name,identifier'])
@@ -212,14 +203,13 @@ class PerwalianController extends Controller
         $dashboard['unassigned'] = max(0, $totalStudents - $assignedStudents);
         $dashboard['assigned'] = $assignedStudents;
 
-        $approvedIds = $selectedPeriodId
+        $completedIds = $selectedPeriodId
             ? AdvisingSession::where('academic_period_id', $selectedPeriodId)
                 ->where('session_type', AdvisingSession::TYPE_MANDATORY)
-                ->where('status', 'approved')
                 ->pluck('student_id')
                 ->all()
             : [];
-        $approvedLookup = array_flip($approvedIds);
+        $completedLookup = array_flip($completedIds);
 
         $dashboard['by_cohort'] = User::where('role', 'mahasiswa')
             ->where('is_active', true)
@@ -229,7 +219,7 @@ class PerwalianController extends Controller
             ->map(fn ($group, $year) => [
                 'year' => $year,
                 'total' => $group->count(),
-                'approved' => $group->filter(fn ($s) => isset($approvedLookup[$s->id]))->count(),
+                'completed' => $group->filter(fn ($s) => isset($completedLookup[$s->id]))->count(),
             ])
             ->sortByDesc('year')
             ->take(8)
@@ -239,15 +229,15 @@ class PerwalianController extends Controller
             ->whereHas('student', fn ($q) => $q->where('role', 'mahasiswa')->where('is_active', true))
             ->get(['student_id', 'advisor_id'])
             ->groupBy('advisor_id')
-            ->map(function ($group) use ($approvedLookup) {
+            ->map(function ($group) use ($completedLookup) {
                 $total = $group->count();
-                $approved = $group->filter(fn ($a) => isset($approvedLookup[$a->student_id]))->count();
+                $completed = $group->filter(fn ($a) => isset($completedLookup[$a->student_id]))->count();
 
                 return [
                     'name' => $group->first()->advisor?->name ?? '-',
                     'total' => $total,
-                    'approved' => $approved,
-                    'rate' => $total > 0 ? round($approved / $total * 100) : 0,
+                    'completed' => $completed,
+                    'rate' => $total > 0 ? round($completed / $total * 100) : 0,
                 ];
             })
             ->sortBy('rate')
@@ -312,12 +302,12 @@ class PerwalianController extends Controller
             $buckets[$idx]['count']++;
         }
 
+        $completed = $mandatory->count();
+
         return [
             'total' => $total,
-            'approved' => $mandatory->filter(fn ($s) => $s === 'approved')->count(),
-            'pending' => $mandatory->filter(fn ($s) => $s === 'pending')->count(),
-            'revision' => $mandatory->filter(fn ($s) => $s === 'revision')->count(),
-            'belum' => max(0, $total - $mandatory->count()),
+            'completed' => $completed,
+            'belum' => max(0, $total - $completed),
             'krs_synced' => $snapshots->isNotEmpty(),
             'krs_yes' => $krsYes,
             'krs_no' => max(0, $total - $krsYes),
@@ -389,18 +379,21 @@ class PerwalianController extends Controller
             'sks_planned' => $validated['sks_planned'] ?? null,
             'study_plan' => $validated['study_plan'],
             'student_notes' => $validated['student_notes'] ?? null,
-            'status' => 'pending',
+            'status' => 'approved',
+            'reviewed_at' => now(),
         ]);
 
+        $session->ensureVerificationToken();
+
         ActivityLog::log(
-            'Pengajuan Perwalian Akademik',
-            "Mahasiswa mengajukan sesi {$session->session_type_label}.",
+            'Perwalian Akademik',
+            "Mahasiswa mencatat sesi {$session->session_type_label}.",
             'Perwalian',
             $session
         );
 
         return redirect()->route('perwalian.index')
-            ->with('success', 'Pengajuan konsultasi perwalian berhasil dikirim ke Dosen PA.');
+            ->with('success', 'Data perwalian semester berhasil dicatat dan Kartu Kendali Perwalian siap dicetak.');
     }
 
     public function updateSession(Request $request, AdvisingSession $session)
@@ -408,11 +401,6 @@ class PerwalianController extends Controller
         $user = Auth::user();
         if ($user->role !== 'mahasiswa' || (int) $session->student_id !== (int) $user->id) {
             abort(403);
-        }
-
-        if ($session->status === 'approved') {
-            return redirect()->route('perwalian.index')
-                ->with('error', 'Sesi perwalian yang sudah disetujui Dosen PA tidak dapat diubah.');
         }
 
         $validated = $request->validate([
@@ -431,20 +419,21 @@ class PerwalianController extends Controller
             'sks_planned' => $validated['sks_planned'] ?? null,
             'study_plan' => $validated['study_plan'],
             'student_notes' => $validated['student_notes'] ?? null,
-            'status' => 'pending',
-            'reviewed_at' => null,
-            'verification_token' => null,
+            'status' => 'approved',
+            'reviewed_at' => $session->reviewed_at ?? now(),
         ]);
 
+        $session->ensureVerificationToken();
+
         ActivityLog::log(
-            'Perbarui Pengajuan Perwalian',
+            'Perbarui Data Perwalian',
             "Mahasiswa memperbarui sesi {$session->session_type_label}.",
             'Perwalian',
             $session
         );
 
         return redirect()->route('perwalian.index')
-            ->with('success', 'Data konsultasi perwalian berhasil diperbarui dan diajukan ulang.');
+            ->with('success', 'Data perwalian berhasil diperbarui.');
     }
 
     public function reviewSession(Request $request, AdvisingSession $session)
@@ -458,32 +447,23 @@ class PerwalianController extends Controller
         }
 
         $validated = $request->validate([
-            'status' => ['required', 'string', Rule::in(['approved', 'revision'])],
-            'advisor_notes' => ['required_if:status,revision', 'nullable', 'string', 'max:2000'],
+            'advisor_notes' => ['required', 'string', 'max:2000'],
         ], [
-            'advisor_notes.required_if' => 'Catatan revisi wajib diisi apabila meminta perbaikan kepada mahasiswa.',
+            'advisor_notes.required' => 'Catatan atau arahan Dosen PA wajib diisi.',
         ]);
 
-        $session->status = $validated['status'];
-        $session->advisor_notes = $validated['advisor_notes'] ?? null;
+        $session->status = 'approved';
+        $session->advisor_notes = $validated['advisor_notes'];
         $session->reviewed_at = now();
-
-        if ($validated['status'] === 'approved') {
-            $session->verification_token = $session->verification_token
-                ?: hash('sha256', \Illuminate\Support\Str::uuid()->toString() . '|' . $session->id . '|' . microtime(true));
-        } else {
-            $session->verification_token = null;
-        }
-
+        $session->ensureVerificationToken();
         $session->save();
 
         ActivityLog::log(
-            $validated['status'] === 'approved' ? 'ACC Perwalian Akademik' : 'Revisi Perwalian Akademik',
-            "Dosen PA memberikan status {$session->status_label} untuk {$session->student?->name}.",
+            'Catatan Dosen PA',
+            "Dosen PA menyimpan catatan perwalian untuk {$session->student?->name}.",
             'Perwalian',
             $session,
             [
-                'status' => $session->status_label,
                 'catatan_pa' => $session->advisor_notes,
             ]
         );
@@ -493,9 +473,7 @@ class PerwalianController extends Controller
             : route('perwalian.index');
 
         return redirect($redirectRoute)
-            ->with('success', $validated['status'] === 'approved'
-                ? 'Sesi perwalian berhasil disetujui (ACC PA).'
-                : 'Catatan revisi perwalian berhasil dikirim ke mahasiswa.');
+            ->with('success', 'Catatan Dosen PA berhasil disimpan.');
     }
 
     public function printControlCard(Request $request, ?User $student = null)
@@ -537,13 +515,13 @@ class PerwalianController extends Controller
             ->orderBy('id')
             ->get();
 
-        $approvedSession = $sessions->where('status', 'approved')->sortByDesc('id')->first();
-        $advisor = $approvedSession?->advisor ?? $assignment?->advisor;
+        $latestSession = $sessions->sortByDesc('id')->first();
+        $advisor = $latestSession?->advisor ?? $assignment?->advisor;
 
         $qrSvgBase64 = null;
         $verifyUrl = null;
-        if ($approvedSession) {
-            $token = $approvedSession->ensureVerificationToken();
+        if ($latestSession) {
+            $token = $latestSession->ensureVerificationToken();
             $verifyUrl = route('perwalian.verify', $token);
             try {
                 $qrSvg = \SimpleSoftwareIO\QrCode\Facades\QrCode::format('svg')
@@ -557,7 +535,7 @@ class PerwalianController extends Controller
         }
 
         $hasGd = extension_loaded('gd');
-        $advisorSignature = ($hasGd && $approvedSession) ? ($advisor?->decrypted_signature) : null;
+        $advisorSignature = ($hasGd && $latestSession) ? ($advisor?->decrypted_signature) : null;
         $studentSignature = $hasGd ? $targetStudent->decrypted_signature : null;
 
         $logoBase64 = null;
@@ -589,7 +567,7 @@ class PerwalianController extends Controller
             'advisor' => $advisor,
             'period' => $period,
             'sessions' => $sessions,
-            'approvedSession' => $approvedSession,
+            'approvedSession' => $latestSession,
             'advisorSignature' => $advisorSignature,
             'studentSignature' => $studentSignature,
             'qrSvgBase64' => $qrSvgBase64,
@@ -607,7 +585,6 @@ class PerwalianController extends Controller
     {
         $session = AdvisingSession::with(['student', 'advisor', 'academicPeriod'])
             ->where('verification_token', $token)
-            ->where('status', 'approved')
             ->first();
 
         if (! $session) {
@@ -659,31 +636,26 @@ class PerwalianController extends Controller
         $totalStudents = (clone $scopedBase)->count();
 
         if ($periodId) {
-            $approvedCount = (clone $scopedBase)
-                ->whereHas('advisingSessions', fn ($q) => $q->where('academic_period_id', $periodId)->where('session_type', AdvisingSession::TYPE_MANDATORY)->where('status', 'approved'))
-                ->count();
-            $pendingCount = (clone $scopedBase)
-                ->whereHas('advisingSessions', fn ($q) => $q->where('academic_period_id', $periodId)->where('session_type', AdvisingSession::TYPE_MANDATORY)->where('status', 'pending'))
-                ->count();
-            $revisionCount = (clone $scopedBase)
-                ->whereHas('advisingSessions', fn ($q) => $q->where('academic_period_id', $periodId)->where('session_type', AdvisingSession::TYPE_MANDATORY)->where('status', 'revision'))
+            $completedCount = (clone $scopedBase)
+                ->whereHas('advisingSessions', fn ($q) => $q->where('academic_period_id', $periodId)->where('session_type', AdvisingSession::TYPE_MANDATORY))
                 ->count();
             $belumCount = (clone $scopedBase)
                 ->whereDoesntHave('advisingSessions', fn ($q) => $q->where('academic_period_id', $periodId)->where('session_type', AdvisingSession::TYPE_MANDATORY))
                 ->count();
+            $krsYesCount = (clone $scopedBase)
+                ->whereHas('academicSnapshots', fn ($q) => $q->where('academic_period_id', $periodId)->where('krs_submitted', true))
+                ->count();
         } else {
-            $approvedCount = 0;
-            $pendingCount = 0;
-            $revisionCount = 0;
+            $completedCount = 0;
             $belumCount = $totalStudents;
+            $krsYesCount = 0;
         }
 
         $stats = [
             'total' => $totalStudents,
-            'approved' => $approvedCount,
-            'pending' => $pendingCount,
-            'revision' => $revisionCount,
+            'completed' => $completedCount,
             'belum' => $belumCount,
+            'krs_yes' => $krsYesCount,
         ];
 
         $entryYears = (clone $scopedBase)
@@ -718,8 +690,8 @@ class PerwalianController extends Controller
         if ($periodId && $statusFilter) {
             if ($statusFilter === 'belum') {
                 $studentsQuery->whereDoesntHave('advisingSessions', fn ($q) => $q->where('academic_period_id', $periodId)->where('session_type', AdvisingSession::TYPE_MANDATORY));
-            } elseif (in_array($statusFilter, ['pending', 'approved', 'revision'], true)) {
-                $studentsQuery->whereHas('advisingSessions', fn ($q) => $q->where('academic_period_id', $periodId)->where('session_type', AdvisingSession::TYPE_MANDATORY)->where('status', $statusFilter));
+            } elseif (in_array($statusFilter, ['sudah', 'approved'], true)) {
+                $studentsQuery->whereHas('advisingSessions', fn ($q) => $q->where('academic_period_id', $periodId)->where('session_type', AdvisingSession::TYPE_MANDATORY));
             }
         }
 
@@ -945,6 +917,9 @@ class PerwalianController extends Controller
         $ews = $ewsService->analyze($studentIds, $period?->id);
         $ewsByStudent = $ews['by_student'];
         $statusFilter = $request->input('status');
+        if ($statusFilter === 'approved') {
+            $statusFilter = 'sudah';
+        }
 
         $rows = $assignments->map(function ($assignment) use ($sessionsByStudent, $snapshotsByStudent, $ewsByStudent) {
             $student = $assignment->student;
@@ -952,13 +927,8 @@ class PerwalianController extends Controller
             $snap = $snapshotsByStudent->get($student->id);
             $ewsRow = $ewsByStudent[$student->id] ?? null;
 
-            $statusCode = $session?->status ?? 'belum';
-            $statusLabel = match ($statusCode) {
-                'approved' => 'Disetujui PA',
-                'pending' => 'Menunggu ACC',
-                'revision' => 'Perlu Revisi',
-                default => 'Belum Perwalian',
-            };
+            $statusCode = $session ? 'sudah' : 'belum';
+            $statusLabel = $session ? 'Sudah Perwalian' : 'Belum Perwalian';
 
             return [
                 'status_code' => $statusCode,

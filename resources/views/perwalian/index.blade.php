@@ -60,8 +60,8 @@
             <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
                 <div class="p-4 sm:px-6 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
-                        <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">Antrean &amp; Riwayat Perwalian Mahasiswa</h2>
-                        <p class="text-xs text-slate-500 dark:text-slate-400">Tinjau pengajuan perwalian dan berikan ACC atau catatan perbaikan.</p>
+                        <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">Riwayat Perwalian Mahasiswa</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Lihat catatan perwalian mahasiswa dan tambahkan catatan atau arahan Dosen PA.</p>
                     </div>
                     <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">{{ $activePeriod ? 'Periode Aktif: ' . $activePeriod->name : '' }}</span>
                 </div>
@@ -77,18 +77,12 @@
                             <option value="{{ $p->id }}" @selected((int) request('period_id') === $p->id)>{{ $p->name }}</option>
                         @endforeach
                     </select>
-                    <select name="status" class="w-full sm:w-auto min-w-[155px] h-10 pl-3.5 pr-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 transition-colors">
-                        <option value="">Semua Status</option>
-                        <option value="pending" @selected(request('status') === 'pending')>Menunggu ACC</option>
-                        <option value="approved" @selected(request('status') === 'approved')>Disetujui PA</option>
-                        <option value="revision" @selected(request('status') === 'revision')>Perlu Revisi</option>
-                    </select>
                     <div class="flex items-center gap-2 shrink-0">
                         <button type="submit" class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 dark:bg-orange-600 dark:hover:bg-orange-500 text-white text-xs font-semibold shadow-sm inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" /></svg>
                             Filter
                         </button>
-                        @if(request()->hasAny(['search', 'period_id', 'status']))
+                        @if(request()->hasAny(['search', 'period_id']))
                             <a href="{{ route('perwalian.index') }}" class="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors shrink-0">
                                 <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
                                 Reset
@@ -167,7 +161,7 @@
                                     ]))"
                                     class="h-9 px-3.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer"
                                 >
-                                    Tinjau / ACC
+                                    Catatan PA
                                 </button>
                             </div>
                         </div>
@@ -285,7 +279,7 @@
             <div x-show="sessionModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs" role="dialog" aria-modal="true">
                 <div @click.away="sessionModalOpen = false" class="w-full max-w-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden">
                     <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-                        <h3 class="text-base font-bold text-slate-800 dark:text-slate-100" x-text="editingSession ? 'Ubah Pengajuan Perwalian' : 'Ajukan Konsultasi Perwalian'"></h3>
+                        <h3 class="text-base font-bold text-slate-800 dark:text-slate-100" x-text="editingSession ? 'Ubah Data Perwalian' : 'Isi Perwalian Semester'"></h3>
                         <button type="button" @click="sessionModalOpen = false" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
                         </button>
@@ -410,7 +404,7 @@
 
                         <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2">
                             <button type="button" @click="sessionModalOpen = false" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer">Batal</button>
-                            <button type="submit" class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">Kirim ke Dosen PA</button>
+                            <button type="submit" class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">Simpan Perwalian</button>
                         </div>
                     </form>
                 </div>
@@ -423,7 +417,7 @@
                 <div @click.away="reviewModalOpen = false" class="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl">
                     <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between sticky top-0 bg-white dark:bg-slate-900 z-10">
                         <div>
-                            <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Tinjau Perwalian Mahasiswa</h3>
+                            <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Catatan &amp; Arahan Dosen PA</h3>
                             <p class="text-xs text-slate-500 dark:text-slate-400" x-text="reviewData.studentName + ' (' + reviewData.studentIdentifier + ')'"></p>
                         </div>
                         <button type="button" @click="reviewModalOpen = false" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer">
@@ -442,21 +436,13 @@
                         @include('perwalian.partials.krs_review_section')
 
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Keputusan Dosen PA</label>
-                            <select name="status" x-model="reviewData.status" required class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100">
-                                <option value="approved">Setujui Perwalian (ACC PA)</option>
-                                <option value="revision">Minta Perbaikan / Revisi</option>
-                            </select>
-                        </div>
-
-                        <div>
                             <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Catatan / Arahan Dosen PA</label>
-                            <textarea name="advisor_notes" x-model="reviewData.advisorNotes" rows="3" :required="reviewData.status === 'revision'" placeholder="Berikan arahan mata kuliah atau catatan perbaikan untuk mahasiswa..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100"></textarea>
+                            <textarea name="advisor_notes" x-model="reviewData.advisorNotes" rows="3" required placeholder="Berikan arahan mata kuliah atau catatan perwalian untuk mahasiswa..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100"></textarea>
                         </div>
 
                         <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2">
                             <button type="button" @click="reviewModalOpen = false" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer">Batal</button>
-                            <button type="submit" class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">Simpan Keputusan</button>
+                            <button type="submit" class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">Simpan Catatan</button>
                         </div>
                     </form>
                 </div>

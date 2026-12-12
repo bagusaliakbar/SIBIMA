@@ -573,7 +573,7 @@
                                         'closed' => 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60',
                                         default => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
                                     };
-                                    $counts = $sessionCounts->get($period->id, ['total' => 0, 'approved' => 0]);
+                                    $counts = $sessionCounts->get($period->id, ['total' => 0]);
                                 @endphp
                                 <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/20">
                                     <td class="px-5 py-3.5 whitespace-nowrap">
@@ -593,7 +593,7 @@
                                         </span>
                                     </td>
                                     <td class="px-4 py-3.5 whitespace-nowrap text-slate-700 dark:text-slate-200 tabular-nums">
-                                        <strong>{{ $counts['approved'] }}</strong>/{{ $counts['total'] }} ACC
+                                        <strong>{{ $counts['total'] }}</strong> perwalian tercatat
                                     </td>
                                     <td class="px-5 py-3.5 text-right whitespace-nowrap">
                                         <button
@@ -790,10 +790,10 @@
                                             <p class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate" x-text="st.name"></p>
                                             <span
                                                 class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border"
-                                                :class="st.mandatory_status === 'approved'
+                                                :class="st.has_mandatory
                                                     ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60'
                                                     : 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'"
-                                                x-text="st.mandatory_status === 'approved' ? 'Sudah ACC' : 'Belum ACC'"
+                                                x-text="st.has_mandatory ? 'Sudah Perwalian' : 'Belum Perwalian'"
                                             ></span>
                                         </div>
                                         <p class="text-[11px] text-slate-500 dark:text-slate-400 font-mono mt-0.5" x-text="st.identifier + ' · Angkatan ' + st.entry_year"></p>
@@ -801,11 +801,11 @@
                                     <button
                                         type="button"
                                         @click="selectNoteStudent(st)"
-                                        :class="st.mandatory_status === 'approved'
+                                        :class="st.has_mandatory
                                             ? 'bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700'
                                             : 'bg-orange-600 hover:bg-orange-700 text-white shadow-xs'"
                                         class="h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors"
-                                        x-text="st.mandatory_status === 'approved' ? 'Edit Catatan' : 'Isi Catatan'"
+                                        x-text="st.has_mandatory ? 'Edit Catatan' : 'Isi Catatan'"
                                     ></button>
                                 </div>
                             </template>
@@ -832,7 +832,7 @@
                         </div>
 
                         <div class="p-3 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/60 text-xs text-blue-800 dark:text-blue-200">
-                            Catatan yang disimpan di sini akan langsung berstatus <strong>Disetujui PA (ACC)</strong> dan masuk ke dalam <strong>Kartu Kendali Perwalian (PDF)</strong> mahasiswa.
+                            Catatan yang disimpan di sini akan langsung masuk ke dalam <strong>Kartu Kendali Perwalian (PDF)</strong> mahasiswa.
                         </div>
 
                         <input type="hidden" name="session_type" value="{{ \App\Models\AdvisingSession::TYPE_MANDATORY }}">

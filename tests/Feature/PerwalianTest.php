@@ -101,7 +101,9 @@ test('student submits advising session and only assigned dosen or manager can re
 
     $session = AdvisingSession::where('student_id', $student->id)->first();
     expect($session)->not->toBeNull();
-    expect($session->status)->toBe('pending');
+    expect($session->status)->toBe('approved');
+    expect($session->verification_token)->not->toBeNull();
+    expect(strlen((string) $session->verification_token))->toBeGreaterThanOrEqual(32);
     expect((int) $session->advisor_id)->toBe((int) $advisor->id);
 
     // Other student cannot update someone else's session
@@ -113,33 +115,30 @@ test('student submits advising session and only assigned dosen or manager can re
         ])
         ->assertForbidden();
 
-    // Unassigned advisor cannot review
+    // Unassigned advisor cannot save advisor notes
     $this->actingAs($otherAdvisor)
         ->post(route('perwalian.sessions.review', $session), [
-            'status' => 'approved',
+            'advisor_notes' => 'Catatan tidak sah.',
         ])
         ->assertForbidden();
 
-    // Assigned advisor requests revision without notes -> validation error
+    // Assigned advisor submitting empty notes -> validation error
     $this->actingAs($advisor)
         ->post(route('perwalian.sessions.review', $session), [
-            'status' => 'revision',
             'advisor_notes' => '',
         ])
         ->assertSessionHasErrors('advisor_notes');
 
-    // Assigned advisor approves session -> generates verification token
+    // Assigned advisor saves advisor notes cleanly
     $this->actingAs($advisor)
         ->post(route('perwalian.sessions.review', $session), [
-            'status' => 'approved',
             'advisor_notes' => 'Disetujui mengambil 22 SKS sesuai rencana studi.',
         ])
         ->assertRedirect(route('perwalian.index'));
 
     $session->refresh();
     expect($session->status)->toBe('approved');
-    expect($session->verification_token)->not->toBeNull();
-    expect(strlen((string) $session->verification_token))->toBeGreaterThanOrEqual(32);
+    expect($session->advisor_notes)->toBe('Disetujui mengambil 22 SKS sesuai rencana studi.');
 });
 
 test('authorized users can download control card pdf and verify token publicly', function () {
@@ -485,11 +484,11 @@ test('perwalian dashboard renders distinct views for mahasiswa, dosen pa, and ka
     $this->actingAs($student)->get(route('perwalian.index'))
         ->assertOk()
         ->assertSee('Status Perwalian Semester Ini')
-        ->assertSee('Menunggu ACC PA');
+        ->assertSee('Sudah Perwalian');
 
     $this->actingAs($dosen)->get(route('perwalian.index'))
         ->assertOk()
-        ->assertSee('Perlu Tindakan Anda')
+        ->assertSee('Sudah Perwalian Terbaru')
         ->assertSee('Status Perwalian Semester')
         ->assertSee('Sebaran IPK')
         ->assertSee('Mhs Dashboard');

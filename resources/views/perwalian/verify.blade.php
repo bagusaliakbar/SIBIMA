@@ -23,7 +23,7 @@
             </span>
             <div>
                 <p class="text-sm font-bold text-emerald-900">Dokumen Perwalian Sah &amp; Terdaftar</p>
-                <p class="text-xs text-emerald-700">Disetujui Dosen PA pada {{ $session->reviewed_at?->locale('id')->translatedFormat('d M Y H:i') ?? '-' }} WIB</p>
+                <p class="text-xs text-emerald-700">Tercatat pada {{ ($session->reviewed_at ?? $session->created_at)?->locale('id')->translatedFormat('d M Y H:i') ?? '-' }} WIB</p>
             </div>
         </div>
 

@@ -3,37 +3,17 @@
     $hasPa = (bool) ($assignment && $assignment->advisor);
     $hasSchedule = $activePeriod && $activePeriod->hasAdvisingSchedule();
     $submitted = (bool) $mandatory;
-    $approved = $mandatory && $mandatory->status === 'approved';
-    $needsRevision = $mandatory && $mandatory->status === 'revision';
 
-    if ($approved) {
+    if ($submitted) {
         $statusTitle = 'Sudah Perwalian';
-        $statusDesc = 'Perwalian semester ini telah disetujui Dosen PA' . ($mandatory->reviewed_at ? ' pada ' . $mandatory->reviewed_at->locale('id')->translatedFormat('d M Y') : '') . '. Kartu Kendali Perwalian siap dicetak.';
-        $statusPill = 'Disetujui PA';
-        $pillClass = 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60';
+        $statusDesc = 'Perwalian semester ini telah tercatat pada ' . $mandatory->session_date->locale('id')->translatedFormat('d M Y') . '. Kartu Kendali Perwalian siap dicetak.';
         $iconWrapClass = 'bg-emerald-50 text-emerald-600 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800/60';
         $titleClass = 'text-emerald-700 dark:text-emerald-400';
-    } elseif ($needsRevision) {
-        $statusTitle = 'Perlu Revisi Perwalian';
-        $statusDesc = 'Pengajuan perwalian memerlukan perbaikan. Periksa catatan Dosen PA di bawah lalu ubah pengajuan Anda.';
-        $statusPill = 'Perlu Revisi';
-        $pillClass = 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60';
-        $iconWrapClass = 'bg-rose-50 text-rose-600 border-rose-200 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800/60';
-        $titleClass = 'text-rose-700 dark:text-rose-400';
-    } elseif ($submitted) {
-        $statusTitle = 'Menunggu ACC PA';
-        $statusDesc = 'Pengajuan perwalian telah dikirim pada ' . $mandatory->session_date->locale('id')->translatedFormat('d M Y') . ' dan sedang menunggu review Dosen PA.';
-        $statusPill = 'Menunggu ACC PA';
-        $pillClass = 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60';
-        $iconWrapClass = 'bg-amber-50 text-amber-600 border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800/60';
-        $titleClass = 'text-amber-700 dark:text-amber-400';
     } else {
         $statusTitle = 'Belum Perwalian';
         $statusDesc = $hasSchedule
             ? 'Jadwal perwalian wajib periode ' . $activePeriod->name . ': ' . $activePeriod->advising_start_date->locale('id')->translatedFormat('d M') . ' - ' . $activePeriod->advising_end_date->locale('id')->translatedFormat('d M Y') . '.'
             : 'Menunggu Kaprodi menetapkan jadwal perwalian untuk periode ' . ($activePeriod?->name ?? 'berjalan') . '.';
-        $statusPill = 'Belum Perwalian';
-        $pillClass = 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60';
         $iconWrapClass = 'bg-rose-50 text-rose-600 border-rose-200 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800/60';
         $titleClass = 'text-rose-700 dark:text-rose-400';
     }
@@ -69,10 +49,8 @@
             {{-- Status Perwalian Semester Ini --}}
             <div class="lg:col-span-7 lg:pr-6 flex items-start gap-4">
                 <span class="w-12 h-12 rounded-2xl border flex items-center justify-center shrink-0 {{ $iconWrapClass }}">
-                    @if($approved)
+                    @if($submitted)
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 13l4 4L19 7" /></svg>
-                    @elseif($submitted && ! $needsRevision)
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                     @else
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
                     @endif
@@ -119,9 +97,9 @@
                     class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 dark:bg-orange-600 dark:hover:bg-orange-500 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-2 transition-colors cursor-pointer"
                 >
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" /></svg>
-                    Ajukan Perwalian Semester
+                    Isi Perwalian Semester
                 </button>
-            @elseif($approved)
+            @elseif($submitted)
                 <a
                     href="{{ route('perwalian.control-card') }}"
                     target="_blank"
@@ -132,7 +110,7 @@
                 </a>
             @endif
 
-            @if(! $approved)
+            @if(! $submitted)
                 <a
                     href="{{ route('perwalian.control-card') }}"
                     target="_blank"
@@ -195,7 +173,7 @@
         <p class="text-xl sm:text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1.5 tabular-nums">
             {{ $stats['total'] }} <span class="text-xs font-medium text-slate-500 dark:text-slate-400">sesi</span>
         </p>
-        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">{{ $stats['approved'] }} ACC &middot; {{ $stats['pending'] }} menunggu &middot; {{ $stats['revision'] }} revisi</p>
+        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Total sesi perwalian tercatat</p>
     </div>
 </section>
 
@@ -235,30 +213,28 @@
                             </span>
                         </div>
 
-                        @if($session->status !== 'approved')
-                            <button
-                                type="button"
-                                @click="openEditSession(@js([
-                                    'id' => $session->id,
-                                    'session_type' => $session->session_type,
-                                    'session_date' => $session->session_date->format('Y-m-d'),
-                                    'ips_previous' => $session->ips_previous,
-                                    'ipk_current' => $session->ipk_current,
-                                    'sks_planned' => $session->sks_planned,
-                                    'study_plan' => $session->study_plan,
-                                    'student_notes' => $session->student_notes ?? '',
-                                    'updateUrl' => route('perwalian.sessions.update', $session),
-                                ]))"
-                                class="h-8 px-3 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer"
-                            >
-                                Ubah Pengajuan
-                            </button>
-                        @endif
+                        <button
+                            type="button"
+                            @click="openEditSession(@js([
+                                'id' => $session->id,
+                                'session_type' => $session->session_type,
+                                'session_date' => $session->session_date->format('Y-m-d'),
+                                'ips_previous' => $session->ips_previous,
+                                'ipk_current' => $session->ipk_current,
+                                'sks_planned' => $session->sks_planned,
+                                'study_plan' => $session->study_plan,
+                                'student_notes' => $session->student_notes ?? '',
+                                'updateUrl' => route('perwalian.sessions.update', $session),
+                            ]))"
+                            class="h-8 px-3 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer"
+                        >
+                            Ubah Catatan
+                        </button>
                     </div>
 
                     @if($session->advisor_notes)
-                        <div class="p-3.5 rounded-xl {{ $session->status === 'approved' ? 'bg-emerald-50/70 border-emerald-200 dark:bg-emerald-950/30 dark:border-emerald-800/60' : 'bg-amber-50/70 border-amber-200 dark:bg-amber-950/30 dark:border-amber-800/60' }} border space-y-1">
-                            <p class="text-[11px] font-bold uppercase tracking-wider {{ $session->status === 'approved' ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300' }}">
+                        <div class="p-3.5 rounded-xl bg-emerald-50/70 border-emerald-200 dark:bg-emerald-950/30 dark:border-emerald-800/60 border space-y-1">
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
                                 Catatan Dosen PA ({{ $session->advisor?->name ?? '-' }})
                             </p>
                             <p class="text-xs sm:text-sm text-slate-800 dark:text-slate-100 leading-relaxed">{{ $session->advisor_notes }}</p>

@@ -34,26 +34,18 @@
         @endif
 
         {{-- KPI Cards --}}
-        <section class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+        <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
                 <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Mahasiswa Aktif</p>
                 <p class="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1 tabular-nums">{{ $stats['total'] }}</p>
             </div>
             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Sudah Perwalian</p>
+                <p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">{{ $stats['completed'] }}</p>
+            </div>
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
                 <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Belum Perwalian</p>
                 <p class="text-2xl font-bold text-rose-600 dark:text-rose-400 mt-1 tabular-nums">{{ $stats['belum'] }}</p>
-            </div>
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Menunggu ACC PA</p>
-                <p class="text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1 tabular-nums">{{ $stats['pending'] }}</p>
-            </div>
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Sudah ACC PA</p>
-                <p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">{{ $stats['approved'] }}</p>
-            </div>
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm col-span-2 lg:col-span-1">
-                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Perlu Revisi</p>
-                <p class="text-2xl font-bold text-blue-600 dark:text-blue-400 mt-1 tabular-nums">{{ $stats['revision'] }}</p>
             </div>
         </section>
 
@@ -102,9 +94,7 @@
                 <select name="status" class="w-full sm:w-auto min-w-[165px] h-10 pl-3.5 pr-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 transition-colors">
                     <option value="">Semua Status</option>
                     <option value="belum" @selected(request('status') === 'belum')>Belum Perwalian</option>
-                    <option value="pending" @selected(request('status') === 'pending')>Menunggu ACC PA</option>
-                    <option value="approved" @selected(request('status') === 'approved')>Disetujui PA</option>
-                    <option value="revision" @selected(request('status') === 'revision')>Perlu Revisi</option>
+                    <option value="sudah" @selected(in_array(request('status'), ['sudah', 'approved'], true))>Sudah Perwalian</option>
                 </select>
 
                 <div class="flex items-center gap-2 shrink-0">
@@ -184,7 +174,7 @@
                                         <a href="{{ route('perwalian.control-card', ['student' => $student->id, 'period_id' => $selectedPeriod?->id]) }}" target="_blank" class="h-8 px-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center">
                                             Kartu PDF
                                         </a>
-                                        @if(!$mandatorySession || $mandatorySession->status !== 'approved')
+                                        @if(!$mandatorySession)
                                             <form action="{{ route('perwalian.monitoring.remind', $student) }}" method="POST">
                                                 @csrf
                                                 @if($selectedPeriod)

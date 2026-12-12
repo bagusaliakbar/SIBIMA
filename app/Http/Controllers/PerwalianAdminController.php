@@ -247,11 +247,10 @@ class PerwalianAdminController extends Controller
         $sessionCounts = $isManager
             ? AdvisingSession::query()
                 ->where('session_type', AdvisingSession::TYPE_MANDATORY)
-                ->get(['academic_period_id', 'status'])
+                ->get(['academic_period_id'])
                 ->groupBy('academic_period_id')
                 ->map(fn ($group) => [
                     'total' => $group->count(),
-                    'approved' => $group->where('status', 'approved')->count(),
                 ])
             : collect();
 
@@ -287,7 +286,7 @@ class PerwalianAdminController extends Controller
                                 'name' => $a->student?->name ?? '-',
                                 'identifier' => $a->student?->identifier ?? '-',
                                 'entry_year' => $a->student?->entry_year ?? '-',
-                                'mandatory_status' => $mandatory?->status,
+                                'has_mandatory' => (bool) $mandatory,
                                 'existing_notes' => $mandatory?->advisor_notes,
                             ];
                         })
@@ -571,8 +570,8 @@ class PerwalianAdminController extends Controller
         if ($periodId && $statusFilter) {
             if ($statusFilter === 'belum') {
                 $studentsQuery->whereDoesntHave('advisingSessions', fn ($q) => $q->where('academic_period_id', $periodId)->where('session_type', AdvisingSession::TYPE_MANDATORY));
-            } elseif (in_array($statusFilter, ['pending', 'approved', 'revision'], true)) {
-                $studentsQuery->whereHas('advisingSessions', fn ($q) => $q->where('academic_period_id', $periodId)->where('session_type', AdvisingSession::TYPE_MANDATORY)->where('status', $statusFilter));
+            } elseif (in_array($statusFilter, ['sudah', 'approved'], true)) {
+                $studentsQuery->whereHas('advisingSessions', fn ($q) => $q->where('academic_period_id', $periodId)->where('session_type', AdvisingSession::TYPE_MANDATORY));
             }
         }
 
@@ -589,28 +588,18 @@ class PerwalianAdminController extends Controller
             $belumCount = (clone $activeStudentsBase)
                 ->whereDoesntHave('advisingSessions', fn ($q) => $q->where('academic_period_id', $periodId)->where('session_type', AdvisingSession::TYPE_MANDATORY))
                 ->count();
-            $approvedCount = (clone $activeStudentsBase)
-                ->whereHas('advisingSessions', fn ($q) => $q->where('academic_period_id', $periodId)->where('session_type', AdvisingSession::TYPE_MANDATORY)->where('status', 'approved'))
-                ->count();
-            $pendingCount = (clone $activeStudentsBase)
-                ->whereHas('advisingSessions', fn ($q) => $q->where('academic_period_id', $periodId)->where('session_type', AdvisingSession::TYPE_MANDATORY)->where('status', 'pending'))
-                ->count();
-            $revisionCount = (clone $activeStudentsBase)
-                ->whereHas('advisingSessions', fn ($q) => $q->where('academic_period_id', $periodId)->where('session_type', AdvisingSession::TYPE_MANDATORY)->where('status', 'revision'))
+            $completedCount = (clone $activeStudentsBase)
+                ->whereHas('advisingSessions', fn ($q) => $q->where('academic_period_id', $periodId)->where('session_type', AdvisingSession::TYPE_MANDATORY))
                 ->count();
         } else {
             $belumCount = $totalStudents;
-            $approvedCount = 0;
-            $pendingCount = 0;
-            $revisionCount = 0;
+            $completedCount = 0;
         }
 
         $stats = [
             'total' => $totalStudents,
             'belum' => $belumCount,
-            'approved' => $approvedCount,
-            'pending' => $pendingCount,
-            'revision' => $revisionCount,
+            'completed' => $completedCount,
         ];
 
         $advisors = User::whereIn('role', ['dosen', 'kaprodi'])

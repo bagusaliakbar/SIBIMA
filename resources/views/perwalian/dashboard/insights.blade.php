@@ -1,9 +1,7 @@
 @php
     $statusTotal = max(1, $dashboard['total']);
     $segments = [
-        ['label' => 'Disetujui PA', 'value' => $dashboard['approved'], 'color' => '#059669', 'dot' => 'bg-emerald-600'],
-        ['label' => 'Menunggu ACC', 'value' => $dashboard['pending'], 'color' => '#d97706', 'dot' => 'bg-amber-600'],
-        ['label' => 'Perlu Revisi', 'value' => $dashboard['revision'], 'color' => '#e11d48', 'dot' => 'bg-rose-600'],
+        ['label' => 'Sudah Perwalian', 'value' => $dashboard['completed'], 'color' => '#059669', 'dot' => 'bg-emerald-600'],
         ['label' => 'Belum Perwalian', 'value' => $dashboard['belum'], 'color' => '#94a3b8', 'dot' => 'bg-slate-400'],
     ];
     $acc = 0;
@@ -15,7 +13,7 @@
         $stops[] = "{$seg['color']} {$from}% {$to}%";
     }
     $donut = $dashboard['total'] > 0 ? 'conic-gradient(' . implode(', ', $stops) . ')' : 'conic-gradient(#e2e8f0 0% 100%)';
-    $completion = $dashboard['total'] > 0 ? (int) round($dashboard['approved'] / $dashboard['total'] * 100) : 0;
+    $completion = $dashboard['total'] > 0 ? (int) round($dashboard['completed'] / $dashboard['total'] * 100) : 0;
     $ipkMax = max(1, collect($dashboard['ipk_buckets'])->max('count'));
     $krsTotal = max(1, $dashboard['total']);
     $krsPct = (int) round($dashboard['krs_yes'] / $krsTotal * 100);

@@ -47,16 +47,16 @@
                 <p class="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1 tabular-nums" x-text="stats.total">{{ $stats['total'] }}</p>
             </div>
             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Sudah ACC PA</p>
-                <p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums" x-text="stats.approved">{{ $stats['approved'] }}</p>
-            </div>
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Menunggu Review PA</p>
-                <p class="text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1 tabular-nums" x-text="stats.pending">{{ $stats['pending'] }}</p>
+                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Sudah Perwalian</p>
+                <p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums" x-text="stats.completed">{{ $stats['completed'] }}</p>
             </div>
             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
                 <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Belum Perwalian</p>
                 <p class="text-2xl font-bold text-rose-600 dark:text-rose-400 mt-1 tabular-nums" x-text="stats.belum">{{ $stats['belum'] }}</p>
+            </div>
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Sudah Isi KRS</p>
+                <p class="text-2xl font-bold text-blue-600 dark:text-blue-400 mt-1 tabular-nums" x-text="stats.krs_yes">{{ $stats['krs_yes'] }}</p>
             </div>
         </section>
 
@@ -138,9 +138,7 @@
                 <select name="status" x-model="filters.status" @change="fetchStudents()" class="w-full sm:w-auto min-w-[155px] h-10 pl-3.5 pr-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 transition-colors">
                     <option value="">Semua Status</option>
                     <option value="belum" @selected(request('status') === 'belum')>Belum Perwalian</option>
-                    <option value="pending" @selected(request('status') === 'pending')>Menunggu ACC</option>
-                    <option value="approved" @selected(request('status') === 'approved')>Disetujui PA</option>
-                    <option value="revision" @selected(request('status') === 'revision')>Perlu Revisi</option>
+                    <option value="sudah" @selected(in_array(request('status'), ['sudah', 'approved'], true))>Sudah Perwalian</option>
                 </select>
 
                 @if($user->role === 'admin' && $advisors->isNotEmpty())
@@ -175,7 +173,7 @@
             <div @click.away="reviewModalOpen = false" class="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl">
                 <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between sticky top-0 bg-white dark:bg-slate-900 z-10">
                     <div>
-                        <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Tinjau Perwalian Mahasiswa</h3>
+                        <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Catatan &amp; Arahan Dosen PA</h3>
                         <p class="text-xs text-slate-500 dark:text-slate-400" x-text="reviewData.studentName + ' (' + reviewData.studentIdentifier + ')'"></p>
                     </div>
                     <button type="button" @click="reviewModalOpen = false" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer">
@@ -196,21 +194,13 @@
                     @include('perwalian.partials.krs_review_section')
 
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Keputusan Dosen PA</label>
-                        <select name="status" x-model="reviewData.status" required class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100">
-                            <option value="approved">Setujui Perwalian (ACC PA)</option>
-                            <option value="revision">Minta Perbaikan / Revisi</option>
-                        </select>
-                    </div>
-
-                    <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Catatan / Arahan Dosen PA</label>
-                        <textarea name="advisor_notes" x-model="reviewData.advisorNotes" rows="3" :required="reviewData.status === 'revision'" placeholder="Berikan arahan mata kuliah atau catatan perbaikan untuk mahasiswa..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100"></textarea>
+                        <textarea name="advisor_notes" x-model="reviewData.advisorNotes" rows="3" required placeholder="Berikan arahan mata kuliah atau catatan perwalian untuk mahasiswa..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100"></textarea>
                     </div>
 
                     <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2">
                         <button type="button" @click="reviewModalOpen = false" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer">Batal</button>
-                        <button type="submit" class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">Simpan Keputusan</button>
+                        <button type="submit" class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">Simpan Catatan</button>
                     </div>
                 </form>
             </div>
