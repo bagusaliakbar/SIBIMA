@@ -239,6 +239,32 @@
                         </div>
                     @endif
                 </form>
+
+                {{-- Multi-Semester History Sync --}}
+                <form action="{{ route('perwalian.neo-feeder.sync-history') }}" method="POST" class="p-5 sm:p-6 border-t border-slate-200 dark:border-slate-800 space-y-3 bg-slate-50/40 dark:bg-slate-800/20">
+                    @csrf
+                    <div>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">Sinkronisasi Riwayat Multi-Semester</h3>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                            Masukkan beberapa kode semester PDDIKTI (maks. 10 periode, pisahkan koma) untuk menarik history KRS &amp; IPS/IPK lintas semester sekaligus.
+                        </p>
+                    </div>
+                    <input
+                        type="text"
+                        name="period_codes_text"
+                        value="{{ old('period_codes_text', '20241, 20242, 20251, 20252, 20261') }}"
+                        placeholder="20241, 20242, 20251, 20252, 20261"
+                        required
+                        class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono text-slate-800 dark:text-slate-100 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
+                    />
+                    <button
+                        type="submit"
+                        @disabled(! $setting->hasCredentials())
+                        class="w-full h-10 px-4 rounded-xl bg-white hover:bg-slate-50 disabled:opacity-60 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:cursor-not-allowed"
+                    >
+                        Tarik Riwayat Multi-Semester
+                    </button>
+                </form>
             </section>
         </div>
     </div>

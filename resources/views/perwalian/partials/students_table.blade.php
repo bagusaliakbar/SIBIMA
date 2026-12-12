@@ -88,10 +88,12 @@
                                         data-krs-payload="{{ json_encode([
                                             'studentName' => $student->name,
                                             'studentIdentifier' => $student->identifier ?? '-',
+                                            'historyUrl' => route('perwalian.students.krs-history', $student),
+                                            'syncUrl' => route('perwalian.students.sync-krs-history', $student),
                                             'krs' => $krsPayload,
                                         ]) }}"
                                         class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border bg-blue-50 hover:bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:hover:bg-blue-900/50 dark:text-blue-300 dark:border-blue-800/60 cursor-pointer transition-colors"
-                                        title="Klik untuk melihat daftar mata kuliah KRS"
+                                        title="Klik untuk melihat riwayat KRS per semester"
                                     >
                                         <span>KRS ({{ $snapshot->krs_total_sks }} SKS)</span>
                                         <span class="underline">Detail</span>
@@ -109,6 +111,19 @@
                     </td>
                     <td class="px-4 sm:px-6 py-3.5 text-right whitespace-nowrap">
                         <div class="inline-flex items-center justify-end gap-1.5">
+                            <button
+                                type="button"
+                                data-krs-payload="{{ json_encode([
+                                    'studentName' => $student->name,
+                                    'studentIdentifier' => $student->identifier ?? '-',
+                                    'historyUrl' => route('perwalian.students.krs-history', $student),
+                                    'syncUrl' => route('perwalian.students.sync-krs-history', $student),
+                                    'krs' => $krsPayload,
+                                ]) }}"
+                                class="h-8 px-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer"
+                            >
+                                Riwayat KRS
+                            </button>
                             <a href="{{ route('perwalian.control-card', ['student' => $student->id, 'period_id' => $selectedPeriod?->id]) }}" target="_blank" class="h-8 px-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center">
                                 Kartu PDF
                             </a>

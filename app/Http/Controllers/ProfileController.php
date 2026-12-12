@@ -43,8 +43,9 @@ class ProfileController extends Controller
         if ($user->role === 'mahasiswa') {
             $academicSnapshots = StudentAcademicSnapshot::with('academicPeriod')
                 ->where('student_id', $user->id)
-                ->orderByDesc('academic_period_id')
-                ->get();
+                ->get()
+                ->sortByDesc(fn ($s) => $s->academicPeriod?->code ?? '')
+                ->values();
             $activeAcademicPeriod = AcademicPeriod::active();
 
             $thesis = Thesis::where('student_id', $user->id)

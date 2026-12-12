@@ -29,6 +29,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/portal/switch/{module}', [App\Http\Controllers\PortalController::class, 'switch'])->name('portal.switch');
     Route::get('/perwalian', [App\Http\Controllers\PerwalianController::class, 'index'])->name('perwalian.index');
     Route::get('/perwalian/mahasiswa', [App\Http\Controllers\PerwalianController::class, 'students'])->name('perwalian.students.index');
+    Route::get('/perwalian/mahasiswa/{student}/krs-history', [App\Http\Controllers\PerwalianController::class, 'studentKrsHistory'])->name('perwalian.students.krs-history');
+    Route::post('/perwalian/mahasiswa/{student}/sync-krs-history', [App\Http\Controllers\PerwalianController::class, 'syncStudentKrsHistory'])->name('perwalian.students.sync-krs-history');
     Route::post('/perwalian/sessions', [App\Http\Controllers\PerwalianController::class, 'storeSession'])->name('perwalian.sessions.store');
     Route::put('/perwalian/sessions/{session}', [App\Http\Controllers\PerwalianController::class, 'updateSession'])->name('perwalian.sessions.update');
     Route::post('/perwalian/sessions/{session}/review', [App\Http\Controllers\PerwalianController::class, 'reviewSession'])->name('perwalian.sessions.review');
@@ -350,6 +352,7 @@ Route::middleware('auth')->group(function () {
         Route::put('/perwalian/neo-feeder', [App\Http\Controllers\NeoFeederController::class, 'update'])->name('perwalian.neo-feeder.update');
         Route::post('/perwalian/neo-feeder/test', [App\Http\Controllers\NeoFeederController::class, 'testConnection'])->name('perwalian.neo-feeder.test');
         Route::post('/perwalian/neo-feeder/sync', [App\Http\Controllers\NeoFeederController::class, 'sync'])->name('perwalian.neo-feeder.sync');
+        Route::post('/perwalian/neo-feeder/sync-history', [App\Http\Controllers\NeoFeederController::class, 'syncHistory'])->name('perwalian.neo-feeder.sync-history');
 
         // Academic Period Management (Master Semester Lintas Modul)
         Route::get('/admin/academic-periods', [App\Http\Controllers\AcademicPeriodController::class, 'index'])->name('admin.academic-periods.index');

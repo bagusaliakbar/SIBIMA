@@ -6,8 +6,10 @@ use App\Models\AcademicAdvisor;
 use App\Models\AcademicPeriod;
 use App\Models\ActivityLog;
 use App\Models\AdvisingSession;
+use App\Models\NeoFeederSetting;
 use App\Models\StudentAcademicSnapshot;
 use App\Models\User;
+use App\Services\NeoFeederService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -716,5 +718,116 @@ class PerwalianController extends Controller
             'entryYears',
             'advisors'
         ));
+    }
+
+    public function studentKrsHistory(User $student)
+    {
+        if ($student->role !== 'mahasiswa') {
+            abort(404);
+        }
+
+        $user = Auth::user();
+        if (! $this->canViewStudentKrsHistory($user, $student)) {
+            abort(403);
+        }
+
+        return response()->json([
+            'student' => [
+                'id' => $student->id,
+                'name' => $student->name,
+                'identifier' => $student->identifier ?? '-',
+            ],
+            'history' => $this->formatStudentKrsHistory($student),
+        ]);
+    }
+
+    public function syncStudentKrsHistory(User $student, NeoFeederService $neoFeederService)
+    {
+        if ($student->role !== 'mahasiswa') {
+            abort(404);
+        }
+
+        $user = Auth::user();
+        $isManager = in_array($user->role, ['admin', 'kaprodi'], true);
+        $isAssignedAdvisor = $user->role === 'dosen'
+            && AcademicAdvisor::where('student_id', $student->id)
+                ->where('advisor_id', $user->id)
+                ->exists();
+
+        if (! $isManager && ! $isAssignedAdvisor) {
+            abort(403);
+        }
+
+        $setting = NeoFeederSetting::current();
+
+        try {
+            $summary = $neoFeederService->syncStudentHistory($setting, $student);
+            $history = $this->formatStudentKrsHistory($student);
+
+            ActivityLog::log(
+                'Tarik Riwayat KRS Mahasiswa',
+                "Menarik riwayat KRS {$student->name} ({$student->identifier}): {$summary['periods_synced']} periode tersinkron.",
+                'Perwalian',
+                $student
+            );
+
+            return response()->json([
+                'message' => "Berhasil menarik riwayat {$summary['periods_synced']} semester dari Neo Feeder.",
+                'summary' => $summary,
+                'history' => $history,
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'message' => 'Gagal menarik riwayat KRS dari Neo Feeder: ' . $e->getMessage(),
+            ], 422);
+        }
+    }
+
+    private function canViewStudentKrsHistory(?User $viewer, User $student): bool
+    {
+        if (! $viewer) {
+            return false;
+        }
+
+        if (in_array($viewer->role, ['admin', 'kaprodi'], true)) {
+            return true;
+        }
+
+        if ($viewer->role === 'mahasiswa') {
+            return (int) $viewer->id === (int) $student->id;
+        }
+
+        if ($viewer->role === 'dosen') {
+            return AcademicAdvisor::where('student_id', $student->id)
+                ->where('advisor_id', $viewer->id)
+                ->exists();
+        }
+
+        return false;
+    }
+
+    private function formatStudentKrsHistory(User $student): array
+    {
+        return StudentAcademicSnapshot::with('academicPeriod')
+            ->where('student_id', $student->id)
+            ->get()
+            ->sortByDesc(fn ($s) => $s->academicPeriod?->code ?? '')
+            ->values()
+            ->map(fn ($snap) => [
+                'id' => $snap->id,
+                'period_id' => $snap->academic_period_id,
+                'period_code' => $snap->academicPeriod?->code ?? '',
+                'period_name' => $snap->academicPeriod?->name ?? ('Periode #' . $snap->academic_period_id),
+                'submitted' => (bool) $snap->krs_submitted,
+                'totalSks' => (int) ($snap->krs_total_sks ?? 0),
+                'courseCount' => (int) ($snap->krs_course_count ?? 0),
+                'ips' => $snap->ips !== null ? number_format((float) $snap->ips, 2) : null,
+                'ipk' => $snap->ipk !== null ? number_format((float) $snap->ipk, 2) : null,
+                'sksTotal' => $snap->sks_total,
+                'akmStatus' => $snap->akm_status ?? 'Aktif',
+                'courses' => array_values($snap->krs_courses ?? []),
+                'syncedAt' => $snap->synced_at?->locale('id')->translatedFormat('d M Y H:i'),
+            ])
+            ->all();
     }
 }

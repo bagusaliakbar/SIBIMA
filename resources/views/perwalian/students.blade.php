@@ -201,49 +201,110 @@
             </div>
         </div>
 
-        {{-- Quick KRS Preview Modal --}}
+        {{-- Per-Semester KRS History Modal --}}
         <div x-show="krsModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs" role="dialog" aria-modal="true">
-            <div @click.away="krsModalOpen = false" class="w-full max-w-2xl max-h-[85vh] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl">
-                <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between sticky top-0 bg-white dark:bg-slate-900 z-10">
-                    <div>
-                        <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Detail Mata Kuliah KRS (Neo Feeder)</h3>
-                        <p class="text-xs text-slate-500 dark:text-slate-400" x-text="krsModalData.studentName + ' (' + krsModalData.studentIdentifier + ')'"></p>
+            <div @click.away="krsModalOpen = false" class="w-full max-w-3xl max-h-[88vh] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl">
+                <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 sticky top-0 bg-white dark:bg-slate-900 z-10">
+                    <div class="min-w-0">
+                        <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Riwayat KRS per Semester (Neo Feeder)</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 truncate" x-text="krsModalData.studentName + ' (' + krsModalData.studentIdentifier + ')'"></p>
                     </div>
-                    <button type="button" @click="krsModalOpen = false" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
-                    </button>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button
+                            type="button"
+                            x-show="krsModalData.syncUrl"
+                            @click="syncStudentHistory()"
+                            :disabled="krsSyncing"
+                            class="h-8 px-3 rounded-lg bg-orange-600 hover:bg-orange-700 disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed"
+                        >
+                            <svg class="w-3.5 h-3.5" :class="{ 'animate-spin': krsSyncing }" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                            <span x-text="krsSyncing ? 'Menarik...' : 'Tarik Riwayat Feeder'"></span>
+                        </button>
+                        <button type="button" @click="krsModalOpen = false" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                        </button>
+                    </div>
                 </div>
+
                 <div class="p-5 space-y-4">
-                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full font-semibold bg-blue-50 text-blue-800 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60"
-                              x-text="krsModalData.krs.totalSks + ' SKS (' + krsModalData.krs.courseCount + ' Mata Kuliah)'"></span>
-                        <div class="flex items-center gap-3 font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
-                            <span x-show="krsModalData.krs.ips !== null" x-text="'IPS: ' + krsModalData.krs.ips"></span>
-                            <span x-show="krsModalData.krs.ipk !== null" x-text="'IPK: ' + krsModalData.krs.ipk"></span>
-                        </div>
+                    <div x-show="krsFeedback" x-cloak class="p-3 rounded-xl text-xs font-semibold border"
+                         :class="krsFeedbackError ? 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-200 dark:border-rose-800/60' : 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-200 dark:border-emerald-800/60'"
+                         x-text="krsFeedback"></div>
+
+                    <div x-show="krsLoading" class="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+                        Memuat riwayat KRS mahasiswa...
                     </div>
-                    <div class="rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
-                        <table class="min-w-full divide-y divide-slate-100 dark:divide-slate-800 text-left text-xs">
-                            <thead class="bg-slate-50/70 dark:bg-slate-800/40">
-                                <tr>
-                                    <th class="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Kode</th>
-                                    <th class="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Mata Kuliah</th>
-                                    <th class="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-center">Kelas</th>
-                                    <th class="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-right">SKS</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                                <template x-for="(mk, idx) in krsModalData.krs.courses" :key="idx">
-                                    <tr>
-                                        <td class="px-3.5 py-2.5 font-mono text-slate-600 dark:text-slate-300 whitespace-nowrap" x-text="mk.kode || '-'"></td>
-                                        <td class="px-3.5 py-2.5 text-slate-800 dark:text-slate-100 font-medium" x-text="mk.nama || '-'"></td>
-                                        <td class="px-3.5 py-2.5 text-center text-slate-600 dark:text-slate-300 whitespace-nowrap" x-text="mk.kelas || '-'"></td>
-                                        <td class="px-3.5 py-2.5 text-right font-semibold text-slate-800 dark:text-slate-100 tabular-nums whitespace-nowrap" x-text="mk.sks ?? 0"></td>
-                                    </tr>
+
+                    <template x-if="!krsLoading && krsHistory.length > 0">
+                        <div class="space-y-4">
+                            {{-- Semester Pills --}}
+                            <div class="flex flex-wrap items-center gap-2">
+                                <template x-for="(sem, idx) in krsHistory" :key="sem.period_id || idx">
+                                    <button
+                                        type="button"
+                                        @click="selectedKrsIndex = idx"
+                                        :class="selectedKrsIndex === idx
+                                            ? 'bg-orange-600 text-white border-orange-600 shadow-xs'
+                                            : 'bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border-slate-200 dark:border-slate-700'"
+                                        class="h-8 px-3 rounded-lg border text-xs font-semibold cursor-pointer transition-colors"
+                                        x-text="sem.period_name"
+                                    ></button>
                                 </template>
-                            </tbody>
-                        </table>
-                    </div>
+                            </div>
+
+                            {{-- Active Semester Summary & Table --}}
+                            <template x-if="activeKrsSemester()">
+                                <div class="space-y-3">
+                                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full font-semibold bg-blue-50 text-blue-800 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60"
+                                              x-text="activeKrsSemester().submitted ? (activeKrsSemester().totalSks + ' SKS (' + activeKrsSemester().courseCount + ' Mata Kuliah)') : 'Belum Isi KRS'"></span>
+                                        <div class="flex items-center gap-3 font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+                                            <span x-show="activeKrsSemester().ips !== null" x-text="'IPS: ' + activeKrsSemester().ips"></span>
+                                            <span x-show="activeKrsSemester().ipk !== null" x-text="'IPK: ' + activeKrsSemester().ipk"></span>
+                                        </div>
+                                    </div>
+
+                                    <template x-if="activeKrsSemester().courses && activeKrsSemester().courses.length > 0">
+                                        <div class="rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+                                            <table class="min-w-full divide-y divide-slate-100 dark:divide-slate-800 text-left text-xs">
+                                                <thead class="bg-slate-50/70 dark:bg-slate-800/40">
+                                                    <tr>
+                                                        <th class="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Kode</th>
+                                                        <th class="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Mata Kuliah</th>
+                                                        <th class="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-center">Kelas</th>
+                                                        <th class="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-right">SKS</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                                                    <template x-for="(mk, idx) in activeKrsSemester().courses" :key="idx">
+                                                        <tr>
+                                                            <td class="px-3.5 py-2.5 font-mono text-slate-600 dark:text-slate-300 whitespace-nowrap" x-text="mk.kode || '-'"></td>
+                                                            <td class="px-3.5 py-2.5 text-slate-800 dark:text-slate-100 font-medium" x-text="mk.nama || '-'"></td>
+                                                            <td class="px-3.5 py-2.5 text-center text-slate-600 dark:text-slate-300 whitespace-nowrap" x-text="mk.kelas || '-'"></td>
+                                                            <td class="px-3.5 py-2.5 text-right font-semibold text-slate-800 dark:text-slate-100 tabular-nums whitespace-nowrap" x-text="mk.sks ?? 0"></td>
+                                                        </tr>
+                                                    </template>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </template>
+
+                                    <template x-if="!activeKrsSemester().courses || activeKrsSemester().courses.length === 0">
+                                        <div class="p-5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 text-center text-xs text-slate-500 dark:text-slate-400">
+                                            Belum ada daftar mata kuliah KRS tercatat pada semester ini.
+                                        </div>
+                                    </template>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
+
+                    <template x-if="!krsLoading && krsHistory.length === 0">
+                        <div class="p-6 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 text-center space-y-1.5">
+                            <p class="text-sm font-bold text-slate-800 dark:text-slate-100">Belum Ada Riwayat KRS Tersimpan</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Klik tombol <strong>Tarik Riwayat Feeder</strong> di kanan atas untuk mengambil seluruh riwayat KRS per semester dari Neo Feeder.</p>
+                        </div>
+                    </template>
                 </div>
             </div>
         </div>
@@ -281,10 +342,97 @@
                         krs: { synced: false, submitted: false, totalSks: 0, courseCount: 0, ips: null, ipk: null, courses: [] },
                     },
                     krsModalOpen: false,
+                    krsLoading: false,
+                    krsSyncing: false,
+                    krsFeedback: '',
+                    krsFeedbackError: false,
+                    krsHistory: [],
+                    selectedKrsIndex: 0,
                     krsModalData: {
                         studentName: '',
                         studentIdentifier: '',
-                        krs: { synced: false, submitted: false, totalSks: 0, courseCount: 0, ips: null, ipk: null, courses: [] },
+                        historyUrl: '',
+                        syncUrl: '',
+                    },
+                    activeKrsSemester() {
+                        return this.krsHistory[this.selectedKrsIndex] || null;
+                    },
+                    async openKrsModal(payload) {
+                        this.krsModalData = {
+                            studentName: payload.studentName || '-',
+                            studentIdentifier: payload.studentIdentifier || '-',
+                            historyUrl: payload.historyUrl || '',
+                            syncUrl: payload.syncUrl || '',
+                        };
+                        this.krsFeedback = '';
+                        this.krsFeedbackError = false;
+                        this.selectedKrsIndex = 0;
+                        this.krsHistory = (payload.krs && payload.krs.synced) ? [{
+                            period_id: this.filters.period_id || 'current',
+                            period_name: this.periodName,
+                            submitted: payload.krs.submitted,
+                            totalSks: payload.krs.totalSks,
+                            courseCount: payload.krs.courseCount,
+                            ips: payload.krs.ips,
+                            ipk: payload.krs.ipk,
+                            courses: payload.krs.courses || [],
+                        }] : [];
+                        this.krsModalOpen = true;
+
+                        if (!this.krsModalData.historyUrl) {
+                            return;
+                        }
+
+                        this.krsLoading = true;
+                        try {
+                            const res = await fetch(this.krsModalData.historyUrl, {
+                                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                            });
+                            if (res.ok) {
+                                const data = await res.json();
+                                this.krsHistory = data.history || [];
+                                this.selectedKrsIndex = 0;
+                            }
+                        } catch (e) {
+                            console.error('Gagal memuat riwayat KRS:', e);
+                        } finally {
+                            this.krsLoading = false;
+                        }
+                    },
+                    async syncStudentHistory() {
+                        if (!this.krsModalData.syncUrl || this.krsSyncing) {
+                            return;
+                        }
+                        this.krsSyncing = true;
+                        this.krsFeedback = '';
+                        this.krsFeedbackError = false;
+
+                        try {
+                            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                            const res = await fetch(this.krsModalData.syncUrl, {
+                                method: 'POST',
+                                headers: {
+                                    'Accept': 'application/json',
+                                    'X-CSRF-TOKEN': csrf,
+                                    'X-Requested-With': 'XMLHttpRequest',
+                                },
+                            });
+                            const data = await res.json();
+                            if (!res.ok) {
+                                this.krsFeedbackError = true;
+                                this.krsFeedback = data.message || 'Gagal menarik riwayat KRS dari Neo Feeder.';
+                                return;
+                            }
+                            this.krsHistory = data.history || [];
+                            this.selectedKrsIndex = 0;
+                            this.krsFeedback = data.message || 'Riwayat KRS berhasil disinkronkan.';
+                            this.fetchStudents();
+                        } catch (e) {
+                            this.krsFeedbackError = true;
+                            this.krsFeedback = 'Terjadi kesalahan jaringan saat menghubungi Neo Feeder.';
+                        } finally {
+                            this.krsSyncing = false;
+                        }
                     },
                     hasActiveFilters() {
                         return (this.filters.search || '').trim() !== ''
@@ -359,8 +507,8 @@
                         if (krsBtn) {
                             event.preventDefault();
                             try {
-                                this.krsModalData = JSON.parse(krsBtn.getAttribute('data-krs-payload'));
-                                this.krsModalOpen = true;
+                                const payload = JSON.parse(krsBtn.getAttribute('data-krs-payload'));
+                                this.openKrsModal(payload);
                             } catch (e) {
                                 console.error('Payload KRS tidak valid:', e);
                             }

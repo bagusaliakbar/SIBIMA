@@ -350,6 +350,172 @@ class NeoFeederService
         ];
     }
 
+    public function resolveOrCreatePeriod(string $periodCode): AcademicPeriod
+    {
+        $code = preg_replace('/[^0-9]/', '', trim($periodCode));
+        if (! preg_match('/^(\d{4})([123])$/', $code, $m)) {
+            throw new RuntimeException("Kode periode PDDIKTI '{$periodCode}' tidak valid (harus 5 digit, misal 20241).");
+        }
+
+        $year = (int) $m[1];
+        $semCode = (int) $m[2];
+        $academicYear = $year . '/' . ($year + 1);
+
+        [$semester, $label, $startDate, $endDate] = match ($semCode) {
+            1 => ['ganjil', 'Ganjil', "{$year}-09-01", ($year + 1) . '-01-31'],
+            2 => ['genap', 'Genap', ($year + 1) . '-02-01', ($year + 1) . '-06-30'],
+            3 => ['pendek', 'Semester Pendek', ($year + 1) . '-07-01', ($year + 1) . '-08-31'],
+        };
+
+        return AcademicPeriod::firstOrCreate(
+            ['code' => $code],
+            [
+                'name' => "{$academicYear} {$label}",
+                'academic_year' => $academicYear,
+                'semester' => $semester,
+                'start_date' => $startDate,
+                'end_date' => $endDate,
+                'is_active' => false,
+            ]
+        );
+    }
+
+    public function syncStudentHistory(NeoFeederSetting $setting, User $student): array
+    {
+        $nim = trim((string) $student->identifier);
+        if ($nim === '') {
+            throw new RuntimeException('NPM/NIM mahasiswa belum diisi.');
+        }
+
+        $token = $this->getToken($setting);
+        $safeNim = str_replace("'", "''", $nim);
+
+        $krsRows = $this->fetchPaginated($setting, $token, 'GetKRSMahasiswa', "nim = '{$safeNim}'");
+        $akmRows = $this->fetchPaginated($setting, $token, 'GetListPerkuliahanMahasiswa', "nim = '{$safeNim}'");
+
+        $krsByPeriod = [];
+        foreach ($krsRows as $row) {
+            $code = preg_replace('/[^0-9]/', '', (string) ($row['id_periode'] ?? $row['id_semester'] ?? ''));
+            if (! preg_match('/^\d{4}[123]$/', $code)) {
+                continue;
+            }
+
+            $sks = (int) round((float) ($row['sks_mata_kuliah'] ?? 0));
+            if (! isset($krsByPeriod[$code])) {
+                $krsByPeriod[$code] = [
+                    'registrasi_id' => (string) ($row['id_registrasi_mahasiswa'] ?? ''),
+                    'course_count' => 0,
+                    'total_sks' => 0,
+                    'courses' => [],
+                ];
+            }
+
+            $krsByPeriod[$code]['course_count']++;
+            $krsByPeriod[$code]['total_sks'] += max(0, $sks);
+
+            if (count($krsByPeriod[$code]['courses']) < 30) {
+                $krsByPeriod[$code]['courses'][] = [
+                    'kode' => (string) ($row['kode_mata_kuliah'] ?? ''),
+                    'nama' => (string) ($row['nama_mata_kuliah'] ?? ''),
+                    'sks' => max(0, $sks),
+                    'kelas' => (string) ($row['nama_kelas_kuliah'] ?? ''),
+                ];
+            }
+        }
+
+        $akmByPeriod = [];
+        foreach ($akmRows as $row) {
+            $code = preg_replace('/[^0-9]/', '', (string) ($row['id_semester'] ?? $row['id_periode'] ?? ''));
+            if (! preg_match('/^\d{4}[123]$/', $code)) {
+                continue;
+            }
+
+            $akmByPeriod[$code] = [
+                'registrasi_id' => (string) ($row['id_registrasi_mahasiswa'] ?? ''),
+                'status' => (string) ($row['nama_status_mahasiswa'] ?? ''),
+                'ips' => isset($row['ips']) && is_numeric($row['ips']) ? (float) $row['ips'] : null,
+                'ipk' => isset($row['ipk']) && is_numeric($row['ipk']) ? (float) $row['ipk'] : null,
+                'sks_semester' => isset($row['sks_semester']) && is_numeric($row['sks_semester']) ? (int) $row['sks_semester'] : null,
+                'sks_total' => isset($row['sks_total']) && is_numeric($row['sks_total']) ? (int) $row['sks_total'] : null,
+            ];
+        }
+
+        $allCodes = array_values(array_unique(array_merge(array_keys($krsByPeriod), array_keys($akmByPeriod))));
+        rsort($allCodes);
+
+        $syncedAt = now();
+        $krsPeriods = 0;
+
+        foreach ($allCodes as $code) {
+            $period = $this->resolveOrCreatePeriod($code);
+            $krs = $krsByPeriod[$code] ?? null;
+            $akm = $akmByPeriod[$code] ?? null;
+            $hasKrs = $krs !== null && $krs['course_count'] > 0;
+
+            if ($hasKrs) {
+                $krsPeriods++;
+            }
+
+            StudentAcademicSnapshot::updateOrCreate(
+                [
+                    'academic_period_id' => $period->id,
+                    'student_id' => $student->id,
+                ],
+                [
+                    'nim' => $nim,
+                    'feeder_registrasi_id' => ($krs['registrasi_id'] ?? '') ?: ($akm['registrasi_id'] ?? null),
+                    'krs_submitted' => $hasKrs,
+                    'krs_course_count' => $krs['course_count'] ?? 0,
+                    'krs_total_sks' => $krs['total_sks'] ?? ($akm['sks_semester'] ?? 0),
+                    'krs_courses' => $krs['courses'] ?? null,
+                    'akm_status' => ($akm['status'] ?? '') ?: null,
+                    'ips' => $akm['ips'] ?? null,
+                    'ipk' => $akm['ipk'] ?? null,
+                    'sks_semester' => $akm['sks_semester'] ?? ($krs['total_sks'] ?? null),
+                    'sks_total' => $akm['sks_total'] ?? null,
+                    'synced_at' => $syncedAt,
+                ]
+            );
+        }
+
+        return [
+            'periods_synced' => count($allCodes),
+            'krs_periods' => $krsPeriods,
+            'period_codes' => $allCodes,
+        ];
+    }
+
+    public function syncMultiplePeriods(NeoFeederSetting $setting, array $periodCodes): array
+    {
+        $codes = collect($periodCodes)
+            ->map(fn ($code) => preg_replace('/[^0-9]/', '', trim((string) $code)))
+            ->filter(fn ($code) => preg_match('/^\d{4}[123]$/', $code))
+            ->unique()
+            ->take(10)
+            ->values()
+            ->all();
+
+        if (empty($codes)) {
+            throw new RuntimeException('Tidak ada kode periode PDDIKTI yang valid (format 5 digit, misal 20241).');
+        }
+
+        $totalKrsRows = 0;
+        $syncedPeriods = [];
+
+        foreach ($codes as $code) {
+            $period = $this->resolveOrCreatePeriod($code);
+            $result = $this->syncPeriod($setting, $period);
+            $totalKrsRows += $result['krs_submitted'];
+            $syncedPeriods[] = $period->code;
+        }
+
+        return [
+            'periods_count' => count($syncedPeriods),
+            'period_codes' => $syncedPeriods,
+            'total_krs_records' => $totalKrsRows,
+        ];
+    }
+
     private function fetchPaginated(NeoFeederSetting $setting, string $token, string $act, string $filter, int $limit = 500, int $maxPages = 20): array
     {
         $all = [];

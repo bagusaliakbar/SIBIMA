@@ -282,3 +282,153 @@ test('sync period pulls krs and akm into snapshots and surfaces them across perw
         ->assertOk()
         ->assertDontSee('Riwayat Akademik &amp; Kartu Rencana Studi', false);
 });
+
+test('per-student and multi-semester krs history sync stores multiple periods and enforces access control', function () {
+    $activePeriod = AcademicPeriod::create([
+        'code' => '20261',
+        'name' => '2026/2027 Ganjil',
+        'academic_year' => '2026/2027',
+        'semester' => 'ganjil',
+        'start_date' => '2026-09-01',
+        'end_date' => '2027-01-31',
+        'is_active' => true,
+    ]);
+
+    $kaprodi = User::factory()->create(['role' => 'kaprodi', 'is_active' => true]);
+    $assignedDosen = User::factory()->create(['role' => 'dosen', 'is_active' => true]);
+    $otherDosen = User::factory()->create(['role' => 'dosen', 'is_active' => true]);
+    $student = User::factory()->create([
+        'role' => 'mahasiswa',
+        'name' => 'Mahasiswa Multi Semester',
+        'identifier' => 'D1A230088',
+        'is_active' => true,
+    ]);
+
+    AcademicAdvisor::create(['student_id' => $student->id, 'advisor_id' => $assignedDosen->id, 'assigned_at' => now()]);
+
+    NeoFeederSetting::create([
+        'ws_url' => 'http://feeder.unsub.ac.id:8100/ws/live2.php',
+        'username' => '041010',
+        'password' => 'rahasia-feeder-123',
+        'is_enabled' => true,
+    ]);
+
+    Http::fake([
+        'http://feeder.unsub.ac.id:8100/ws/live2.php' => function ($request) {
+            $act = $request['act'] ?? '';
+
+            if ($act === 'GetToken') {
+                return Http::response(['error_code' => 0, 'data' => ['token' => 'fake-history-token']]);
+            }
+
+            if ($act === 'GetKRSMahasiswa') {
+                return Http::response([
+                    'error_code' => 0,
+                    'data' => [
+                        [
+                            'id_periode' => '20241',
+                            'id_registrasi_mahasiswa' => 'reg-88',
+                            'nim' => 'D1A230088',
+                            'kode_mata_kuliah' => 'SI101',
+                            'nama_mata_kuliah' => 'Algoritma & Pemrograman',
+                            'sks_mata_kuliah' => 3,
+                            'nama_kelas_kuliah' => 'A',
+                        ],
+                        [
+                            'id_periode' => '20242',
+                            'id_registrasi_mahasiswa' => 'reg-88',
+                            'nim' => 'D1A230088',
+                            'kode_mata_kuliah' => 'SI201',
+                            'nama_mata_kuliah' => 'Struktur Data',
+                            'sks_mata_kuliah' => 4,
+                            'nama_kelas_kuliah' => 'B',
+                        ],
+                    ],
+                ]);
+            }
+
+            if ($act === 'GetListPerkuliahanMahasiswa') {
+                return Http::response([
+                    'error_code' => 0,
+                    'data' => [
+                        [
+                            'id_semester' => '20241',
+                            'id_registrasi_mahasiswa' => 'reg-88',
+                            'nim' => 'D1A230088',
+                            'nama_status_mahasiswa' => 'Aktif',
+                            'ips' => '3.40',
+                            'ipk' => '3.40',
+                            'sks_semester' => 3,
+                            'sks_total' => 3,
+                        ],
+                        [
+                            'id_semester' => '20242',
+                            'id_registrasi_mahasiswa' => 'reg-88',
+                            'nim' => 'D1A230088',
+                            'nama_status_mahasiswa' => 'Aktif',
+                            'ips' => '3.80',
+                            'ipk' => '3.63',
+                            'sks_semester' => 4,
+                            'sks_total' => 7,
+                        ],
+                    ],
+                ]);
+            }
+
+            return Http::response(['error_code' => 0, 'data' => []]);
+        },
+    ]);
+
+    // Unassigned dosen & student cannot trigger sync; unassigned dosen cannot view history
+    $this->actingAs($student)
+        ->post(route('perwalian.students.sync-krs-history', $student))
+        ->assertForbidden();
+
+    $this->actingAs($otherDosen)
+        ->post(route('perwalian.students.sync-krs-history', $student))
+        ->assertForbidden();
+
+    $this->actingAs($otherDosen)
+        ->get(route('perwalian.students.krs-history', $student))
+        ->assertForbidden();
+
+    // Assigned dosen syncs student's multi-semester KRS history
+    $syncResponse = $this->actingAs($assignedDosen)
+        ->post(route('perwalian.students.sync-krs-history', $student));
+
+    $syncResponse->assertOk()
+        ->assertJsonPath('summary.periods_synced', 2)
+        ->assertJsonCount(2, 'history')
+        ->assertJsonPath('history.0.period_code', '20242')
+        ->assertJsonPath('history.1.period_code', '20241');
+
+    // Active period stays untouched while historical periods were auto-created inactive
+    expect(AcademicPeriod::active()?->id)->toBe($activePeriod->id);
+    expect(AcademicPeriod::where('code', '20241')->value('is_active'))->toBeFalsy();
+    expect(AcademicPeriod::where('code', '20242')->value('is_active'))->toBeFalsy();
+
+    // History JSON endpoint works for student and assigned dosen
+    $this->actingAs($student)
+        ->get(route('perwalian.students.krs-history', $student))
+        ->assertOk()
+        ->assertJsonCount(2, 'history')
+        ->assertJsonPath('history.0.courses.0.kode', 'SI201');
+
+    // Student Profile shows per-semester summary table for both semesters
+    $this->actingAs($student)
+        ->get(route('profile.edit'))
+        ->assertOk()
+        ->assertSee('Ringkasan Riwayat KRS')
+        ->assertSee('2024/2025 Genap')
+        ->assertSee('2024/2025 Ganjil')
+        ->assertSee('Struktur Data')
+        ->assertSee('Algoritma');
+
+    // Kaprodi can run multi-semester history sync from Neo Feeder settings
+    $this->actingAs($kaprodi)
+        ->post(route('perwalian.neo-feeder.sync-history'), [
+            'period_codes_text' => '20241, 20242',
+        ])
+        ->assertRedirect(route('perwalian.neo-feeder.index'))
+        ->assertSessionHas('success');
+});

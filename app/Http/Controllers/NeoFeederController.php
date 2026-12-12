@@ -181,4 +181,40 @@ class NeoFeederController extends Controller
                 ->with('error', 'Sinkronisasi Neo Feeder gagal: ' . $e->getMessage());
         }
     }
+
+    public function syncHistory(Request $request, NeoFeederService $neoFeederService)
+    {
+        $this->authorizeManager();
+
+        $validated = $request->validate([
+            'period_codes_text' => ['required', 'string', 'max:500'],
+        ]);
+
+        $codes = preg_split('/[\r\n,;]+/', (string) $validated['period_codes_text']) ?: [];
+        $setting = NeoFeederSetting::current();
+
+        try {
+            $summary = $neoFeederService->syncMultiplePeriods($setting, $codes);
+            $codesLabel = implode(', ', $summary['period_codes']);
+            $summaryText = "Riwayat {$summary['periods_count']} semester ({$codesLabel}) selesai disinkronkan ({$summary['total_krs_records']} catatan KRS mahasiswa).";
+
+            $setting->update([
+                'last_synced_at' => now(),
+                'last_sync_summary' => $summaryText,
+            ]);
+
+            ActivityLog::log(
+                'Sinkronisasi Riwayat KRS Multi-Semester',
+                $summaryText,
+                'Perwalian',
+                $setting
+            );
+
+            return redirect()->route('perwalian.neo-feeder.index')
+                ->with('success', $summaryText);
+        } catch (\Throwable $e) {
+            return redirect()->route('perwalian.neo-feeder.index')
+                ->with('error', 'Sinkronisasi riwayat multi-semester gagal: ' . $e->getMessage());
+        }
+    }
 }
