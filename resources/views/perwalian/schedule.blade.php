@@ -844,13 +844,8 @@
                         </div>
 
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Ringkasan / Topik Perwalian</label>
-                            <textarea name="study_plan" x-model="noteForm.study_plan" rows="2" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100"></textarea>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Catatan / Arahan Dosen PA (Masuk ke Kartu Perwalian)</label>
-                            <textarea name="advisor_notes" x-model="noteForm.advisor_notes" rows="3" required placeholder="Tuliskan hasil evaluasi studi, arahan KRS, atau catatan penting untuk mahasiswa..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100"></textarea>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Catatan Perwalian</label>
+                            <textarea name="advisor_notes" x-model="noteForm.advisor_notes" rows="4" required placeholder="Tuliskan hasil evaluasi studi, arahan KRS, atau catatan penting untuk mahasiswa..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100"></textarea>
                         </div>
 
                         <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2">

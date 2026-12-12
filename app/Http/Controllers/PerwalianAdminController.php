@@ -329,7 +329,7 @@ class PerwalianAdminController extends Controller
                 Rule::exists('academic_advisors', 'student_id')->where(fn ($q) => $q->where('advisor_id', $schedule->advisor_id)),
             ],
             'session_type' => ['required', 'string', Rule::in([AdvisingSession::TYPE_MANDATORY, AdvisingSession::TYPE_CONSULTATION])],
-            'study_plan' => ['required', 'string', 'min:3', 'max:3000'],
+            'study_plan' => ['nullable', 'string', 'max:3000'],
             'advisor_notes' => ['required', 'string', 'min:3', 'max:2000'],
         ]);
 
@@ -358,6 +358,10 @@ class PerwalianAdminController extends Controller
                 ->first();
         }
 
+        $defaultStudyPlan = trim((string) ($validated['study_plan'] ?? '')) !== ''
+            ? trim((string) $validated['study_plan'])
+            : "Perwalian terjadwal ({$schedule->day_name}, {$schedule->schedule_date->locale('id')->translatedFormat('d M Y')} · {$schedule->time_range} · Kelas {$schedule->class_type_label} / {$schedule->delivery_mode_label})";
+
         if ($session) {
             $session->update([
                 'advisor_id' => $schedule->advisor_id,
@@ -365,7 +369,7 @@ class PerwalianAdminController extends Controller
                 'ips_previous' => $session->ips_previous ?? $ipsPrevious,
                 'ipk_current' => $session->ipk_current ?? $ipkCurrent,
                 'sks_planned' => $session->sks_planned ?? $sksPlanned,
-                'study_plan' => $validated['study_plan'],
+                'study_plan' => $session->study_plan ?: $defaultStudyPlan,
                 'advisor_notes' => $validated['advisor_notes'],
                 'status' => 'approved',
                 'reviewed_at' => now(),
@@ -380,7 +384,7 @@ class PerwalianAdminController extends Controller
                 'ips_previous' => $ipsPrevious,
                 'ipk_current' => $ipkCurrent,
                 'sks_planned' => $sksPlanned,
-                'study_plan' => $validated['study_plan'],
+                'study_plan' => $defaultStudyPlan,
                 'advisor_notes' => $validated['advisor_notes'],
                 'status' => 'approved',
                 'reviewed_at' => now(),
