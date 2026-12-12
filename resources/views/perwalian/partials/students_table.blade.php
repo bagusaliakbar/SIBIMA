@@ -82,27 +82,9 @@
                         @endif
                         @if($snapshot)
                             <div class="mt-1 flex flex-wrap items-center gap-1.5">
-                                @if($snapshot->krs_submitted && ! empty($snapshot->krs_courses))
-                                    <button
-                                        type="button"
-                                        data-krs-payload="{{ json_encode([
-                                            'studentName' => $student->name,
-                                            'studentIdentifier' => $student->identifier ?? '-',
-                                            'historyUrl' => route('perwalian.students.krs-history', $student),
-                                            'syncUrl' => in_array($user->role, ['admin', 'kaprodi'], true) ? route('perwalian.students.sync-krs-history', $student) : '',
-                                            'krs' => $krsPayload,
-                                        ]) }}"
-                                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border bg-blue-50 hover:bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:hover:bg-blue-900/50 dark:text-blue-300 dark:border-blue-800/60 cursor-pointer transition-colors"
-                                        title="Klik untuk melihat riwayat KRS per semester"
-                                    >
-                                        <span>KRS ({{ $snapshot->krs_total_sks }} SKS)</span>
-                                        <span class="underline">Detail</span>
-                                    </button>
-                                @else
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border {{ $snapshot->krs_submitted ? 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60' : 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700' }}">
-                                        {{ $snapshot->krs_submitted ? 'KRS (' . $snapshot->krs_total_sks . ' SKS)' : 'KRS: Belum Ada Data' }}
-                                    </span>
-                                @endif
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border {{ $snapshot->krs_submitted ? 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60' : 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700' }}">
+                                    {{ $snapshot->krs_submitted ? 'KRS (' . $snapshot->krs_total_sks . ' SKS)' : 'KRS: Belum Ada Data' }}
+                                </span>
                                 @if($snapshot->ipk !== null)
                                     <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">IPK {{ number_format((float) $snapshot->ipk, 2) }}</span>
                                 @endif
