@@ -2,13 +2,7 @@
                     $topbarUser = Auth::user();
                     $topbarModules = collect(config('modules.items', []))
                         ->filter(fn ($m) => in_array($topbarUser->role ?? 'mahasiswa', $m['roles'] ?? [], true));
-                    $topbarActiveModuleKey = request()->routeIs('perwalian.*')
-                        ? 'perwalian'
-                        : (request()->routeIs('mbkm.*')
-                            ? 'mbkm'
-                            : (request()->routeIs('admin.academic-periods.*')
-                                ? session('active_module', 'skripsi')
-                                : 'skripsi'));
+                    $topbarActiveModuleKey = $resolvedActiveModule ?? 'skripsi';
                     $topbarCurrentModule = $topbarModules->get($topbarActiveModuleKey) ?? $topbarModules->first();
                     $topbarActivePeriod = null;
                     try {

@@ -453,3 +453,24 @@ test('perwalian dashboard renders distinct views for mahasiswa, dosen pa, and ka
         ->assertSee('Kepatuhan per Dosen PA')
         ->assertSee('Angkatan 2022');
 });
+
+test('shared pages like profile and library preserve active perwalian module until user switches back to skripsi', function () {
+    $dosen = User::factory()->create(['role' => 'dosen', 'is_active' => true]);
+
+    $this->actingAs($dosen)->get(route('perwalian.index'))->assertOk();
+
+    $this->actingAs($dosen)->get(route('profile.edit'))
+        ->assertOk()
+        ->assertSee('Beranda Perwalian PA')
+        ->assertDontSee('Tahapan Skripsi');
+
+    $this->actingAs($dosen)->get(route('repositories.index'))
+        ->assertOk()
+        ->assertSee('Beranda Perwalian PA');
+
+    $this->actingAs($dosen)->get(route('dashboard'))->assertOk();
+
+    $this->actingAs($dosen)->get(route('profile.edit'))
+        ->assertOk()
+        ->assertDontSee('Beranda Perwalian PA');
+});

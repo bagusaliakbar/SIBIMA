@@ -46,13 +46,7 @@
                 <div class="flex-1 overflow-y-auto py-6 custom-scrollbar relative z-10 transition-all duration-300"
                      :class="(sidebarCollapsed && !sidebarHovered) ? 'px-2 py-4' : 'px-4 py-6'">
                     @php
-                        $activeModule = request()->routeIs('perwalian.*')
-                            ? 'perwalian'
-                            : (request()->routeIs('mbkm.*')
-                                ? 'mbkm'
-                                : (request()->routeIs('admin.academic-periods.*')
-                                    ? session('active_module', 'skripsi')
-                                    : 'skripsi'));
+                        $activeModule = $resolvedActiveModule ?? 'skripsi';
                         $activeModuleConfig = config("modules.items.{$activeModule}") ?? config('modules.items.skripsi');
                         $moduleHomeRoute = $activeModuleConfig['route'] ?? 'dashboard';
                         $isModuleHomeActive = match ($activeModule) {

@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -24,5 +26,54 @@ class AppServiceProvider extends ServiceProvider
         if (request()->server('HTTP_X_FORWARDED_PROTO') === 'https' || request()->isSecure() || app()->environment('production')) {
             \Illuminate\Support\Facades\URL::forceScheme('https');
         }
+
+        View::composer(['layouts.partials.sidebar', 'layouts.partials.topbar'], function ($view) {
+            $request = request();
+            $sharedRoutes = [
+                'profile.*',
+                'chat.*',
+                'calendar.*',
+                'repositories.*',
+                'guidance-documents.*',
+                'faqs.*',
+                'notifications.*',
+                'admin.academic-periods.*',
+            ];
+
+            $resolvedActiveModule = 'skripsi';
+
+            if ($request->routeIs('perwalian.*')) {
+                $resolvedActiveModule = 'perwalian';
+                if ($request->hasSession()) {
+                    $request->session()->put('active_module', 'perwalian');
+                }
+            } elseif ($request->routeIs('mbkm.*')) {
+                $resolvedActiveModule = 'mbkm';
+                if ($request->hasSession()) {
+                    $request->session()->put('active_module', 'mbkm');
+                }
+            } elseif ($request->routeIs(...$sharedRoutes)) {
+                $candidate = $request->hasSession()
+                    ? ($request->session()->get('active_module') ?? $request->cookie('sibima_last_module'))
+                    : $request->cookie('sibima_last_module');
+                $configured = config("modules.items.{$candidate}");
+                $role = Auth::user()?->role ?? 'mahasiswa';
+
+                if (
+                    is_string($candidate)
+                    && is_array($configured)
+                    && ($configured['is_available'] ?? false)
+                    && in_array($role, $configured['roles'] ?? [], true)
+                ) {
+                    $resolvedActiveModule = $candidate;
+                }
+            } else {
+                if ($request->hasSession()) {
+                    $request->session()->put('active_module', 'skripsi');
+                }
+            }
+
+            $view->with('resolvedActiveModule', $resolvedActiveModule);
+        });
     }
 }
