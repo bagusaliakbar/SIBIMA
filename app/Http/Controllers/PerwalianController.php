@@ -814,6 +814,120 @@ class PerwalianController extends Controller
         return false;
     }
 
+    public function history(Request $request)
+    {
+        $user = Auth::user();
+        if (! $user || ! in_array($user->role, ['mahasiswa', 'dosen', 'kaprodi', 'admin'], true)) {
+            abort(403);
+        }
+
+        if (! config('modules.items.perwalian.is_available', false)) {
+            return redirect()->route('portal.index')
+                ->with('info', 'Modul Perwalian Akademik segera hadir (Coming Soon).');
+        }
+
+        $request->session()->put('active_module', 'perwalian');
+
+        $periods = AcademicPeriod::orderByDesc('is_active')
+            ->orderByDesc('start_date')
+            ->orderByDesc('id')
+            ->get();
+
+        $baseQuery = AdvisingSession::query();
+        if ($user->role === 'mahasiswa') {
+            $baseQuery->where('student_id', $user->id);
+        } elseif ($user->role === 'dosen') {
+            $baseQuery->where('advisor_id', $user->id);
+        }
+
+        if ($request->filled('period_id')) {
+            $baseQuery->where('academic_period_id', (int) $request->input('period_id'));
+        }
+
+        $latestSession = (clone $baseQuery)->orderByDesc('session_date')->orderByDesc('id')->first();
+
+        $stats = [
+            'total_sessions' => (clone $baseQuery)->count(),
+            'unique_periods' => (clone $baseQuery)->distinct()->count('academic_period_id'),
+            'with_advisor_notes' => (clone $baseQuery)->whereNotNull('advisor_notes')->where('advisor_notes', '!=', '')->count(),
+            'unique_students' => $user->role === 'mahasiswa'
+                ? 1
+                : (clone $baseQuery)->distinct()->count('student_id'),
+            'latest_date' => $latestSession?->session_date?->locale('id')->translatedFormat('d M Y') ?? '-',
+        ];
+
+        $isManager = in_array($user->role, ['admin', 'kaprodi'], true);
+
+        $sessionsQuery = AdvisingSession::with([
+            'academicPeriod',
+            'student:id,name,identifier,study_program,entry_year,avatar',
+            'advisor:id,name,identifier,avatar',
+        ]);
+
+        if ($user->role === 'mahasiswa') {
+            $sessionsQuery->where('student_id', $user->id);
+        } elseif ($user->role === 'dosen') {
+            $sessionsQuery->where('advisor_id', $user->id);
+        }
+
+        if ($request->filled('period_id')) {
+            $sessionsQuery->where('academic_period_id', (int) $request->input('period_id'));
+        }
+
+        if ($isManager && $request->filled('advisor_id')) {
+            $sessionsQuery->where('advisor_id', (int) $request->input('advisor_id'));
+        }
+
+        if ($user->role !== 'mahasiswa' && $request->filled('entry_year')) {
+            $entryYear = $request->input('entry_year');
+            $sessionsQuery->whereHas('student', fn ($sq) => $sq->where('entry_year', $entryYear));
+        }
+
+        if ($request->filled('search')) {
+            $search = trim((string) $request->input('search'));
+            $sessionsQuery->where(function ($q) use ($search, $user) {
+                $q->where('study_plan', 'like', "%{$search}%")
+                    ->orWhere('advisor_notes', 'like', "%{$search}%");
+                if ($user->role === 'mahasiswa') {
+                    $q->orWhere('student_notes', 'like', "%{$search}%");
+                } else {
+                    $q->orWhereHas('student', fn ($sq) => $sq->where('name', 'like', "%{$search}%")->orWhere('identifier', 'like', "%{$search}%"));
+                }
+            });
+        }
+
+        $sessions = $sessionsQuery
+            ->orderByDesc('session_date')
+            ->orderByDesc('id')
+            ->paginate(15)
+            ->withQueryString();
+
+        $advisors = $isManager
+            ? User::whereIn('role', ['dosen', 'kaprodi'])
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name', 'identifier'])
+            : collect();
+
+        $entryYears = $user->role !== 'mahasiswa'
+            ? User::where('role', 'mahasiswa')
+                ->where('is_active', true)
+                ->whereNotNull('entry_year')
+                ->distinct()
+                ->orderByDesc('entry_year')
+                ->pluck('entry_year')
+            : collect();
+
+        return view('perwalian.history', compact(
+            'user',
+            'periods',
+            'sessions',
+            'stats',
+            'advisors',
+            'entryYears'
+        ));
+    }
+
     public function academicHistory(Request $request)
     {
         $user = $request->user();

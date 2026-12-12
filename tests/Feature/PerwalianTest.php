@@ -694,3 +694,64 @@ test('advisor can record advising notes from scheduled slot directly into studen
         ->assertOk()
         ->assertHeader('content-type', 'application/pdf');
 });
+
+test('riwayat perwalian menu and page are accessible and properly scoped for mahasiswa, dosen, and kaprodi', function () {
+    $period = createActiveAcademicPeriod();
+    $kaprodi = User::factory()->create(['role' => 'kaprodi', 'is_active' => true]);
+    $dosenA = User::factory()->create(['role' => 'dosen', 'name' => 'Dosen Riwayat A', 'is_active' => true]);
+    $dosenB = User::factory()->create(['role' => 'dosen', 'name' => 'Dosen Riwayat B', 'is_active' => true]);
+
+    $studentA = User::factory()->create(['role' => 'mahasiswa', 'name' => 'Mhs Riwayat A', 'identifier' => 'D1A240101', 'entry_year' => 2024, 'is_active' => true]);
+    $studentB = User::factory()->create(['role' => 'mahasiswa', 'name' => 'Mhs Riwayat B', 'identifier' => 'D1A240102', 'entry_year' => 2024, 'is_active' => true]);
+
+    AdvisingSession::create([
+        'academic_period_id' => $period->id,
+        'student_id' => $studentA->id,
+        'advisor_id' => $dosenA->id,
+        'session_type' => AdvisingSession::TYPE_MANDATORY,
+        'session_date' => now()->toDateString(),
+        'study_plan' => 'Rencana studi milik mahasiswa A.',
+        'advisor_notes' => 'Arahan PA untuk mahasiswa A.',
+        'status' => 'approved',
+        'reviewed_at' => now(),
+    ]);
+
+    AdvisingSession::create([
+        'academic_period_id' => $period->id,
+        'student_id' => $studentB->id,
+        'advisor_id' => $dosenB->id,
+        'session_type' => AdvisingSession::TYPE_MANDATORY,
+        'session_date' => now()->toDateString(),
+        'study_plan' => 'Rencana studi milik mahasiswa B.',
+        'advisor_notes' => 'Arahan PA untuk mahasiswa B.',
+        'status' => 'approved',
+        'reviewed_at' => now(),
+    ]);
+
+    $this->actingAs($studentA)
+        ->get(route('perwalian.history.index'))
+        ->assertOk()
+        ->assertSee('Riwayat Perwalian')
+        ->assertSee('Rencana studi milik mahasiswa A.')
+        ->assertDontSee('Rencana studi milik mahasiswa B.');
+
+    $this->actingAs($dosenA)
+        ->get(route('perwalian.history.index'))
+        ->assertOk()
+        ->assertSee('Riwayat Perwalian')
+        ->assertSee('Mhs Riwayat A')
+        ->assertDontSee('Mhs Riwayat B');
+
+    $this->actingAs($kaprodi)
+        ->get(route('perwalian.history.index'))
+        ->assertOk()
+        ->assertSee('Riwayat Perwalian')
+        ->assertSee('Mhs Riwayat A')
+        ->assertSee('Mhs Riwayat B');
+
+    $this->actingAs($kaprodi)
+        ->get(route('perwalian.history.index', ['advisor_id' => $dosenB->id, 'period_id' => $period->id]))
+        ->assertOk()
+        ->assertSee('Mhs Riwayat B')
+        ->assertDontSee('Mhs Riwayat A');
+});
