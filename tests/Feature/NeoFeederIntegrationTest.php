@@ -692,4 +692,11 @@ test('sync period pulls KHS grades, detects D/E repeat courses in EWS and academ
         ->and($student->study_program)->toBe('Sistem Informasi')
         ->and((int) $student->entry_year)->toBe(2023)
         ->and($graduatedStudent->is_active)->toBeFalse();
+
+    // Sequential JSON mode for sync-history returns per-period JSON without 504 timeout
+    $this->actingAs($kaprodi)
+        ->postJson(route('perwalian.neo-feeder.sync-history'), ['period_codes_text' => '20252'])
+        ->assertOk()
+        ->assertJsonPath('ok', true)
+        ->assertJsonPath('period_code', '20252');
 });

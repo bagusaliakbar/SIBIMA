@@ -240,29 +240,138 @@
                     @endif
                 </form>
 
-                {{-- Multi-Semester History Sync --}}
-                <form action="{{ route('perwalian.neo-feeder.sync-history') }}" method="POST" class="p-5 sm:p-6 border-t border-slate-200 dark:border-slate-800 space-y-3 bg-slate-50/40 dark:bg-slate-800/20">
+                {{-- Multi-Semester History Sync (Sequential AJAX per period to prevent 504 timeout) --}}
+                <form
+                    action="{{ route('perwalian.neo-feeder.sync-history') }}"
+                    method="POST"
+                    x-data="{
+                        codesText: @js(old('period_codes_text', '20241, 20242, 20251, 20252, 20261')),
+                        syncing: false,
+                        currentIndex: 0,
+                        totalCount: 0,
+                        currentCode: '',
+                        errorMsg: '',
+                        results: [],
+                        async runMultiSync() {
+                            if (this.syncing) return;
+                            const codes = [...new Set(
+                                (this.codesText || '')
+                                    .split(/[\r\n,;]+/)
+                                    .map((s) => s.replace(/[^0-9]/g, '').trim())
+                                    .filter((s) => /^\d{4}[123]$/.test(s))
+                            )].slice(0, 10);
+
+                            if (codes.length === 0) {
+                                this.errorMsg = 'Masukkan minimal 1 kode periode PDDIKTI yang valid (5 digit, misal 20241).';
+                                return;
+                            }
+
+                            this.syncing = true;
+                            this.errorMsg = '';
+                            this.results = [];
+                            this.totalCount = codes.length;
+                            this.currentIndex = 0;
+
+                            const token = document.querySelector('meta[name=csrf-token]')?.getAttribute('content') || '';
+
+                            for (let i = 0; i < codes.length; i++) {
+                                const code = codes[i];
+                                this.currentIndex = i + 1;
+                                this.currentCode = code;
+
+                                try {
+                                    const res = await fetch(@js(route('perwalian.neo-feeder.sync-history')), {
+                                        method: 'POST',
+                                        headers: {
+                                            'Accept': 'application/json',
+                                            'Content-Type': 'application/json',
+                                            'X-CSRF-TOKEN': token,
+                                        },
+                                        body: JSON.stringify({ period_codes_text: code }),
+                                    });
+                                    const data = await res.json().catch(() => ({}));
+                                    if (!res.ok || !data.ok) {
+                                        this.results.push({
+                                            code,
+                                            ok: false,
+                                            message: data.message || `Gagal (HTTP ${res.status})`,
+                                        });
+                                    } else {
+                                        this.results.push({
+                                            code,
+                                            ok: true,
+                                            message: data.message || `${code} selesai`,
+                                        });
+                                    }
+                                } catch (err) {
+                                    this.results.push({
+                                        code,
+                                        ok: false,
+                                        message: err?.message || 'Koneksi terputus / timeout',
+                                    });
+                                }
+                            }
+
+                            this.syncing = false;
+                            this.currentCode = '';
+                        }
+                    }"
+                    @submit.prevent="runMultiSync()"
+                    class="p-5 sm:p-6 border-t border-slate-200 dark:border-slate-800 space-y-3 bg-slate-50/40 dark:bg-slate-800/20"
+                >
                     @csrf
                     <div>
                         <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">Sinkronisasi Riwayat Multi-Semester</h3>
                         <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                            Masukkan beberapa kode semester PDDIKTI (maks. 10 periode, pisahkan koma) untuk menarik history KRS &amp; IPS/IPK lintas semester sekaligus.
+                            Masukkan beberapa kode semester PDDIKTI (maks. 10 periode, pisahkan koma). Sistem menarik satu per satu secara bertahap agar terhindar dari timeout.
                         </p>
                     </div>
                     <input
                         type="text"
                         name="period_codes_text"
-                        value="{{ old('period_codes_text', '20241, 20242, 20251, 20252, 20261') }}"
+                        x-model="codesText"
                         placeholder="20241, 20242, 20251, 20252, 20261"
                         required
-                        class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono text-slate-800 dark:text-slate-100 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
+                        :disabled="syncing"
+                        class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono text-slate-800 dark:text-slate-100 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 disabled:opacity-60"
                     />
+                    <p x-show="errorMsg" x-cloak class="text-xs font-semibold text-rose-600 dark:text-rose-400" x-text="errorMsg"></p>
+
+                    <div x-show="syncing" x-cloak class="space-y-1.5">
+                        <div class="flex items-center justify-between text-[11px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+                            <span x-text="`Memproses ${currentIndex}/${totalCount}: ${currentCode}...`"></span>
+                            <span x-text="`${Math.round((currentIndex / Math.max(1, totalCount)) * 100)}%`"></span>
+                        </div>
+                        <div class="h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                            <div class="h-full bg-orange-600 transition-all duration-300" :style="`width: ${Math.round((currentIndex / Math.max(1, totalCount)) * 100)}%`"></div>
+                        </div>
+                    </div>
+
+                    <ul x-show="results.length > 0" x-cloak class="space-y-1.5 max-h-44 overflow-y-auto">
+                        <template x-for="item in results" :key="item.code">
+                            <li
+                                :class="item.ok
+                                    ? 'bg-emerald-50/80 border-emerald-200 text-emerald-800 dark:bg-emerald-950/30 dark:border-emerald-800/60 dark:text-emerald-300'
+                                    : 'bg-rose-50/80 border-rose-200 text-rose-800 dark:bg-rose-950/30 dark:border-rose-800/60 dark:text-rose-300'"
+                                class="px-3 py-2 rounded-xl border text-[11px] flex items-start gap-2"
+                            >
+                                <span class="font-mono font-bold shrink-0" x-text="item.code"></span>
+                                <span class="leading-snug" x-text="item.message"></span>
+                            </li>
+                        </template>
+                    </ul>
+
                     <button
                         type="submit"
                         @disabled(! $setting->hasCredentials())
+                        :disabled="syncing || {{ $setting->hasCredentials() ? 'false' : 'true' }}"
                         class="w-full h-10 px-4 rounded-xl bg-white hover:bg-slate-50 disabled:opacity-60 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:cursor-not-allowed"
                     >
-                        Tarik Riwayat Multi-Semester
+                        <svg x-show="syncing" x-cloak class="w-4 h-4 animate-spin text-orange-600" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                        </svg>
+                        <span x-text="syncing ? 'Menarik Data...' : 'Tarik Riwayat Multi-Semester'">Tarik Riwayat Multi-Semester</span>
                     </button>
                 </form>
 

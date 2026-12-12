@@ -183,9 +183,10 @@ class NeoFeederService
         return false;
     }
 
-    public function syncPeriod(NeoFeederSetting $setting, AcademicPeriod $period): array
+    public function syncPeriod(NeoFeederSetting $setting, AcademicPeriod $period, ?string $token = null): array
     {
-        $token = $this->getToken($setting);
+        @set_time_limit(180);
+        $token = $token ?: $this->getToken($setting);
 
         $localStudents = User::where('role', 'mahasiswa')
             ->where('is_active', true)
@@ -214,22 +215,27 @@ class NeoFeederService
             $prodiFilterSql = " AND id_prodi IN ({$quoted})";
         }
 
-        $nimChunks = $localStudents
-            ->pluck('identifier')
-            ->map(fn ($id) => trim((string) $id))
-            ->filter()
-            ->unique()
-            ->chunk(80);
+        $useProdiBulk = ! empty($prodiIds);
+        $nimChunks = $useProdiBulk
+            ? collect()
+            : $localStudents
+                ->pluck('identifier')
+                ->map(fn ($id) => trim((string) $id))
+                ->filter()
+                ->unique()
+                ->chunk(150);
 
         // 1. Fetch KRS rows for local students in the target period
         $krsByStudentId = [];
-        $krsRows = $this->fetchByStudentNims(
-            $setting,
-            $token,
-            'GetKRSMahasiswa',
-            "id_periode = '{$periodCode}'{$prodiFilterSql}",
-            $nimChunks
-        );
+        $krsRows = $useProdiBulk
+            ? $this->fetchPaginated($setting, $token, 'GetKRSMahasiswa', "id_periode = '{$periodCode}'{$prodiFilterSql}")
+            : $this->fetchByStudentNims(
+                $setting,
+                $token,
+                'GetKRSMahasiswa',
+                "id_periode = '{$periodCode}'",
+                $nimChunks
+            );
 
         foreach ($krsRows as $row) {
             $nim = strtolower(trim((string) ($row['nim'] ?? '')));
@@ -264,13 +270,15 @@ class NeoFeederService
 
         // 2. Fetch AKM (current semester + previous semester fallback for IPS/IPK on active period)
         $akmByStudentId = [];
-        $akmCurrentRows = $this->fetchByStudentNims(
-            $setting,
-            $token,
-            'GetListPerkuliahanMahasiswa',
-            "id_semester = '{$periodCode}'{$prodiFilterSql}",
-            $nimChunks
-        );
+        $akmCurrentRows = $useProdiBulk
+            ? $this->fetchPaginated($setting, $token, 'GetListPerkuliahanMahasiswa', "id_semester = '{$periodCode}'{$prodiFilterSql}")
+            : $this->fetchByStudentNims(
+                $setting,
+                $token,
+                'GetListPerkuliahanMahasiswa',
+                "id_semester = '{$periodCode}'",
+                $nimChunks
+            );
 
         foreach ($akmCurrentRows as $row) {
             $nim = strtolower(trim((string) ($row['nim'] ?? '')));
@@ -290,13 +298,15 @@ class NeoFeederService
 
         $prevCode = $this->previousSemesterCode($periodCode);
         if ($prevCode && $period->is_active) {
-            $akmPrevRows = $this->fetchByStudentNims(
-                $setting,
-                $token,
-                'GetListPerkuliahanMahasiswa',
-                "id_semester = '{$prevCode}'{$prodiFilterSql}",
-                $nimChunks
-            );
+            $akmPrevRows = $useProdiBulk
+                ? $this->fetchPaginated($setting, $token, 'GetListPerkuliahanMahasiswa', "id_semester = '{$prevCode}'{$prodiFilterSql}")
+                : $this->fetchByStudentNims(
+                    $setting,
+                    $token,
+                    'GetListPerkuliahanMahasiswa',
+                    "id_semester = '{$prevCode}'",
+                    $nimChunks
+                );
 
             foreach ($akmPrevRows as $row) {
                 $nim = strtolower(trim((string) ($row['nim'] ?? '')));
@@ -332,13 +342,15 @@ class NeoFeederService
         // 2b. Fetch KHS (course grades) for the target period gracefully
         $khsByStudentId = [];
         try {
-            $khsRows = $this->fetchByStudentNims(
-                $setting,
-                $token,
-                'GetRekapKHSMahasiswa',
-                "id_periode = '{$periodCode}'{$prodiFilterSql}",
-                $nimChunks
-            );
+            $khsRows = $useProdiBulk
+                ? $this->fetchPaginated($setting, $token, 'GetRekapKHSMahasiswa', "id_periode = '{$periodCode}'{$prodiFilterSql}")
+                : $this->fetchByStudentNims(
+                    $setting,
+                    $token,
+                    'GetRekapKHSMahasiswa',
+                    "id_periode = '{$periodCode}'",
+                    $nimChunks
+                );
         } catch (\Throwable $e) {
             $khsRows = [];
         }
@@ -801,6 +813,8 @@ class NeoFeederService
 
     public function syncMultiplePeriods(NeoFeederSetting $setting, array $periodCodes): array
     {
+        @set_time_limit(180);
+
         $codes = collect($periodCodes)
             ->map(fn ($code) => preg_replace('/[^0-9]/', '', trim((string) $code)))
             ->filter(fn ($code) => preg_match('/^\d{4}[123]$/', $code))
@@ -813,12 +827,13 @@ class NeoFeederService
             throw new RuntimeException('Tidak ada kode periode PDDIKTI yang valid (format 5 digit, misal 20241).');
         }
 
+        $token = $this->getToken($setting);
         $totalKrsRows = 0;
         $syncedPeriods = [];
 
         foreach ($codes as $code) {
             $period = $this->resolveOrCreatePeriod($code);
-            $result = $this->syncPeriod($setting, $period);
+            $result = $this->syncPeriod($setting, $period, $token);
             $totalKrsRows += $result['krs_submitted'];
             $syncedPeriods[] = $period->code;
         }

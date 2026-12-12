@@ -196,6 +196,54 @@ class NeoFeederController extends Controller
         $codes = preg_split('/[\r\n,;]+/', (string) $validated['period_codes_text']) ?: [];
         $setting = NeoFeederSetting::current();
 
+        if ($request->expectsJson()) {
+            $firstValidCode = collect($codes)
+                ->map(fn ($c) => preg_replace('/[^0-9]/', '', trim((string) $c)))
+                ->first(fn ($c) => (bool) preg_match('/^\d{4}[123]$/', $c));
+
+            if (! $firstValidCode) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => 'Kode periode PDDIKTI tidak valid (harus 5 digit, misal 20241).',
+                ], 422);
+            }
+
+            try {
+                $period = $neoFeederService->resolveOrCreatePeriod($firstValidCode);
+                $summary = $neoFeederService->syncPeriod($setting, $period);
+                $khsPart = ($summary['khs_updated'] ?? 0) > 0
+                    ? ", {$summary['khs_updated']} KHS"
+                    : '';
+                $summaryText = "Periode {$period->name} ({$period->code}): {$summary['krs_submitted']} KRS, {$summary['akm_updated']} AKM{$khsPart}.";
+
+                $setting->update([
+                    'last_synced_at' => now(),
+                    'last_sync_summary' => $summaryText,
+                ]);
+
+                ActivityLog::log(
+                    'Sinkronisasi Riwayat Semester Neo Feeder',
+                    $summaryText,
+                    'Perwalian',
+                    $period
+                );
+
+                return response()->json([
+                    'ok' => true,
+                    'period_code' => $period->code,
+                    'period_name' => $period->name,
+                    'summary' => $summary,
+                    'message' => $summaryText,
+                ]);
+            } catch (\Throwable $e) {
+                return response()->json([
+                    'ok' => false,
+                    'period_code' => $firstValidCode,
+                    'message' => $e->getMessage(),
+                ], 422);
+            }
+        }
+
         try {
             $summary = $neoFeederService->syncMultiplePeriods($setting, $codes);
             $codesLabel = implode(', ', $summary['period_codes']);
