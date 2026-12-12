@@ -217,7 +217,14 @@ class PerwalianAdminController extends Controller
         $advisorSchedules = AdvisingSchedule::with(['advisor:id,name,identifier', 'academicPeriod:id,name,code,is_active'])
             ->when($selectedPeriod, fn ($q) => $q->where('academic_period_id', $selectedPeriod->id))
             ->when($request->filled('advisor_id'), fn ($q) => $q->where('advisor_id', (int) $request->input('advisor_id')))
-            ->when($request->filled('class_type'), fn ($q) => $q->where('class_type', $request->input('class_type')))
+            ->when($request->filled('class_type'), function ($q) use ($request) {
+                $type = $request->input('class_type');
+                if (in_array($type, [AdvisingSchedule::CLASS_REGULAR, AdvisingSchedule::CLASS_KARYAWAN], true)) {
+                    $q->whereIn('class_type', [$type, AdvisingSchedule::CLASS_BOTH]);
+                } else {
+                    $q->where('class_type', $type);
+                }
+            })
             ->when($request->filled('delivery_mode'), fn ($q) => $q->where('delivery_mode', $request->input('delivery_mode')))
             ->orderBy('schedule_date')
             ->orderBy('start_time')

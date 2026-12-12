@@ -356,7 +356,7 @@
                                 $isPast = $slot->schedule_date->isPast() && ! $isToday;
                             @endphp
                             <article
-                                x-show="mineClassFilter === 'all' || mineClassFilter === '{{ $slot->class_type }}'"
+                                x-show="mineClassFilter === 'all' || mineClassFilter === '{{ $slot->class_type }}' || '{{ $slot->class_type }}' === 'both'"
                                 class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-orange-200 dark:hover:border-orange-800/60 transition-colors flex flex-col justify-between overflow-hidden shadow-xs"
                             >
                                 <div class="p-4 sm:p-5 flex items-start gap-4">
@@ -375,7 +375,14 @@
                                     <div class="min-w-0 flex-1 space-y-2.5">
                                         <div class="flex flex-wrap items-center justify-between gap-2">
                                             <div class="flex flex-wrap items-center gap-1.5">
-                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {{ $slot->class_type === 'karyawan' ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60' : 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60' }}">
+                                                @php
+                                                    $classBadgeClass = match ($slot->class_type) {
+                                                        'karyawan' => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
+                                                        'both' => 'bg-orange-50 text-orange-800 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800/60',
+                                                        default => 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60',
+                                                    };
+                                                @endphp
+                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {{ $classBadgeClass }}">
                                                     {{ $slot->class_type_label }}
                                                 </span>
                                                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {{ $slot->delivery_mode === 'online' ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700' }}">
@@ -566,7 +573,14 @@
                                     {{ $slot->time_range }}
                                 </td>
                                 <td class="px-4 py-3.5 whitespace-nowrap">
-                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {{ $slot->class_type === 'karyawan' ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60' : 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60' }}">
+                                    @php
+                                        $tableClassBadge = match ($slot->class_type) {
+                                            'karyawan' => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
+                                            'both' => 'bg-orange-50 text-orange-800 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800/60',
+                                            default => 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60',
+                                        };
+                                    @endphp
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {{ $tableClassBadge }}">
                                         {{ $slot->class_type_label }}
                                     </span>
                                 </td>

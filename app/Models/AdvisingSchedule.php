@@ -8,10 +8,12 @@ class AdvisingSchedule extends Model
 {
     public const CLASS_REGULAR = 'regular';
     public const CLASS_KARYAWAN = 'karyawan';
+    public const CLASS_BOTH = 'both';
 
     public const CLASS_TYPES = [
         self::CLASS_REGULAR => 'Reguler',
         self::CLASS_KARYAWAN => 'Karyawan',
+        self::CLASS_BOTH => 'Reguler & Karyawan',
     ];
 
     public const MODE_ONLINE = 'online';
