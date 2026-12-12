@@ -806,6 +806,26 @@ class PerwalianController extends Controller
         return false;
     }
 
+    public function academicHistory(Request $request)
+    {
+        $user = $request->user();
+        abort_unless($user && $user->role === 'mahasiswa', 403);
+
+        $activeAcademicPeriod = AcademicPeriod::active();
+        $academicSnapshots = StudentAcademicSnapshot::with('academicPeriod')
+            ->where('student_id', $user->id)
+            ->get()
+            ->filter(fn ($s) => $s->krs_submitted || $s->ips !== null || $s->ipk !== null || (bool) $s->academicPeriod?->is_active)
+            ->sortByDesc(fn ($s) => $s->academicPeriod?->code ?? '')
+            ->values();
+
+        return view('perwalian.academic_history', [
+            'user' => $user,
+            'academicSnapshots' => $academicSnapshots,
+            'activeAcademicPeriod' => $activeAcademicPeriod,
+        ]);
+    }
+
     private function formatStudentKrsHistory(User $student): array
     {
         return StudentAcademicSnapshot::with('academicPeriod')

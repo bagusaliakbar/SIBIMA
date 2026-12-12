@@ -44,7 +44,7 @@ class ProfileController extends Controller
             $academicSnapshots = StudentAcademicSnapshot::with('academicPeriod')
                 ->where('student_id', $user->id)
                 ->get()
-                ->filter(fn ($s) => $s->krs_submitted || $s->ips !== null || $s->ipk !== null || (bool) $s->academicPeriod?->is_active)
+                ->filter(fn ($s) => ! (bool) $s->academicPeriod?->is_active && ($s->krs_submitted || $s->ips !== null || $s->ipk !== null))
                 ->sortByDesc(fn ($s) => $s->academicPeriod?->code ?? '')
                 ->values();
             $activeAcademicPeriod = AcademicPeriod::active();

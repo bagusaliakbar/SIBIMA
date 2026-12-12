@@ -1,4 +1,5 @@
 @php
+    $previousOnly = $previousOnly ?? true;
     $snapshots = ($academicSnapshots ?? collect())->values();
     $defaultSnapshot = $snapshots->firstWhere('academic_period_id', $activeAcademicPeriod?->id) ?? $snapshots->first();
 @endphp
@@ -9,27 +10,47 @@
 >
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200/80 dark:border-slate-800">
         <div>
-            <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Riwayat Akademik &amp; Kartu Rencana Studi (KRS)</h2>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                {{ $previousOnly ? 'Riwayat Akademik Semester Sebelumnya' : 'Riwayat Akademik & Kartu Rencana Studi (KRS)' }}
+            </h2>
             <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Data akademik tersinkronisasi dari Neo Feeder PDDIKTI untuk keperluan perwalian dan pemantauan studi.
+                @if($previousOnly)
+                    Ringkasan KRS dan prestasi akademik dari semester sebelumnya yang telah tersinkronisasi dari Neo Feeder PDDIKTI.
+                @else
+                    Data akademik tersinkronisasi dari Neo Feeder PDDIKTI untuk seluruh semester (aktif maupun riwayat).
+                @endif
             </p>
         </div>
 
-        @if($snapshots->count() > 1)
-            <select
-                x-model="selectedId"
-                aria-label="Pilih Periode Akademik"
-                class="h-10 pl-3.5 pr-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
-            >
-                @foreach($snapshots as $snap)
-                    <option value="{{ $snap->id }}">{{ $snap->academicPeriod?->name ?? ('Periode #' . $snap->academic_period_id) }}</option>
-                @endforeach
-            </select>
-        @elseif($defaultSnapshot)
-            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700">
-                {{ $defaultSnapshot->academicPeriod?->name ?? '-' }}
-            </span>
-        @endif
+        <div class="flex flex-wrap items-center gap-2.5">
+            @if($previousOnly)
+                <a
+                    href="{{ route('perwalian.academic-history') }}"
+                    class="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm transition-colors"
+                >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                    </svg>
+                    Lihat Semester Aktif &amp; Lengkap
+                </a>
+            @endif
+
+            @if($snapshots->count() > 1)
+                <select
+                    x-model="selectedId"
+                    aria-label="Pilih Periode Akademik"
+                    class="h-10 pl-3.5 pr-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
+                >
+                    @foreach($snapshots as $snap)
+                        <option value="{{ $snap->id }}">{{ $snap->academicPeriod?->name ?? ('Periode #' . $snap->academic_period_id) }}</option>
+                    @endforeach
+                </select>
+            @elseif($defaultSnapshot)
+                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700">
+                    {{ $defaultSnapshot->academicPeriod?->name ?? '-' }}
+                </span>
+            @endif
+        </div>
     </div>
 
     @if($snapshots->isNotEmpty())

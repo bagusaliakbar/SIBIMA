@@ -722,6 +722,12 @@
                                 </a>
                             @endif
                             @if(Auth::user()->role === 'mahasiswa')
+                                <a href="{{ route('perwalian.academic-history') }}"
+                                   data-tooltip="Riwayat Akademik & KRS" title="Riwayat Akademik & KRS"
+                                   class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('perwalian.academic-history') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
+                                    <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('perwalian.academic-history') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
+                                    <span class="sidebar-text">Riwayat Akademik &amp; KRS</span>
+                                </a>
                                 <a href="{{ route('perwalian.control-card') }}"
                                    target="_blank"
                                    data-tooltip="Kartu Kendali PDF" title="Kartu Kendali PDF"

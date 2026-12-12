@@ -267,20 +267,32 @@ test('sync period pulls krs and akm into snapshots and surfaces them across perw
         ->assertSee('SI501')
         ->assertSee('Sistem Informasi Manajemen');
 
-    // Student Profile shows Akademik & KRS tab with synced courses, while Dosen Profile does not
+    // Student dedicated Riwayat Akademik & KRS page shows active + historical courses, while Dosen gets 403
     $this->actingAs($studentWithKrs)
-        ->get(route('profile.edit'))
+        ->get(route('perwalian.academic-history'))
         ->assertOk()
-        ->assertSee('Akademik &amp; KRS', false)
+        ->assertSee('Riwayat Akademik &amp; KRS', false)
         ->assertSee('SI501')
         ->assertSee('Sistem Informasi Manajemen')
         ->assertSee('Basis Data Lanjut')
         ->assertSee('7 SKS');
 
     $this->actingAs($dosen)
+        ->get(route('perwalian.academic-history'))
+        ->assertForbidden();
+
+    // Student Profile Akademik & KRS tab scopes to previous semesters only (excludes active semester)
+    $this->actingAs($studentWithKrs)
         ->get(route('profile.edit'))
         ->assertOk()
-        ->assertDontSee('Riwayat Akademik &amp; Kartu Rencana Studi', false);
+        ->assertSee('Akademik &amp; KRS', false)
+        ->assertSee('Riwayat Akademik Semester Sebelumnya', false)
+        ->assertDontSee('SI501');
+
+    $this->actingAs($dosen)
+        ->get(route('profile.edit'))
+        ->assertOk()
+        ->assertDontSee('Riwayat Akademik Semester Sebelumnya', false);
 });
 
 test('per-student and multi-semester krs history sync stores multiple periods and enforces access control', function () {
@@ -414,11 +426,21 @@ test('per-student and multi-semester krs history sync stores multiple periods an
         ->assertJsonCount(2, 'history')
         ->assertJsonPath('history.0.courses.0.kode', 'SI201');
 
-    // Student Profile shows per-semester summary table for both semesters
+    // Student Profile shows previous semesters only, while dedicated menu shows full academic history
     $this->actingAs($student)
         ->get(route('profile.edit'))
         ->assertOk()
+        ->assertSee('Riwayat Akademik Semester Sebelumnya')
         ->assertSee('Ringkasan Riwayat KRS')
+        ->assertSee('2024/2025 Genap')
+        ->assertSee('2024/2025 Ganjil')
+        ->assertSee('Struktur Data')
+        ->assertSee('Algoritma')
+        ->assertViewHas('academicSnapshots', fn ($snapshots) => $snapshots->count() === 2 && $snapshots->every(fn ($s) => ! (bool) $s->academicPeriod?->is_active));
+
+    $this->actingAs($student)
+        ->get(route('perwalian.academic-history'))
+        ->assertOk()
         ->assertSee('2024/2025 Genap')
         ->assertSee('2024/2025 Ganjil')
         ->assertSee('Struktur Data')
