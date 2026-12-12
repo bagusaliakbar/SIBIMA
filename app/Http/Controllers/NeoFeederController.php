@@ -277,7 +277,7 @@ class NeoFeederController extends Controller
 
         try {
             $summary = $neoFeederService->syncStudentStatuses($setting);
-            $summaryText = "Status PDDIKTI: {$summary['matched']} mahasiswa cocok, {$summary['deactivated']} dinonaktifkan (Lulus/DO/Keluar), {$summary['profile_updated']} profil prodi/angkatan dilengkapi.";
+            $summaryText = "Status & Biodata PDDIKTI: {$summary['matched']} mahasiswa cocok, {$summary['deactivated']} dinonaktifkan (Lulus/DO/Keluar), {$summary['profile_updated']} biodata & {$summary['address_updated']} alamat dilengkapi.";
 
             $setting->update([
                 'last_synced_at' => now(),

@@ -375,13 +375,13 @@
                     </button>
                 </form>
 
-                {{-- Student Status Sync (GetListMahasiswa) --}}
+                {{-- Student Status & Biodata Sync (GetListMahasiswa + GetBiodataMahasiswa) --}}
                 <form action="{{ route('perwalian.neo-feeder.sync-students') }}" method="POST" class="p-5 sm:p-6 border-t border-slate-200 dark:border-slate-800 space-y-3">
                     @csrf
                     <div>
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">Sinkronisasi Status Mahasiswa (PDDIKTI)</h3>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">Sinkronisasi Status &amp; Biodata Mahasiswa (PDDIKTI)</h3>
                         <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                            Otomatis menonaktifkan mahasiswa berstatus <strong>Lulus / DO / Mengundurkan Diri</strong> dan melengkapi prodi/angkatan dari Feeder.
+                            Otomatis menonaktifkan mahasiswa berstatus <strong>Lulus / DO / Mengundurkan Diri</strong> serta melengkapi <strong>alamat, tempat/tanggal lahir, nomor HP, prodi, dan angkatan</strong> yang kosong dari Feeder.
                         </p>
                     </div>
                     <button
@@ -389,7 +389,7 @@
                         @disabled(! $setting->hasCredentials())
                         class="w-full h-10 px-4 rounded-xl bg-white hover:bg-slate-50 disabled:opacity-60 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:cursor-not-allowed"
                     >
-                        Sinkronkan Status Mahasiswa
+                        Sinkronkan Status &amp; Biodata
                     </button>
                 </form>
             </section>

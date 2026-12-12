@@ -695,6 +695,7 @@ class NeoFeederService
 
     public function syncStudentStatuses(NeoFeederSetting $setting): array
     {
+        @set_time_limit(180);
         $token = $this->getToken($setting);
 
         $localStudents = User::where('role', 'mahasiswa')
@@ -707,6 +708,7 @@ class NeoFeederService
                 'matched' => 0,
                 'deactivated' => 0,
                 'profile_updated' => 0,
+                'address_updated' => 0,
                 'active_count' => 0,
             ];
         }
@@ -719,45 +721,74 @@ class NeoFeederService
             }
         }
 
-        $nimChunks = $localStudents
-            ->pluck('identifier')
-            ->map(fn ($id) => trim((string) $id))
-            ->filter()
-            ->unique()
-            ->chunk(80);
-
         $prodiIds = collect($setting->prodi_ids ?? [])
             ->map(fn ($id) => preg_replace('/[^A-Za-z0-9\-]/', '', (string) $id))
             ->filter()
             ->values()
             ->all();
 
-        $baseFilter = '1=1';
-        if (! empty($prodiIds)) {
+        $useProdiBulk = ! empty($prodiIds);
+        if ($useProdiBulk) {
             $quoted = implode(',', array_map(fn ($id) => "'{$id}'", $prodiIds));
-            $baseFilter = "id_prodi IN ({$quoted})";
+            $rows = $this->fetchPaginated($setting, $token, 'GetListMahasiswa', "id_prodi IN ({$quoted})");
+        } else {
+            $nimChunks = $localStudents
+                ->pluck('identifier')
+                ->map(fn ($id) => trim((string) $id))
+                ->filter()
+                ->unique()
+                ->chunk(150);
+
+            $rows = $this->fetchByStudentNims(
+                $setting,
+                $token,
+                'GetListMahasiswa',
+                '1=1',
+                $nimChunks
+            );
         }
 
-        $rows = $this->fetchByStudentNims(
-            $setting,
-            $token,
-            'GetListMahasiswa',
-            $baseFilter,
-            $nimChunks
-        );
-
-        $exitKeywords = ['lulus', 'dikeluarkan', 'mengundurkan', 'drop', 'wafat', 'meninggal', 'mutasi', 'putus', 'hilang'];
-        $matched = 0;
-        $deactivated = 0;
-        $profileUpdated = 0;
-        $activeCount = 0;
-
+        // Fetch GetBiodataMahasiswa for matched id_mahasiswa values (for address, phone, birth_place/date)
+        $matchedRowsByNim = [];
+        $mahasiswaIds = [];
         foreach ($rows as $row) {
             $nim = strtolower(trim((string) ($row['nim'] ?? '')));
             if ($nim === '' || ! isset($studentByNim[$nim])) {
                 continue;
             }
+            $matchedRowsByNim[$nim] = $row;
+            $idMhs = trim((string) ($row['id_mahasiswa'] ?? ''));
+            if ($idMhs !== '') {
+                $mahasiswaIds[$idMhs] = true;
+            }
+        }
 
+        $biodataById = [];
+        if (! empty($mahasiswaIds)) {
+            foreach (array_chunk(array_keys($mahasiswaIds), 100) as $idChunk) {
+                $quotedIds = implode(',', array_map(fn ($id) => "'" . str_replace("'", "''", $id) . "'", $idChunk));
+                try {
+                    $bioRows = $this->fetchPaginated($setting, $token, 'GetBiodataMahasiswa', "id_mahasiswa IN ({$quotedIds})");
+                    foreach ($bioRows as $bio) {
+                        $idMhs = trim((string) ($bio['id_mahasiswa'] ?? ''));
+                        if ($idMhs !== '') {
+                            $biodataById[$idMhs] = $bio;
+                        }
+                    }
+                } catch (\Throwable $e) {
+                    // Gracefully continue if GetBiodataMahasiswa is unavailable
+                }
+            }
+        }
+
+        $exitKeywords = ['lulus', 'dikeluarkan', 'mengundurkan', 'drop', 'wafat', 'meninggal', 'mutasi', 'putus', 'hilang'];
+        $matched = 0;
+        $deactivated = 0;
+        $profileUpdated = 0;
+        $addressUpdated = 0;
+        $activeCount = 0;
+
+        foreach ($matchedRowsByNim as $nim => $row) {
             $student = $studentByNim[$nim];
             $matched++;
 
@@ -771,6 +802,7 @@ class NeoFeederService
             }
 
             $dirty = false;
+            $hadProfileChange = false;
             if ($isExitStatus && $student->is_active) {
                 $student->is_active = false;
                 $deactivated++;
@@ -782,7 +814,7 @@ class NeoFeederService
             $feederProdi = trim((string) ($row['nama_program_studi'] ?? ''));
             if (empty($student->study_program) && $feederProdi !== '') {
                 $student->study_program = $feederProdi;
-                $profileUpdated++;
+                $hadProfileChange = true;
                 $dirty = true;
             }
 
@@ -791,11 +823,59 @@ class NeoFeederService
                 $year = (int) substr($feederPeriod, 0, 4);
                 if ($year >= 2000 && $year <= 2100) {
                     $student->entry_year = $year;
-                    if (! $dirty) {
-                        $profileUpdated++;
-                    }
+                    $hadProfileChange = true;
                     $dirty = true;
                 }
+            }
+
+            $idMhs = trim((string) ($row['id_mahasiswa'] ?? ''));
+            $bio = $idMhs !== '' ? ($biodataById[$idMhs] ?? null) : null;
+            if ($bio) {
+                if (empty($student->address)) {
+                    $formattedAddress = $this->formatFeederAddress($bio);
+                    if ($formattedAddress !== null) {
+                        $student->address = $formattedAddress;
+                        $addressUpdated++;
+                        $hadProfileChange = true;
+                        $dirty = true;
+                    }
+                }
+
+                $hp = trim((string) ($bio['handphone'] ?? ''));
+                if (empty($student->phone_number) && strlen(preg_replace('/\D/', '', $hp)) >= 8) {
+                    $student->phone_number = $hp;
+                    $hadProfileChange = true;
+                    $dirty = true;
+                }
+
+                $telp = trim((string) ($bio['telepon'] ?? ''));
+                if (empty($student->home_phone) && strlen(preg_replace('/\D/', '', $telp)) >= 6) {
+                    $student->home_phone = $telp;
+                    $hadProfileChange = true;
+                    $dirty = true;
+                }
+
+                $birthPlace = trim((string) ($bio['tempat_lahir'] ?? ''));
+                if (empty($student->birth_place) && $birthPlace !== '') {
+                    $student->birth_place = $birthPlace;
+                    $hadProfileChange = true;
+                    $dirty = true;
+                }
+
+                $birthDateRaw = trim((string) ($bio['tanggal_lahir'] ?? ''));
+                if (empty($student->birth_date) && $birthDateRaw !== '') {
+                    try {
+                        $student->birth_date = \Carbon\Carbon::parse($birthDateRaw)->toDateString();
+                        $hadProfileChange = true;
+                        $dirty = true;
+                    } catch (\Throwable $e) {
+                        // Ignore unparseable dates
+                    }
+                }
+            }
+
+            if ($hadProfileChange) {
+                $profileUpdated++;
             }
 
             if ($dirty) {
@@ -807,8 +887,51 @@ class NeoFeederService
             'matched' => $matched,
             'deactivated' => $deactivated,
             'profile_updated' => $profileUpdated,
+            'address_updated' => $addressUpdated,
             'active_count' => $activeCount,
         ];
+    }
+
+    private function formatFeederAddress(array $bio): ?string
+    {
+        $parts = [];
+
+        $jalan = trim((string) ($bio['jalan'] ?? ''));
+        if ($jalan !== '' && $jalan !== '-') {
+            $parts[] = $jalan;
+        }
+
+        $dusun = trim((string) ($bio['dusun'] ?? ''));
+        if ($dusun !== '' && $dusun !== '-') {
+            $parts[] = $dusun;
+        }
+
+        $rt = trim((string) ($bio['rt'] ?? ''));
+        $rw = trim((string) ($bio['rw'] ?? ''));
+        if ($rt !== '' || $rw !== '') {
+            $rtLabel = $rt !== '' ? str_pad($rt, 3, '0', STR_PAD_LEFT) : '000';
+            $rwLabel = $rw !== '' ? str_pad($rw, 3, '0', STR_PAD_LEFT) : '000';
+            $parts[] = "RT {$rtLabel}/RW {$rwLabel}";
+        }
+
+        $kelurahan = trim((string) ($bio['kelurahan'] ?? ''));
+        if ($kelurahan !== '' && $kelurahan !== '-') {
+            $parts[] = $kelurahan;
+        }
+
+        $wilayah = trim((string) ($bio['nama_wilayah'] ?? ''));
+        if ($wilayah !== '' && $wilayah !== '-') {
+            $parts[] = $wilayah;
+        }
+
+        $kodePos = trim((string) ($bio['kode_pos'] ?? ''));
+        if ($kodePos !== '' && $kodePos !== '0' && $kodePos !== '-') {
+            $parts[] = $kodePos;
+        }
+
+        $joined = implode(', ', $parts);
+
+        return $joined !== '' ? $joined : null;
     }
 
     public function syncMultiplePeriods(NeoFeederSetting $setting, array $periodCodes): array

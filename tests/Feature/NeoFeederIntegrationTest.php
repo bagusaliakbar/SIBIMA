@@ -642,8 +642,30 @@ test('sync period pulls KHS grades, detects D/E repeat courses in EWS and academ
                 return Http::response([
                     'error_code' => 0,
                     'data' => [
-                        ['nim' => 'D1A230777', 'nama_status_mahasiswa' => 'Aktif', 'nama_program_studi' => 'Sistem Informasi', 'id_periode' => '20231'],
-                        ['nim' => 'D1A190001', 'nama_status_mahasiswa' => 'Lulus', 'nama_program_studi' => 'Sistem Informasi', 'id_periode' => '20191'],
+                        ['id_mahasiswa' => 'mhs-uuid-777', 'nim' => 'D1A230777', 'nama_status_mahasiswa' => 'Aktif', 'nama_program_studi' => 'Sistem Informasi', 'id_periode' => '20231'],
+                        ['id_mahasiswa' => 'mhs-uuid-001', 'nim' => 'D1A190001', 'nama_status_mahasiswa' => 'Lulus', 'nama_program_studi' => 'Sistem Informasi', 'id_periode' => '20191'],
+                    ],
+                ]);
+            }
+
+            if ($act === 'GetBiodataMahasiswa') {
+                return Http::response([
+                    'error_code' => 0,
+                    'data' => [
+                        [
+                            'id_mahasiswa' => 'mhs-uuid-777',
+                            'jalan' => 'Jl. R.A. Kartini No. 12',
+                            'dusun' => '',
+                            'rt' => '02',
+                            'rw' => '05',
+                            'kelurahan' => 'Pasirkareumbi',
+                            'nama_wilayah' => 'Kec. Subang, Kab. Subang',
+                            'kode_pos' => '41211',
+                            'handphone' => '081234567891',
+                            'telepon' => '',
+                            'tempat_lahir' => 'Subang',
+                            'tanggal_lahir' => '2004-05-14',
+                        ],
                     ],
                 ]);
             }
@@ -691,6 +713,10 @@ test('sync period pulls KHS grades, detects D/E repeat courses in EWS and academ
     expect($student->is_active)->toBeTrue()
         ->and($student->study_program)->toBe('Sistem Informasi')
         ->and((int) $student->entry_year)->toBe(2023)
+        ->and($student->address)->toBe('Jl. R.A. Kartini No. 12, RT 002/RW 005, Pasirkareumbi, Kec. Subang, Kab. Subang, 41211')
+        ->and($student->phone_number)->toBe('081234567891')
+        ->and($student->birth_place)->toBe('Subang')
+        ->and($student->birth_date?->toDateString())->toBe('2004-05-14')
         ->and($graduatedStudent->is_active)->toBeFalse();
 
     // Sequential JSON mode for sync-history returns per-period JSON without 504 timeout
