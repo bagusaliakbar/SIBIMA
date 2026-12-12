@@ -25,6 +25,8 @@
 
     <div
         x-data="{
+            scheduleTab: @js(request()->hasAny(['advisor_id', 'class_type', 'delivery_mode']) ? 'all' : 'mine'),
+            mineClassFilter: 'all',
             slotModalOpen: false,
             slotEditing: false,
             slotAction: @js(route('perwalian.schedule.slots.store')),
@@ -154,146 +156,328 @@
             </div>
         @endif
 
-        {{-- Active Period Window Banner (for Mahasiswa & Dosen) --}}
-        @if(! $isManager && $activePeriod)
+        {{-- Unified Hero Summary Card + Tab Switcher (Mahasiswa & Dosen) --}}
+        @if(! $isManager)
             @php
-                $windowStatus = $activePeriod->advising_schedule_status;
+                $displayPeriod = $selectedPeriod ?? $activePeriod;
+                $windowStatus = $displayPeriod?->advising_schedule_status;
                 $windowBadge = match ($windowStatus) {
                     'open' => 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
                     'upcoming' => 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60',
                     'closed' => 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60',
                     default => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
                 };
-            @endphp
-            <section class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div class="space-y-1">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Periode {{ $activePeriod->name }}</span>
-                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border {{ $windowBadge }}">
-                            {{ $activePeriod->advising_schedule_label }}
-                        </span>
-                    </div>
-                    <p class="text-xs text-slate-600 dark:text-slate-300">
-                        @if($activePeriod->hasAdvisingSchedule())
-                            Masa pengajuan perwalian wajib:
-                            <strong class="text-slate-800 dark:text-slate-100">
-                                {{ $activePeriod->advising_start_date->locale('id')->translatedFormat('d M Y') }}
-                                &ndash;
-                                {{ $activePeriod->advising_end_date->locale('id')->translatedFormat('d M Y') }}
-                            </strong>
-                        @else
-                            Rentang tanggal perwalian wajib untuk periode ini belum diumumkan oleh Kaprodi.
-                        @endif
-                    </p>
-                    @if($activePeriod->advising_notes)
-                        <p class="text-xs text-slate-500 dark:text-slate-400">{{ $activePeriod->advising_notes }}</p>
-                    @endif
-                </div>
-                <a href="{{ route('perwalian.index') }}" class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center justify-center shrink-0">
-                    Buka Workspace Perwalian
-                </a>
-            </section>
-        @endif
+                $windowIconWrap = match ($windowStatus) {
+                    'open' => 'bg-emerald-50 text-emerald-600 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800/60',
+                    'upcoming' => 'bg-blue-50 text-blue-600 border-blue-200 dark:bg-blue-950/40 dark:text-blue-400 dark:border-blue-800/60',
+                    'closed' => 'bg-rose-50 text-rose-600 border-rose-200 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800/60',
+                    default => 'bg-amber-50 text-amber-600 border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800/60',
+                };
 
-        {{-- Highlighted Personal Schedule Card (Mahasiswa's PA / Dosen's Own Schedule) --}}
-        @if(! $isManager)
+                $myAdviseeList = $user->role === 'dosen' ? ($adviseesByAdvisor[$user->id] ?? []) : [];
+                $myAdviseeTotal = count($myAdviseeList);
+                $myAdviseeDone = collect($myAdviseeList)->where('has_mandatory', true)->count();
+                $myAdviseePct = $myAdviseeTotal > 0 ? (int) round($myAdviseeDone / $myAdviseeTotal * 100) : 0;
+            @endphp
+
             <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
-                <div class="px-5 py-4 sm:px-6 border-b border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="p-5 sm:p-6 space-y-5">
+                    {{-- Top Meta Row --}}
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700">
+                                {{ $displayPeriod ? $displayPeriod->name : 'Belum Ada Periode' }}
+                            </span>
+                            @if($displayPeriod)
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {{ $windowBadge }}">
+                                    {{ $displayPeriod->advising_schedule_label }}
+                                </span>
+                            @endif
+                        </div>
+
+                        @if($periods->count() > 1)
+                            <form method="GET" action="{{ route('perwalian.schedule.index') }}" class="shrink-0">
+                                <select name="period_id" onchange="this.form.submit()" class="h-8 pl-3 pr-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20">
+                                    @foreach($periods as $p)
+                                        <option value="{{ $p->id }}" @selected($displayPeriod?->id === $p->id)>{{ $p->name }} {{ $p->is_active ? '(Aktif)' : '' }}</option>
+                                    @endforeach
+                                </select>
+                            </form>
+                        @endif
+                    </div>
+
+                    {{-- 2-Column Body --}}
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-0 items-center">
+                        {{-- Left: Masa Pelaksanaan Perwalian --}}
+                        <div class="lg:col-span-7 lg:pr-6 flex items-start gap-4">
+                            <span class="w-12 h-12 rounded-2xl border flex items-center justify-center shrink-0 {{ $windowIconWrap }}">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                            </span>
+                            <div class="min-w-0 space-y-1">
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Masa Pelaksanaan Perwalian</p>
+                                @if($displayPeriod && $displayPeriod->hasAdvisingSchedule())
+                                    <h2 class="text-lg sm:text-xl font-bold text-slate-800 dark:text-slate-100">
+                                        {{ $displayPeriod->advising_start_date->locale('id')->translatedFormat('d M Y') }}
+                                        &ndash;
+                                        {{ $displayPeriod->advising_end_date->locale('id')->translatedFormat('d M Y') }}
+                                    </h2>
+                                @else
+                                    <h2 class="text-lg sm:text-xl font-bold text-slate-500 dark:text-slate-400">Belum Ditetapkan</h2>
+                                @endif
+                                <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                                    @if($displayPeriod?->advising_notes)
+                                        {{ $displayPeriod->advising_notes }}
+                                    @elseif($displayPeriod && $displayPeriod->hasAdvisingSchedule())
+                                        Silakan ikuti jadwal perwalian yang telah ditetapkan oleh Kaprodi/Admin untuk periode {{ $displayPeriod->name }}.
+                                    @else
+                                        Rentang tanggal perwalian wajib untuk periode ini belum diumumkan oleh Kaprodi.
+                                    @endif
+                                </p>
+                            </div>
+                        </div>
+
+                        {{-- Right: Advisor Info (Mahasiswa) or Advisee Progress (Dosen) --}}
+                        <div class="lg:col-span-5 pt-4 lg:pt-0 border-t lg:border-t-0 lg:border-l border-slate-100 dark:border-slate-800 lg:pl-6 space-y-2.5">
+                            @if($user->role === 'mahasiswa')
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Dosen Pembimbing Akademik (PA)</p>
+                                @if($myAdvisorAssignment?->advisor)
+                                    <div class="flex items-center gap-3.5">
+                                        <img src="{{ $myAdvisorAssignment->advisor->avatar_url }}" alt="{{ $myAdvisorAssignment->advisor->name }}" class="w-11 h-11 rounded-2xl object-cover border border-slate-200 dark:border-slate-700 shrink-0">
+                                        <div class="min-w-0">
+                                            <p class="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100 truncate">{{ $myAdvisorAssignment->advisor->name }}</p>
+                                            <p class="text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5">NIDN: {{ $myAdvisorAssignment->advisor->identifier ?? '-' }}</p>
+                                        </div>
+                                    </div>
+                                @else
+                                    <div class="p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60">
+                                        <p class="text-xs font-bold text-amber-800 dark:text-amber-300">Dosen PA Belum Ditetapkan</p>
+                                        <p class="text-xs text-amber-700/90 dark:text-amber-300/80 mt-0.5">Silakan hubungi Kaprodi atau Admin Prodi.</p>
+                                    </div>
+                                @endif
+                            @else
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Progres Perwalian Bimbingan</p>
+                                <div class="space-y-2">
+                                    <div class="flex items-baseline justify-between gap-2">
+                                        <p class="text-lg font-bold text-slate-800 dark:text-slate-100 tabular-nums">
+                                            {{ $myAdviseeDone }}<span class="text-xs font-medium text-slate-500 dark:text-slate-400">/{{ $myAdviseeTotal }} mahasiswa</span>
+                                        </p>
+                                        <span class="text-xs font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">{{ $myAdviseePct }}% selesai</span>
+                                    </div>
+                                    <div class="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                                        <div class="h-full rounded-full bg-emerald-600 transition-all" style="width: {{ $myAdviseePct }}%"></div>
+                                    </div>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                                        {{ $myAdvisorSchedules->count() }} sesi jadwal perwalian Anda pada periode ini
+                                    </p>
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Unified Footer: Action Links + Segmented Tab Switcher --}}
+                <div class="px-5 sm:px-6 py-3.5 bg-slate-50/60 dark:bg-slate-800/40 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <a href="{{ route('perwalian.index') }}" class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 dark:bg-orange-600 dark:hover:bg-orange-500 text-white text-xs font-semibold shadow-sm inline-flex items-center justify-center gap-1.5 transition-colors">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>
+                            Buka Workspace Perwalian
+                        </a>
+                        @if($user->role === 'mahasiswa' && $myAdvisorAssignment?->advisor)
+                            <a href="{{ route('chat.show', $myAdvisorAssignment->advisor) }}" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors">
+                                <svg class="w-4 h-4 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" /></svg>
+                                Chat Dosen PA
+                            </a>
+                        @elseif($user->role === 'dosen')
+                            <a href="{{ route('perwalian.students.index') }}" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors">
+                                <svg class="w-4 h-4 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                                Mahasiswa Bimbingan
+                            </a>
+                        @endif
+                    </div>
+
+                    {{-- Segmented Tab Switcher --}}
+                    <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700">
+                        <button
+                            type="button"
+                            @click="scheduleTab = 'mine'"
+                            :class="scheduleTab === 'mine'
+                                ? 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 shadow-xs'
+                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'"
+                            class="h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer"
+                        >
+                            <span>{{ $user->role === 'mahasiswa' ? 'Jadwal Dosen PA' : 'Jadwal Anda' }}</span>
+                            <span class="px-1.5 py-0.2 rounded-md text-[10px] font-bold bg-orange-100 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300 tabular-nums">{{ $myAdvisorSchedules->count() }}</span>
+                        </button>
+                        <button
+                            type="button"
+                            @click="scheduleTab = 'all'"
+                            :class="scheduleTab === 'all'
+                                ? 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 shadow-xs'
+                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'"
+                            class="h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer"
+                        >
+                            <span>Semua Jadwal Prodi</span>
+                            <span class="px-1.5 py-0.2 rounded-md text-[10px] font-bold bg-slate-200/80 text-slate-700 dark:bg-slate-700 dark:text-slate-200 tabular-nums">{{ $advisorSchedules->count() }}</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            {{-- Tab 1: Personal Schedule Cards --}}
+            <section x-show="scheduleTab === 'mine'" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+                <div class="px-5 py-4 sm:px-6 border-b border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                         <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">
-                            @if($user->role === 'mahasiswa')
-                                Jadwal Perwalian Dosen PA Anda
-                            @else
-                                Jadwal Perwalian Anda
-                            @endif
+                            {{ $user->role === 'mahasiswa' ? 'Jadwal Perwalian Dosen PA Anda' : 'Jadwal Perwalian Anda' }}
                         </h2>
                         <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                             @if($user->role === 'mahasiswa')
-                                @if($myAdvisorAssignment?->advisor)
-                                    Dosen Pembimbing Akademik: <strong class="text-slate-700 dark:text-slate-200">{{ $myAdvisorAssignment->advisor->name }}</strong>
-                                @else
-                                    Dosen PA Anda belum ditetapkan. Silakan hubungi Kaprodi/Admin.
-                                @endif
+                                Pilih slot waktu yang sesuai dengan kelas Anda (Reguler / Karyawan).
                             @else
-                                Daftar jadwal perwalian yang dijadwalkan untuk Anda sebagai Dosen Wali (PA).
+                                Klik <strong>Isi Catatan Perwalian</strong> pada sesi jadwal untuk mencatat hasil bimbingan langsung ke Kartu Kendali mahasiswa.
                             @endif
                         </p>
                     </div>
-                    <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">{{ $myAdvisorSchedules->count() }} jadwal</span>
+
+                    @if($myAdvisorSchedules->count() > 1)
+                        <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 shrink-0 self-start sm:self-auto">
+                            <button type="button" @click="mineClassFilter = 'all'" :class="mineClassFilter === 'all' ? 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 shadow-xs' : 'text-slate-500 dark:text-slate-400'" class="h-7 px-2.5 rounded-lg text-[11px] font-semibold cursor-pointer transition-all">Semua</button>
+                            <button type="button" @click="mineClassFilter = 'regular'" :class="mineClassFilter === 'regular' ? 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 shadow-xs' : 'text-slate-500 dark:text-slate-400'" class="h-7 px-2.5 rounded-lg text-[11px] font-semibold cursor-pointer transition-all">Reguler</button>
+                            <button type="button" @click="mineClassFilter = 'karyawan'" :class="mineClassFilter === 'karyawan' ? 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 shadow-xs' : 'text-slate-500 dark:text-slate-400'" class="h-7 px-2.5 rounded-lg text-[11px] font-semibold cursor-pointer transition-all">Karyawan</button>
+                        </div>
+                    @endif
                 </div>
 
                 @if($myAdvisorSchedules->isNotEmpty())
-                    <div class="p-5 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-2 gap-4">
                         @foreach($myAdvisorSchedules as $slot)
-                            <div class="p-4 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 space-y-2.5">
-                                <div class="flex flex-wrap items-center justify-between gap-2">
-                                    <span class="text-sm font-bold text-slate-800 dark:text-slate-100">
-                                        {{ $slot->day_name }}, {{ $slot->schedule_date->locale('id')->translatedFormat('d M Y') }}
-                                    </span>
-                                    <div class="flex items-center gap-1.5">
-                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {{ $slot->class_type === 'karyawan' ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60' : 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60' }}">
-                                            {{ $slot->class_type_label }}
-                                        </span>
-                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {{ $slot->delivery_mode === 'online' ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700' }}">
-                                            {{ $slot->delivery_mode_label }}
-                                        </span>
+                            @php
+                                $isToday = $slot->schedule_date->isToday();
+                                $isPast = $slot->schedule_date->isPast() && ! $isToday;
+                            @endphp
+                            <article
+                                x-show="mineClassFilter === 'all' || mineClassFilter === '{{ $slot->class_type }}'"
+                                class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-orange-200 dark:hover:border-orange-800/60 transition-colors flex flex-col justify-between overflow-hidden shadow-xs"
+                            >
+                                <div class="p-4 sm:p-5 flex items-start gap-4">
+                                    {{-- Calendar Date Block --}}
+                                    <div class="w-16 shrink-0 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden text-center bg-slate-50/70 dark:bg-slate-800/40">
+                                        <div class="bg-orange-600 text-white text-[10px] font-bold uppercase tracking-wider py-1">
+                                            {{ $slot->schedule_date->locale('id')->translatedFormat('M') }}
+                                        </div>
+                                        <div class="py-1.5">
+                                            <p class="text-xl font-bold text-slate-800 dark:text-slate-100 leading-none tabular-nums">{{ $slot->schedule_date->format('d') }}</p>
+                                            <p class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mt-1 truncate px-1">{{ $slot->day_name }}</p>
+                                        </div>
                                     </div>
-                                </div>
 
-                                <div class="flex flex-wrap items-center gap-4 text-xs text-slate-600 dark:text-slate-300">
-                                    <span class="inline-flex items-center gap-1.5 font-semibold">
-                                        <svg class="w-4 h-4 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                                        {{ $slot->time_range }}
-                                    </span>
-                                    @if($slot->location_or_link)
-                                        <span class="inline-flex items-center gap-1.5 min-w-0">
-                                            <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-                                            @if(str_starts_with($slot->location_or_link, 'http'))
-                                                <a href="{{ $slot->location_or_link }}" target="_blank" rel="noopener noreferrer" class="text-blue-600 dark:text-blue-400 hover:underline truncate">{{ $slot->location_or_link }}</a>
+                                    {{-- Slot Details --}}
+                                    <div class="min-w-0 flex-1 space-y-2.5">
+                                        <div class="flex flex-wrap items-center justify-between gap-2">
+                                            <div class="flex flex-wrap items-center gap-1.5">
+                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {{ $slot->class_type === 'karyawan' ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60' : 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60' }}">
+                                                    {{ $slot->class_type_label }}
+                                                </span>
+                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {{ $slot->delivery_mode === 'online' ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700' }}">
+                                                    {{ $slot->delivery_mode_label }}
+                                                </span>
+                                            </div>
+
+                                            @if($isToday)
+                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60">
+                                                    Hari Ini
+                                                </span>
+                                            @elseif($isPast)
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-500 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700">
+                                                    Selesai
+                                                </span>
                                             @else
-                                                <span class="truncate">{{ $slot->location_or_link }}</span>
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60">
+                                                    Akan Datang
+                                                </span>
                                             @endif
-                                        </span>
-                                    @endif
+                                        </div>
+
+                                        <div class="space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
+                                            <div class="flex items-center gap-2 font-semibold text-slate-800 dark:text-slate-100">
+                                                <svg class="w-4 h-4 text-orange-600 dark:text-orange-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                                <span class="tabular-nums">{{ $slot->time_range }}</span>
+                                                <span class="text-slate-400 font-normal">&middot; {{ $slot->schedule_date->locale('id')->translatedFormat('d M Y') }}</span>
+                                            </div>
+                                            @if($slot->location_or_link)
+                                                <div class="flex items-center gap-2 min-w-0">
+                                                    <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                                                    @if(str_starts_with($slot->location_or_link, 'http'))
+                                                        <a href="{{ $slot->location_or_link }}" target="_blank" rel="noopener noreferrer" class="text-blue-600 dark:text-blue-400 hover:underline truncate">{{ $slot->location_or_link }}</a>
+                                                    @else
+                                                        <span class="truncate">{{ $slot->location_or_link }}</span>
+                                                    @endif
+                                                </div>
+                                            @endif
+                                        </div>
+
+                                        @if($slot->notes)
+                                            <p class="p-2.5 rounded-xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-700/80 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                                                {{ $slot->notes }}
+                                            </p>
+                                        @endif
+                                    </div>
                                 </div>
 
-                                @if($slot->notes)
-                                    <p class="text-xs text-slate-500 dark:text-slate-400">{{ $slot->notes }}</p>
-                                @endif
-
-                                @if($user->role === 'dosen' && (int) $slot->advisor_id === (int) $user->id)
-                                    <div class="pt-2 border-t border-slate-200/70 dark:border-slate-700/70 flex items-center justify-end">
-                                        <button
-                                            type="button"
-                                            @click="openNoteModal(@js([
-                                                'noteUrl' => route('perwalian.schedule.slots.notes.store', $slot),
-                                                'advisor_id' => $slot->advisor_id,
-                                                'advisor_name' => $slot->advisor?->name ?? '-',
-                                                'date_label' => $slot->day_name . ', ' . $slot->schedule_date->locale('id')->translatedFormat('d M Y'),
-                                                'time_range' => $slot->time_range,
-                                                'class_type' => $slot->class_type_label,
-                                                'delivery_mode' => $slot->delivery_mode_label,
-                                            ]))"
-                                            class="h-8 px-3 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                                        >
-                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
-                                            Isi Catatan Perwalian
-                                        </button>
+                                @if(($user->role === 'dosen' && (int) $slot->advisor_id === (int) $user->id) || ($user->role === 'mahasiswa' && $slot->location_or_link && str_starts_with($slot->location_or_link, 'http')))
+                                    <div class="px-4 sm:px-5 py-3 bg-slate-50/60 dark:bg-slate-800/40 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                                        @if($user->role === 'dosen' && (int) $slot->advisor_id === (int) $user->id)
+                                            <span class="text-[11px] text-slate-500 dark:text-slate-400">Catat hasil bimbingan ke Kartu Kendali</span>
+                                            <button
+                                                type="button"
+                                                @click="openNoteModal(@js([
+                                                    'noteUrl' => route('perwalian.schedule.slots.notes.store', $slot),
+                                                    'advisor_id' => $slot->advisor_id,
+                                                    'advisor_name' => $slot->advisor?->name ?? '-',
+                                                    'date_label' => $slot->day_name . ', ' . $slot->schedule_date->locale('id')->translatedFormat('d M Y'),
+                                                    'time_range' => $slot->time_range,
+                                                    'class_type' => $slot->class_type_label,
+                                                    'delivery_mode' => $slot->delivery_mode_label,
+                                                ]))"
+                                                class="h-9 px-3.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs cursor-pointer shrink-0 transition-colors"
+                                            >
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                                                Isi Catatan Perwalian
+                                            </button>
+                                        @elseif($user->role === 'mahasiswa' && $slot->location_or_link && str_starts_with($slot->location_or_link, 'http'))
+                                            <span class="text-[11px] text-slate-500 dark:text-slate-400">Pertemuan daring</span>
+                                            <a href="{{ $slot->location_or_link }}" target="_blank" rel="noopener noreferrer" class="h-9 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
+                                                <svg class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
+                                                Buka Link Pertemuan
+                                            </a>
+                                        @endif
                                     </div>
                                 @endif
-                            </div>
+                            </article>
                         @endforeach
                     </div>
                 @else
-                    <div class="p-6 text-center text-xs text-slate-500 dark:text-slate-400">
-                        Belum ada jadwal spesifik yang ditetapkan untuk {{ $user->role === 'mahasiswa' ? 'Dosen PA Anda' : 'Anda' }} pada periode ini.
+                    <div class="p-10 text-center space-y-2">
+                        <span class="w-11 h-11 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 inline-flex items-center justify-center mx-auto">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                        </span>
+                        <p class="text-sm font-bold text-slate-800 dark:text-slate-100">Belum Ada Jadwal Terdaftar</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+                            Belum ada jadwal spesifik yang ditetapkan untuk {{ $user->role === 'mahasiswa' ? 'Dosen PA Anda' : 'Anda' }} pada periode ini. Anda tetap dapat memeriksa tab <strong>Semua Jadwal Prodi</strong>.
+                        </p>
                     </div>
                 @endif
             </section>
         @endif
 
         {{-- Per-Advisor Schedule Board (All Roles View, CRUD for Kaprodi/Admin) --}}
-        <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+        <section
+            @if(! $isManager)
+                x-show="scheduleTab === 'all'"
+                @if(! request()->hasAny(['advisor_id', 'class_type', 'delivery_mode'])) x-cloak @endif
+            @endif
+            class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden"
+        >
             {{-- Tier 1 --}}
             <div class="p-4 sm:px-6 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>

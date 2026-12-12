@@ -228,7 +228,7 @@ class PerwalianAdminController extends Controller
         $myAdvisorSchedules = collect();
 
         if ($user->role === 'mahasiswa') {
-            $myAdvisorAssignment = AcademicAdvisor::with('advisor:id,name,identifier,email,phone_number')
+            $myAdvisorAssignment = AcademicAdvisor::with('advisor:id,name,identifier,email,phone_number,avatar')
                 ->where('student_id', $user->id)
                 ->first();
 
