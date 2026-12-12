@@ -328,7 +328,7 @@ class PerwalianAdminController extends Controller
                 'integer',
                 Rule::exists('academic_advisors', 'student_id')->where(fn ($q) => $q->where('advisor_id', $schedule->advisor_id)),
             ],
-            'session_type' => ['required', 'string', Rule::in([AdvisingSession::TYPE_MANDATORY, AdvisingSession::TYPE_CONSULTATION])],
+            'session_type' => ['nullable', 'string', Rule::in([AdvisingSession::TYPE_MANDATORY])],
             'study_plan' => ['nullable', 'string', 'max:3000'],
             'advisor_notes' => ['required', 'string', 'min:3', 'max:2000'],
         ]);
@@ -350,13 +350,11 @@ class PerwalianAdminController extends Controller
         $ipkCurrent = $snapshot?->ipk;
         $sksPlanned = $snapshot && $snapshot->krs_total_sks > 0 ? $snapshot->krs_total_sks : null;
 
-        $session = null;
-        if ($validated['session_type'] === AdvisingSession::TYPE_MANDATORY) {
-            $session = AdvisingSession::where('academic_period_id', $schedule->academic_period_id)
-                ->where('student_id', $student->id)
-                ->where('session_type', AdvisingSession::TYPE_MANDATORY)
-                ->first();
-        }
+        $sessionType = $validated['session_type'] ?? AdvisingSession::TYPE_MANDATORY;
+        $session = AdvisingSession::where('academic_period_id', $schedule->academic_period_id)
+            ->where('student_id', $student->id)
+            ->where('session_type', $sessionType)
+            ->first();
 
         $defaultStudyPlan = trim((string) ($validated['study_plan'] ?? '')) !== ''
             ? trim((string) $validated['study_plan'])
@@ -379,7 +377,7 @@ class PerwalianAdminController extends Controller
                 'academic_period_id' => $schedule->academic_period_id,
                 'student_id' => $student->id,
                 'advisor_id' => $schedule->advisor_id,
-                'session_type' => $validated['session_type'],
+                'session_type' => $sessionType,
                 'session_date' => $schedule->schedule_date,
                 'ips_previous' => $ipsPrevious,
                 'ipk_current' => $ipkCurrent,

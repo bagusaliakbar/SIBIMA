@@ -302,8 +302,8 @@
                             <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">Jenis Sesi</span>
                             <span
                                 class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border"
-                                :class="sessionForm.session_type === @js(\App\Models\AdvisingSession::TYPE_CONSULTATION) ? 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60' : 'bg-orange-50 text-orange-800 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800/60'"
-                                x-text="sessionForm.session_type === @js(\App\Models\AdvisingSession::TYPE_CONSULTATION) ? 'Konsultasi Insidental (Opsional)' : 'Perwalian Semester (Wajib 1x)'"
+                                class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border bg-orange-50 text-orange-800 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800/60"
+                                x-text="'Perwalian Semester (Wajib 1x)'"
                             ></span>
                         </div>
 

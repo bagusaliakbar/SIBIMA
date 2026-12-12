@@ -12,7 +12,6 @@ class AdvisingSession extends Model
 
     public const TYPES = [
         self::TYPE_MANDATORY => 'Perwalian Semester',
-        self::TYPE_CONSULTATION => 'Konsultasi Insidental',
     ];
 
     protected $fillable = [

@@ -358,8 +358,7 @@ test('kaprodi sets advising schedule and students are limited to 1x mandatory pe
             'session_date' => now()->toDateString(),
             'study_plan' => 'Konsultasi insidental terkait mata kuliah pilihan.',
         ])
-        ->assertRedirect(route('perwalian.index'))
-        ->assertSessionHas('success');
+        ->assertSessionHasErrors('session_type');
 
     // Kaprodi sets closed/past schedule -> mandatory still rejected
     $this->actingAs($kaprodi)
@@ -414,19 +413,7 @@ test('kaprodi sets advising schedule and students are limited to 1x mandatory pe
         ->assertSessionHas('error');
 
     expect(AdvisingSession::where('student_id', $student->id)->where('session_type', AdvisingSession::TYPE_MANDATORY)->count())->toBe(1);
-
-    // Student can still add another incidental consultation
-    $this->actingAs($student)
-        ->post(route('perwalian.sessions.store'), [
-            'academic_period_id' => $period->id,
-            'session_type' => AdvisingSession::TYPE_CONSULTATION,
-            'session_date' => now()->toDateString(),
-            'study_plan' => 'Konsultasi tambahan mengenai topik proyek.',
-        ])
-        ->assertRedirect(route('perwalian.index'))
-        ->assertSessionHas('success');
-
-    expect(AdvisingSession::where('student_id', $student->id)->where('session_type', AdvisingSession::TYPE_CONSULTATION)->count())->toBe(2);
+    expect(AdvisingSession::where('student_id', $student->id)->where('session_type', AdvisingSession::TYPE_CONSULTATION)->count())->toBe(0);
 });
 
 test('mahasiswa perwalian page scopes students strictly by logged-in dosen or kaprodi and forbids mahasiswa', function () {

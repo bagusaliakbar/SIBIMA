@@ -76,9 +76,6 @@
                             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60">
                                 Belum Perwalian
                             </span>
-                            @if($consultationCount > 0)
-                                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">+{{ $consultationCount }} konsultasi insidental</p>
-                            @endif
                         @endif
                         @if($snapshot)
                             <div class="mt-1 flex flex-wrap items-center gap-1.5">

@@ -107,17 +107,6 @@
                 </a>
             @endif
 
-            @if($assignment && $activePeriod)
-                <button
-                    type="button"
-                    @click="openCreateSession(@js(\App\Models\AdvisingSession::TYPE_CONSULTATION))"
-                    class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
-                >
-                    <svg class="w-4 h-4 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" /></svg>
-                    Konsultasi Insidental
-                </button>
-            @endif
-
             @if(! $approved)
                 <a
                     href="{{ route('perwalian.control-card') }}"

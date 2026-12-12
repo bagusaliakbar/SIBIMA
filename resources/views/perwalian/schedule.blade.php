@@ -514,7 +514,7 @@
 
                         <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
                             <p class="text-[11px] text-slate-500 dark:text-slate-400">
-                                Konsultasi insidental tetap dapat diajukan mahasiswa kapan saja di luar jadwal wajib.
+                                Mahasiswa dapat mengajukan perwalian semester 1x pada rentang jadwal yang dibuka.
                             </p>
                             <div class="flex items-center gap-2">
                                 @if($activePeriod->hasAdvisingSchedule())
@@ -835,13 +835,7 @@
                             Catatan yang disimpan di sini akan langsung berstatus <strong>Disetujui PA (ACC)</strong> dan masuk ke dalam <strong>Kartu Kendali Perwalian (PDF)</strong> mahasiswa.
                         </div>
 
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Jenis Sesi Perwalian</label>
-                            <select name="session_type" x-model="noteForm.session_type" @change="onNoteStudentChange()" required class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100">
-                                <option value="{{ \App\Models\AdvisingSession::TYPE_MANDATORY }}">Perwalian Semester (Wajib)</option>
-                                <option value="{{ \App\Models\AdvisingSession::TYPE_CONSULTATION }}">Konsultasi Insidental</option>
-                            </select>
-                        </div>
+                        <input type="hidden" name="session_type" value="{{ \App\Models\AdvisingSession::TYPE_MANDATORY }}">
 
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Catatan Perwalian</label>

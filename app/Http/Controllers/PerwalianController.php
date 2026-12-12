@@ -341,7 +341,7 @@ class PerwalianController extends Controller
 
         $validated = $request->validate([
             'academic_period_id' => ['required', 'integer', 'exists:academic_periods,id'],
-            'session_type' => ['required', 'string', Rule::in([AdvisingSession::TYPE_MANDATORY, AdvisingSession::TYPE_CONSULTATION])],
+            'session_type' => ['required', 'string', Rule::in([AdvisingSession::TYPE_MANDATORY])],
             'session_date' => ['required', 'date'],
             'ips_previous' => ['nullable', 'numeric', 'min:0', 'max:4'],
             'ipk_current' => ['nullable', 'numeric', 'min:0', 'max:4'],
@@ -374,7 +374,7 @@ class PerwalianController extends Controller
 
             if ($alreadySubmittedMandatory) {
                 return redirect()->route('perwalian.index')
-                    ->with('error', 'Anda sudah mengajukan Perwalian Semester wajib pada periode ini (maksimal 1x per semester). Gunakan Konsultasi Insidental apabila membutuhkan konsultasi tambahan.');
+                    ->with('error', 'Anda sudah mengajukan Perwalian Semester pada periode ini (maksimal 1x per semester).');
             }
         }
 
