@@ -32,6 +32,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/perwalian/mahasiswa/{student}/krs-history', [App\Http\Controllers\PerwalianController::class, 'studentKrsHistory'])->name('perwalian.students.krs-history');
     Route::post('/perwalian/mahasiswa/{student}/sync-krs-history', [App\Http\Controllers\PerwalianController::class, 'syncStudentKrsHistory'])->name('perwalian.students.sync-krs-history');
     Route::get('/perwalian/riwayat-akademik', [App\Http\Controllers\PerwalianController::class, 'academicHistory'])->name('perwalian.academic-history');
+    Route::get('/perwalian/schedule', [App\Http\Controllers\PerwalianAdminController::class, 'schedule'])->name('perwalian.schedule.index');
     Route::get('/perwalian/export/excel', [App\Http\Controllers\PerwalianController::class, 'exportExcel'])->name('perwalian.export.excel');
     Route::get('/perwalian/export/pdf', [App\Http\Controllers\PerwalianController::class, 'exportPdf'])->name('perwalian.export.pdf');
     Route::post('/perwalian/sessions', [App\Http\Controllers\PerwalianController::class, 'storeSession'])->name('perwalian.sessions.store');
@@ -343,8 +344,10 @@ Route::middleware('auth')->group(function () {
         Route::resource('users', App\Http\Controllers\UserController::class)->except(['show']);
 
         // Perwalian Akademik Management (Admin & Kaprodi)
-        Route::get('/perwalian/schedule', [App\Http\Controllers\PerwalianAdminController::class, 'schedule'])->name('perwalian.schedule.index');
         Route::put('/perwalian/schedule', [App\Http\Controllers\PerwalianAdminController::class, 'updateSchedule'])->name('perwalian.schedule.update');
+        Route::post('/perwalian/schedule/slots', [App\Http\Controllers\PerwalianAdminController::class, 'storeAdvisorSchedule'])->name('perwalian.schedule.slots.store');
+        Route::put('/perwalian/schedule/slots/{schedule}', [App\Http\Controllers\PerwalianAdminController::class, 'updateAdvisorSchedule'])->name('perwalian.schedule.slots.update');
+        Route::delete('/perwalian/schedule/slots/{schedule}', [App\Http\Controllers\PerwalianAdminController::class, 'destroyAdvisorSchedule'])->name('perwalian.schedule.slots.destroy');
         Route::get('/perwalian/assignments', [App\Http\Controllers\PerwalianAdminController::class, 'assignments'])->name('perwalian.assignments.index');
         Route::post('/perwalian/assignments', [App\Http\Controllers\PerwalianAdminController::class, 'assign'])->name('perwalian.assignments.store');
         Route::post('/perwalian/assignments/import', [App\Http\Controllers\PerwalianAdminController::class, 'importAssignments'])->name('perwalian.assignments.import');

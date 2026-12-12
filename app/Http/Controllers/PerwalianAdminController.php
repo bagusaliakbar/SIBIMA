@@ -8,6 +8,7 @@ use App\Imports\AcademicAdvisorsImport;
 use App\Models\AcademicAdvisor;
 use App\Models\AcademicPeriod;
 use App\Models\ActivityLog;
+use App\Models\AdvisingSchedule;
 use App\Models\AdvisingSession;
 use App\Models\User;
 use App\Services\WhatsAppService;
@@ -190,7 +191,10 @@ class PerwalianAdminController extends Controller
 
     public function schedule(Request $request)
     {
-        $this->authorizeManager();
+        $user = Auth::user();
+        if (! $user || ! in_array($user->role, ['admin', 'kaprodi', 'dosen', 'mahasiswa'], true)) {
+            abort(403);
+        }
 
         $request->session()->put('active_module', 'perwalian');
 
@@ -200,21 +204,147 @@ class PerwalianAdminController extends Controller
             ->get();
 
         $activePeriod = AcademicPeriod::active() ?? $periods->first();
+        $selectedPeriod = $request->filled('period_id')
+            ? $periods->firstWhere('id', (int) $request->input('period_id'))
+            : $activePeriod;
 
-        $sessionCounts = AdvisingSession::query()
-            ->where('session_type', AdvisingSession::TYPE_MANDATORY)
-            ->get(['academic_period_id', 'status'])
-            ->groupBy('academic_period_id')
-            ->map(fn ($group) => [
-                'total' => $group->count(),
-                'approved' => $group->where('status', 'approved')->count(),
-            ]);
+        $advisors = User::whereIn('role', ['dosen', 'kaprodi'])
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'name', 'identifier']);
+
+        $advisorSchedules = AdvisingSchedule::with(['advisor:id,name,identifier', 'academicPeriod:id,name,code,is_active'])
+            ->when($selectedPeriod, fn ($q) => $q->where('academic_period_id', $selectedPeriod->id))
+            ->when($request->filled('advisor_id'), fn ($q) => $q->where('advisor_id', (int) $request->input('advisor_id')))
+            ->when($request->filled('class_type'), fn ($q) => $q->where('class_type', $request->input('class_type')))
+            ->when($request->filled('delivery_mode'), fn ($q) => $q->where('delivery_mode', $request->input('delivery_mode')))
+            ->orderBy('schedule_date')
+            ->orderBy('start_time')
+            ->orderBy('id')
+            ->get();
+
+        $myAdvisorAssignment = null;
+        $myAdvisorSchedules = collect();
+
+        if ($user->role === 'mahasiswa') {
+            $myAdvisorAssignment = AcademicAdvisor::with('advisor:id,name,identifier,email,phone_number')
+                ->where('student_id', $user->id)
+                ->first();
+
+            if ($myAdvisorAssignment?->advisor_id) {
+                $myAdvisorSchedules = $advisorSchedules
+                    ->where('advisor_id', $myAdvisorAssignment->advisor_id)
+                    ->values();
+            }
+        } elseif ($user->role === 'dosen') {
+            $myAdvisorSchedules = $advisorSchedules
+                ->where('advisor_id', $user->id)
+                ->values();
+        }
+
+        $isManager = in_array($user->role, ['admin', 'kaprodi'], true);
+        $sessionCounts = $isManager
+            ? AdvisingSession::query()
+                ->where('session_type', AdvisingSession::TYPE_MANDATORY)
+                ->get(['academic_period_id', 'status'])
+                ->groupBy('academic_period_id')
+                ->map(fn ($group) => [
+                    'total' => $group->count(),
+                    'approved' => $group->where('status', 'approved')->count(),
+                ])
+            : collect();
 
         return view('perwalian.schedule', compact(
+            'user',
+            'isManager',
             'periods',
             'activePeriod',
+            'selectedPeriod',
+            'advisors',
+            'advisorSchedules',
+            'myAdvisorAssignment',
+            'myAdvisorSchedules',
             'sessionCounts'
         ));
+    }
+
+    public function storeAdvisorSchedule(Request $request)
+    {
+        $this->authorizeManager();
+
+        $validated = $this->validateAdvisorSchedule($request);
+        $schedule = AdvisingSchedule::create(array_merge($validated, [
+            'created_by' => Auth::id(),
+        ]));
+        $schedule->load(['advisor:id,name', 'academicPeriod:id,name']);
+
+        ActivityLog::log(
+            'Tambah Jadwal Perwalian Dosen PA',
+            "Menambahkan jadwal perwalian {$schedule->advisor?->name} ({$schedule->day_name}, {$schedule->schedule_date->format('Y-m-d')} {$schedule->time_range}, {$schedule->class_type_label}, {$schedule->delivery_mode_label}).",
+            'Perwalian',
+            $schedule
+        );
+
+        return redirect()->route('perwalian.schedule.index', ['period_id' => $schedule->academic_period_id])
+            ->with('success', "Jadwal perwalian {$schedule->advisor?->name} berhasil ditambahkan.");
+    }
+
+    public function updateAdvisorSchedule(Request $request, AdvisingSchedule $schedule)
+    {
+        $this->authorizeManager();
+
+        $validated = $this->validateAdvisorSchedule($request);
+        $schedule->update($validated);
+        $schedule->load(['advisor:id,name', 'academicPeriod:id,name']);
+
+        ActivityLog::log(
+            'Perbarui Jadwal Perwalian Dosen PA',
+            "Memperbarui jadwal perwalian {$schedule->advisor?->name} ({$schedule->day_name}, {$schedule->schedule_date->format('Y-m-d')} {$schedule->time_range}).",
+            'Perwalian',
+            $schedule
+        );
+
+        return redirect()->route('perwalian.schedule.index', ['period_id' => $schedule->academic_period_id])
+            ->with('success', "Jadwal perwalian {$schedule->advisor?->name} berhasil diperbarui.");
+    }
+
+    public function destroyAdvisorSchedule(AdvisingSchedule $schedule)
+    {
+        $this->authorizeManager();
+
+        $periodId = $schedule->academic_period_id;
+        $advisorName = $schedule->advisor?->name ?? 'Dosen PA';
+
+        ActivityLog::log(
+            'Hapus Jadwal Perwalian Dosen PA',
+            "Menghapus jadwal perwalian {$advisorName} pada {$schedule->schedule_date?->format('Y-m-d')}.",
+            'Perwalian',
+            $schedule
+        );
+
+        $schedule->delete();
+
+        return redirect()->route('perwalian.schedule.index', ['period_id' => $periodId])
+            ->with('success', "Jadwal perwalian {$advisorName} berhasil dihapus.");
+    }
+
+    private function validateAdvisorSchedule(Request $request): array
+    {
+        return $request->validate([
+            'academic_period_id' => ['required', 'integer', 'exists:academic_periods,id'],
+            'advisor_id' => [
+                'required',
+                'integer',
+                Rule::exists('users', 'id')->where(fn ($q) => $q->whereIn('role', ['dosen', 'kaprodi'])->where('is_active', true)),
+            ],
+            'schedule_date' => ['required', 'date'],
+            'start_time' => ['required', 'string', 'max:10'],
+            'end_time' => ['nullable', 'string', 'max:10'],
+            'class_type' => ['required', 'string', Rule::in(array_keys(AdvisingSchedule::CLASS_TYPES))],
+            'delivery_mode' => ['required', 'string', Rule::in(array_keys(AdvisingSchedule::DELIVERY_MODES))],
+            'location_or_link' => ['nullable', 'string', 'max:255'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ]);
     }
 
     public function updateSchedule(Request $request)

@@ -268,20 +268,66 @@ test('kaprodi sets advising schedule and students are limited to 1x mandatory pe
         'assigned_at' => now(),
     ]);
 
-    // Student & lecturer cannot access schedule page or update schedule
-    $this->actingAs($student)
-        ->get(route('perwalian.schedule.index'))
-        ->assertForbidden();
-
-    $this->actingAs($advisor)
-        ->get(route('perwalian.schedule.index'))
-        ->assertForbidden();
-
+    // Kaprodi/Admin can access schedule management page, while student & lecturer can view schedule but cannot mutate
     $this->actingAs($kaprodi)
         ->get(route('perwalian.schedule.index'))
         ->assertOk()
         ->assertSee('Jadwal Perwalian Akademik')
+        ->assertSee('Tambah Jadwal Dosen PA')
         ->assertSee($period->name);
+
+    $this->actingAs($student)
+        ->get(route('perwalian.schedule.index'))
+        ->assertOk()
+        ->assertSee('Jadwal Perwalian Dosen PA Anda')
+        ->assertDontSee('Tambah Jadwal Dosen PA');
+
+    $this->actingAs($advisor)
+        ->get(route('perwalian.schedule.index'))
+        ->assertOk()
+        ->assertSee('Jadwal Perwalian Anda')
+        ->assertDontSee('Tambah Jadwal Dosen PA');
+
+    $this->actingAs($student)
+        ->post(route('perwalian.schedule.slots.store'), [
+            'academic_period_id' => $period->id,
+            'advisor_id' => $advisor->id,
+            'schedule_date' => now()->toDateString(),
+            'start_time' => '09:00',
+            'class_type' => 'regular',
+            'delivery_mode' => 'online',
+        ])
+        ->assertForbidden();
+
+    // Kaprodi creates a per-advisor schedule slot (Reguler / Online) -> visible to student & advisor
+    $this->actingAs($kaprodi)
+        ->post(route('perwalian.schedule.slots.store'), [
+            'academic_period_id' => $period->id,
+            'advisor_id' => $advisor->id,
+            'schedule_date' => now()->toDateString(),
+            'start_time' => '09:30',
+            'end_time' => '11:30',
+            'class_type' => 'karyawan',
+            'delivery_mode' => 'online',
+            'location_or_link' => 'https://meet.google.com/sibima-pa',
+            'notes' => 'Bawa draft KRS',
+        ])
+        ->assertRedirect(route('perwalian.schedule.index', ['period_id' => $period->id]))
+        ->assertSessionHas('success');
+
+    $this->actingAs($student)
+        ->get(route('perwalian.schedule.index'))
+        ->assertOk()
+        ->assertSee('09:30 - 11:30 WIB')
+        ->assertSee('Karyawan')
+        ->assertSee('Online')
+        ->assertSee('https://meet.google.com/sibima-pa');
+
+    $this->actingAs($advisor)
+        ->get(route('perwalian.schedule.index'))
+        ->assertOk()
+        ->assertSee('09:30 - 11:30 WIB')
+        ->assertSee('Bawa draft KRS');
 
     $this->actingAs($student)
         ->put(route('perwalian.schedule.update'), [

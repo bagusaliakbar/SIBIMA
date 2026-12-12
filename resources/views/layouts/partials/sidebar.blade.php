@@ -707,6 +707,12 @@
                             <div class="sidebar-section-divider hidden w-6 h-0.5 bg-white/10 rounded-full mx-auto my-2" title="Perwalian Akademik"></div>
                         </div>
                         <nav class="space-y-1 mb-10">
+                            <a href="{{ route('perwalian.schedule.index') }}"
+                               data-tooltip="Jadwal Perwalian" title="Jadwal Perwalian"
+                               class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('perwalian.schedule.*') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
+                                <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('perwalian.schedule.*') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                                <span class="sidebar-text">Jadwal Perwalian</span>
+                            </a>
                             @if(in_array(Auth::user()->role, ['dosen', 'kaprodi', 'admin'], true))
                                 <a href="{{ route('perwalian.students.index') }}"
                                    data-tooltip="Mahasiswa Perwalian" title="Mahasiswa Perwalian"
@@ -731,12 +737,6 @@
                                 </a>
                             @endif
                             @if(in_array(Auth::user()->role, ['admin', 'kaprodi'], true))
-                                <a href="{{ route('perwalian.schedule.index') }}"
-                                   data-tooltip="Jadwal Perwalian" title="Jadwal Perwalian"
-                                   class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('perwalian.schedule.*') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                    <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('perwalian.schedule.*') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
-                                    <span class="sidebar-text">Jadwal Perwalian</span>
-                                </a>
                                 <a href="{{ route('perwalian.assignments.index') }}"
                                    data-tooltip="Penetapan Dosen PA" title="Penetapan Dosen PA"
                                    class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('perwalian.assignments.*') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
