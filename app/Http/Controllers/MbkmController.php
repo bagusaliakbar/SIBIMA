@@ -6,6 +6,7 @@ use App\Models\AcademicPeriod;
 use App\Models\ActivityLog;
 use App\Models\MbkmCourseConversion;
 use App\Models\MbkmLogbook;
+use App\Models\MbkmPartner;
 use App\Models\MbkmRegistration;
 use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -79,6 +80,10 @@ class MbkmController extends Controller
             ->paginate(12)
             ->withQueryString();
 
+        $partners = $user->role === 'mahasiswa'
+            ? MbkmPartner::where('is_active', true)->orderBy('name')->get(['id', 'name', 'city', 'contact_person', 'contact_phone'])
+            : collect();
+
         return view('mbkm.index', compact(
             'user',
             'periods',
@@ -86,7 +91,8 @@ class MbkmController extends Controller
             'programs',
             'filters',
             'stats',
-            'registrations'
+            'registrations',
+            'partners'
         ));
     }
 
@@ -101,6 +107,7 @@ class MbkmController extends Controller
 
         $validated = $request->validate([
             'academic_period_id' => ['nullable', 'integer', 'exists:academic_periods,id'],
+            'mbkm_partner_id' => ['nullable', 'integer', 'exists:mbkm_partners,id'],
             'program_type' => ['required', 'string', Rule::in($programCodes)],
             'partner_name' => ['required', 'string', 'max:200'],
             'partner_location' => ['nullable', 'string', 'max:255'],
@@ -123,6 +130,7 @@ class MbkmController extends Controller
         $registration = MbkmRegistration::create([
             'academic_period_id' => $periodId,
             'student_id' => $user->id,
+            'mbkm_partner_id' => $validated['mbkm_partner_id'] ?? null,
             'program_type' => $validated['program_type'],
             'partner_name' => trim($validated['partner_name']),
             'partner_location' => isset($validated['partner_location']) ? trim($validated['partner_location']) : null,

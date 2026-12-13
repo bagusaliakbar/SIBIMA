@@ -109,6 +109,17 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2.5">
+                    @if(in_array($user->role, ['admin', 'kaprodi'], true))
+                        <a href="{{ route('mbkm.export.excel', request()->query()) }}"
+                           class="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5">
+                            Export Excel
+                        </a>
+                        <a href="{{ route('mbkm.export.pdf', request()->query()) }}" target="_blank"
+                           class="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5">
+                            Export PDF
+                        </a>
+                    @endif
+
                     <button type="button" @click="showProgramsRef = !showProgramsRef"
                             class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold transition-colors inline-flex items-center gap-2 cursor-pointer">
                         <span>Referensi 8 BKP</span>
@@ -308,13 +319,31 @@
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Pilih Mitra Terdaftar (Opsional)</label>
+                                <select name="mbkm_partner_id"
+                                        @change="
+                                            const opt = $event.target.selectedOptions[0];
+                                            if (opt && opt.value) {
+                                                $refs.partnerNameInput.value = opt.dataset.name || '';
+                                                $refs.partnerLocationInput.value = opt.dataset.city || '';
+                                            }
+                                        "
+                                        class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200 px-3">
+                                    <option value="">-- Input Manual di Bawah --</option>
+                                    @foreach($partners as $pt)
+                                        <option value="{{ $pt->id }}" data-name="{{ $pt->name }}" data-city="{{ $pt->city }}">{{ $pt->name }}{{ $pt->city ? ' (' . $pt->city . ')' : '' }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div></div>
+                            <div>
                                 <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Nama Instansi / Mitra <span class="text-rose-600">*</span></label>
-                                <input type="text" name="partner_name" value="{{ old('partner_name') }}" required placeholder="PT / Dinas / Sekolah / Desa Mitra"
+                                <input x-ref="partnerNameInput" type="text" name="partner_name" value="{{ old('partner_name') }}" required placeholder="PT / Dinas / Sekolah / Desa Mitra"
                                        class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Lokasi Mitra</label>
-                                <input type="text" name="partner_location" value="{{ old('partner_location') }}" placeholder="Kab. Subang / Bandung / Remote"
+                                <input x-ref="partnerLocationInput" type="text" name="partner_location" value="{{ old('partner_location') }}" placeholder="Kab. Subang / Bandung / Remote"
                                        class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
                             </div>
                         </div>

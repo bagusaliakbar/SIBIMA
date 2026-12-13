@@ -25,6 +25,7 @@ class MbkmRegistration extends Model
         'student_id',
         'supervisor_id',
         'mitra_user_id',
+        'mbkm_partner_id',
         'program_type',
         'partner_name',
         'partner_location',
@@ -77,6 +78,11 @@ class MbkmRegistration extends Model
     public function mitraUser()
     {
         return $this->belongsTo(User::class, 'mitra_user_id');
+    }
+
+    public function partner()
+    {
+        return $this->belongsTo(MbkmPartner::class, 'mbkm_partner_id');
     }
 
     public function reviewer()

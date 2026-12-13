@@ -129,3 +129,81 @@ test('mbkm phase 1 end-to-end workflow covers registration, approval, logbook, e
         ->assertOk()
         ->assertHeader('content-type', 'application/pdf');
 });
+
+
+test('mbkm phase 2 supports partner directory crud, analytics charts, and excel/pdf exports for kaprodi/admin', function () {
+    $kaprodi = User::factory()->create(['role' => 'kaprodi', 'is_active' => true]);
+    $dosen = User::factory()->create(['role' => 'dosen', 'is_active' => true]);
+    $student = User::factory()->create(['role' => 'mahasiswa', 'identifier' => 'D1A230099', 'entry_year' => 2023, 'is_active' => true]);
+
+    // Student & Dosen are forbidden from Phase 2 manager routes
+    $this->actingAs($student)->get(route('mbkm.partners.index'))->assertForbidden();
+    $this->actingAs($dosen)->get(route('mbkm.analytics.index'))->assertForbidden();
+    $this->actingAs($student)->get(route('mbkm.export.excel'))->assertForbidden();
+    $this->actingAs($student)->get(route('mbkm.export.pdf'))->assertForbidden();
+
+    // Kaprodi creates, updates, and sees partner
+    $this->actingAs($kaprodi)
+        ->post(route('mbkm.partners.store'), [
+            'name' => 'PT Nusantara Digital',
+            'category' => 'Perusahaan/Industri',
+            'city' => 'Kab. Subang',
+            'contact_person' => 'Andi Wijaya',
+            'mou_number' => 'MOU/001/2026',
+            'mou_start_date' => now()->subMonth()->toDateString(),
+            'mou_end_date' => now()->addYear()->toDateString(),
+            'is_active' => true,
+        ])
+        ->assertRedirect(route('mbkm.partners.index'));
+
+    $partner = \App\Models\MbkmPartner::where('name', 'PT Nusantara Digital')->first();
+    expect($partner)->not->toBeNull()
+        ->and($partner->mou_status_badge['label'])->toBe('Aktif');
+
+    // Student registers linking to partner
+    $this->actingAs($student)
+        ->post(route('mbkm.registrations.store'), [
+            'mbkm_partner_id' => $partner->id,
+            'program_type' => 'magang',
+            'activity_title' => 'Cloud Engineer Intern',
+            'partner_name' => $partner->name,
+            'partner_location' => $partner->city,
+            'start_date' => '2026-09-01',
+            'end_date' => '2026-12-31',
+        ])
+        ->assertRedirect();
+
+    $this->actingAs($kaprodi)
+        ->get(route('mbkm.partners.index'))
+        ->assertOk()
+        ->assertSee('PT Nusantara Digital')
+        ->assertSee('MOU/001/2026');
+
+    $this->actingAs($kaprodi)
+        ->get(route('mbkm.analytics.index'))
+        ->assertOk()
+        ->assertSee('Grafik Analitik MBKM &amp; Praktik Kerja', false)
+        ->assertSee('Sebaran 8 Bentuk Kegiatan Pembelajaran (BKP)')
+        ->assertSee('Top 10 Mitra / Instansi Penempatan');
+
+    $this->actingAs($kaprodi)->get(route('mbkm.export.excel'))->assertOk();
+    $this->actingAs($kaprodi)->get(route('mbkm.export.pdf'))->assertOk()->assertHeader('content-type', 'application/pdf');
+
+    // Update & delete partner
+    $this->actingAs($kaprodi)
+        ->put(route('mbkm.partners.update', $partner), [
+            'name' => 'PT Nusantara Digital Tbk',
+            'category' => 'Perusahaan/Industri',
+            'city' => 'Bandung',
+            'is_active' => true,
+        ])
+        ->assertRedirect(route('mbkm.partners.index'));
+
+    expect($partner->fresh()->name)->toBe('PT Nusantara Digital Tbk');
+
+    $this->actingAs($kaprodi)
+        ->delete(route('mbkm.partners.destroy', $partner))
+        ->assertRedirect(route('mbkm.partners.index'));
+
+    expect(\App\Models\MbkmPartner::find($partner->id))->toBeNull();
+});
