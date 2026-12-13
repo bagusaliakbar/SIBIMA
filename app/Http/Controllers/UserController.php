@@ -39,6 +39,7 @@ class UserController extends Controller implements HasMiddleware
         $role = $request->input('role', 'all');
         $cohortFilter = $request->input('cohort_filter', 'all');
         $entryYear = $request->input('entry_year');
+        $pddiktiStatus = trim((string) $request->input('pddikti_status', 'all'));
         $perPage = in_array((int) $request->input('per_page'), [10, 25, 50, 100]) ? (int) $request->input('per_page') : 10;
 
         // Cohort threshold year calculation (following SIBIMA standard)
@@ -163,6 +164,18 @@ class UserController extends Controller implements HasMiddleware
             $usersQuery->where('entry_year', $entryYear);
         }
 
+        // Filter PDDIKTI Status
+        if ($pddiktiStatus !== '' && $pddiktiStatus !== 'all') {
+            $usersQuery->where('pddikti_status', $pddiktiStatus);
+        }
+
+        $availablePddiktiStatuses = User::where('role', 'mahasiswa')
+            ->whereNotNull('pddikti_status')
+            ->where('pddikti_status', '!=', '')
+            ->distinct()
+            ->orderBy('pddikti_status')
+            ->pluck('pddikti_status');
+
         $users = $usersQuery->orderBy('created_at', 'desc')
             ->paginate($perPage)
             ->appends([
@@ -171,6 +184,7 @@ class UserController extends Controller implements HasMiddleware
                 'role' => $role,
                 'cohort_filter' => $cohortFilter,
                 'entry_year' => $entryYear,
+                'pddikti_status' => $pddiktiStatus,
                 'per_page' => $perPage,
             ]);
 
@@ -181,6 +195,8 @@ class UserController extends Controller implements HasMiddleware
             'role',
             'cohortFilter',
             'entryYear',
+            'pddiktiStatus',
+            'availablePddiktiStatuses',
             'perPage',
             'roleCounts',
             'statusCounts',

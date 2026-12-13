@@ -183,6 +183,21 @@
                                     </option>
                                 @endforeach
                             </select>
+
+                            @if(isset($availablePddiktiStatuses) && $availablePddiktiStatuses->isNotEmpty())
+                                <!-- PDDIKTI Status Dropdown -->
+                                <select name="pddikti_status" onchange="this.form.submit()"
+                                        class="pl-3 pr-8 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all shadow-2xs cursor-pointer">
+                                    <option value="all" {{ empty($pddiktiStatus) || $pddiktiStatus === 'all' ? 'selected' : '' }}>
+                                        Semua Status PDDIKTI
+                                    </option>
+                                    @foreach($availablePddiktiStatuses as $ps)
+                                        <option value="{{ $ps }}" {{ ($pddiktiStatus ?? 'all') === $ps ? 'selected' : '' }}>
+                                            PDDIKTI: {{ $ps }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            @endif
                         @endif
 
                         <!-- Per Page Dropdown -->
@@ -446,16 +461,25 @@
                                 @endif
                             </td>
                             <td class="py-4 px-6 text-center whitespace-nowrap">
-                                <form action="{{ route('users.toggle', $user->id) }}" method="POST">
-                                    @csrf
-                                    <button type="submit" title="Klik untuk mengubah status aktif/pending">
-                                        @if($user->is_active)
-                                            <x-status-badge type="emerald" label="AKTIF" />
-                                        @else
-                                            <x-status-badge type="orange" label="PENDING" />
-                                        @endif
-                                    </button>
-                                </form>
+                                <div class="inline-flex flex-col items-center gap-1">
+                                    <form action="{{ route('users.toggle', $user->id) }}" method="POST">
+                                        @csrf
+                                        <button type="submit" title="Klik untuk mengubah status aktif/pending">
+                                            @if($user->is_active)
+                                                <x-status-badge type="emerald" label="AKTIF" />
+                                            @else
+                                                <x-status-badge type="orange" label="PENDING" />
+                                            @endif
+                                        </button>
+                                    </form>
+                                    @if($user->role === 'mahasiswa' && $user->pddikti_status_badge)
+                                        <x-status-badge
+                                            :type="$user->pddikti_status_badge['type']"
+                                            :label="'PDDIKTI: ' . $user->pddikti_status_badge['label']"
+                                            :dot="false"
+                                        />
+                                    @endif
+                                </div>
                             </td>
                             <td class="py-4 px-6 text-right whitespace-nowrap">
                                 <div class="flex justify-end items-center gap-1">

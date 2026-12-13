@@ -298,4 +298,55 @@ class NeoFeederController extends Controller
                 ->with('error', 'Sinkronisasi status mahasiswa gagal: ' . $e->getMessage());
         }
     }
+
+    public function importStudents(Request $request, NeoFeederService $neoFeederService)
+    {
+        $this->authorizeManager();
+
+        $validated = $request->validate([
+            'entry_year' => ['required', 'integer', 'min:2010', 'max:2035'],
+        ]);
+
+        $setting = NeoFeederSetting::current();
+        $year = (int) $validated['entry_year'];
+
+        try {
+            $summary = $neoFeederService->importStudentsByCohort($setting, $year);
+            $summaryText = "Angkatan {$year}: {$summary['total_feeder']} di Feeder (+{$summary['created']} akun baru, {$summary['updated_existing']} dilengkapi, {$summary['skipped_existing']} dilewati; {$summary['active_count']} aktif, {$summary['inactive_count']} lulus/nonaktif).";
+
+            $setting->update([
+                'last_synced_at' => now(),
+                'last_sync_summary' => $summaryText,
+            ]);
+
+            ActivityLog::log(
+                'Impor Mahasiswa Neo Feeder',
+                $summaryText,
+                'Perwalian',
+                $setting,
+                $summary
+            );
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'ok' => true,
+                    'message' => $summaryText,
+                    'summary' => $summary,
+                ]);
+            }
+
+            return redirect()->route('perwalian.neo-feeder.index')
+                ->with('success', $summaryText);
+        } catch (\Throwable $e) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => $e->getMessage(),
+                ], 422);
+            }
+
+            return redirect()->route('perwalian.neo-feeder.index')
+                ->with('error', 'Impor mahasiswa angkatan ' . $year . ' gagal: ' . $e->getMessage());
+        }
+    }
 }

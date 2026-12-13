@@ -781,7 +781,6 @@ class NeoFeederService
             }
         }
 
-        $exitKeywords = ['lulus', 'dikeluarkan', 'mengundurkan', 'drop', 'wafat', 'meninggal', 'mutasi', 'putus', 'hilang'];
         $matched = 0;
         $deactivated = 0;
         $profileUpdated = 0;
@@ -792,93 +791,23 @@ class NeoFeederService
             $student = $studentByNim[$nim];
             $matched++;
 
-            $statusStr = strtolower(trim((string) ($row['nama_status_mahasiswa'] ?? '')));
-            $isExitStatus = false;
-            foreach ($exitKeywords as $kw) {
-                if ($statusStr !== '' && str_contains($statusStr, $kw)) {
-                    $isExitStatus = true;
-                    break;
-                }
-            }
-
-            $dirty = false;
-            $hadProfileChange = false;
-            if ($isExitStatus && $student->is_active) {
-                $student->is_active = false;
-                $deactivated++;
-                $dirty = true;
-            } elseif (! $isExitStatus && $student->is_active) {
-                $activeCount++;
-            }
-
-            $feederProdi = trim((string) ($row['nama_program_studi'] ?? ''));
-            if (empty($student->study_program) && $feederProdi !== '') {
-                $student->study_program = $feederProdi;
-                $hadProfileChange = true;
-                $dirty = true;
-            }
-
-            $feederPeriod = preg_replace('/[^0-9]/', '', (string) ($row['id_periode'] ?? ''));
-            if (empty($student->entry_year) && strlen($feederPeriod) >= 4) {
-                $year = (int) substr($feederPeriod, 0, 4);
-                if ($year >= 2000 && $year <= 2100) {
-                    $student->entry_year = $year;
-                    $hadProfileChange = true;
-                    $dirty = true;
-                }
-            }
-
             $idMhs = trim((string) ($row['id_mahasiswa'] ?? ''));
             $bio = $idMhs !== '' ? ($biodataById[$idMhs] ?? null) : null;
-            if ($bio) {
-                if (empty($student->address)) {
-                    $formattedAddress = $this->formatFeederAddress($bio);
-                    if ($formattedAddress !== null) {
-                        $student->address = $formattedAddress;
-                        $addressUpdated++;
-                        $hadProfileChange = true;
-                        $dirty = true;
-                    }
-                }
 
-                $hp = trim((string) ($bio['handphone'] ?? ''));
-                if (empty($student->phone_number) && strlen(preg_replace('/\D/', '', $hp)) >= 8) {
-                    $student->phone_number = $hp;
-                    $hadProfileChange = true;
-                    $dirty = true;
-                }
-
-                $telp = trim((string) ($bio['telepon'] ?? ''));
-                if (empty($student->home_phone) && strlen(preg_replace('/\D/', '', $telp)) >= 6) {
-                    $student->home_phone = $telp;
-                    $hadProfileChange = true;
-                    $dirty = true;
-                }
-
-                $birthPlace = trim((string) ($bio['tempat_lahir'] ?? ''));
-                if (empty($student->birth_place) && $birthPlace !== '') {
-                    $student->birth_place = $birthPlace;
-                    $hadProfileChange = true;
-                    $dirty = true;
-                }
-
-                $birthDateRaw = trim((string) ($bio['tanggal_lahir'] ?? ''));
-                if (empty($student->birth_date) && $birthDateRaw !== '') {
-                    try {
-                        $student->birth_date = \Carbon\Carbon::parse($birthDateRaw)->toDateString();
-                        $hadProfileChange = true;
-                        $dirty = true;
-                    } catch (\Throwable $e) {
-                        // Ignore unparseable dates
-                    }
-                }
+            $apply = $this->applyFeederStudentData($student, $row, $bio);
+            if ($apply['deactivated']) {
+                $deactivated++;
             }
-
-            if ($hadProfileChange) {
+            if ($student->is_active) {
+                $activeCount++;
+            }
+            if ($apply['profile_updated']) {
                 $profileUpdated++;
             }
-
-            if ($dirty) {
+            if ($apply['address_updated']) {
+                $addressUpdated++;
+            }
+            if ($apply['dirty']) {
                 $student->save();
             }
         }
@@ -889,6 +818,300 @@ class NeoFeederService
             'profile_updated' => $profileUpdated,
             'address_updated' => $addressUpdated,
             'active_count' => $activeCount,
+        ];
+    }
+
+    /**
+     * Pull all students for a specific entry year (cohort) from Neo Feeder:
+     * create missing student accounts and fill empty biodata/status on existing ones.
+     *
+     * @return array{year: int, total_feeder: int, created: int, updated_existing: int, skipped_existing: int, active_count: int, inactive_count: int}
+     */
+    public function importStudentsByCohort(NeoFeederSetting $setting, int $entryYear): array
+    {
+        if (! $setting->hasCredentials()) {
+            throw new RuntimeException('Kredensial Web Service Neo Feeder belum dikonfigurasi.');
+        }
+
+        @set_time_limit(180);
+        $token = $this->getToken($setting);
+
+        $prodiIds = array_values(array_filter(array_map('trim', (array) ($setting->prodi_ids ?? []))));
+        $filterParts = ["id_periode LIKE '{$entryYear}%'"];
+        if (! empty($prodiIds)) {
+            $quoted = implode(',', array_map(fn ($id) => "'{$id}'", $prodiIds));
+            $filterParts[] = "id_prodi IN ({$quoted})";
+        }
+        $filterSql = implode(' AND ', $filterParts);
+
+        $rows = $this->fetchPaginated($setting, $token, 'GetListMahasiswa', $filterSql);
+
+        // Filter strictly in PHP in case Feeder mock/server returns broader rows
+        $cohortRows = [];
+        $mahasiswaIds = [];
+        foreach ($rows as $row) {
+            $nim = trim((string) ($row['nim'] ?? ''));
+            if ($nim === '') {
+                continue;
+            }
+
+            $periodDigits = preg_replace('/[^0-9]/', '', (string) ($row['id_periode'] ?? ''));
+            if (strlen($periodDigits) >= 4 && (int) substr($periodDigits, 0, 4) !== $entryYear) {
+                continue;
+            }
+
+            $nimKey = strtolower($nim);
+            $cohortRows[$nimKey] = $row;
+
+            $idMhs = trim((string) ($row['id_mahasiswa'] ?? ''));
+            if ($idMhs !== '') {
+                $mahasiswaIds[$idMhs] = true;
+            }
+        }
+
+        $biodataById = [];
+        if (! empty($mahasiswaIds)) {
+            $idChunks = array_chunk(array_keys($mahasiswaIds), 100);
+            foreach ($idChunks as $chunk) {
+                $quotedIds = implode(',', array_map(fn ($id) => "'" . addslashes((string) $id) . "'", $chunk));
+                $bioRows = $this->fetchPaginated($setting, $token, 'GetBiodataMahasiswa', "id_mahasiswa IN ({$quotedIds})");
+                foreach ($bioRows as $bio) {
+                    $idMhs = trim((string) ($bio['id_mahasiswa'] ?? ''));
+                    if ($idMhs !== '') {
+                        $biodataById[$idMhs] = $bio;
+                    }
+                }
+            }
+        }
+
+        $existingByNim = User::query()
+            ->whereNotNull('identifier')
+            ->where('identifier', '!=', '')
+            ->get()
+            ->keyBy(fn (User $u) => strtolower(trim((string) $u->identifier)));
+
+        $usedEmails = User::query()
+            ->whereNotNull('email')
+            ->pluck('email')
+            ->map(fn ($e) => strtolower(trim((string) $e)))
+            ->flip()
+            ->all();
+
+        $usedUsernames = User::query()
+            ->whereNotNull('username')
+            ->pluck('username')
+            ->map(fn ($u) => strtolower(trim((string) $u)))
+            ->flip()
+            ->all();
+
+        $created = 0;
+        $updatedExisting = 0;
+        $skippedExisting = 0;
+        $activeCount = 0;
+        $inactiveCount = 0;
+
+        foreach ($cohortRows as $nimKey => $row) {
+            $nim = trim((string) ($row['nim'] ?? ''));
+            $idMhs = trim((string) ($row['id_mahasiswa'] ?? ''));
+            $bio = $idMhs !== '' ? ($biodataById[$idMhs] ?? null) : null;
+
+            $existing = $existingByNim->get($nimKey);
+            if ($existing) {
+                $apply = $this->applyFeederStudentData($existing, $row, $bio, $entryYear);
+                if ($apply['dirty']) {
+                    $existing->save();
+                    $updatedExisting++;
+                } else {
+                    $skippedExisting++;
+                }
+
+                if ($existing->is_active) {
+                    $activeCount++;
+                } else {
+                    $inactiveCount++;
+                }
+                continue;
+            }
+
+            [$statusLabel, $isExitStatus] = $this->parsePddiktiStatus($row['nama_status_mahasiswa'] ?? null);
+            $isActive = ! $isExitStatus;
+
+            $feederEmail = strtolower(trim((string) ($bio['email'] ?? '')));
+            if ($feederEmail !== '' && filter_var($feederEmail, FILTER_VALIDATE_EMAIL) && ! isset($usedEmails[$feederEmail])) {
+                $email = $feederEmail;
+            } else {
+                $baseEmail = strtolower(preg_replace('/[^a-zA-Z0-9._-]/', '', $nim)) . '@student.unsub.ac.id';
+                $email = $baseEmail;
+                $suffix = 1;
+                while (isset($usedEmails[$email])) {
+                    $email = strtolower(preg_replace('/[^a-zA-Z0-9._-]/', '', $nim)) . "+{$suffix}@student.unsub.ac.id";
+                    $suffix++;
+                }
+            }
+            $usedEmails[$email] = true;
+
+            $username = ! isset($usedUsernames[$nimKey]) ? $nim : null;
+            if ($username !== null) {
+                $usedUsernames[$nimKey] = true;
+            }
+
+            $name = trim((string) ($row['nama_mahasiswa'] ?? ''));
+            if ($name === '') {
+                $name = 'Mahasiswa ' . $nim;
+            }
+
+            $student = new User([
+                'name' => $name,
+                'email' => $email,
+                'username' => $username,
+                'password' => \Illuminate\Support\Facades\Hash::make($nim),
+                'role' => 'mahasiswa',
+                'identifier' => $nim,
+                'is_active' => $isActive,
+                'pddikti_status' => $statusLabel,
+                'entry_year' => $entryYear,
+            ]);
+
+            $this->applyFeederStudentData($student, $row, $bio, $entryYear);
+            $student->save();
+
+            $created++;
+            if ($student->is_active) {
+                $activeCount++;
+            } else {
+                $inactiveCount++;
+            }
+        }
+
+        return [
+            'year' => $entryYear,
+            'total_feeder' => count($cohortRows),
+            'created' => $created,
+            'updated_existing' => $updatedExisting,
+            'skipped_existing' => $skippedExisting,
+            'active_count' => $activeCount,
+            'inactive_count' => $inactiveCount,
+        ];
+    }
+
+    /**
+     * @return array{0: ?string, 1: bool}
+     */
+    private function parsePddiktiStatus(?string $rawStatus): array
+    {
+        $raw = trim((string) $rawStatus);
+        if ($raw === '') {
+            return [null, false];
+        }
+
+        $lower = mb_strtolower($raw);
+        $exitKeywords = ['lulus', 'dikeluarkan', 'mengundurkan', 'drop', 'wafat', 'meninggal', 'mutasi', 'putus', 'hilang'];
+        $isExitStatus = false;
+        foreach ($exitKeywords as $kw) {
+            if (str_contains($lower, $kw)) {
+                $isExitStatus = true;
+                break;
+            }
+        }
+
+        $normalized = mb_convert_case($lower, MB_CASE_TITLE, 'UTF-8');
+
+        return [$normalized, $isExitStatus];
+    }
+
+    /**
+     * Apply PDDIKTI status and fill only blank profile/biodata fields on a User model.
+     *
+     * @return array{dirty: bool, deactivated: bool, profile_updated: bool, address_updated: bool}
+     */
+    private function applyFeederStudentData(User $student, array $row, ?array $bio, ?int $fallbackYear = null): array
+    {
+        $dirty = false;
+        $deactivated = false;
+        $profileUpdated = false;
+        $addressUpdated = false;
+
+        [$statusLabel, $isExitStatus] = $this->parsePddiktiStatus($row['nama_status_mahasiswa'] ?? null);
+        if ($statusLabel !== null && $student->pddikti_status !== $statusLabel) {
+            $student->pddikti_status = $statusLabel;
+            $dirty = true;
+        }
+
+        if ($isExitStatus && $student->is_active) {
+            $student->is_active = false;
+            $deactivated = true;
+            $dirty = true;
+        } elseif ($statusLabel !== null && ! $isExitStatus && str_contains(mb_strtolower($statusLabel), 'aktif') && ! str_contains(mb_strtolower($statusLabel), 'non') && ! $student->is_active) {
+            $student->is_active = true;
+            $dirty = true;
+        }
+
+        $feederProdi = trim((string) ($row['nama_program_studi'] ?? ''));
+        if (empty($student->study_program) && $feederProdi !== '') {
+            $student->study_program = $feederProdi;
+            $profileUpdated = true;
+            $dirty = true;
+        }
+
+        $feederPeriod = preg_replace('/[^0-9]/', '', (string) ($row['id_periode'] ?? ''));
+        if (empty($student->entry_year)) {
+            $year = strlen($feederPeriod) >= 4 ? (int) substr($feederPeriod, 0, 4) : ($fallbackYear ?? 0);
+            if ($year >= 2000 && $year <= 2100) {
+                $student->entry_year = $year;
+                $profileUpdated = true;
+                $dirty = true;
+            }
+        }
+
+        if ($bio) {
+            if (empty($student->address)) {
+                $formattedAddress = $this->formatFeederAddress($bio);
+                if ($formattedAddress !== null) {
+                    $student->address = $formattedAddress;
+                    $addressUpdated = true;
+                    $profileUpdated = true;
+                    $dirty = true;
+                }
+            }
+
+            $hp = trim((string) ($bio['handphone'] ?? ''));
+            if (empty($student->phone_number) && strlen(preg_replace('/\D/', '', $hp)) >= 8) {
+                $student->phone_number = $hp;
+                $profileUpdated = true;
+                $dirty = true;
+            }
+
+            $telp = trim((string) ($bio['telepon'] ?? ''));
+            if (empty($student->home_phone) && strlen(preg_replace('/\D/', '', $telp)) >= 6) {
+                $student->home_phone = $telp;
+                $profileUpdated = true;
+                $dirty = true;
+            }
+
+            $birthPlace = trim((string) ($bio['tempat_lahir'] ?? ''));
+            if (empty($student->birth_place) && $birthPlace !== '') {
+                $student->birth_place = $birthPlace;
+                $profileUpdated = true;
+                $dirty = true;
+            }
+
+            $birthDateRaw = trim((string) ($bio['tanggal_lahir'] ?? ''));
+            if (empty($student->birth_date) && $birthDateRaw !== '') {
+                try {
+                    $student->birth_date = \Carbon\Carbon::parse($birthDateRaw)->toDateString();
+                    $profileUpdated = true;
+                    $dirty = true;
+                } catch (\Throwable $e) {
+                    // Ignore unparseable dates
+                }
+            }
+        }
+
+        return [
+            'dirty' => $dirty,
+            'deactivated' => $deactivated,
+            'profile_updated' => $profileUpdated,
+            'address_updated' => $addressUpdated,
         ];
     }
 

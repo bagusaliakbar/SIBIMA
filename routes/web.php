@@ -374,6 +374,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/perwalian/neo-feeder/sync', [App\Http\Controllers\NeoFeederController::class, 'sync'])->name('perwalian.neo-feeder.sync');
         Route::post('/perwalian/neo-feeder/sync-history', [App\Http\Controllers\NeoFeederController::class, 'syncHistory'])->name('perwalian.neo-feeder.sync-history');
         Route::post('/perwalian/neo-feeder/sync-students', [App\Http\Controllers\NeoFeederController::class, 'syncStudents'])->name('perwalian.neo-feeder.sync-students');
+        Route::post('/perwalian/neo-feeder/import-students', [App\Http\Controllers\NeoFeederController::class, 'importStudents'])->name('perwalian.neo-feeder.import-students');
 
         // Academic Period Management (Master Semester Lintas Modul)
         Route::get('/admin/academic-periods', [App\Http\Controllers\AcademicPeriodController::class, 'index'])->name('admin.academic-periods.index');

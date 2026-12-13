@@ -34,6 +34,7 @@ class User extends Authenticatable
         'role',
         'identifier',
         'is_active',
+        'pddikti_status',
         'avatar',
         'entry_year',
         'study_program',
@@ -461,6 +462,45 @@ class User extends Authenticatable
     public function academicSnapshots(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(\App\Models\StudentAcademicSnapshot::class, 'student_id');
+    }
+
+    /**
+     * Normalized PDDIKTI status badge metadata for Data Pengguna UI.
+     *
+     * @return array{label: string, type: string}|null
+     */
+    public function getPddiktiStatusBadgeAttribute(): ?array
+    {
+        $raw = trim((string) ($this->pddikti_status ?? ''));
+        if ($raw === '') {
+            return null;
+        }
+
+        $lower = mb_strtolower($raw);
+        $type = 'slate';
+
+        if (str_contains($lower, 'aktif') && ! str_contains($lower, 'non')) {
+            $type = 'emerald';
+        } elseif (str_contains($lower, 'lulus')) {
+            $type = 'blue';
+        } elseif (str_contains($lower, 'cuti') || str_contains($lower, 'non-aktif') || str_contains($lower, 'nonaktif')) {
+            $type = 'amber';
+        } elseif (
+            str_contains($lower, 'dikeluarkan')
+            || str_contains($lower, 'mengundurkan')
+            || str_contains($lower, 'drop out')
+            || str_contains($lower, 'putus')
+            || str_contains($lower, 'wafat')
+            || str_contains($lower, 'meninggal')
+            || str_contains($lower, 'hilang')
+        ) {
+            $type = 'rose';
+        }
+
+        return [
+            'label' => $raw,
+            'type' => $type,
+        ];
     }
 }
 

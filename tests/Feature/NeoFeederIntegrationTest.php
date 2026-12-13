@@ -726,3 +726,144 @@ test('sync period pulls KHS grades, detects D/E repeat courses in EWS and academ
         ->assertJsonPath('ok', true)
         ->assertJsonPath('period_code', '20252');
 });
+
+
+test('import students by cohort creates missing users, fills existing blank biodata, and surfaces pddikti status in Data Pengguna', function () {
+    $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+    $kaprodi = User::factory()->create(['role' => 'kaprodi', 'is_active' => true]);
+    $dosen = User::factory()->create(['role' => 'dosen', 'is_active' => true]);
+
+    $existingStudent = User::factory()->create([
+        'role' => 'mahasiswa',
+        'name' => 'Mahasiswa Lama',
+        'identifier' => 'D1A210001',
+        'email' => 'lama@student.unsub.ac.id',
+        'entry_year' => 2021,
+        'study_program' => null,
+        'address' => null,
+        'is_active' => true,
+        'pddikti_status' => null,
+    ]);
+
+    NeoFeederSetting::create([
+        'ws_url' => 'https://feeder.unsub.ac.id/ws/live2.php',
+        'username' => 'feeder_admin',
+        'password' => 'feeder_secret',
+        'is_enabled' => true,
+    ]);
+
+    Http::fake([
+        'feeder.unsub.ac.id/*' => function (\Illuminate\Http\Client\Request $req) {
+            $body = $req->data();
+            $act = $body['act'] ?? '';
+
+            if ($act === 'GetToken') {
+                return Http::response(['error_code' => 0, 'data' => ['token' => 'tok-import']]);
+            }
+
+            if ($act === 'GetListMahasiswa') {
+                return Http::response([
+                    'error_code' => 0,
+                    'data' => [
+                        [
+                            'id_mahasiswa' => 'mhs-existing',
+                            'nim' => 'D1A210001',
+                            'nama_mahasiswa' => 'Mahasiswa Lama',
+                            'nama_program_studi' => 'Sistem Informasi',
+                            'id_periode' => '20211',
+                            'nama_status_mahasiswa' => 'Lulus',
+                        ],
+                        [
+                            'id_mahasiswa' => 'mhs-new-active',
+                            'nim' => 'D1A210002',
+                            'nama_mahasiswa' => 'Mahasiswa Baru Aktif',
+                            'nama_program_studi' => 'Sistem Informasi',
+                            'id_periode' => '20211',
+                            'nama_status_mahasiswa' => 'Aktif',
+                        ],
+                        [
+                            'id_mahasiswa' => 'mhs-new-do',
+                            'nim' => 'D1A210003',
+                            'nama_mahasiswa' => 'Mahasiswa Baru DO',
+                            'nama_program_studi' => 'Ilmu Komputer',
+                            'id_periode' => '20211',
+                            'nama_status_mahasiswa' => 'Dikeluarkan',
+                        ],
+                    ],
+                ]);
+            }
+
+            if ($act === 'GetBiodataMahasiswa') {
+                return Http::response([
+                    'error_code' => 0,
+                    'data' => [
+                        [
+                            'id_mahasiswa' => 'mhs-existing',
+                            'jalan' => 'Jl. Ahmad Yani No. 1',
+                            'kelurahan' => 'Karanganyar',
+                            'nama_wilayah' => 'Kec. Subang, Kab. Subang',
+                            'handphone' => '081200001111',
+                            'email' => 'baru.ignored@example.com',
+                        ],
+                        [
+                            'id_mahasiswa' => 'mhs-new-active',
+                            'jalan' => 'Jl. Veteran No. 5',
+                            'kelurahan' => 'Sukamelang',
+                            'nama_wilayah' => 'Kec. Subang, Kab. Subang',
+                            'handphone' => '081200002222',
+                            'tempat_lahir' => 'Subang',
+                            'tanggal_lahir' => '2003-04-10',
+                            'email' => 'd1a210002@student.unsub.ac.id',
+                        ],
+                    ],
+                ]);
+            }
+
+            return Http::response(['error_code' => 0, 'data' => []]);
+        },
+    ]);
+
+    // Dosen cannot trigger import
+    $this->actingAs($dosen)
+        ->postJson(route('perwalian.neo-feeder.import-students'), ['entry_year' => 2021])
+        ->assertForbidden();
+
+    // Kaprodi triggers import for 2021
+    $this->actingAs($kaprodi)
+        ->postJson(route('perwalian.neo-feeder.import-students'), ['entry_year' => 2021])
+        ->assertOk()
+        ->assertJsonPath('ok', true)
+        ->assertJsonPath('summary.created', 2)
+        ->assertJsonPath('summary.updated_existing', 1);
+
+    // Existing student preserved email/name, filled blank prodi/address, updated pddikti_status & deactivated (Lulus)
+    $existingStudent->refresh();
+    expect($existingStudent->email)->toBe('lama@student.unsub.ac.id')
+        ->and($existingStudent->study_program)->toBe('Sistem Informasi')
+        ->and($existingStudent->address)->toContain('Kec. Subang, Kab. Subang')
+        ->and($existingStudent->pddikti_status)->toBe('Lulus')
+        ->and($existingStudent->is_active)->toBeFalse();
+
+    // New active student created with NIM password, biodata, and Aktif status
+    $newActive = User::where('identifier', 'D1A210002')->first();
+    expect($newActive)->not->toBeNull()
+        ->and($newActive->role)->toBe('mahasiswa')
+        ->and($newActive->pddikti_status)->toBe('Aktif')
+        ->and($newActive->is_active)->toBeTrue()
+        ->and(\Illuminate\Support\Facades\Hash::check('D1A210002', $newActive->password))->toBeTrue()
+        ->and($newActive->address)->toContain('Sukamelang');
+
+    // New DO student created as inactive with Dikeluarkan status
+    $newDo = User::where('identifier', 'D1A210003')->first();
+    expect($newDo)->not->toBeNull()
+        ->and($newDo->pddikti_status)->toBe('Dikeluarkan')
+        ->and($newDo->is_active)->toBeFalse();
+
+    // Data Pengguna displays PDDIKTI badges and filters by pddikti_status
+    $this->actingAs($admin)
+        ->get(route('users.index', ['role' => 'mahasiswa', 'pddikti_status' => 'Lulus']))
+        ->assertOk()
+        ->assertSee('Mahasiswa Lama')
+        ->assertSee('PDDIKTI: Lulus')
+        ->assertDontSee('Mahasiswa Baru Aktif');
+});
