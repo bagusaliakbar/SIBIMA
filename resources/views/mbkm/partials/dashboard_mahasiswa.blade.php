@@ -106,10 +106,12 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" /></svg>
                     <span>Buka Workspace &amp; Logbook</span>
                 </a>
-                <a href="{{ route('mbkm.create') }}"
-                   class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
-                    <span>Daftar Program Baru</span>
-                </a>
+                @if(! ($hasActiveSemesterRegistration ?? false))
+                    <a href="{{ route('mbkm.create') }}"
+                       class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
+                        <span>Daftar Program Baru</span>
+                    </a>
+                @endif
             </div>
         @else
             <div class="py-6 text-center sm:text-left flex flex-col sm:flex-row items-center justify-between gap-5">

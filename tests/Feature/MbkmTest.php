@@ -517,3 +517,71 @@ test('mbkm dashboard renders distinct role-specific layouts for mahasiswa, dosen
         ->assertSee('Daftar Mahasiswa MBKM')
         ->assertSee('Import Excel (GForm)');
 });
+
+test('mahasiswa cannot submit another mbkm registration in the same active semester unless previous is rejected', function () {
+    $period = AcademicPeriod::create([
+        'code' => '20261',
+        'name' => '2026/2027 Ganjil',
+        'academic_year' => '2026/2027',
+        'semester' => 'ganjil',
+        'start_date' => '2026-09-01',
+        'end_date' => '2027-01-31',
+        'is_active' => true,
+    ]);
+
+    $student = User::factory()->create(['role' => 'mahasiswa', 'identifier' => 'D1A230800', 'is_active' => true]);
+
+    $existing = MbkmRegistration::create([
+        'academic_period_id' => $period->id,
+        'student_id' => $student->id,
+        'program_type' => 'magang',
+        'partner_name' => 'PT Awal Subang',
+        'activity_title' => 'Frontend Intern',
+        'start_date' => '2026-09-01',
+        'end_date' => '2026-12-31',
+        'status' => MbkmRegistration::STATUS_APPROVED,
+    ]);
+
+    // GET /mbkm/daftar hides form and shows active-semester notice
+    $this->actingAs($student)
+        ->get(route('mbkm.create'))
+        ->assertOk()
+        ->assertSee('Anda Sudah Terdaftar / Sedang Mengikuti MBKM di Semester Ini')
+        ->assertDontSee('Kirim Pendaftaran MBKM');
+
+    // POST /mbkm/registrations is blocked for the same academic period
+    $this->actingAs($student)
+        ->post(route('mbkm.registrations.store'), [
+            'academic_period_id' => $period->id,
+            'program_type' => 'studi_independen',
+            'partner_name' => 'PT Kedua',
+            'activity_title' => 'AI Engineer',
+            'start_date' => '2026-09-05',
+            'end_date' => '2026-12-31',
+        ])
+        ->assertRedirect(route('mbkm.create'))
+        ->assertSessionHas('error');
+
+    expect(MbkmRegistration::where('student_id', $student->id)->count())->toBe(1);
+
+    // If previous registration is rejected, student can register again
+    $existing->update(['status' => MbkmRegistration::STATUS_REJECTED]);
+
+    $this->actingAs($student)
+        ->get(route('mbkm.create'))
+        ->assertOk()
+        ->assertSee('Kirim Pendaftaran MBKM');
+
+    $this->actingAs($student)
+        ->post(route('mbkm.registrations.store'), [
+            'academic_period_id' => $period->id,
+            'program_type' => 'studi_independen',
+            'partner_name' => 'PT Kedua',
+            'activity_title' => 'AI Engineer',
+            'start_date' => '2026-09-05',
+            'end_date' => '2026-12-31',
+        ])
+        ->assertRedirect();
+
+    expect(MbkmRegistration::where('student_id', $student->id)->count())->toBe(2);
+});

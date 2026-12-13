@@ -219,6 +219,9 @@ class MbkmController extends Controller
             ? MbkmPartner::where('is_active', true)->orderBy('name')->get(['id', 'name', 'city', 'contact_person', 'contact_phone'])
             : collect();
 
+        $hasActiveSemesterRegistration = $user->role === 'mahasiswa'
+            && $this->findActiveSemesterRegistration($user->id, $activePeriod?->id) !== null;
+
         return view('mbkm.index', compact(
             'user',
             'periods',
@@ -228,7 +231,8 @@ class MbkmController extends Controller
             'stats',
             'registrations',
             'partners',
-            'dashboardData'
+            'dashboardData',
+            'hasActiveSemesterRegistration'
         ));
     }
 
@@ -295,6 +299,9 @@ class MbkmController extends Controller
             ->paginate(15)
             ->withQueryString();
 
+        $hasActiveSemesterRegistration = $user->role === 'mahasiswa'
+            && $this->findActiveSemesterRegistration($user->id, $activePeriod?->id) !== null;
+
         return view('mbkm.students', compact(
             'user',
             'periods',
@@ -302,7 +309,8 @@ class MbkmController extends Controller
             'programs',
             'filters',
             'stats',
-            'registrations'
+            'registrations',
+            'hasActiveSemesterRegistration'
         ));
     }
 
@@ -319,13 +327,15 @@ class MbkmController extends Controller
         $activePeriod = AcademicPeriod::active() ?? $periods->first();
         $programs = config('modules.mbkm_programs', []);
         $partners = MbkmPartner::where('is_active', true)->orderBy('name')->get(['id', 'name', 'city', 'contact_person', 'contact_phone']);
+        $existingActiveRegistration = $this->findActiveSemesterRegistration($user->id, $activePeriod?->id);
 
         return view('mbkm.create', compact(
             'user',
             'periods',
             'activePeriod',
             'programs',
-            'partners'
+            'partners',
+            'existingActiveRegistration'
         ));
     }
 
@@ -356,12 +366,17 @@ class MbkmController extends Controller
             'proposal_file' => ['nullable', 'file', 'mimes:pdf,doc,docx', 'max:10240'],
         ]);
 
+        $periodId = $validated['academic_period_id'] ?? AcademicPeriod::active()?->id;
+
+        if ($this->findActiveSemesterRegistration($user->id, $periodId ? (int) $periodId : null)) {
+            return redirect()->route('mbkm.create')
+                ->with('error', 'Anda sudah terdaftar atau sedang mengikuti program MBKM pada periode akademik ini sehingga tidak dapat mendaftar lagi di semester yang sama.');
+        }
+
         $loaPath = $request->hasFile('loa_file') ? $request->file('loa_file')->store('mbkm/loa', 'local') : null;
         $cvPath = $request->hasFile('cv_file') ? $request->file('cv_file')->store('mbkm/cv', 'local') : null;
         $commitmentLetterPath = $request->hasFile('commitment_letter_file') ? $request->file('commitment_letter_file')->store('mbkm/commitment', 'local') : null;
         $proposalPath = $request->hasFile('proposal_file') ? $request->file('proposal_file')->store('mbkm/proposal', 'local') : null;
-
-        $periodId = $validated['academic_period_id'] ?? AcademicPeriod::active()?->id;
 
         $registration = MbkmRegistration::create([
             'academic_period_id' => $periodId,
@@ -757,5 +772,20 @@ class MbkmController extends Controller
         }
 
         return false;
+    }
+
+    private function findActiveSemesterRegistration(int $studentId, ?int $periodId): ?MbkmRegistration
+    {
+        if ($periodId === null) {
+            return null;
+        }
+
+        return MbkmRegistration::query()
+            ->with(['academicPeriod:id,name', 'supervisor:id,name', 'supervisor2:id,name'])
+            ->where('student_id', $studentId)
+            ->where('academic_period_id', $periodId)
+            ->where('status', '!=', MbkmRegistration::STATUS_REJECTED)
+            ->orderByDesc('created_at')
+            ->first();
     }
 }

@@ -17,7 +17,7 @@
         </div>
     </x-slot>
 
-    <div class="w-full pb-12" x-data="{
+    <div class="w-full pb-12 space-y-5" x-data="{
         programType: @js(old('program_type', $programs[0]['code'] ?? 'magang')),
         partnerName: @js(old('partner_name', '')),
         partnerLocation: @js(old('partner_location', '')),
@@ -33,6 +33,62 @@
             }
         }
     }">
+        @if(session('error'))
+            <div class="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 flex items-center gap-3">
+                <span class="w-8 h-8 rounded-full bg-rose-100 dark:bg-rose-900/60 text-rose-700 dark:text-rose-300 flex items-center justify-center shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                </span>
+                <p class="text-xs sm:text-sm font-semibold text-rose-800 dark:text-rose-200">{{ session('error') }}</p>
+            </div>
+        @endif
+
+        @if($existingActiveRegistration)
+            @php $activeBadge = $existingActiveRegistration->status_badge; @endphp
+            <section class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 border-l-4 border-l-amber-500 rounded-2xl p-6 shadow-sm space-y-5">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div class="space-y-1">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">
+                            Pendaftaran Dibatasi (1 Program per Semester)
+                        </span>
+                        <h2 class="text-lg font-bold text-slate-800 dark:text-slate-100">Anda Sudah Terdaftar / Sedang Mengikuti MBKM di Semester Ini</h2>
+                        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                            Mahasiswa yang sedang mengikuti atau memiliki pengajuan aktif pada periode berjalan tidak dapat melakukan pendaftaran MBKM lagi di semester yang sama.
+                        </p>
+                    </div>
+                    <x-status-badge :type="$activeBadge['type']" :label="$activeBadge['label']" />
+                </div>
+
+                <div class="p-4 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+                    <div>
+                        <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Periode Akademik</p>
+                        <p class="font-bold text-slate-800 dark:text-slate-100 mt-0.5">{{ $existingActiveRegistration->academicPeriod?->name ?? '-' }}</p>
+                    </div>
+                    <div>
+                        <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Program BKP</p>
+                        <p class="font-bold text-slate-800 dark:text-slate-100 mt-0.5">{{ $existingActiveRegistration->program_label }}</p>
+                    </div>
+                    <div>
+                        <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Kegiatan</p>
+                        <p class="font-bold text-slate-800 dark:text-slate-100 mt-0.5">{{ $existingActiveRegistration->activity_title }}</p>
+                    </div>
+                    <div>
+                        <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Instansi / Mitra</p>
+                        <p class="font-bold text-slate-800 dark:text-slate-100 mt-0.5">{{ $existingActiveRegistration->partner_name }}</p>
+                    </div>
+                </div>
+
+                <div class="pt-2 flex flex-wrap items-center gap-3">
+                    <a href="{{ route('mbkm.registrations.show', $existingActiveRegistration) }}"
+                       class="h-10 px-5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-2 transition-colors">
+                        <span>Buka Workspace Kegiatan Saya &rarr;</span>
+                    </a>
+                    <a href="{{ route('mbkm.index') }}"
+                       class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center transition-colors">
+                        Kembali ke Dashboard MBKM
+                    </a>
+                </div>
+            </section>
+        @else
         <section class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
             <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800">
                 <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">Formulir Pengajuan Program</h2>
@@ -180,5 +236,6 @@
                 </div>
             </form>
         </section>
+        @endif
     </div>
 </x-app-layout>
