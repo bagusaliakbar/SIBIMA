@@ -24,10 +24,19 @@ test('mahasiswa sees perwalian active and mbkm coming soon non-clickable card wh
 
     $portalResponse = $this->actingAs($student)->get(route('portal.index'));
     $portalResponse->assertOk();
-    $portalResponse->assertSee('Perwalian Akademik');
+    $portalResponse->assertSee('Bimbingan Akademik &amp; Non Akademik', false);
     $portalResponse->assertSee('MBKM &amp; Praktik Kerja', false);
     $portalResponse->assertSee('Bimbingan Tugas Akhir');
+    $portalResponse->assertSee('Pengelolaan Alumni');
+    $portalResponse->assertSee('Tracer Study &amp; Survei Kepuasan', false);
+    $portalResponse->assertDontSee('Dashboard Eksekutif');
     $portalResponse->assertSee('Coming Soon');
+
+    $kaprodi = User::factory()->create(['role' => 'kaprodi', 'is_active' => true]);
+    $this->actingAs($kaprodi)
+        ->get(route('portal.index'))
+        ->assertOk()
+        ->assertSee('Dashboard Eksekutif');
     $portalResponse->assertSee('2026/2027 Ganjil');
     $portalResponse->assertSee('href="' . route('portal.switch', 'skripsi') . '"', false);
     $portalResponse->assertSee('href="' . route('portal.switch', 'perwalian') . '"', false);
@@ -72,7 +81,8 @@ test('mitra role only sees mbkm coming soon card on portal and is blocked from s
     $portalRes->assertSee('MBKM &amp; Praktik Kerja', false);
     $portalRes->assertSee('Coming Soon');
     $portalRes->assertDontSee('Bimbingan Tugas Akhir');
-    $portalRes->assertDontSee('Perwalian Akademik');
+    $portalRes->assertDontSee('Bimbingan Akademik &amp; Non Akademik', false);
+    $portalRes->assertDontSee('Dashboard Eksekutif');
 
     $this->actingAs($mitra)
         ->get(route('portal.switch', 'skripsi'))
