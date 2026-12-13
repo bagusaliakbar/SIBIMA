@@ -31,7 +31,39 @@
         </div>
     </x-slot>
 
-    <div class="w-full space-y-6" x-data="{ importModalOpen: false }">
+    <div class="w-full space-y-6" x-data="{
+        importModalOpen: false,
+        editModalOpen: false,
+        editAction: '',
+        editForm: {
+            student_name: '',
+            student_npm: '',
+            academic_period_id: '',
+            program_type: '',
+            activity_title: '',
+            partner_name: '',
+            partner_location: '',
+            start_date: '',
+            end_date: '',
+            supervisor_id: '',
+            supervisor2_id: '',
+            status: '',
+            external_docs_url: '',
+            review_notes: ''
+        },
+        openEditModal(data) {
+            this.editAction = data.update_url;
+            this.editForm = { ...data };
+            this.editModalOpen = true;
+        }
+    }">
+        @if($errors->any())
+            <div class="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-xs text-rose-800 dark:text-rose-200 space-y-1">
+                @foreach($errors->all() as $err)
+                    <p>&bull; {{ $err }}</p>
+                @endforeach
+            </div>
+        @endif
         @if(session('success'))
             <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 flex items-center gap-3">
                 <span class="w-8 h-8 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
@@ -210,16 +242,44 @@
                                     @endif
                                 </td>
                                 <td class="px-5 py-3.5 text-right whitespace-nowrap">
-                                    <a href="{{ route('mbkm.registrations.show', $reg) }}"
-                                       class="h-8 px-3 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center transition-colors">
-                                        @if($user->role === 'mitra')
-                                            Validasi &amp; Nilai &rarr;
-                                        @elseif($user->role === 'dosen')
-                                            Kelola &rarr;
-                                        @else
-                                            Detail &rarr;
+                                    <div class="inline-flex items-center justify-end gap-1.5">
+                                        @if(in_array($user->role, ['admin', 'kaprodi'], true))
+                                            @php
+                                                $editPayload = [
+                                                    'update_url' => route('mbkm.registrations.update', $reg),
+                                                    'student_name' => $reg->student?->name ?? '-',
+                                                    'student_npm' => $reg->student?->identifier ?? '-',
+                                                    'academic_period_id' => (string) ($reg->academic_period_id ?? ''),
+                                                    'program_type' => (string) $reg->program_type,
+                                                    'activity_title' => (string) $reg->activity_title,
+                                                    'partner_name' => (string) $reg->partner_name,
+                                                    'partner_location' => (string) ($reg->partner_location ?? ''),
+                                                    'start_date' => $reg->start_date?->format('Y-m-d') ?? '',
+                                                    'end_date' => $reg->end_date?->format('Y-m-d') ?? '',
+                                                    'supervisor_id' => (string) ($reg->supervisor_id ?? ''),
+                                                    'supervisor2_id' => (string) ($reg->supervisor2_id ?? $reg->mitra_user_id ?? ''),
+                                                    'status' => (string) $reg->status,
+                                                    'external_docs_url' => (string) ($reg->external_docs_url ?? ''),
+                                                    'review_notes' => (string) ($reg->review_notes ?? ''),
+                                                ];
+                                            @endphp
+                                            <button type="button"
+                                                    @click='openEditModal(@json($editPayload))'
+                                                    class="h-8 px-3 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 dark:text-amber-300 dark:border-amber-800/60 text-xs font-semibold inline-flex items-center transition-colors cursor-pointer">
+                                                Edit
+                                            </button>
                                         @endif
-                                    </a>
+                                        <a href="{{ route('mbkm.registrations.show', $reg) }}"
+                                           class="h-8 px-3 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center transition-colors">
+                                            @if($user->role === 'mitra')
+                                                Validasi &amp; Nilai &rarr;
+                                            @elseif($user->role === 'dosen')
+                                                Kelola &rarr;
+                                            @else
+                                                Detail &rarr;
+                                            @endif
+                                        </a>
+                                    </div>
                                 </td>
                             </tr>
                         @empty
@@ -248,6 +308,118 @@
         </section>
 
         @if(in_array($user->role, ['admin', 'kaprodi'], true))
+            {{-- Edit Modal --}}
+            <div x-show="editModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
+                <div @click.away="editModalOpen = false" class="w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden my-6">
+                    <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Edit Data Mahasiswa MBKM</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">
+                                <span x-text="editForm.student_name"></span> (<span class="font-mono" x-text="editForm.student_npm"></span>)
+                            </p>
+                        </div>
+                        <button type="button" @click="editModalOpen = false" class="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer">&times;</button>
+                    </div>
+
+                    <form :action="editAction" method="POST" class="p-6 space-y-4">
+                        @csrf
+                        @method('PUT')
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Periode Akademik *</label>
+                                <select name="academic_period_id" x-model="editForm.academic_period_id" required class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
+                                    @foreach($periods as $p)
+                                        <option value="{{ $p->id }}">{{ $p->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Program BKP *</label>
+                                <select name="program_type" x-model="editForm.program_type" required class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
+                                    @foreach($programs as $prog)
+                                        <option value="{{ $prog['code'] }}">{{ $prog['name'] }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Judul / Posisi Kegiatan *</label>
+                            <input type="text" name="activity_title" x-model="editForm.activity_title" required class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Instansi / Mitra *</label>
+                                <input type="text" name="partner_name" x-model="editForm.partner_name" required class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Lokasi Mitra</label>
+                                <input type="text" name="partner_location" x-model="editForm.partner_location" class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Tanggal Mulai *</label>
+                                <input type="date" name="start_date" x-model="editForm.start_date" required class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Tanggal Selesai *</label>
+                                <input type="date" name="end_date" x-model="editForm.end_date" required class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Pembimbing 1 (Dosen Prodi)</label>
+                                <select name="supervisor_id" x-model="editForm.supervisor_id" class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
+                                    <option value="">-- Pilih Dosen Prodi --</option>
+                                    @foreach($supervisors as $sup)
+                                        <option value="{{ $sup->id }}">{{ $sup->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Pembimbing 2 (Dosen Prodi / Mitra)</label>
+                                <select name="supervisor2_id" x-model="editForm.supervisor2_id" class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
+                                    <option value="">-- Pilih Dosen Prodi atau Mitra --</option>
+                                    @foreach($secondSupervisors as $sup2)
+                                        <option value="{{ $sup2->id }}">{{ $sup2->name }} ({{ $sup2->role === 'mitra' ? 'Mitra' : 'Dosen Prodi' }})</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Status *</label>
+                                <select name="status" x-model="editForm.status" required class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
+                                    @foreach(\App\Models\MbkmRegistration::STATUSES as $k => $lbl)
+                                        <option value="{{ $k }}">{{ $lbl }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Link Berkas Eksternal (Opsional)</label>
+                                <input type="url" name="external_docs_url" x-model="editForm.external_docs_url" placeholder="https://drive.google.com/..." class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Catatan Verifikasi</label>
+                            <textarea name="review_notes" x-model="editForm.review_notes" rows="2" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 p-3"></textarea>
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2.5">
+                            <button type="button" @click="editModalOpen = false" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer">Batal</button>
+                            <button type="submit" class="h-10 px-5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">Simpan Perubahan</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
             <div x-show="importModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
                 <div @click.away="importModalOpen = false" class="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden">
                     <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">

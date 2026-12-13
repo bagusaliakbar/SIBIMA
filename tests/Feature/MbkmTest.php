@@ -585,3 +585,92 @@ test('mahasiswa cannot submit another mbkm registration in the same active semes
 
     expect(MbkmRegistration::where('student_id', $student->id)->count())->toBe(2);
 });
+
+test('admin and kaprodi can edit mahasiswa mbkm data from mahasiswa mbkm menu', function () {
+    $period = AcademicPeriod::create([
+        'code' => '20261',
+        'name' => '2026/2027 Ganjil',
+        'academic_year' => '2026/2027',
+        'semester' => 'ganjil',
+        'start_date' => '2026-09-01',
+        'end_date' => '2027-01-31',
+        'is_active' => true,
+    ]);
+
+    $kaprodi = User::factory()->create(['role' => 'kaprodi', 'is_active' => true]);
+    $dosen1 = User::factory()->create(['role' => 'dosen', 'name' => 'Dosen P1', 'is_active' => true]);
+    $mitra2 = User::factory()->create(['role' => 'mitra', 'name' => 'Mitra P2', 'is_active' => true]);
+    $student = User::factory()->create(['role' => 'mahasiswa', 'identifier' => 'D1A230900', 'is_active' => true]);
+
+    $reg = MbkmRegistration::create([
+        'academic_period_id' => $period->id,
+        'student_id' => $student->id,
+        'program_type' => 'magang',
+        'partner_name' => 'PT Lama',
+        'activity_title' => 'Judul Lama',
+        'start_date' => '2026-09-01',
+        'end_date' => '2026-12-31',
+        'status' => MbkmRegistration::STATUS_PENDING,
+    ]);
+
+    $this->actingAs($kaprodi)
+        ->get(route('mbkm.students.index'))
+        ->assertOk()
+        ->assertSee('Edit Data Mahasiswa MBKM')
+        ->assertSee('openEditModal');
+
+    // Non-managers cannot update
+    $this->actingAs($student)
+        ->put(route('mbkm.registrations.update', $reg), [
+            'academic_period_id' => $period->id,
+            'program_type' => 'magang',
+            'activity_title' => 'Hack',
+            'partner_name' => 'PT Hack',
+            'start_date' => '2026-09-01',
+            'end_date' => '2026-12-31',
+            'status' => MbkmRegistration::STATUS_APPROVED,
+        ])
+        ->assertForbidden();
+
+    $this->actingAs($dosen1)
+        ->put(route('mbkm.registrations.update', $reg), [
+            'academic_period_id' => $period->id,
+            'program_type' => 'magang',
+            'activity_title' => 'Hack',
+            'partner_name' => 'PT Hack',
+            'start_date' => '2026-09-01',
+            'end_date' => '2026-12-31',
+            'status' => MbkmRegistration::STATUS_APPROVED,
+        ])
+        ->assertForbidden();
+
+    // Kaprodi updates registration including P1 & P2 (mitra)
+    $this->actingAs($kaprodi)
+        ->put(route('mbkm.registrations.update', $reg), [
+            'academic_period_id' => $period->id,
+            'program_type' => 'studi_independen',
+            'activity_title' => 'Cloud Architect Program',
+            'partner_name' => 'PT Baru Nusantara',
+            'partner_location' => 'Bandung',
+            'start_date' => '2026-09-05',
+            'end_date' => '2027-01-15',
+            'supervisor_id' => $dosen1->id,
+            'supervisor2_id' => $mitra2->id,
+            'status' => MbkmRegistration::STATUS_APPROVED,
+            'external_docs_url' => 'https://drive.google.com/drive/folders/updated',
+            'review_notes' => 'Data diperbarui oleh kaprodi.',
+        ])
+        ->assertRedirect(route('mbkm.students.index'))
+        ->assertSessionHas('success');
+
+    $reg->refresh();
+    expect($reg->program_type)->toBe('studi_independen')
+        ->and($reg->activity_title)->toBe('Cloud Architect Program')
+        ->and($reg->partner_name)->toBe('PT Baru Nusantara')
+        ->and($reg->partner_location)->toBe('Bandung')
+        ->and((int) $reg->supervisor_id)->toBe($dosen1->id)
+        ->and((int) $reg->supervisor2_id)->toBe($mitra2->id)
+        ->and((int) $reg->mitra_user_id)->toBe($mitra2->id)
+        ->and($reg->status)->toBe(MbkmRegistration::STATUS_APPROVED)
+        ->and($reg->external_docs_url)->toBe('https://drive.google.com/drive/folders/updated');
+});

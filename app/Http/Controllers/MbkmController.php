@@ -302,6 +302,14 @@ class MbkmController extends Controller
         $hasActiveSemesterRegistration = $user->role === 'mahasiswa'
             && $this->findActiveSemesterRegistration($user->id, $activePeriod?->id) !== null;
 
+        $isManager = in_array($user->role, ['admin', 'kaprodi'], true);
+        $supervisors = $isManager
+            ? User::whereIn('role', ['dosen', 'kaprodi'])->where('is_active', true)->orderBy('name')->get(['id', 'name', 'identifier'])
+            : collect();
+        $secondSupervisors = $isManager
+            ? User::whereIn('role', ['dosen', 'kaprodi', 'mitra'])->where('is_active', true)->orderBy('role')->orderBy('name')->get(['id', 'name', 'identifier', 'role'])
+            : collect();
+
         return view('mbkm.students', compact(
             'user',
             'periods',
@@ -310,7 +318,9 @@ class MbkmController extends Controller
             'filters',
             'stats',
             'registrations',
-            'hasActiveSemesterRegistration'
+            'hasActiveSemesterRegistration',
+            'supervisors',
+            'secondSupervisors'
         ));
     }
 
@@ -502,6 +512,68 @@ class MbkmController extends Controller
 
         return redirect()->route('mbkm.registrations.show', $registration)
             ->with('success', 'Verifikasi dan penetapan pembimbing MBKM berhasil disimpan.');
+    }
+
+    public function update(Request $request, MbkmRegistration $registration): RedirectResponse
+    {
+        $user = Auth::user();
+        if (! $user || ! in_array($user->role, ['admin', 'kaprodi'], true)) {
+            abort(403);
+        }
+
+        $programCodes = collect(config('modules.mbkm_programs', []))->pluck('code')->all();
+
+        $validated = $request->validate([
+            'academic_period_id' => ['required', 'integer', 'exists:academic_periods,id'],
+            'program_type' => ['required', 'string', Rule::in($programCodes)],
+            'activity_title' => ['required', 'string', 'max:255'],
+            'partner_name' => ['required', 'string', 'max:200'],
+            'partner_location' => ['nullable', 'string', 'max:255'],
+            'start_date' => ['required', 'date'],
+            'end_date' => ['required', 'date', 'after_or_equal:start_date'],
+            'supervisor_id' => ['nullable', 'integer', 'exists:users,id'],
+            'supervisor2_id' => ['nullable', 'integer', 'exists:users,id'],
+            'status' => ['required', Rule::in(array_keys(MbkmRegistration::STATUSES))],
+            'external_docs_url' => ['nullable', 'url', 'max:500'],
+            'review_notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $supervisor2Id = $validated['supervisor2_id'] ?? null;
+        $sup2User = $supervisor2Id ? User::find($supervisor2Id) : null;
+        $mitraUserId = ($sup2User && $sup2User->role === 'mitra') ? $sup2User->id : null;
+
+        $statusChanged = $registration->status !== $validated['status'];
+
+        $registration->update([
+            'academic_period_id' => (int) $validated['academic_period_id'],
+            'program_type' => $validated['program_type'],
+            'activity_title' => trim($validated['activity_title']),
+            'partner_name' => trim($validated['partner_name']),
+            'partner_location' => isset($validated['partner_location']) ? trim($validated['partner_location']) : null,
+            'start_date' => $validated['start_date'],
+            'end_date' => $validated['end_date'],
+            'supervisor_id' => $validated['supervisor_id'] ?? null,
+            'supervisor2_id' => $supervisor2Id,
+            'mitra_user_id' => $mitraUserId,
+            'status' => $validated['status'],
+            'external_docs_url' => isset($validated['external_docs_url']) && trim($validated['external_docs_url']) !== '' ? trim($validated['external_docs_url']) : null,
+            'review_notes' => $validated['review_notes'] ?? null,
+            'reviewed_by' => $statusChanged ? $user->id : $registration->reviewed_by,
+            'reviewed_at' => $statusChanged ? now() : $registration->reviewed_at,
+            'completed_at' => $validated['status'] === MbkmRegistration::STATUS_COMPLETED
+                ? ($registration->completed_at ?? now())
+                : null,
+        ]);
+
+        ActivityLog::log(
+            'Edit Data MBKM',
+            "Data MBKM {$registration->student?->name} ({$registration->activity_title}) diperbarui.",
+            'MBKM',
+            $registration
+        );
+
+        return redirect()->route('mbkm.students.index')
+            ->with('success', 'Data mahasiswa MBKM berhasil diperbarui.');
     }
 
     public function storeLogbook(Request $request, MbkmRegistration $registration): RedirectResponse

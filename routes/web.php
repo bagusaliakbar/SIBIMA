@@ -57,6 +57,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/mbkm/daftar', [App\Http\Controllers\MbkmController::class, 'create'])->name('mbkm.create');
     Route::post('/mbkm/registrations', [App\Http\Controllers\MbkmController::class, 'store'])->name('mbkm.registrations.store');
     Route::get('/mbkm/registrations/{registration}', [App\Http\Controllers\MbkmController::class, 'show'])->name('mbkm.registrations.show');
+    Route::put('/mbkm/registrations/{registration}', [App\Http\Controllers\MbkmController::class, 'update'])->name('mbkm.registrations.update');
     Route::post('/mbkm/registrations/{registration}/review', [App\Http\Controllers\MbkmController::class, 'review'])->name('mbkm.registrations.review');
     Route::post('/mbkm/registrations/{registration}/logbooks', [App\Http\Controllers\MbkmController::class, 'storeLogbook'])->name('mbkm.logbooks.store');
     Route::post('/mbkm/logbooks/{logbook}/review', [App\Http\Controllers\MbkmController::class, 'reviewLogbook'])->name('mbkm.logbooks.review');
