@@ -324,7 +324,36 @@
                         </div>
 
                         @php
-                            $displayCourses = ! empty($snap->khs_courses) ? $snap->khs_courses : ($snap->krs_courses ?? []);
+                            $krsList = is_array($snap->krs_courses) ? $snap->krs_courses : [];
+                            $khsList = is_array($snap->khs_courses) ? $snap->khs_courses : [];
+
+                            if (! empty($khsList) && ! empty($krsList)) {
+                                $krsByCode = [];
+                                $krsByName = [];
+                                foreach ($krsList as $kc) {
+                                    $cKey = strtoupper(trim((string) ($kc['kode'] ?? '')));
+                                    $nKey = preg_replace('/\s+/', ' ', mb_strtolower(trim((string) ($kc['nama'] ?? ''))));
+                                    if ($cKey !== '') $krsByCode[$cKey] = $kc;
+                                    if ($nKey !== '') $krsByName[$nKey] = $kc;
+                                }
+
+                                $displayCourses = array_map(function ($course) use ($krsByCode, $krsByName) {
+                                    $cKey = strtoupper(trim((string) ($course['kode'] ?? '')));
+                                    $nKey = preg_replace('/\s+/', ' ', mb_strtolower(trim((string) ($course['nama'] ?? ''))));
+                                    $match = ($cKey !== '' ? ($krsByCode[$cKey] ?? null) : null) ?? ($nKey !== '' ? ($krsByName[$nKey] ?? null) : null);
+                                    if ($match) {
+                                        if (empty($course['kode']) && ! empty($match['kode'])) {
+                                            $course['kode'] = $match['kode'];
+                                        }
+                                        if (empty($course['kelas']) && ! empty($match['kelas'])) {
+                                            $course['kelas'] = $match['kelas'];
+                                        }
+                                    }
+                                    return $course;
+                                }, $khsList);
+                            } else {
+                                $displayCourses = ! empty($khsList) ? $khsList : $krsList;
+                            }
                         @endphp
                         @if(! empty($displayCourses))
                             <div class="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
@@ -355,9 +384,9 @@
                                                 @endphp
                                                 <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/20">
                                                     <td class="px-4 py-3 text-slate-500 dark:text-slate-400 tabular-nums">{{ $idx + 1 }}</td>
-                                                    <td class="px-4 py-3 font-mono text-slate-700 dark:text-slate-300 whitespace-nowrap">{{ $course['kode'] ?? '-' }}</td>
+                                                    <td class="px-4 py-3 font-mono text-slate-700 dark:text-slate-300 whitespace-nowrap">{{ filled($course['kode'] ?? null) ? $course['kode'] : '-' }}</td>
                                                     <td class="px-4 py-3 font-semibold text-slate-800 dark:text-slate-100">{{ $course['nama'] ?? '-' }}</td>
-                                                    <td class="px-4 py-3 text-center text-slate-600 dark:text-slate-300 whitespace-nowrap">{{ $course['kelas'] ?? '-' }}</td>
+                                                    <td class="px-4 py-3 text-center text-slate-600 dark:text-slate-300 whitespace-nowrap">{{ filled($course['kelas'] ?? null) ? $course['kelas'] : '-' }}</td>
                                                     <td class="px-4 py-3 text-center whitespace-nowrap">
                                                         <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold border {{ $gradeBadge }}">
                                                             {{ $huruf !== '' ? $huruf : '-' }}

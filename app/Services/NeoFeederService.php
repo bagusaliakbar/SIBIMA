@@ -260,10 +260,10 @@ class NeoFeederService
 
             if (count($krsByStudentId[$student->id]['courses']) < 25) {
                 $krsByStudentId[$student->id]['courses'][] = [
-                    'kode' => (string) ($row['kode_mata_kuliah'] ?? ''),
+                    'kode' => trim((string) ($row['kode_mata_kuliah'] ?? $row['kode_mk'] ?? '')),
                     'nama' => (string) ($row['nama_mata_kuliah'] ?? ''),
                     'sks' => max(0, $sks),
-                    'kelas' => (string) ($row['nama_kelas_kuliah'] ?? ''),
+                    'kelas' => trim((string) ($row['nama_kelas_kuliah'] ?? $row['nama_kelas'] ?? '')),
                 ];
             }
         }
@@ -378,10 +378,11 @@ class NeoFeederService
                 ];
             }
 
-            $kode = trim((string) ($row['kode_mata_kuliah'] ?? ''));
+            $kode = trim((string) ($row['kode_mata_kuliah'] ?? $row['kode_mk'] ?? ''));
             $courseItem = [
                 'kode' => $kode,
                 'nama' => (string) ($row['nama_mata_kuliah'] ?? ''),
+                'kelas' => trim((string) ($row['nama_kelas_kuliah'] ?? $row['nama_kelas'] ?? '')),
                 'sks' => $sks,
                 'nilai_huruf' => $huruf !== '' ? $huruf : null,
                 'nilai_indeks' => $indeks,
@@ -436,20 +437,10 @@ class NeoFeederService
                 continue;
             }
 
-            $krsCourses = $krs['courses'] ?? null;
-            if (is_array($krsCourses) && $khs !== null && ! empty($khs['by_code'])) {
-                $krsCourses = array_map(function ($course) use ($khs) {
-                    $codeKey = strtoupper(trim((string) ($course['kode'] ?? '')));
-                    if ($codeKey !== '' && isset($khs['by_code'][$codeKey])) {
-                        $graded = $khs['by_code'][$codeKey];
-                        $course['nilai_huruf'] = $graded['nilai_huruf'];
-                        $course['nilai_indeks'] = $graded['nilai_indeks'];
-                        $course['is_failed'] = $graded['is_failed'];
-                    }
-
-                    return $course;
-                }, $krsCourses);
-            }
+            [$krsCourses, $khsCourses] = $this->mergeKrsAndKhsCourses(
+                $krs['courses'] ?? null,
+                $khs['courses'] ?? null
+            );
 
             StudentAcademicSnapshot::updateOrCreate(
                 [
@@ -463,7 +454,7 @@ class NeoFeederService
                     'krs_course_count' => $krs['course_count'] ?? 0,
                     'krs_total_sks' => $krs['total_sks'] ?? ($akm['sks_semester'] ?? 0),
                     'krs_courses' => $krsCourses,
-                    'khs_courses' => $khs['courses'] ?? null,
+                    'khs_courses' => $khsCourses,
                     'akm_status' => ($akm['status'] ?? '') ?: null,
                     'ips' => $akm['ips'] ?? null,
                     'ipk' => $akm['ipk'] ?? null,
@@ -557,10 +548,10 @@ class NeoFeederService
 
             if (count($krsByPeriod[$code]['courses']) < 30) {
                 $krsByPeriod[$code]['courses'][] = [
-                    'kode' => (string) ($row['kode_mata_kuliah'] ?? ''),
+                    'kode' => trim((string) ($row['kode_mata_kuliah'] ?? $row['kode_mk'] ?? '')),
                     'nama' => (string) ($row['nama_mata_kuliah'] ?? ''),
                     'sks' => max(0, $sks),
-                    'kelas' => (string) ($row['nama_kelas_kuliah'] ?? ''),
+                    'kelas' => trim((string) ($row['nama_kelas_kuliah'] ?? $row['nama_kelas'] ?? '')),
                 ];
             }
         }
@@ -605,10 +596,11 @@ class NeoFeederService
                 ];
             }
 
-            $kode = trim((string) ($row['kode_mata_kuliah'] ?? ''));
+            $kode = trim((string) ($row['kode_mata_kuliah'] ?? $row['kode_mk'] ?? ''));
             $courseItem = [
                 'kode' => $kode,
                 'nama' => (string) ($row['nama_mata_kuliah'] ?? ''),
+                'kelas' => trim((string) ($row['nama_kelas_kuliah'] ?? $row['nama_kelas'] ?? '')),
                 'sks' => $sks,
                 'nilai_huruf' => $huruf !== '' ? $huruf : null,
                 'nilai_indeks' => $indeks,
@@ -646,20 +638,10 @@ class NeoFeederService
                 $krsPeriods++;
             }
 
-            $krsCourses = $krs['courses'] ?? null;
-            if (is_array($krsCourses) && $khs !== null && ! empty($khs['by_code'])) {
-                $krsCourses = array_map(function ($course) use ($khs) {
-                    $codeKey = strtoupper(trim((string) ($course['kode'] ?? '')));
-                    if ($codeKey !== '' && isset($khs['by_code'][$codeKey])) {
-                        $graded = $khs['by_code'][$codeKey];
-                        $course['nilai_huruf'] = $graded['nilai_huruf'];
-                        $course['nilai_indeks'] = $graded['nilai_indeks'];
-                        $course['is_failed'] = $graded['is_failed'];
-                    }
-
-                    return $course;
-                }, $krsCourses);
-            }
+            [$krsCourses, $khsCourses] = $this->mergeKrsAndKhsCourses(
+                $krs['courses'] ?? null,
+                $khs['courses'] ?? null
+            );
 
             StudentAcademicSnapshot::updateOrCreate(
                 [
@@ -673,7 +655,7 @@ class NeoFeederService
                     'krs_course_count' => $krs['course_count'] ?? 0,
                     'krs_total_sks' => $krs['total_sks'] ?? ($akm['sks_semester'] ?? 0),
                     'krs_courses' => $krsCourses,
-                    'khs_courses' => $khs['courses'] ?? null,
+                    'khs_courses' => $khsCourses,
                     'akm_status' => ($akm['status'] ?? '') ?: null,
                     'ips' => $akm['ips'] ?? null,
                     'ipk' => $akm['ipk'] ?? null,
@@ -1437,5 +1419,83 @@ class NeoFeederService
     private function normalizeTitleForDedup(string $title): string
     {
         return trim((string) preg_replace('/[^a-z0-9]+/', ' ', mb_strtolower(trim($title))));
+    }
+
+    /**
+     * Merge KRS (kode, kelas) and KHS (nilai_huruf, nilai_indeks, is_failed) in both directions
+     * by normalized course code or normalized course name.
+     *
+     * @return array{0: ?array, 1: ?array}
+     */
+    private function mergeKrsAndKhsCourses(?array $krsCourses, ?array $khsCourses): array
+    {
+        $krsByCode = [];
+        $krsByName = [];
+        if (is_array($krsCourses)) {
+            foreach ($krsCourses as $kc) {
+                $cKey = strtoupper(trim((string) ($kc['kode'] ?? '')));
+                $nKey = preg_replace('/\s+/', ' ', mb_strtolower(trim((string) ($kc['nama'] ?? ''))));
+                if ($cKey !== '') {
+                    $krsByCode[$cKey] = $kc;
+                }
+                if ($nKey !== '') {
+                    $krsByName[$nKey] = $kc;
+                }
+            }
+        }
+
+        $khsByCode = [];
+        $khsByName = [];
+        if (is_array($khsCourses)) {
+            foreach ($khsCourses as $kh) {
+                $cKey = strtoupper(trim((string) ($kh['kode'] ?? '')));
+                $nKey = preg_replace('/\s+/', ' ', mb_strtolower(trim((string) ($kh['nama'] ?? ''))));
+                if ($cKey !== '') {
+                    $khsByCode[$cKey] = $kh;
+                }
+                if ($nKey !== '') {
+                    $khsByName[$nKey] = $kh;
+                }
+            }
+        }
+
+        if (is_array($krsCourses) && (! empty($khsByCode) || ! empty($khsByName))) {
+            $krsCourses = array_map(function ($course) use ($khsByCode, $khsByName) {
+                $cKey = strtoupper(trim((string) ($course['kode'] ?? '')));
+                $nKey = preg_replace('/\s+/', ' ', mb_strtolower(trim((string) ($course['nama'] ?? ''))));
+                $graded = ($cKey !== '' ? ($khsByCode[$cKey] ?? null) : null)
+                    ?? ($nKey !== '' ? ($khsByName[$nKey] ?? null) : null);
+
+                if ($graded) {
+                    $course['nilai_huruf'] = $graded['nilai_huruf'];
+                    $course['nilai_indeks'] = $graded['nilai_indeks'];
+                    $course['is_failed'] = $graded['is_failed'];
+                }
+
+                return $course;
+            }, $krsCourses);
+        }
+
+        if (is_array($khsCourses) && (! empty($krsByCode) || ! empty($krsByName))) {
+            $khsCourses = array_map(function ($course) use ($krsByCode, $krsByName) {
+                $cKey = strtoupper(trim((string) ($course['kode'] ?? '')));
+                $nKey = preg_replace('/\s+/', ' ', mb_strtolower(trim((string) ($course['nama'] ?? ''))));
+                $krsItem = ($cKey !== '' ? ($krsByCode[$cKey] ?? null) : null)
+                    ?? ($nKey !== '' ? ($krsByName[$nKey] ?? null) : null);
+
+                if ($krsItem) {
+                    if (empty($course['kode']) && ! empty($krsItem['kode'])) {
+                        $course['kode'] = $krsItem['kode'];
+                    }
+                    if (empty($course['kelas']) && ! empty($krsItem['kelas'])) {
+                        $course['kelas'] = $krsItem['kelas'];
+                    }
+                }
+
+                return $course;
+            }, $khsCourses);
+        }
+
+        return [$krsCourses, $khsCourses];
     }
 }

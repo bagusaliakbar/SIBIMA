@@ -638,7 +638,7 @@ test('sync period pulls KHS grades, detects D/E repeat courses in EWS and academ
                     'error_code' => 0,
                     'data' => [
                         ['nim' => 'D1A230777', 'kode_mata_kuliah' => 'SI201', 'nama_mata_kuliah' => 'Algoritma & Struktur Data', 'sks_mata_kuliah' => 3, 'nilai_huruf' => 'D', 'nilai_indeks' => 1.00],
-                        ['nim' => 'D1A230777', 'kode_mata_kuliah' => 'SI202', 'nama_mata_kuliah' => 'Pemrograman Web', 'sks_mata_kuliah' => 3, 'nilai_huruf' => 'A', 'nilai_indeks' => 4.00],
+                        ['nim' => 'D1A230777', 'kode_mata_kuliah' => '', 'nama_mata_kuliah' => 'Pemrograman Web', 'sks_mata_kuliah' => 3, 'nilai_huruf' => 'A', 'nilai_indeks' => 4.00],
                     ],
                 ]);
             }
@@ -702,10 +702,12 @@ test('sync period pulls KHS grades, detects D/E repeat courses in EWS and academ
         ->and($snap->sks_lulus)->toBe(3)
         ->and($snap->khs_courses)->toHaveCount(2);
 
-    // Student academic history shows grades and repeat course alert
+    // Student academic history shows grades, merged kode/kelas from KRS, and repeat course alert
     $this->actingAs($student)
         ->get(route('perwalian.academic-history'))
         ->assertOk()
+        ->assertSee('SI202')
+        ->assertSee('Pemrograman Web')
         ->assertSee('Mata Kuliah Perlu Diulang (Nilai D / E)')
         ->assertSee('Algoritma &amp; Struktur Data', false);
 
