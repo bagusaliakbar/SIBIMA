@@ -7,7 +7,7 @@
 @endphp
 
 {{-- Top Partner Summary Strip --}}
-<section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 border-l-4 border-l-emerald-600 rounded-2xl p-5 shadow-sm">
+<section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
             <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">

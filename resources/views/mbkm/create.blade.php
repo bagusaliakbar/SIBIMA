@@ -44,7 +44,7 @@
 
         @if($existingActiveRegistration)
             @php $activeBadge = $existingActiveRegistration->status_badge; @endphp
-            <section class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 border-l-4 border-l-amber-500 rounded-2xl p-6 shadow-sm space-y-5">
+            <section class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-5">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div class="space-y-1">
                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">

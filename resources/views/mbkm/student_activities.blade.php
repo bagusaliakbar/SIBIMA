@@ -127,12 +127,6 @@
             @forelse($registrations as $reg)
                 @php
                     $badge = $reg->status_badge;
-                    $borderAccent = match ($reg->status) {
-                        \App\Models\MbkmRegistration::STATUS_APPROVED => 'border-l-blue-600',
-                        \App\Models\MbkmRegistration::STATUS_COMPLETED => 'border-l-emerald-600',
-                        \App\Models\MbkmRegistration::STATUS_REJECTED => 'border-l-rose-500',
-                        default => 'border-l-amber-500',
-                    };
                     $docs = [
                         ['label' => 'LoA', 'ok' => ! empty($reg->loa_path)],
                         ['label' => 'CV', 'ok' => ! empty($reg->cv_path)],
@@ -141,7 +135,7 @@
                     ];
                 @endphp
 
-                <article class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 border-l-4 {{ $borderAccent }} rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+                <article class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
                     {{-- Card Header --}}
                     <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
                         <div class="flex flex-wrap items-center gap-2">

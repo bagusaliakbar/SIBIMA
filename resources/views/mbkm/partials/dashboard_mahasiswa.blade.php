@@ -8,7 +8,7 @@
 {{-- Top 12-Col Bento: Active Program Spotlight + Pembimbing & Logbook --}}
 <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
     {{-- Left: Active Program Spotlight (8 cols) --}}
-    <div class="lg:col-span-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 border-l-4 border-l-orange-600 rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col justify-between gap-5">
+    <div class="lg:col-span-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col justify-between gap-5">
         @if($primary)
             @php
                 $pBadge = $primary->status_badge;
