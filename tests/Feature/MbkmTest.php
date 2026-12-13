@@ -225,3 +225,63 @@ test('mbkm phase 2 supports partner directory crud, analytics charts, and excel/
 
     expect(\App\Models\MbkmPartner::find($partner->id))->toBeNull();
 });
+
+
+test('kaprodi can download mbkm import template and import google form excel/csv idempotently', function () {
+    $period = AcademicPeriod::create([
+        'code' => '20261',
+        'name' => '2026/2027 Ganjil',
+        'academic_year' => '2026/2027',
+        'semester' => 'ganjil',
+        'start_date' => '2026-09-01',
+        'end_date' => '2027-01-31',
+        'is_active' => true,
+    ]);
+
+    $kaprodi = User::factory()->create(['role' => 'kaprodi', 'is_active' => true]);
+    $dosen = User::factory()->create(['role' => 'dosen', 'name' => 'Bagus Ali Akbar', 'is_active' => true]);
+    $student = User::factory()->create(['role' => 'mahasiswa', 'identifier' => 'D1A230500', 'is_active' => true]);
+
+    $this->actingAs($student)->get(route('mbkm.import.template'))->assertForbidden();
+    $this->actingAs($kaprodi)->get(route('mbkm.import.template'))->assertOk();
+
+    $csv = implode("\n", [
+        'npm,program_bkp,judul_kegiatan,nama_mitra,lokasi_mitra,pembimbing_lapangan,kontak_pembimbing_lapangan,tanggal_mulai,tanggal_selesai,dosen_pembimbing,status,link_berkas',
+        'D1A230500,Magang / Praktik Kerja,UI/UX Designer Intern,PT Digital Subang,Subang,Rina,0812345,2026-09-01,2026-12-31,Bagus Ali Akbar,approved,https://drive.google.com/drive/folders/abc',
+    ]);
+
+    $file = UploadedFile::fake()->createWithContent('gform.csv', $csv);
+
+    $this->actingAs($kaprodi)
+        ->post(route('mbkm.import.store'), [
+            'academic_period_id' => $period->id,
+            'default_status' => MbkmRegistration::STATUS_APPROVED,
+            'file' => $file,
+        ])
+        ->assertRedirect(route('mbkm.index'))
+        ->assertSessionHas('success');
+
+    $reg = MbkmRegistration::where('student_id', $student->id)->first();
+    expect($reg)->not->toBeNull()
+        ->and($reg->program_type)->toBe('magang')
+        ->and((int) $reg->supervisor_id)->toBe($dosen->id)
+        ->and($reg->status)->toBe(MbkmRegistration::STATUS_APPROVED)
+        ->and($reg->external_docs_url)->toBe('https://drive.google.com/drive/folders/abc');
+
+    $this->actingAs($kaprodi)
+        ->get(route('mbkm.registrations.show', $reg))
+        ->assertOk()
+        ->assertSee('Buka Berkas Google Drive');
+
+    // Re-importing same CSV skips duplicate
+    $file2 = UploadedFile::fake()->createWithContent('gform.csv', $csv);
+    $this->actingAs($kaprodi)
+        ->post(route('mbkm.import.store'), [
+            'academic_period_id' => $period->id,
+            'default_status' => MbkmRegistration::STATUS_APPROVED,
+            'file' => $file2,
+        ])
+        ->assertRedirect(route('mbkm.index'));
+
+    expect(MbkmRegistration::where('student_id', $student->id)->count())->toBe(1);
+});

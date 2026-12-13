@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\MbkmImportTemplateExport;
 use App\Exports\MbkmReportExport;
 use App\Models\AcademicPeriod;
 use App\Models\ActivityLog;
 use App\Models\MbkmPartner;
 use App\Models\MbkmRegistration;
+use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -238,6 +240,215 @@ class MbkmPhase2Controller extends Controller
         ])->setPaper('a4', 'landscape');
 
         return $pdf->stream('rekap-mbkm-kp-' . $payload['slug'] . '.pdf');
+    }
+
+    public function downloadImportTemplate()
+    {
+        $this->authorizeManager();
+
+        return Excel::download(new MbkmImportTemplateExport(), 'template-import-mbkm.xlsx');
+    }
+
+    public function importExcel(Request $request): RedirectResponse
+    {
+        $this->authorizeManager();
+
+        $validated = $request->validate([
+            'academic_period_id' => ['required', 'integer', 'exists:academic_periods,id'],
+            'default_status' => ['required', Rule::in([MbkmRegistration::STATUS_APPROVED, MbkmRegistration::STATUS_PENDING, MbkmRegistration::STATUS_COMPLETED])],
+            'file' => ['required', 'file', 'mimes:xlsx,xls,csv,txt', 'max:5120'],
+        ]);
+
+        $period = AcademicPeriod::findOrFail((int) $validated['academic_period_id']);
+        $sheets = Excel::toArray([], $request->file('file'));
+        $rows = $sheets[0] ?? [];
+
+        if (count($rows) < 2) {
+            return redirect()->route('mbkm.index')
+                ->with('error', 'Berkas Excel kosong atau tidak memiliki baris data.');
+        }
+
+        $headerRow = array_map(fn ($h) => strtolower(trim((string) preg_replace('/[^a-zA-Z0-9_]+/', '_', (string) $h), '_')), $rows[0]);
+        $colIndex = array_flip($headerRow);
+
+        if (! isset($colIndex['npm'])) {
+            return redirect()->route('mbkm.index')
+                ->with('error', 'Kolom wajib "npm" tidak ditemukan pada baris header.');
+        }
+
+        $studentsByNormNim = User::where('role', 'mahasiswa')
+            ->whereNotNull('identifier')
+            ->get(['id', 'identifier', 'name'])
+            ->keyBy(fn (User $u) => preg_replace('/[^a-z0-9]/', '', mb_strtolower(trim((string) $u->identifier))));
+
+        $advisors = User::whereIn('role', ['dosen', 'kaprodi'])
+            ->where('is_active', true)
+            ->get(['id', 'identifier', 'name']);
+
+        $advisorByNormId = [];
+        $advisorByNormName = [];
+        foreach ($advisors as $adv) {
+            if (! empty($adv->identifier)) {
+                $advisorByNormId[preg_replace('/[^a-z0-9]/', '', mb_strtolower(trim((string) $adv->identifier)))] = $adv->id;
+            }
+            $advisorByNormName[preg_replace('/\s+/', ' ', mb_strtolower(trim((string) $adv->name)))] = $adv->id;
+        }
+
+        $partnersByNormName = MbkmPartner::all(['id', 'name'])
+            ->keyBy(fn (MbkmPartner $p) => mb_strtolower(trim($p->name)));
+
+        $existingKeys = MbkmRegistration::where('academic_period_id', $period->id)
+            ->get(['student_id', 'partner_name'])
+            ->mapWithKeys(fn (MbkmRegistration $r) => [$r->student_id . '|' . mb_strtolower(trim($r->partner_name)) => true])
+            ->all();
+
+        $imported = 0;
+        $skippedDuplicate = 0;
+        $notFoundNims = [];
+
+        $getVal = function (array $row, string $key) use ($colIndex): string {
+            if (! isset($colIndex[$key])) {
+                return '';
+            }
+
+            return trim((string) ($row[$colIndex[$key]] ?? ''));
+        };
+
+        for ($i = 1; $i < count($rows); $i++) {
+            $row = $rows[$i];
+            $rawNim = $getVal($row, 'npm');
+            if ($rawNim === '') {
+                continue;
+            }
+
+            $normNim = preg_replace('/[^a-z0-9]/', '', mb_strtolower($rawNim));
+            $student = $studentsByNormNim->get($normNim);
+            if (! $student) {
+                $notFoundNims[] = $rawNim;
+                continue;
+            }
+
+            $partnerName = $getVal($row, 'nama_mitra') ?: 'Mitra MBKM';
+            $dedupKey = $student->id . '|' . mb_strtolower($partnerName);
+            if (isset($existingKeys[$dedupKey])) {
+                $skippedDuplicate++;
+                continue;
+            }
+
+            $programType = $this->resolveMbkmProgramCode($getVal($row, 'program_bkp'));
+            $activityTitle = $getVal($row, 'judul_kegiatan') ?: 'Kegiatan ' . ucfirst(str_replace('_', ' ', $programType));
+
+            $advisorRaw = $getVal($row, 'dosen_pembimbing');
+            $supervisorId = null;
+            if ($advisorRaw !== '') {
+                $normAdvId = preg_replace('/[^a-z0-9]/', '', mb_strtolower($advisorRaw));
+                $normAdvName = preg_replace('/\s+/', ' ', mb_strtolower($advisorRaw));
+                $supervisorId = $advisorByNormId[$normAdvId] ?? $advisorByNormName[$normAdvName] ?? null;
+                if ($supervisorId === null) {
+                    foreach ($advisorByNormName as $nameKey => $aid) {
+                        if (str_contains($nameKey, $normAdvName)) {
+                            $supervisorId = $aid;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            $partnerModel = $partnersByNormName->get(mb_strtolower($partnerName));
+
+            $startDate = $this->parseImportDate($getVal($row, 'tanggal_mulai'), $period->start_date?->toDateString() ?? now()->toDateString());
+            $endDate = $this->parseImportDate($getVal($row, 'tanggal_selesai'), $period->end_date?->toDateString() ?? now()->addMonths(4)->toDateString());
+            if ($endDate < $startDate) {
+                $endDate = $startDate;
+            }
+
+            $statusRaw = mb_strtolower($getVal($row, 'status'));
+            $status = match (true) {
+                in_array($statusRaw, ['pending', 'menunggu', 'menunggu verifikasi'], true) => MbkmRegistration::STATUS_PENDING,
+                in_array($statusRaw, ['completed', 'selesai'], true) => MbkmRegistration::STATUS_COMPLETED,
+                in_array($statusRaw, ['approved', 'aktif', 'aktif berjalan'], true) => MbkmRegistration::STATUS_APPROVED,
+                default => $validated['default_status'],
+            };
+
+            $linkBerkas = $getVal($row, 'link_berkas');
+            $externalDocsUrl = ($linkBerkas !== '' && filter_var($linkBerkas, FILTER_VALIDATE_URL) && preg_match('#^https?://#i', $linkBerkas))
+                ? $linkBerkas
+                : null;
+
+            MbkmRegistration::create([
+                'academic_period_id' => $period->id,
+                'student_id' => $student->id,
+                'supervisor_id' => $supervisorId,
+                'mbkm_partner_id' => $partnerModel?->id,
+                'program_type' => $programType,
+                'partner_name' => $partnerName,
+                'partner_location' => $getVal($row, 'lokasi_mitra') ?: null,
+                'partner_mentor_name' => $getVal($row, 'pembimbing_lapangan') ?: null,
+                'partner_mentor_contact' => $getVal($row, 'kontak_pembimbing_lapangan') ?: null,
+                'activity_title' => $activityTitle,
+                'start_date' => $startDate,
+                'end_date' => $endDate,
+                'external_docs_url' => $externalDocsUrl,
+                'status' => $status,
+                'reviewed_by' => Auth::id(),
+                'reviewed_at' => now(),
+                'completed_at' => $status === MbkmRegistration::STATUS_COMPLETED ? now() : null,
+            ]);
+
+            $existingKeys[$dedupKey] = true;
+            $imported++;
+        }
+
+        $msg = "Import MBKM selesai ({$period->name}): {$imported} data berhasil diimpor, {$skippedDuplicate} duplikat dilewati"
+            . (! empty($notFoundNims) ? ', ' . count($notFoundNims) . ' NPM tidak ditemukan (' . implode(', ', array_slice($notFoundNims, 0, 5)) . ').' : '.');
+
+        ActivityLog::log('Import Excel MBKM', $msg, 'MBKM', $period);
+
+        return redirect()->route('mbkm.index')
+            ->with('success', $msg);
+    }
+
+    private function resolveMbkmProgramCode(string $raw): string
+    {
+        $programs = config('modules.mbkm_programs', []);
+        $codes = collect($programs)->pluck('code')->all();
+        $lower = mb_strtolower(trim($raw));
+
+        if ($lower !== '' && in_array($lower, $codes, true)) {
+            return $lower;
+        }
+
+        return match (true) {
+            str_contains($lower, 'studi') || str_contains($lower, 'independen') => 'studi_independen',
+            str_contains($lower, 'pertukaran') || str_contains($lower, 'pmm') => 'pertukaran_mahasiswa',
+            str_contains($lower, 'mengajar') || str_contains($lower, 'asistensi') => 'asistensi_mengajar',
+            str_contains($lower, 'riset') || str_contains($lower, 'penelitian') => 'riset',
+            str_contains($lower, 'kemanusiaan') => 'proyek_kemanusiaan',
+            str_contains($lower, 'wirausaha') => 'wirausaha',
+            str_contains($lower, 'desa') || str_contains($lower, 'kkn') => 'kkn_tematik',
+            default => 'magang',
+        };
+    }
+
+    private function parseImportDate(string $raw, string $fallback): string
+    {
+        if ($raw === '') {
+            return $fallback;
+        }
+
+        if (is_numeric($raw)) {
+            try {
+                return \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject((float) $raw)->format('Y-m-d');
+            } catch (\Throwable $e) {
+                return $fallback;
+            }
+        }
+
+        try {
+            return \Carbon\Carbon::parse($raw)->toDateString();
+        } catch (\Throwable $e) {
+            return $fallback;
+        }
     }
 
     private function buildExportRows(Request $request): array

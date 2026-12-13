@@ -71,6 +71,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/mbkm/grafik', [App\Http\Controllers\MbkmPhase2Controller::class, 'analytics'])->name('mbkm.analytics.index');
     Route::get('/mbkm/export/excel', [App\Http\Controllers\MbkmPhase2Controller::class, 'exportExcel'])->name('mbkm.export.excel');
     Route::get('/mbkm/export/pdf', [App\Http\Controllers\MbkmPhase2Controller::class, 'exportPdf'])->name('mbkm.export.pdf');
+    Route::get('/mbkm/import/template', [App\Http\Controllers\MbkmPhase2Controller::class, 'downloadImportTemplate'])->name('mbkm.import.template');
+    Route::post('/mbkm/import', [App\Http\Controllers\MbkmPhase2Controller::class, 'importExcel'])->name('mbkm.import.store');
 
     Route::get('/users/{user}/avatar', [App\Http\Controllers\UserController::class, 'avatar'])
         ->name('users.avatar');

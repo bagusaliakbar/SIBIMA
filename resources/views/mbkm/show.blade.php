@@ -148,6 +148,12 @@
                             Unduh Proposal Rencana
                         </a>
                     @endif
+                    @if($registration->external_docs_url)
+                        <a href="{{ $registration->external_docs_url }}" target="_blank" rel="noopener noreferrer"
+                           class="h-9 px-3.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 text-xs font-semibold text-indigo-700 dark:text-indigo-300 inline-flex items-center gap-1.5">
+                            Buka Berkas Google Drive &nearr;
+                        </a>
+                    @endif
                     @if($registration->final_report_path)
                         <a href="{{ route('download.private', ['path' => $registration->final_report_path]) }}" target="_blank"
                            class="h-9 px-3.5 rounded-xl bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/50 text-xs font-semibold text-blue-700 dark:text-blue-300 inline-flex items-center gap-1.5">

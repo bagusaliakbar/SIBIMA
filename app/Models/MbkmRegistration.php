@@ -39,6 +39,7 @@ class MbkmRegistration extends Model
         'cv_path',
         'commitment_letter_path',
         'proposal_path',
+        'external_docs_url',
         'final_report_path',
         'certificate_path',
         'status',
