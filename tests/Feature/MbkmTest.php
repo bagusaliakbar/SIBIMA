@@ -285,3 +285,136 @@ test('kaprodi can download mbkm import template and import google form excel/csv
 
     expect(MbkmRegistration::where('student_id', $student->id)->count())->toBe(1);
 });
+
+test('kaprodi can assign pembimbing 1 (dosen) and pembimbing 2 (dosen or mitra) with logbook review, scoring, and import', function () {
+    $period = AcademicPeriod::create([
+        'code' => '20261',
+        'name' => '2026/2027 Ganjil',
+        'academic_year' => '2026/2027',
+        'semester' => 'ganjil',
+        'start_date' => '2026-09-01',
+        'end_date' => '2027-01-31',
+        'is_active' => true,
+    ]);
+
+    $kaprodi = User::factory()->create(['role' => 'kaprodi', 'is_active' => true]);
+    $dosen1 = User::factory()->create(['role' => 'dosen', 'name' => 'Dosen Pembimbing 1', 'is_active' => true]);
+    $dosen2 = User::factory()->create(['role' => 'dosen', 'name' => 'Dosen Pembimbing 2', 'is_active' => true]);
+    $mitra2 = User::factory()->create(['role' => 'mitra', 'name' => 'Mitra Pembimbing 2', 'is_active' => true]);
+    $student = User::factory()->create(['role' => 'mahasiswa', 'identifier' => 'D1A230600', 'is_active' => true]);
+    $studentImport = User::factory()->create(['role' => 'mahasiswa', 'identifier' => 'D1A230601', 'is_active' => true]);
+
+    $registration = MbkmRegistration::create([
+        'academic_period_id' => $period->id,
+        'student_id' => $student->id,
+        'program_type' => 'magang',
+        'partner_name' => 'PT Maju Bersama',
+        'activity_title' => 'Backend Developer Intern',
+        'start_date' => '2026-09-01',
+        'end_date' => '2026-12-31',
+        'status' => MbkmRegistration::STATUS_PENDING,
+    ]);
+
+    // 1. Kaprodi assigns Pembimbing 1 (dosen) and Pembimbing 2 (dosen)
+    $this->actingAs($kaprodi)
+        ->post(route('mbkm.registrations.review', $registration), [
+            'status' => MbkmRegistration::STATUS_APPROVED,
+            'supervisor_id' => $dosen1->id,
+            'supervisor2_id' => $dosen2->id,
+            'review_notes' => 'Disetujui dengan 2 dosen pembimbing.',
+        ])
+        ->assertRedirect(route('mbkm.registrations.show', $registration));
+
+    $registration->refresh();
+    expect((int) $registration->supervisor_id)->toBe($dosen1->id)
+        ->and((int) $registration->supervisor2_id)->toBe($dosen2->id)
+        ->and($registration->mitra_user_id)->toBeNull();
+
+    // Student adds a logbook
+    $this->actingAs($student)
+        ->post(route('mbkm.logbooks.store', $registration), [
+            'log_date' => '2026-09-10',
+            'hours' => 6,
+            'activity_summary' => 'Membangun API autentikasi.',
+        ])
+        ->assertRedirect(route('mbkm.registrations.show', $registration));
+
+    $logbook = \App\Models\MbkmLogbook::where('mbkm_registration_id', $registration->id)->firstOrFail();
+
+    // Pembimbing 2 (dosen) can view registration, review logbook, and submit Nilai Pembimbing 2 (mitra_score)
+    $this->actingAs($dosen2)
+        ->get(route('mbkm.index'))
+        ->assertOk()
+        ->assertSee('Backend Developer Intern');
+
+    $this->actingAs($dosen2)
+        ->get(route('mbkm.registrations.show', $registration))
+        ->assertOk()
+        ->assertSee('Nilai Pembimbing 2');
+
+    $this->actingAs($dosen2)
+        ->post(route('mbkm.logbooks.review', $logbook), [
+            'status' => 'approved',
+            'reviewer_notes' => 'Bagus, lanjutkan.',
+        ])
+        ->assertRedirect(route('mbkm.registrations.show', $registration));
+
+    $this->actingAs($dosen1)
+        ->post(route('mbkm.registrations.evaluate', $registration), [
+            'supervisor_score' => 90,
+        ])
+        ->assertRedirect(route('mbkm.registrations.show', $registration));
+
+    $this->actingAs($dosen2)
+        ->post(route('mbkm.registrations.evaluate', $registration), [
+            'mitra_score' => 80,
+        ])
+        ->assertRedirect(route('mbkm.registrations.show', $registration));
+
+    $registration->refresh();
+    expect($registration->supervisor_score)->toBe(90.0)
+        ->and($registration->mitra_score)->toBe(80.0)
+        ->and($registration->final_score)->toBe(85.0)
+        ->and($registration->final_grade)->toBe('A');
+
+    // 2. Kaprodi reassigns Pembimbing 2 to a Mitra user
+    $this->actingAs($kaprodi)
+        ->post(route('mbkm.registrations.review', $registration), [
+            'status' => MbkmRegistration::STATUS_APPROVED,
+            'supervisor_id' => $dosen1->id,
+            'supervisor2_id' => $mitra2->id,
+        ])
+        ->assertRedirect(route('mbkm.registrations.show', $registration));
+
+    $registration->refresh();
+    expect((int) $registration->supervisor2_id)->toBe($mitra2->id)
+        ->and((int) $registration->mitra_user_id)->toBe($mitra2->id);
+
+    $this->actingAs($mitra2)
+        ->post(route('mbkm.registrations.evaluate', $registration), [
+            'mitra_score' => 88,
+        ])
+        ->assertRedirect(route('mbkm.registrations.show', $registration));
+
+    expect($registration->fresh()->mitra_score)->toBe(88.0);
+
+    // 3. Import CSV using pembimbing_1 and pembimbing_2 columns
+    $csv = implode("\n", [
+        'npm,program_bkp,judul_kegiatan,nama_mitra,lokasi_mitra,pembimbing_lapangan,kontak_pembimbing_lapangan,tanggal_mulai,tanggal_selesai,pembimbing_1,pembimbing_2,status,link_berkas',
+        'D1A230601,Magang / Praktik Kerja,Data Analyst Intern,PT Data Subang,Subang,Andi,08123456,2026-09-01,2026-12-31,Dosen Pembimbing 1,Dosen Pembimbing 2,approved,',
+    ]);
+    $file = UploadedFile::fake()->createWithContent('pembimbing2.csv', $csv);
+
+    $this->actingAs($kaprodi)
+        ->post(route('mbkm.import.store'), [
+            'academic_period_id' => $period->id,
+            'default_status' => MbkmRegistration::STATUS_APPROVED,
+            'file' => $file,
+        ])
+        ->assertRedirect(route('mbkm.index'));
+
+    $importedReg = MbkmRegistration::where('student_id', $studentImport->id)->first();
+    expect($importedReg)->not->toBeNull()
+        ->and((int) $importedReg->supervisor_id)->toBe($dosen1->id)
+        ->and((int) $importedReg->supervisor2_id)->toBe($dosen2->id);
+});

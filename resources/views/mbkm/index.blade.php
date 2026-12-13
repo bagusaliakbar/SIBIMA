@@ -205,10 +205,10 @@
                                 </td>
                                 <td class="px-4 py-3.5 whitespace-nowrap text-[11px]">
                                     <div class="text-slate-700 dark:text-slate-200 font-semibold">
-                                        DPL: {{ $reg->supervisor?->name ?? 'Belum ditetapkan' }}
+                                        P1: {{ $reg->supervisor?->name ?? 'Belum ditetapkan' }}
                                     </div>
                                     <div class="text-slate-500 dark:text-slate-400">
-                                        Mitra: {{ $reg->mitraUser?->name ?? ($reg->partner_mentor_name ?: '-') }}
+                                        P2: {{ $reg->second_supervisor_name !== '-' ? $reg->second_supervisor_name : ($reg->partner_mentor_name ?: 'Belum ditetapkan') }}
                                     </div>
                                 </td>
                                 <td class="px-4 py-3.5 text-center whitespace-nowrap">
@@ -261,7 +261,7 @@
                     <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
                         <div>
                             <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Import Data MBKM dari Excel / Google Form</h3>
-                            <p class="text-xs text-slate-500 dark:text-slate-400">Otomatis melewati data duplikat dan menautkan Dosen Pembimbing jika diisi.</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Otomatis melewati data duplikat dan menautkan Pembimbing 1 &amp; Pembimbing 2 jika diisi.</p>
                         </div>
                         <button type="button" @click="importModalOpen = false" class="p-1.5 text-slate-400 hover:text-slate-700 cursor-pointer">&times;</button>
                     </div>

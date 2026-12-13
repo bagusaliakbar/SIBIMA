@@ -34,7 +34,8 @@
         <tr><td class="label">Program BKP</td><td>: {{ $registration->program_label }}</td></tr>
         <tr><td class="label">Judul / Posisi Kegiatan</td><td>: {{ $registration->activity_title }}</td></tr>
         <tr><td class="label">Instansi / Mitra</td><td>: {{ $registration->partner_name }} {{ $registration->partner_location ? '(' . $registration->partner_location . ')' : '' }}</td></tr>
-        <tr><td class="label">Dosen Pembimbing (DPL)</td><td>: {{ $registration->supervisor?->name ?? '-' }}</td></tr>
+        <tr><td class="label">Pembimbing 1 (Dosen Prodi)</td><td>: {{ $registration->supervisor?->name ?? '-' }}</td></tr>
+        <tr><td class="label">Pembimbing 2 (Dosen/Mitra)</td><td>: {{ $registration->second_supervisor_name }}</td></tr>
         <tr><td class="label">Nilai Akhir</td><td>: {{ $registration->final_score !== null ? number_format($registration->final_score, 2) . ' (' . $registration->final_grade . ')' : '-' }}</td></tr>
     </table>
 
@@ -75,7 +76,7 @@
     <table class="sign-grid">
         <tr>
             <td>
-                Mengetahui,<br>Dosen Pembimbing Lapangan
+                Mengetahui,<br>Pembimbing 1 (Dosen Prodi)
                 <div class="sign-space"></div>
                 <strong>{{ $registration->supervisor?->name ?? '________________________' }}</strong>
             </td>

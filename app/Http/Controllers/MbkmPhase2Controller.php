@@ -283,16 +283,48 @@ class MbkmPhase2Controller extends Controller
 
         $advisors = User::whereIn('role', ['dosen', 'kaprodi'])
             ->where('is_active', true)
-            ->get(['id', 'identifier', 'name']);
+            ->get(['id', 'identifier', 'name', 'role']);
 
-        $advisorByNormId = [];
-        $advisorByNormName = [];
-        foreach ($advisors as $adv) {
-            if (! empty($adv->identifier)) {
-                $advisorByNormId[preg_replace('/[^a-z0-9]/', '', mb_strtolower(trim((string) $adv->identifier)))] = $adv->id;
+        $allSupervisors = User::whereIn('role', ['dosen', 'kaprodi', 'mitra'])
+            ->where('is_active', true)
+            ->get(['id', 'identifier', 'name', 'role']);
+
+        $buildLookup = function ($users): array {
+            $byId = [];
+            $byName = [];
+            foreach ($users as $u) {
+                if (! empty($u->identifier)) {
+                    $byId[preg_replace('/[^a-z0-9]/', '', mb_strtolower(trim((string) $u->identifier)))] = $u;
+                }
+                $byName[preg_replace('/\s+/', ' ', mb_strtolower(trim((string) $u->name)))] = $u;
             }
-            $advisorByNormName[preg_replace('/\s+/', ' ', mb_strtolower(trim((string) $adv->name)))] = $adv->id;
-        }
+
+            return [$byId, $byName];
+        };
+
+        [$advisorByNormId, $advisorByNormName] = $buildLookup($advisors);
+        [$sup2ByNormId, $sup2ByNormName] = $buildLookup($allSupervisors);
+
+        $resolveUser = function (string $raw, array $byId, array $byName): ?User {
+            if ($raw === '') {
+                return null;
+            }
+            $normId = preg_replace('/[^a-z0-9]/', '', mb_strtolower($raw));
+            $normName = preg_replace('/\s+/', ' ', mb_strtolower($raw));
+            if (isset($byId[$normId])) {
+                return $byId[$normId];
+            }
+            if (isset($byName[$normName])) {
+                return $byName[$normName];
+            }
+            foreach ($byName as $nameKey => $u) {
+                if ($normName !== '' && str_contains($nameKey, $normName)) {
+                    return $u;
+                }
+            }
+
+            return null;
+        };
 
         $partnersByNormName = MbkmPartner::all(['id', 'name'])
             ->keyBy(fn (MbkmPartner $p) => mb_strtolower(trim($p->name)));
@@ -338,21 +370,14 @@ class MbkmPhase2Controller extends Controller
             $programType = $this->resolveMbkmProgramCode($getVal($row, 'program_bkp'));
             $activityTitle = $getVal($row, 'judul_kegiatan') ?: 'Kegiatan ' . ucfirst(str_replace('_', ' ', $programType));
 
-            $advisorRaw = $getVal($row, 'dosen_pembimbing');
-            $supervisorId = null;
-            if ($advisorRaw !== '') {
-                $normAdvId = preg_replace('/[^a-z0-9]/', '', mb_strtolower($advisorRaw));
-                $normAdvName = preg_replace('/\s+/', ' ', mb_strtolower($advisorRaw));
-                $supervisorId = $advisorByNormId[$normAdvId] ?? $advisorByNormName[$normAdvName] ?? null;
-                if ($supervisorId === null) {
-                    foreach ($advisorByNormName as $nameKey => $aid) {
-                        if (str_contains($nameKey, $normAdvName)) {
-                            $supervisorId = $aid;
-                            break;
-                        }
-                    }
-                }
-            }
+            $advisorRaw = $getVal($row, 'pembimbing_1') ?: $getVal($row, 'dosen_pembimbing');
+            $supervisor1 = $resolveUser($advisorRaw, $advisorByNormId, $advisorByNormName);
+            $supervisorId = $supervisor1?->id;
+
+            $supervisor2Raw = $getVal($row, 'pembimbing_2');
+            $supervisor2 = $resolveUser($supervisor2Raw, $sup2ByNormId, $sup2ByNormName);
+            $supervisor2Id = $supervisor2?->id;
+            $mitraUserId = ($supervisor2 && $supervisor2->role === 'mitra') ? $supervisor2->id : null;
 
             $partnerModel = $partnersByNormName->get(mb_strtolower($partnerName));
 
@@ -379,6 +404,8 @@ class MbkmPhase2Controller extends Controller
                 'academic_period_id' => $period->id,
                 'student_id' => $student->id,
                 'supervisor_id' => $supervisorId,
+                'supervisor2_id' => $supervisor2Id,
+                'mitra_user_id' => $mitraUserId,
                 'mbkm_partner_id' => $partnerModel?->id,
                 'program_type' => $programType,
                 'partner_name' => $partnerName,
@@ -465,6 +492,8 @@ class MbkmPhase2Controller extends Controller
                 'academicPeriod:id,name,code',
                 'student:id,name,identifier,study_program,entry_year',
                 'supervisor:id,name',
+                'supervisor2:id,name',
+                'mitraUser:id,name',
             ])
             ->withCount('logbooks')
             ->withSum('conversions as total_sks', 'sks')
@@ -494,6 +523,7 @@ class MbkmPhase2Controller extends Controller
             'start_date' => $reg->start_date->format('d/m/Y'),
             'end_date' => $reg->end_date->format('d/m/Y'),
             'supervisor' => $reg->supervisor?->name ?? '-',
+            'supervisor2' => $reg->second_supervisor_name,
             'logbooks_count' => (int) $reg->logbooks_count,
             'supervisor_score' => $reg->supervisor_score !== null ? number_format($reg->supervisor_score, 1) : '-',
             'mitra_score' => $reg->mitra_score !== null ? number_format($reg->mitra_score, 1) : '-',

@@ -29,7 +29,8 @@
                 <th>Program BKP</th>
                 <th>Mitra / Instansi</th>
                 <th>Judul Kegiatan</th>
-                <th>Dosen Pembimbing</th>
+                <th>Pembimbing 1</th>
+                <th>Pembimbing 2</th>
                 <th class="text-center">Logbook</th>
                 <th class="text-center">Nilai</th>
                 <th class="text-center">SKS</th>
@@ -46,6 +47,7 @@
                     <td>{{ $row['partner_name'] }}</td>
                     <td>{{ $row['activity_title'] }}</td>
                     <td>{{ $row['supervisor'] }}</td>
+                    <td>{{ $row['supervisor2'] }}</td>
                     <td class="text-center">{{ $row['logbooks_count'] }}</td>
                     <td class="text-center">{{ $row['final_score'] }} ({{ $row['final_grade'] }})</td>
                     <td class="text-center">{{ $row['total_sks'] }}</td>
@@ -53,7 +55,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="11" class="text-center">Belum ada data kegiatan MBKM / Praktik Kerja.</td>
+                    <td colspan="12" class="text-center">Belum ada data kegiatan MBKM / Praktik Kerja.</td>
                 </tr>
             @endforelse
         </tbody>

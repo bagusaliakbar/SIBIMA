@@ -60,7 +60,7 @@
                 <p class="text-sm font-bold text-emerald-600 dark:text-emerald-400 mt-1">
                     {{ $registration->final_score !== null ? number_format($registration->final_score, 2) . ' (' . $registration->final_grade . ')' : 'Belum dinilai' }}
                 </p>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400">DPL: {{ $registration->supervisor_score ?? '-' }} &middot; Mitra: {{ $registration->mitra_score ?? '-' }}</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">P1: {{ $registration->supervisor_score ?? '-' }} &middot; P2: {{ $registration->mitra_score ?? '-' }}</p>
             </div>
             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
                 <p class="text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400">Konversi SKS</p>
@@ -107,12 +107,12 @@
                         <dd class="font-semibold text-slate-800 dark:text-slate-100 mt-0.5">{{ $registration->partner_mentor_name ?: '-' }} {{ $registration->partner_mentor_contact ? '(' . $registration->partner_mentor_contact . ')' : '' }}</dd>
                     </div>
                     <div>
-                        <dt class="text-slate-500 dark:text-slate-400">Dosen Pembimbing (DPL)</dt>
+                        <dt class="text-slate-500 dark:text-slate-400">Pembimbing 1 (Dosen Prodi)</dt>
                         <dd class="font-semibold text-slate-800 dark:text-slate-100 mt-0.5">{{ $registration->supervisor?->name ?? 'Belum ditetapkan' }}</dd>
                     </div>
                     <div>
-                        <dt class="text-slate-500 dark:text-slate-400">Akun Mitra SIBIMA</dt>
-                        <dd class="font-semibold text-slate-800 dark:text-slate-100 mt-0.5">{{ $registration->mitraUser?->name ?? 'Belum ditautkan' }}</dd>
+                        <dt class="text-slate-500 dark:text-slate-400">Pembimbing 2 (Dosen/Mitra)</dt>
+                        <dd class="font-semibold text-slate-800 dark:text-slate-100 mt-0.5">{{ $registration->second_supervisor_name !== '-' ? $registration->second_supervisor_name : 'Belum ditetapkan' }}</dd>
                     </div>
                 </dl>
 
@@ -183,20 +183,20 @@
                             </select>
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Dosen Pembimbing Lapangan (DPL)</label>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Pembimbing 1 (Dosen Prodi)</label>
                             <select name="supervisor_id" class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
-                                <option value="">-- Pilih Dosen --</option>
+                                <option value="">-- Pilih Dosen Prodi --</option>
                                 @foreach($supervisors as $sup)
                                     <option value="{{ $sup->id }}" @selected((int) $registration->supervisor_id === (int) $sup->id)>{{ $sup->name }}</option>
                                 @endforeach
                             </select>
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Akun Mitra / Pembimbing Lapangan</label>
-                            <select name="mitra_user_id" class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
-                                <option value="">-- Opsional: Tautkan Akun Mitra --</option>
-                                @foreach($mitraUsers as $m)
-                                    <option value="{{ $m->id }}" @selected((int) $registration->mitra_user_id === (int) $m->id)>{{ $m->name }} ({{ $m->email }})</option>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Pembimbing 2 (Dosen Prodi / Mitra)</label>
+                            <select name="supervisor2_id" class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
+                                <option value="">-- Pilih Dosen Prodi atau Mitra --</option>
+                                @foreach($secondSupervisors as $sup2)
+                                    <option value="{{ $sup2->id }}" @selected((int) ($registration->supervisor2_id ?? $registration->mitra_user_id) === (int) $sup2->id)>{{ $sup2->name }} ({{ $sup2->role === 'mitra' ? 'Mitra' : 'Dosen Prodi' }})</option>
                                 @endforeach
                             </select>
                         </div>
@@ -320,21 +320,21 @@
             </div>
 
             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-4">
-                <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Penilaian Pembimbing &amp; Mitra</h2>
+                <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Penilaian Pembimbing 1 &amp; Pembimbing 2</h2>
                 @if(in_array($user->role, ['admin', 'kaprodi', 'dosen', 'mitra'], true))
                     <form action="{{ route('mbkm.registrations.evaluate', $registration) }}" method="POST" class="space-y-3.5">
                         @csrf
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             @if($isManager || (int) $registration->supervisor_id === (int) $user->id)
                                 <div>
-                                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Nilai Dosen Pembimbing (0–100)</label>
+                                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Nilai Pembimbing 1 (0–100)</label>
                                     <input type="number" step="0.01" min="0" max="100" name="supervisor_score" value="{{ old('supervisor_score', $registration->supervisor_score) }}"
                                            class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3.5">
                                 </div>
                             @endif
-                            @if($isManager || (int) $registration->mitra_user_id === (int) $user->id)
+                            @if($isManager || (int) $registration->supervisor2_id === (int) $user->id || (int) $registration->mitra_user_id === (int) $user->id)
                                 <div>
-                                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Nilai Mitra / Lapangan (0–100)</label>
+                                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Nilai Pembimbing 2 (0–100)</label>
                                     <input type="number" step="0.01" min="0" max="100" name="mitra_score" value="{{ old('mitra_score', $registration->mitra_score) }}"
                                            class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3.5">
                                 </div>

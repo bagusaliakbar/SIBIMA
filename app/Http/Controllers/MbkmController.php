@@ -49,6 +49,7 @@ class MbkmController extends Controller
                 'academicPeriod:id,name,code',
                 'student:id,name,identifier,study_program,entry_year',
                 'supervisor:id,name,identifier',
+                'supervisor2:id,name,identifier,role',
                 'mitraUser:id,name',
             ])
             ->withCount('logbooks')
@@ -195,6 +196,7 @@ class MbkmController extends Controller
             'academicPeriod',
             'student:id,name,identifier,study_program,entry_year,email,phone_number',
             'supervisor:id,name,identifier',
+            'supervisor2:id,name,identifier,role',
             'mitraUser:id,name,email',
             'reviewer:id,name',
             'logbooks.reviewer:id,name',
@@ -204,6 +206,9 @@ class MbkmController extends Controller
         $isManager = in_array($user->role, ['admin', 'kaprodi'], true);
         $supervisors = $isManager
             ? User::whereIn('role', ['dosen', 'kaprodi'])->where('is_active', true)->orderBy('name')->get(['id', 'name', 'identifier'])
+            : collect();
+        $secondSupervisors = $isManager
+            ? User::whereIn('role', ['dosen', 'kaprodi', 'mitra'])->where('is_active', true)->orderBy('role')->orderBy('name')->get(['id', 'name', 'identifier', 'role'])
             : collect();
         $mitraUsers = $isManager
             ? User::where('role', 'mitra')->where('is_active', true)->orderBy('name')->get(['id', 'name', 'email'])
@@ -218,6 +223,7 @@ class MbkmController extends Controller
             'registration',
             'isManager',
             'supervisors',
+            'secondSupervisors',
             'mitraUsers',
             'totalLogbookHours',
             'approvedLogbooksCount',
@@ -235,14 +241,28 @@ class MbkmController extends Controller
         $validated = $request->validate([
             'status' => ['required', Rule::in(array_keys(MbkmRegistration::STATUSES))],
             'supervisor_id' => ['nullable', 'integer', 'exists:users,id'],
+            'supervisor2_id' => ['nullable', 'integer', 'exists:users,id'],
             'mitra_user_id' => ['nullable', 'integer', 'exists:users,id'],
             'review_notes' => ['nullable', 'string', 'max:2000'],
         ]);
 
+        $supervisor2Id = array_key_exists('supervisor2_id', $validated)
+            ? $validated['supervisor2_id']
+            : ($validated['mitra_user_id'] ?? $registration->supervisor2_id);
+
+        $mitraUserId = $registration->mitra_user_id;
+        if (array_key_exists('supervisor2_id', $validated)) {
+            $sup2User = $supervisor2Id ? User::find($supervisor2Id) : null;
+            $mitraUserId = ($sup2User && $sup2User->role === 'mitra') ? $sup2User->id : null;
+        } elseif (array_key_exists('mitra_user_id', $validated)) {
+            $mitraUserId = $validated['mitra_user_id'];
+        }
+
         $registration->update([
             'status' => $validated['status'],
-            'supervisor_id' => $validated['supervisor_id'] ?? $registration->supervisor_id,
-            'mitra_user_id' => $validated['mitra_user_id'] ?? $registration->mitra_user_id,
+            'supervisor_id' => array_key_exists('supervisor_id', $validated) ? $validated['supervisor_id'] : $registration->supervisor_id,
+            'supervisor2_id' => $supervisor2Id,
+            'mitra_user_id' => $mitraUserId,
             'review_notes' => $validated['review_notes'] ?? $registration->review_notes,
             'reviewed_by' => $user->id,
             'reviewed_at' => now(),
@@ -377,7 +397,7 @@ class MbkmController extends Controller
             $registration->supervisor_score = (float) $validated['supervisor_score'];
         }
 
-        if (($isManager || (int) $registration->mitra_user_id === (int) $user->id) && array_key_exists('mitra_score', $validated) && $validated['mitra_score'] !== null) {
+        if (($isManager || (int) $registration->supervisor2_id === (int) $user->id || (int) $registration->mitra_user_id === (int) $user->id) && array_key_exists('mitra_score', $validated) && $validated['mitra_score'] !== null) {
             $registration->mitra_score = (float) $validated['mitra_score'];
         }
 
@@ -465,6 +485,7 @@ class MbkmController extends Controller
             'academicPeriod',
             'student:id,name,identifier,study_program,entry_year',
             'supervisor:id,name,identifier',
+            'supervisor2:id,name,identifier,role',
             'mitraUser:id,name',
             'conversions',
         ]);
@@ -484,9 +505,15 @@ class MbkmController extends Controller
         if ($user->role === 'mahasiswa') {
             $query->where('student_id', $user->id);
         } elseif ($user->role === 'dosen') {
-            $query->where('supervisor_id', $user->id);
+            $query->where(function ($q) use ($user) {
+                $q->where('supervisor_id', $user->id)
+                    ->orWhere('supervisor2_id', $user->id);
+            });
         } elseif ($user->role === 'mitra') {
-            $query->where('mitra_user_id', $user->id);
+            $query->where(function ($q) use ($user) {
+                $q->where('supervisor2_id', $user->id)
+                    ->orWhere('mitra_user_id', $user->id);
+            });
         }
     }
 
@@ -498,10 +525,10 @@ class MbkmController extends Controller
         if ($user->role === 'mahasiswa' && (int) $registration->student_id === (int) $user->id) {
             return;
         }
-        if ($user->role === 'dosen' && (int) $registration->supervisor_id === (int) $user->id) {
+        if ($user->role === 'dosen' && ((int) $registration->supervisor_id === (int) $user->id || (int) $registration->supervisor2_id === (int) $user->id)) {
             return;
         }
-        if ($user->role === 'mitra' && (int) $registration->mitra_user_id === (int) $user->id) {
+        if ($user->role === 'mitra' && ((int) $registration->supervisor2_id === (int) $user->id || (int) $registration->mitra_user_id === (int) $user->id)) {
             return;
         }
 
@@ -513,10 +540,10 @@ class MbkmController extends Controller
         if (in_array($user->role, ['admin', 'kaprodi'], true)) {
             return true;
         }
-        if ($user->role === 'dosen' && (int) $registration->supervisor_id === (int) $user->id) {
+        if ($user->role === 'dosen' && ((int) $registration->supervisor_id === (int) $user->id || (int) $registration->supervisor2_id === (int) $user->id)) {
             return true;
         }
-        if ($user->role === 'mitra' && (int) $registration->mitra_user_id === (int) $user->id) {
+        if ($user->role === 'mitra' && ((int) $registration->supervisor2_id === (int) $user->id || (int) $registration->mitra_user_id === (int) $user->id)) {
             return true;
         }
 

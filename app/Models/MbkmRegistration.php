@@ -24,6 +24,7 @@ class MbkmRegistration extends Model
         'academic_period_id',
         'student_id',
         'supervisor_id',
+        'supervisor2_id',
         'mitra_user_id',
         'mbkm_partner_id',
         'program_type',
@@ -77,6 +78,16 @@ class MbkmRegistration extends Model
     public function supervisor()
     {
         return $this->belongsTo(User::class, 'supervisor_id');
+    }
+
+    public function supervisor2()
+    {
+        return $this->belongsTo(User::class, 'supervisor2_id');
+    }
+
+    public function getSecondSupervisorNameAttribute(): string
+    {
+        return $this->supervisor2?->name ?? $this->mitraUser?->name ?? '-';
     }
 
     public function mitraUser()
