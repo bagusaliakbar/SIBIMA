@@ -11,7 +11,7 @@
                     Pendaftaran MBKM &amp; Kerja Praktik
                 </h1>
                 <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-                    Daftarkan program BKP Kemendikbudristek atau Kerja Praktik Anda untuk diverifikasi Kaprodi dan ditetapkan Dosen Pembimbing Lapangan (DPL).
+                    Daftarkan program BKP Kemendikbudristek atau Kerja Praktik Anda untuk diverifikasi Kaprodi dan ditetapkan Pembimbing 1 &amp; Pembimbing 2.
                 </p>
             </div>
         </div>
@@ -163,13 +163,13 @@
                                    class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Nama Pembimbing Lapangan</label>
-                            <input type="text" name="partner_mentor_name" x-model="mentorName" placeholder="Nama mentor dari instansi mitra"
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Nama PIC Mitra (Opsional)</label>
+                            <input type="text" name="partner_mentor_name" x-model="mentorName" placeholder="Nama penanggung jawab dari instansi mitra"
                                    class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Kontak Pembimbing Lapangan</label>
-                            <input type="text" name="partner_mentor_contact" x-model="mentorContact" placeholder="No. HP / Email mentor"
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Kontak PIC Mitra (Opsional)</label>
+                            <input type="text" name="partner_mentor_contact" x-model="mentorContact" placeholder="No. HP / Email PIC mitra"
                                    class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
                         </div>
                     </div>

@@ -148,13 +148,9 @@
                         <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Pembimbing 1 (Dosen Prodi)</p>
                         <p class="font-semibold text-slate-800 dark:text-slate-100 mt-0.5">{{ $primary->supervisor?->name ?? 'Belum ditetapkan' }}</p>
                     </div>
-                    <div class="py-2.5">
+                    <div class="py-2.5 last:pb-0">
                         <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Pembimbing 2 (Dosen/Mitra)</p>
                         <p class="font-semibold text-slate-800 dark:text-slate-100 mt-0.5">{{ $primary->second_supervisor_name !== '-' ? $primary->second_supervisor_name : 'Belum ditetapkan' }}</p>
-                    </div>
-                    <div class="py-2.5 last:pb-0">
-                        <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Pembimbing Lapangan</p>
-                        <p class="font-semibold text-slate-800 dark:text-slate-100 mt-0.5">{{ $primary->partner_mentor_name ?: '-' }}</p>
                     </div>
                 </div>
             @else

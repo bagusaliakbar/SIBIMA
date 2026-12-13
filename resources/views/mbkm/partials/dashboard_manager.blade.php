@@ -179,7 +179,7 @@
                         </td>
                         <td class="px-4 py-3.5 whitespace-nowrap text-[11px]">
                             <div class="text-slate-700 dark:text-slate-200 font-semibold">P1: {{ $reg->supervisor?->name ?? 'Belum ditetapkan' }}</div>
-                            <div class="text-slate-500 dark:text-slate-400">P2: {{ $reg->second_supervisor_name !== '-' ? $reg->second_supervisor_name : ($reg->partner_mentor_name ?: 'Belum ditetapkan') }}</div>
+                            <div class="text-slate-500 dark:text-slate-400">P2: {{ $reg->second_supervisor_name !== '-' ? $reg->second_supervisor_name : 'Belum ditetapkan' }}</div>
                         </td>
                         <td class="px-4 py-3.5 text-center whitespace-nowrap">
                             <x-status-badge :type="$badge['type']" :label="$badge['label']" />

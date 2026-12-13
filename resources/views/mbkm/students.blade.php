@@ -189,7 +189,7 @@
                                             P1: {{ $reg->supervisor?->name ?? 'Belum ditetapkan' }}
                                         </div>
                                         <div class="text-slate-500 dark:text-slate-400">
-                                            P2: {{ $reg->second_supervisor_name !== '-' ? $reg->second_supervisor_name : ($reg->partner_mentor_name ?: 'Belum ditetapkan') }}
+                                            P2: {{ $reg->second_supervisor_name !== '-' ? $reg->second_supervisor_name : 'Belum ditetapkan' }}
                                         </div>
                                     </td>
                                 @endif

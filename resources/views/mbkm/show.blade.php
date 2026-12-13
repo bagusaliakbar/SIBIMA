@@ -103,10 +103,6 @@
                         <dd class="font-semibold text-slate-800 dark:text-slate-100 mt-0.5">{{ $registration->partner_location ?: '-' }}</dd>
                     </div>
                     <div>
-                        <dt class="text-slate-500 dark:text-slate-400">Pembimbing Lapangan</dt>
-                        <dd class="font-semibold text-slate-800 dark:text-slate-100 mt-0.5">{{ $registration->partner_mentor_name ?: '-' }} {{ $registration->partner_mentor_contact ? '(' . $registration->partner_mentor_contact . ')' : '' }}</dd>
-                    </div>
-                    <div>
                         <dt class="text-slate-500 dark:text-slate-400">Pembimbing 1 (Dosen Prodi)</dt>
                         <dd class="font-semibold text-slate-800 dark:text-slate-100 mt-0.5">{{ $registration->supervisor?->name ?? 'Belum ditetapkan' }}</dd>
                     </div>
