@@ -96,6 +96,29 @@ class MbkmController extends Controller
         ));
     }
 
+    public function create(Request $request): View
+    {
+        $user = Auth::user();
+        if (! $user || $user->role !== 'mahasiswa') {
+            abort(403, 'Hanya mahasiswa yang dapat mengakses halaman pendaftaran MBKM.');
+        }
+
+        $request->session()->put('active_module', 'mbkm');
+
+        $periods = AcademicPeriod::orderByDesc('is_active')->orderByDesc('start_date')->get();
+        $activePeriod = AcademicPeriod::active() ?? $periods->first();
+        $programs = config('modules.mbkm_programs', []);
+        $partners = MbkmPartner::where('is_active', true)->orderBy('name')->get(['id', 'name', 'city', 'contact_person', 'contact_phone']);
+
+        return view('mbkm.create', compact(
+            'user',
+            'periods',
+            'activePeriod',
+            'programs',
+            'partners'
+        ));
+    }
+
     public function store(Request $request): RedirectResponse
     {
         $user = Auth::user();

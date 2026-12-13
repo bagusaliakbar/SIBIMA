@@ -33,7 +33,7 @@
         $hasActiveFilter = $filters['period_id'] !== '' || $filters['program_type'] !== '' || $filters['status'] !== '' || $filters['search'] !== '';
     @endphp
 
-    <div class="w-full space-y-6" x-data="{ createModalOpen: {{ $errors->any() ? 'true' : 'false' }}, showProgramsRef: false }">
+    <div class="w-full space-y-6" x-data="{ showProgramsRef: false }">
         @if(session('success'))
             <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 flex items-center gap-3">
                 <span class="w-8 h-8 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
@@ -126,11 +126,11 @@
                     </button>
 
                     @if($user->role === 'mahasiswa')
-                        <button type="button" @click="createModalOpen = true"
-                                class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 dark:bg-orange-600 dark:hover:bg-orange-500 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-2 transition-colors cursor-pointer">
+                        <a href="{{ route('mbkm.create') }}"
+                           class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 dark:bg-orange-600 dark:hover:bg-orange-500 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-2 transition-colors">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" /></svg>
                             <span>Ajukan Program MBKM / KP</span>
-                        </button>
+                        </a>
                     @endif
                 </div>
             </div>
@@ -275,130 +275,5 @@
                 </div>
             @endforeach
         </section>
-
-        {{-- Student Registration Modal --}}
-        @if($user->role === 'mahasiswa')
-            <div x-show="createModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-                <div @click.away="createModalOpen = false" class="w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
-                    <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-                        <div>
-                            <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Ajukan Program MBKM / Kerja Praktik</h3>
-                            <p class="text-xs text-slate-500 dark:text-slate-400">Lengkapi informasi mitra dan unggah LoA / surat penerimaan (jika ada).</p>
-                        </div>
-                        <button type="button" @click="createModalOpen = false" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
-                        </button>
-                    </div>
-
-                    <form action="{{ route('mbkm.registrations.store') }}" method="POST" enctype="multipart/form-data" class="p-6 space-y-4 overflow-y-auto">
-                        @csrf
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Periode Akademik</label>
-                                <select name="academic_period_id" class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200 px-3">
-                                    @foreach($periods as $p)
-                                        <option value="{{ $p->id }}" @selected($activePeriod && $activePeriod->id === $p->id)>{{ $p->name }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Jenis Program BKP <span class="text-rose-600">*</span></label>
-                                <select name="program_type" required class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200 px-3">
-                                    @foreach($programs as $prog)
-                                        <option value="{{ $prog['code'] }}" @selected(old('program_type') === $prog['code'])>{{ $prog['name'] }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Judul / Posisi Kegiatan <span class="text-rose-600">*</span></label>
-                            <input type="text" name="activity_title" value="{{ old('activity_title') }}" required placeholder="Contoh: Backend Developer Intern - Sistem ERP"
-                                   class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Pilih Mitra Terdaftar (Opsional)</label>
-                                <select name="mbkm_partner_id"
-                                        @change="
-                                            const opt = $event.target.selectedOptions[0];
-                                            if (opt && opt.value) {
-                                                $refs.partnerNameInput.value = opt.dataset.name || '';
-                                                $refs.partnerLocationInput.value = opt.dataset.city || '';
-                                            }
-                                        "
-                                        class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200 px-3">
-                                    <option value="">-- Input Manual di Bawah --</option>
-                                    @foreach($partners as $pt)
-                                        <option value="{{ $pt->id }}" data-name="{{ $pt->name }}" data-city="{{ $pt->city }}">{{ $pt->name }}{{ $pt->city ? ' (' . $pt->city . ')' : '' }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <div></div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Nama Instansi / Mitra <span class="text-rose-600">*</span></label>
-                                <input x-ref="partnerNameInput" type="text" name="partner_name" value="{{ old('partner_name') }}" required placeholder="PT / Dinas / Sekolah / Desa Mitra"
-                                       class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Lokasi Mitra</label>
-                                <input x-ref="partnerLocationInput" type="text" name="partner_location" value="{{ old('partner_location') }}" placeholder="Kab. Subang / Bandung / Remote"
-                                       class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Nama Pembimbing Lapangan</label>
-                                <input type="text" name="partner_mentor_name" value="{{ old('partner_mentor_name') }}" placeholder="Nama mentor dari mitra"
-                                       class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Kontak Pembimbing Lapangan</label>
-                                <input type="text" name="partner_mentor_contact" value="{{ old('partner_mentor_contact') }}" placeholder="No. HP / Email mentor"
-                                       class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Tanggal Mulai <span class="text-rose-600">*</span></label>
-                                <input type="date" name="start_date" value="{{ old('start_date') }}" required
-                                       class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Tanggal Selesai <span class="text-rose-600">*</span></label>
-                                <input type="date" name="end_date" value="{{ old('end_date') }}" required
-                                       class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
-                            </div>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Deskripsi Singkat Kegiatan</label>
-                            <textarea name="description" rows="3" placeholder="Uraikan ruang lingkup pekerjaan atau proyek yang akan dijalankan..."
-                                      class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 p-3.5">{{ old('description') }}</textarea>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Surat Penerimaan / LoA (PDF/JPG/PNG, maks 5MB)</label>
-                            <input type="file" name="loa_file" accept=".pdf,.jpg,.jpeg,.png"
-                                   class="w-full text-xs text-slate-600 dark:text-slate-300 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-slate-100 dark:file:bg-slate-800 file:text-slate-700 dark:file:text-slate-200">
-                        </div>
-
-                        <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2.5">
-                            <button type="button" @click="createModalOpen = false"
-                                    class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer">
-                                Batal
-                            </button>
-                            <button type="submit"
-                                    class="h-10 px-5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">
-                                Kirim Pengajuan
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        @endif
     </div>
 </x-app-layout>

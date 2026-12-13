@@ -53,6 +53,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/perwalian/peta-sebaran/geocode', [App\Http\Controllers\PerwalianMapController::class, 'geocode'])->name('perwalian.map.geocode');
     Route::get('/perwalian/grafik', [App\Http\Controllers\PerwalianAnalyticsController::class, 'index'])->name('perwalian.analytics.index');
     Route::get('/mbkm', [App\Http\Controllers\MbkmController::class, 'index'])->name('mbkm.index');
+    Route::get('/mbkm/daftar', [App\Http\Controllers\MbkmController::class, 'create'])->name('mbkm.create');
     Route::post('/mbkm/registrations', [App\Http\Controllers\MbkmController::class, 'store'])->name('mbkm.registrations.store');
     Route::get('/mbkm/registrations/{registration}', [App\Http\Controllers\MbkmController::class, 'show'])->name('mbkm.registrations.show');
     Route::post('/mbkm/registrations/{registration}/review', [App\Http\Controllers\MbkmController::class, 'review'])->name('mbkm.registrations.review');

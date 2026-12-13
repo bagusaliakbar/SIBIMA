@@ -31,6 +31,11 @@ test('mbkm phase 1 end-to-end workflow covers registration, approval, logbook, e
     $student = User::factory()->create(['role' => 'mahasiswa', 'identifier' => 'D1A230001', 'is_active' => true]);
     $otherStudent = User::factory()->create(['role' => 'mahasiswa', 'identifier' => 'D1A230002', 'is_active' => true]);
 
+    // Dedicated Pendaftaran MBKM page is accessible for mahasiswa and forbidden for dosen/kaprodi
+    $this->actingAs($student)->get(route('mbkm.create'))->assertOk()->assertSee('Pendaftaran MBKM');
+    $this->actingAs($dosen)->get(route('mbkm.create'))->assertForbidden();
+    $this->actingAs($kaprodi)->get(route('mbkm.create'))->assertForbidden();
+
     // 1. Student registers for Magang / Praktik Kerja
     $this->actingAs($student)
         ->post(route('mbkm.registrations.store'), [
