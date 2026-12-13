@@ -418,3 +418,77 @@ test('kaprodi can assign pembimbing 1 (dosen) and pembimbing 2 (dosen or mitra) 
         ->and((int) $importedReg->supervisor_id)->toBe($dosen1->id)
         ->and((int) $importedReg->supervisor2_id)->toBe($dosen2->id);
 });
+
+test('mbkm dashboard renders distinct role-specific layouts for mahasiswa, dosen, mitra, and kaprodi', function () {
+    $period = AcademicPeriod::create([
+        'code' => '20261',
+        'name' => '2026/2027 Ganjil',
+        'academic_year' => '2026/2027',
+        'semester' => 'ganjil',
+        'start_date' => '2026-09-01',
+        'end_date' => '2027-01-31',
+        'is_active' => true,
+    ]);
+
+    $kaprodi = User::factory()->create(['role' => 'kaprodi', 'is_active' => true]);
+    $dosen = User::factory()->create(['role' => 'dosen', 'name' => 'Dosen Pengampu', 'is_active' => true]);
+    $mitra = User::factory()->create(['role' => 'mitra', 'name' => 'PT Mitra Utama', 'is_active' => true]);
+    $student = User::factory()->create(['role' => 'mahasiswa', 'identifier' => 'D1A230700', 'is_active' => true]);
+
+    $reg = MbkmRegistration::create([
+        'academic_period_id' => $period->id,
+        'student_id' => $student->id,
+        'supervisor_id' => $dosen->id,
+        'supervisor2_id' => $mitra->id,
+        'mitra_user_id' => $mitra->id,
+        'program_type' => 'magang',
+        'partner_name' => 'PT Mitra Utama',
+        'activity_title' => 'Cloud Engineer Intern',
+        'start_date' => '2026-09-01',
+        'end_date' => '2026-12-31',
+        'status' => MbkmRegistration::STATUS_APPROVED,
+    ]);
+
+    MbkmLogbook::create([
+        'mbkm_registration_id' => $reg->id,
+        'student_id' => $student->id,
+        'log_date' => '2026-09-12',
+        'hours' => 7,
+        'activity_summary' => 'Konfigurasi pipeline CI/CD.',
+        'status' => MbkmLogbook::STATUS_PENDING,
+    ]);
+
+    // Mahasiswa: Workspace MBKM + 4-step stepper + Tim Pembimbing
+    $this->actingAs($student)
+        ->get(route('mbkm.index'))
+        ->assertOk()
+        ->assertSee('Workspace MBKM &amp; Praktik Kerja', false)
+        ->assertSee('Progres Pelaksanaan MBKM')
+        ->assertSee('Tim Pembimbing')
+        ->assertSee('Riwayat Program MBKM Saya');
+
+    // Dosen: Dashboard Bimbingan MBKM + Ringkasan Bimbingan + Antrean Validasi Logbook
+    $this->actingAs($dosen)
+        ->get(route('mbkm.index'))
+        ->assertOk()
+        ->assertSee('Dashboard Bimbingan MBKM')
+        ->assertSee('Ringkasan Bimbingan')
+        ->assertSee('Antrean Validasi Logbook')
+        ->assertSee('Daftar Mahasiswa Bimbingan MBKM');
+
+    // Mitra: Portal Pembimbing Mitra MBKM + Daftar Peserta + Logbook Lapangan
+    $this->actingAs($mitra)
+        ->get(route('mbkm.index'))
+        ->assertOk()
+        ->assertSee('Portal Pembimbing Mitra MBKM')
+        ->assertSee('Daftar Peserta Magang / MBKM')
+        ->assertSee('Logbook Lapangan Menunggu Persetujuan');
+
+    // Kaprodi/Admin: Command Center + Pusat Aksi + Sebaran 8 BKP
+    $this->actingAs($kaprodi)
+        ->get(route('mbkm.index'))
+        ->assertOk()
+        ->assertSee('Command Center MBKM &amp; Praktik Kerja', false)
+        ->assertSee('Pusat Aksi &amp; Kesehatan Operasional', false)
+        ->assertSee('Sebaran 8 BKP &amp; Status Pelaksanaan', false);
+});

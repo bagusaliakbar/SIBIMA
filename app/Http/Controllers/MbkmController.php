@@ -57,13 +57,147 @@ class MbkmController extends Controller
 
         $this->applyRoleScope($scopedQuery, $user);
 
-        $allScoped = (clone $scopedQuery)->get(['id', 'status']);
+        $allScoped = (clone $scopedQuery)->get([
+            'id',
+            'status',
+            'program_type',
+            'supervisor_id',
+            'supervisor2_id',
+            'mitra_user_id',
+            'supervisor_score',
+            'mitra_score',
+            'final_score',
+            'final_grade',
+            'final_report_path',
+        ]);
         $stats = [
             'total' => $allScoped->count(),
             'approved' => $allScoped->where('status', MbkmRegistration::STATUS_APPROVED)->count(),
             'pending' => $allScoped->whereIn('status', [MbkmRegistration::STATUS_PENDING, MbkmRegistration::STATUS_REVISION])->count(),
             'completed' => $allScoped->where('status', MbkmRegistration::STATUS_COMPLETED)->count(),
         ];
+
+        $scopedIds = $allScoped->pluck('id')->all();
+        $dashboardData = [];
+
+        if ($user->role === 'mahasiswa') {
+            $baseStudentQuery = MbkmRegistration::query()
+                ->where('student_id', $user->id)
+                ->with([
+                    'academicPeriod:id,name,code',
+                    'supervisor:id,name,identifier',
+                    'supervisor2:id,name,identifier,role',
+                    'mitraUser:id,name',
+                ])
+                ->withCount('logbooks')
+                ->withSum('logbooks as total_hours', 'hours')
+                ->withSum('conversions as total_sks', 'sks');
+
+            $primary = (clone $baseStudentQuery)
+                ->whereIn('status', [
+                    MbkmRegistration::STATUS_APPROVED,
+                    MbkmRegistration::STATUS_PENDING,
+                    MbkmRegistration::STATUS_REVISION,
+                ])
+                ->orderByDesc('created_at')
+                ->first() ?? (clone $baseStudentQuery)->orderByDesc('created_at')->first();
+
+            $dashboardData = [
+                'primary' => $primary,
+                'approved_logbooks' => $primary
+                    ? MbkmLogbook::where('mbkm_registration_id', $primary->id)
+                        ->where('status', MbkmLogbook::STATUS_APPROVED)
+                        ->count()
+                    : 0,
+                'recent_logbooks' => MbkmLogbook::query()
+                    ->where('student_id', $user->id)
+                    ->with('registration:id,activity_title')
+                    ->orderByDesc('log_date')
+                    ->orderByDesc('id')
+                    ->limit(4)
+                    ->get(),
+            ];
+        } elseif ($user->role === 'dosen') {
+            $asP1 = $allScoped->filter(fn ($r) => (int) $r->supervisor_id === (int) $user->id)->count();
+            $asP2 = $allScoped->filter(fn ($r) => (int) $r->supervisor2_id === (int) $user->id && (int) $r->supervisor_id !== (int) $user->id)->count();
+            $unscoredCount = $allScoped->filter(function ($r) use ($user) {
+                if (! in_array($r->status, [MbkmRegistration::STATUS_APPROVED, MbkmRegistration::STATUS_COMPLETED], true)) {
+                    return false;
+                }
+
+                return ((int) $r->supervisor_id === (int) $user->id && $r->supervisor_score === null)
+                    || ((int) $r->supervisor2_id === (int) $user->id && $r->mitra_score === null);
+            })->count();
+            $scoredValues = $allScoped->pluck('final_score')->filter(fn ($v) => $v !== null);
+
+            $pendingQuery = MbkmLogbook::query()
+                ->whereIn('mbkm_registration_id', $scopedIds ?: [-1])
+                ->where('status', MbkmLogbook::STATUS_PENDING);
+
+            $dashboardData = [
+                'as_p1' => $asP1,
+                'as_p2' => $asP2,
+                'unscored_count' => $unscoredCount,
+                'avg_score' => $scoredValues->isNotEmpty() ? round((float) $scoredValues->avg(), 1) : null,
+                'pending_logbooks_count' => (clone $pendingQuery)->count(),
+                'pending_logbooks' => (clone $pendingQuery)
+                    ->with(['student:id,name,identifier', 'registration:id,activity_title,partner_name'])
+                    ->orderByDesc('log_date')
+                    ->orderByDesc('id')
+                    ->limit(5)
+                    ->get(),
+            ];
+        } elseif ($user->role === 'mitra') {
+            $pendingQuery = MbkmLogbook::query()
+                ->whereIn('mbkm_registration_id', $scopedIds ?: [-1])
+                ->where('status', MbkmLogbook::STATUS_PENDING);
+
+            $dashboardData = [
+                'total_hours' => $scopedIds
+                    ? (float) MbkmLogbook::whereIn('mbkm_registration_id', $scopedIds)->sum('hours')
+                    : 0.0,
+                'unscored_count' => $allScoped->filter(
+                    fn ($r) => in_array($r->status, [MbkmRegistration::STATUS_APPROVED, MbkmRegistration::STATUS_COMPLETED], true)
+                        && $r->mitra_score === null
+                )->count(),
+                'pending_logbooks_count' => (clone $pendingQuery)->count(),
+                'pending_logbooks' => (clone $pendingQuery)
+                    ->with(['student:id,name,identifier', 'registration:id,activity_title,partner_name'])
+                    ->orderByDesc('log_date')
+                    ->orderByDesc('id')
+                    ->limit(5)
+                    ->get(),
+            ];
+        } else {
+            $totalForPct = max(1, $allScoped->count());
+            $bkpBreakdown = collect($programs)
+                ->map(function (array $prog) use ($allScoped, $totalForPct) {
+                    $cnt = $allScoped->where('program_type', $prog['code'])->count();
+
+                    return [
+                        'code' => $prog['code'],
+                        'name' => $prog['name'],
+                        'count' => $cnt,
+                        'percent' => (int) round(($cnt / $totalForPct) * 100),
+                    ];
+                })
+                ->sortByDesc('count')
+                ->take(6)
+                ->values();
+
+            $dashboardData = [
+                'missing_supervisor' => $allScoped->filter(
+                    fn ($r) => $r->supervisor_id === null || ($r->supervisor2_id === null && $r->mitra_user_id === null)
+                )->count(),
+                'active_partners' => MbkmPartner::where('is_active', true)->count(),
+                'bkp_breakdown' => $bkpBreakdown,
+                'pending_queue' => (clone $scopedQuery)
+                    ->whereIn('status', [MbkmRegistration::STATUS_PENDING, MbkmRegistration::STATUS_REVISION])
+                    ->orderByDesc('created_at')
+                    ->limit(4)
+                    ->get(),
+            ];
+        }
 
         $registrations = (clone $scopedQuery)
             ->when($filters['period_id'] !== '', fn ($q) => $q->where('academic_period_id', (int) $filters['period_id']))
@@ -93,7 +227,8 @@ class MbkmController extends Controller
             'filters',
             'stats',
             'registrations',
-            'partners'
+            'partners',
+            'dashboardData'
         ));
     }
 
