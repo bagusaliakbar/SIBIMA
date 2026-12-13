@@ -25,6 +25,9 @@
             .dark .leaflet-control-zoom a:hover {
                 background-color: #1e293b;
             }
+            .dark .leaflet-tile-pane {
+                filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+            }
             .dark .leaflet-control-attribution {
                 background: rgba(15, 23, 42, 0.8);
                 color: #94a3b8;
@@ -463,29 +466,10 @@ document.addEventListener('DOMContentLoaded', () => {
         scrollWheelZoom: true,
     });
 
-    const lightTiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>',
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
         maxZoom: 19,
-    });
-
-    const darkTiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>',
-        maxZoom: 19,
-    });
-
-    let activeTiles = document.documentElement.classList.contains('dark') ? darkTiles : lightTiles;
-    activeTiles.addTo(map);
-
-    const themeObserver = new MutationObserver(() => {
-        const isDark = document.documentElement.classList.contains('dark');
-        const desired = isDark ? darkTiles : lightTiles;
-        if (desired !== activeTiles) {
-            map.removeLayer(activeTiles);
-            activeTiles = desired;
-            activeTiles.addTo(map);
-        }
-    });
-    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    }).addTo(map);
 
     const maxCount = regions.reduce((max, r) => Math.max(max, r.count), 1);
     const markersByKey = {};
