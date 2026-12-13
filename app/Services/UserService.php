@@ -52,7 +52,10 @@ class UserService
             'identifier' => $data['identifier'] ?? $user->identifier,
             'entry_year' => $data['entry_year'] ?? $user->entry_year,
             'birth_date' => array_key_exists('birth_date', $data) ? $data['birth_date'] : $user->birth_date,
+            'birth_place' => array_key_exists('birth_place', $data) ? $data['birth_place'] : $user->birth_place,
             'phone_number' => $data['phone_number'] ?? $user->phone_number,
+            'home_phone' => array_key_exists('home_phone', $data) ? $data['home_phone'] : $user->home_phone,
+            'address' => array_key_exists('address', $data) ? $data['address'] : $user->address,
             'research_interests' => $data['research_interests'] ?? $user->research_interests,
         ];
 

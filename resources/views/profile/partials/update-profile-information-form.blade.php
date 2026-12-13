@@ -96,6 +96,23 @@
                         </div>
                     </div>
 
+                    @if($user->role === 'mahasiswa')
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 text-xs">
+                            <div>
+                                <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">NPM</p>
+                                <p class="font-mono font-bold text-slate-800 dark:text-slate-100 mt-0.5">{{ $user->identifier ?? '-' }}</p>
+                            </div>
+                            <div>
+                                <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Program Studi</p>
+                                <p class="font-semibold text-slate-800 dark:text-slate-100 mt-0.5">{{ $user->study_program ?? '-' }}</p>
+                            </div>
+                            <div>
+                                <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Angkatan</p>
+                                <p class="font-semibold text-slate-800 dark:text-slate-100 mt-0.5 tabular-nums">{{ $user->entry_year ?? '-' }}</p>
+                            </div>
+                        </div>
+                    @endif
+
                     @if ($user instanceof \Illuminate\Contracts\Auth\MustVerifyEmail && ! $user->hasVerifiedEmail())
                         <div class="p-3 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-900 dark:text-amber-200">
                             <p>
@@ -121,7 +138,7 @@
                         Kontak &amp; Biodata
                     </h3>
                     <p class="mt-1 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                        Nomor WhatsApp aktif untuk OTP &amp; notifikasi jadwal, serta tanggal lahir Anda.
+                        Nomor WhatsApp aktif, tempat &amp; tanggal lahir, serta alamat domisili Anda.
                     </p>
                 </div>
 
@@ -139,6 +156,30 @@
                         </div>
 
                         <div>
+                            <label for="home_phone" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                                Telepon Rumah / Alternatif
+                            </label>
+                            <input id="home_phone" name="home_phone" type="text"
+                                   value="{{ old('home_phone', $user->home_phone) }}"
+                                   placeholder="Opsional"
+                                   class="w-full h-10 px-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-700/80 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 focus:outline-none transition-all">
+                            <x-input-error class="mt-1.5" :messages="$errors->get('home_phone')" />
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="birth_place" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                                Tempat Lahir
+                            </label>
+                            <input id="birth_place" name="birth_place" type="text"
+                                   value="{{ old('birth_place', $user->birth_place) }}"
+                                   placeholder="Contoh: Subang"
+                                   class="w-full h-10 px-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-700/80 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 focus:outline-none transition-all">
+                            <x-input-error class="mt-1.5" :messages="$errors->get('birth_place')" />
+                        </div>
+
+                        <div>
                             <label for="birth_date" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                                 Tanggal Lahir
                             </label>
@@ -151,6 +192,16 @@
                                            input-class="w-full h-10 px-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-700/80 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 focus:outline-none transition-all" />
                             <x-input-error class="mt-1.5" :messages="$errors->get('birth_date')" />
                         </div>
+                    </div>
+
+                    <div>
+                        <label for="address" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                            Alamat Lengkap
+                        </label>
+                        <textarea id="address" name="address" rows="3"
+                                  placeholder="Jalan, Dusun, RT/RW, Kelurahan/Desa, Kecamatan, Kabupaten/Kota, Kode Pos"
+                                  class="w-full p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-700/80 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 focus:outline-none transition-all leading-relaxed">{{ old('address', $user->address) }}</textarea>
+                        <x-input-error class="mt-1.5" :messages="$errors->get('address')" />
                     </div>
 
                     @if($user->role === 'dosen')
