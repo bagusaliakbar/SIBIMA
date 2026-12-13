@@ -349,4 +349,55 @@ class NeoFeederController extends Controller
                 ->with('error', 'Impor mahasiswa angkatan ' . $year . ' gagal: ' . $e->getMessage());
         }
     }
+
+    public function syncThesisTitles(Request $request, NeoFeederService $neoFeederService)
+    {
+        $this->authorizeManager();
+
+        $validated = $request->validate([
+            'year' => ['required', 'integer', 'min:2015', 'max:2035'],
+        ]);
+
+        $setting = NeoFeederSetting::current();
+        $year = (int) $validated['year'];
+
+        try {
+            $summary = $neoFeederService->syncThesisTitlesByYear($setting, $year);
+            $summaryText = "Riwayat Judul {$year}: {$summary['activities_found']} aktivitas skripsi (+{$summary['created']} judul baru, {$summary['updated_existing']} pembimbing dilengkapi, {$summary['skipped_duplicate']} duplikat dilewati).";
+
+            $setting->update([
+                'last_synced_at' => now(),
+                'last_sync_summary' => $summaryText,
+            ]);
+
+            ActivityLog::log(
+                'Sinkronisasi Riwayat Judul Skripsi Neo Feeder',
+                $summaryText,
+                'Perwalian',
+                $setting,
+                $summary
+            );
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'ok' => true,
+                    'message' => $summaryText,
+                    'summary' => $summary,
+                ]);
+            }
+
+            return redirect()->route('perwalian.neo-feeder.index')
+                ->with('success', $summaryText);
+        } catch (\Throwable $e) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => $e->getMessage(),
+                ], 422);
+            }
+
+            return redirect()->route('perwalian.neo-feeder.index')
+                ->with('error', 'Tarik riwayat judul tahun ' . $year . ' gagal: ' . $e->getMessage());
+        }
+    }
 }

@@ -867,3 +867,131 @@ test('import students by cohort creates missing users, fills existing blank biod
         ->assertSee('PDDIKTI: Lulus')
         ->assertDontSee('Mahasiswa Baru Aktif');
 });
+
+
+test('sync thesis titles from feeder aktivitas mahasiswa deduplicates by normalized NIM and title without overwriting active data', function () {
+    $kaprodi = User::factory()->create(['role' => 'kaprodi', 'is_active' => true]);
+    $dosen = User::factory()->create(['role' => 'dosen', 'is_active' => true]);
+
+    // Existing repository entry with dotted NPM and empty pembimbing2
+    $existingRepo = \App\Models\ThesisRepository::create([
+        'identifier' => 'D1A.20.0001',
+        'name' => 'Mahasiswa Repositori Lama',
+        'year' => 2020,
+        'title' => 'Judul Asli Repositori UNSUB',
+        'pembimbing1' => 'Dosen Satu, M.Kom',
+        'pembimbing2' => null,
+        'file_path' => 'repositories/existing.pdf',
+    ]);
+
+    // Existing repository entry with same normalized title under different NIM
+    \App\Models\ThesisRepository::create([
+        'identifier' => 'D1A200099',
+        'name' => 'Mahasiswa Judul Sama',
+        'year' => 2020,
+        'title' => 'Implementasi Sistem Informasi Akademik',
+    ]);
+
+    NeoFeederSetting::create([
+        'ws_url' => 'https://feeder.unsub.ac.id/ws/live2.php',
+        'username' => 'feeder_admin',
+        'password' => 'feeder_secret',
+        'is_enabled' => true,
+    ]);
+
+    Http::fake([
+        'feeder.unsub.ac.id/*' => function (\Illuminate\Http\Client\Request $req) {
+            $body = $req->data();
+            $act = $body['act'] ?? '';
+
+            if ($act === 'GetToken') {
+                return Http::response(['error_code' => 0, 'data' => ['token' => 'tok-thesis']]);
+            }
+
+            if ($act === 'GetListAktivitasMahasiswa') {
+                return Http::response([
+                    'error_code' => 0,
+                    'data' => [
+                        [
+                            'id_aktivitas' => 'akt-existing-nim',
+                            'nama_jenis_aktivitas' => 'Skripsi',
+                            'judul' => 'Judul Baru Dari Feeder Yang Harus Diabaikan',
+                        ],
+                        [
+                            'id_aktivitas' => 'akt-dup-title',
+                            'nama_jenis_aktivitas' => 'Tugas Akhir',
+                            'judul' => 'Implementasi Sistem Informasi Akademik!',
+                        ],
+                        [
+                            'id_aktivitas' => 'akt-kkn-ignored',
+                            'nama_jenis_aktivitas' => 'Kuliah Kerja Nyata (KKN)',
+                            'judul' => 'Pengabdian Masyarakat Desa',
+                        ],
+                        [
+                            'id_aktivitas' => 'akt-new-skripsi',
+                            'nama_jenis_aktivitas' => 'Skripsi',
+                            'judul' => 'Analisis Sentimen Berbasis Machine Learning',
+                        ],
+                    ],
+                ]);
+            }
+
+            if ($act === 'GetListAnggotaAktivitasMahasiswa') {
+                return Http::response([
+                    'error_code' => 0,
+                    'data' => [
+                        ['id_aktivitas' => 'akt-existing-nim', 'nim' => 'D1A200001', 'nama_mahasiswa' => 'Mahasiswa Repositori Lama'],
+                        ['id_aktivitas' => 'akt-dup-title', 'nim' => 'D1A200002', 'nama_mahasiswa' => 'Mahasiswa Dua'],
+                        ['id_aktivitas' => 'akt-new-skripsi', 'nim' => 'D1A200003', 'nama_mahasiswa' => 'Mahasiswa Baru Skripsi'],
+                    ],
+                ]);
+            }
+
+            if ($act === 'GetListBimbingMahasiswa') {
+                return Http::response([
+                    'error_code' => 0,
+                    'data' => [
+                        ['id_aktivitas' => 'akt-existing-nim', 'pembimbing_ke' => 1, 'nama_dosen' => 'Dosen Feeder Satu'],
+                        ['id_aktivitas' => 'akt-existing-nim', 'pembimbing_ke' => 2, 'nama_dosen' => 'Dosen Dua, M.Kom'],
+                        ['id_aktivitas' => 'akt-new-skripsi', 'pembimbing_ke' => 1, 'nama_dosen' => 'Bagus Ali Akbar, M.Kom'],
+                        ['id_aktivitas' => 'akt-new-skripsi', 'pembimbing_ke' => 2, 'nama_dosen' => 'Pembimbing Kedua, M.T'],
+                    ],
+                ]);
+            }
+
+            return Http::response(['error_code' => 0, 'data' => []]);
+        },
+    ]);
+
+    $this->actingAs($dosen)
+        ->postJson(route('perwalian.neo-feeder.sync-thesis-titles'), ['year' => 2020])
+        ->assertForbidden();
+
+    $this->actingAs($kaprodi)
+        ->postJson(route('perwalian.neo-feeder.sync-thesis-titles'), ['year' => 2020])
+        ->assertOk()
+        ->assertJsonPath('ok', true)
+        ->assertJsonPath('summary.activities_found', 3)
+        ->assertJsonPath('summary.created', 1)
+        ->assertJsonPath('summary.updated_existing', 1)
+        ->assertJsonPath('summary.skipped_duplicate', 1);
+
+    // Existing record kept its original title, file_path, pembimbing1, and filled pembimbing2
+    $existingRepo->refresh();
+    expect($existingRepo->title)->toBe('Judul Asli Repositori UNSUB')
+        ->and($existingRepo->file_path)->toBe('repositories/existing.pdf')
+        ->and($existingRepo->pembimbing1)->toBe('Dosen Satu, M.Kom')
+        ->and($existingRepo->pembimbing2)->toBe('Dosen Dua, M.Kom');
+
+    // Duplicate title and KKN were not inserted
+    expect(\App\Models\ThesisRepository::where('identifier', 'D1A200002')->exists())->toBeFalse()
+        ->and(\App\Models\ThesisRepository::where('title', 'Pengabdian Masyarakat Desa')->exists())->toBeFalse();
+
+    // New Skripsi inserted cleanly with advisors
+    $newRepo = \App\Models\ThesisRepository::where('identifier', 'D1A200003')->first();
+    expect($newRepo)->not->toBeNull()
+        ->and($newRepo->title)->toBe('Analisis Sentimen Berbasis Machine Learning')
+        ->and($newRepo->pembimbing1)->toBe('Bagus Ali Akbar, M.Kom')
+        ->and($newRepo->pembimbing2)->toBe('Pembimbing Kedua, M.T')
+        ->and((int) $newRepo->year)->toBe(2020);
+});

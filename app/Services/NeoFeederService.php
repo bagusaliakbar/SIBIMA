@@ -1247,4 +1247,195 @@ class NeoFeederService
 
         return $all;
     }
+
+    /**
+     * Pull thesis/skripsi titles from Neo Feeder Aktivitas Mahasiswa for a given year
+     * into ThesisRepository with 3-layer deduplication (type filter, normalized NIM, normalized title).
+     *
+     * @return array{year: int, activities_found: int, created: int, updated_existing: int, skipped_duplicate: int}
+     */
+    public function syncThesisTitlesByYear(NeoFeederSetting $setting, int $year): array
+    {
+        if (! $setting->hasCredentials()) {
+            throw new RuntimeException('Kredensial Web Service Neo Feeder belum dikonfigurasi.');
+        }
+
+        @set_time_limit(180);
+        $token = $this->getToken($setting);
+
+        $prodiIds = array_values(array_filter(array_map('trim', (array) ($setting->prodi_ids ?? []))));
+        $filterParts = ["id_semester LIKE '{$year}%'"];
+        if (! empty($prodiIds)) {
+            $quoted = implode(',', array_map(fn ($id) => "'{$id}'", $prodiIds));
+            $filterParts[] = "id_prodi IN ({$quoted})";
+        }
+        $filterSql = implode(' AND ', $filterParts);
+
+        $activities = $this->fetchPaginated($setting, $token, 'GetListAktivitasMahasiswa', $filterSql);
+
+        // Layer 1: Keep only Skripsi / Tugas Akhir activities with non-empty title
+        $thesisActivities = [];
+        foreach ($activities as $act) {
+            $idAktivitas = trim((string) ($act['id_aktivitas'] ?? ''));
+            $judul = trim((string) preg_replace('/\s+/', ' ', (string) ($act['judul'] ?? '')));
+            $jenis = mb_strtolower(trim((string) ($act['nama_jenis_aktivitas'] ?? '')));
+
+            if ($idAktivitas === '' || $judul === '') {
+                continue;
+            }
+
+            if (! str_contains($jenis, 'skripsi') && ! str_contains($jenis, 'tugas akhir')) {
+                continue;
+            }
+
+            $thesisActivities[$idAktivitas] = [
+                'id_aktivitas' => $idAktivitas,
+                'judul' => $judul,
+            ];
+        }
+
+        if (empty($thesisActivities)) {
+            return [
+                'year' => $year,
+                'activities_found' => 0,
+                'created' => 0,
+                'updated_existing' => 0,
+                'skipped_duplicate' => 0,
+            ];
+        }
+
+        $membersByActivity = [];
+        $advisorsByActivity = [];
+        $activityChunks = array_chunk(array_keys($thesisActivities), 100);
+
+        foreach ($activityChunks as $chunk) {
+            $quotedIds = implode(',', array_map(fn ($id) => "'" . addslashes((string) $id) . "'", $chunk));
+
+            $memberRows = $this->fetchPaginated($setting, $token, 'GetListAnggotaAktivitasMahasiswa', "id_aktivitas IN ({$quotedIds})");
+            foreach ($memberRows as $mRow) {
+                $actId = trim((string) ($mRow['id_aktivitas'] ?? ''));
+                $nim = trim((string) ($mRow['nim'] ?? ''));
+                if ($actId === '' || $nim === '') {
+                    continue;
+                }
+                $membersByActivity[$actId][] = [
+                    'nim' => $nim,
+                    'nama' => trim((string) ($mRow['nama_mahasiswa'] ?? '')),
+                ];
+            }
+
+            $advisorRows = $this->fetchPaginated($setting, $token, 'GetListBimbingMahasiswa', "id_aktivitas IN ({$quotedIds})");
+            foreach ($advisorRows as $bRow) {
+                $actId = trim((string) ($bRow['id_aktivitas'] ?? ''));
+                $namaDosen = trim((string) ($bRow['nama_dosen'] ?? ''));
+                if ($actId === '' || $namaDosen === '') {
+                    continue;
+                }
+                $order = (int) ($bRow['pembimbing_ke'] ?? 0);
+                $advisorsByActivity[$actId][] = [
+                    'order' => $order > 0 ? $order : 99,
+                    'name' => $namaDosen,
+                ];
+            }
+        }
+
+        // Load existing ThesisRepository maps for normalized NIM & normalized title deduplication
+        $existingByNormNim = [];
+        $existingByNormTitle = [];
+        foreach (\App\Models\ThesisRepository::all() as $repo) {
+            $normNim = $this->normalizeAlnum((string) $repo->identifier);
+            if ($normNim !== '' && ! isset($existingByNormNim[$normNim])) {
+                $existingByNormNim[$normNim] = $repo;
+            }
+            $normTitle = $this->normalizeTitleForDedup((string) $repo->title);
+            if ($normTitle !== '' && ! isset($existingByNormTitle[$normTitle])) {
+                $existingByNormTitle[$normTitle] = true;
+            }
+        }
+
+        $created = 0;
+        $updatedExisting = 0;
+        $skippedDuplicate = 0;
+
+        foreach ($thesisActivities as $actId => $actData) {
+            $members = $membersByActivity[$actId] ?? [];
+            if (empty($members)) {
+                continue;
+            }
+
+            $actAdvisors = $advisorsByActivity[$actId] ?? [];
+            usort($actAdvisors, fn ($a, $b) => $a['order'] <=> $b['order']);
+            $p1 = $actAdvisors[0]['name'] ?? null;
+            $p2 = $actAdvisors[1]['name'] ?? null;
+
+            foreach ($members as $member) {
+                $nim = $member['nim'];
+                $nama = $member['nama'] !== '' ? $member['nama'] : ('Mahasiswa ' . $nim);
+                $normNim = $this->normalizeAlnum($nim);
+                $normTitle = $this->normalizeTitleForDedup($actData['judul']);
+
+                // Layer 2: Existing normalized NIM -> never overwrite title/PDF, only fill blank advisors
+                if ($normNim !== '' && isset($existingByNormNim[$normNim])) {
+                    $existingRepo = $existingByNormNim[$normNim];
+                    $dirty = false;
+                    if (empty($existingRepo->pembimbing1) && $p1 !== null) {
+                        $existingRepo->pembimbing1 = $p1;
+                        $dirty = true;
+                    }
+                    if (empty($existingRepo->pembimbing2) && $p2 !== null) {
+                        $existingRepo->pembimbing2 = $p2;
+                        $dirty = true;
+                    }
+                    if ($dirty) {
+                        $existingRepo->save();
+                        $updatedExisting++;
+                    } else {
+                        $skippedDuplicate++;
+                    }
+                    continue;
+                }
+
+                // Layer 3: Existing normalized title -> skip duplicate
+                if ($normTitle !== '' && isset($existingByNormTitle[$normTitle])) {
+                    $skippedDuplicate++;
+                    continue;
+                }
+
+                $repo = \App\Models\ThesisRepository::create([
+                    'identifier' => $nim,
+                    'name' => $nama,
+                    'year' => \App\Models\ThesisRepository::extractYearFromIdentifier($nim) ?? $year,
+                    'title' => $actData['judul'],
+                    'pembimbing1' => $p1,
+                    'pembimbing2' => $p2,
+                ]);
+
+                if ($normNim !== '') {
+                    $existingByNormNim[$normNim] = $repo;
+                }
+                if ($normTitle !== '') {
+                    $existingByNormTitle[$normTitle] = true;
+                }
+                $created++;
+            }
+        }
+
+        return [
+            'year' => $year,
+            'activities_found' => count($thesisActivities),
+            'created' => $created,
+            'updated_existing' => $updatedExisting,
+            'skipped_duplicate' => $skippedDuplicate,
+        ];
+    }
+
+    private function normalizeAlnum(string $value): string
+    {
+        return (string) preg_replace('/[^a-z0-9]/', '', mb_strtolower(trim($value)));
+    }
+
+    private function normalizeTitleForDedup(string $title): string
+    {
+        return trim((string) preg_replace('/[^a-z0-9]+/', ' ', mb_strtolower(trim($title))));
+    }
 }

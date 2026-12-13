@@ -512,6 +512,126 @@
                         <span x-text="importing ? 'Mengimpor Mahasiswa...' : 'Tarik & Lengkapi Mahasiswa (2020–2026)'">Tarik &amp; Lengkapi Mahasiswa (2020–2026)</span>
                     </button>
                 </form>
+
+                {{-- Sync Thesis Titles from Aktivitas Mahasiswa into ThesisRepository (3-layer deduplication) --}}
+                <form
+                    action="{{ route('perwalian.neo-feeder.sync-thesis-titles') }}"
+                    method="POST"
+                    x-data="{
+                        yearsText: '2020, 2021, 2022, 2023, 2024, 2025, 2026',
+                        syncing: false,
+                        currentIndex: 0,
+                        totalCount: 0,
+                        currentYear: '',
+                        errorMsg: '',
+                        results: [],
+                        async runThesisSync() {
+                            if (this.syncing) return;
+                            const years = [...new Set(
+                                (this.yearsText || '')
+                                    .split(/[\r\n,;]+/)
+                                    .map((s) => s.replace(/[^0-9]/g, '').trim())
+                                    .filter((s) => s.length === 4)
+                            )];
+                            if (years.length === 0) {
+                                this.errorMsg = 'Masukkan minimal 1 tahun 4 digit (misal 2020, 2021).';
+                                return;
+                            }
+                            this.errorMsg = '';
+                            this.results = [];
+                            this.syncing = true;
+                            this.totalCount = years.length;
+                            this.currentIndex = 0;
+
+                            const csrf = document.querySelector('meta[name=csrf-token]')?.content || '';
+                            for (let i = 0; i < years.length; i++) {
+                                const yr = years[i];
+                                this.currentIndex = i + 1;
+                                this.currentYear = yr;
+                                try {
+                                    const res = await fetch(@js(route('perwalian.neo-feeder.sync-thesis-titles')), {
+                                        method: 'POST',
+                                        headers: {
+                                            'Content-Type': 'application/json',
+                                            'Accept': 'application/json',
+                                            'X-CSRF-TOKEN': csrf,
+                                        },
+                                        body: JSON.stringify({ year: Number(yr) }),
+                                    });
+                                    const data = await res.json();
+                                    this.results.push({
+                                        year: yr,
+                                        ok: res.ok && data.ok !== false,
+                                        message: data.message || (res.ok ? 'Selesai' : 'Gagal memproses tahun'),
+                                    });
+                                } catch (e) {
+                                    this.results.push({
+                                        year: yr,
+                                        ok: false,
+                                        message: 'Koneksi terputus / timeout saat memproses tahun ' + yr,
+                                    });
+                                }
+                            }
+                            this.syncing = false;
+                        }
+                    }"
+                    @submit.prevent="runThesisSync()"
+                    class="p-5 sm:p-6 border-t border-slate-200 dark:border-slate-800 space-y-3"
+                >
+                    @csrf
+                    <div>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">Tarik Riwayat Judul Skripsi (Aktivitas Mahasiswa Feeder)</h3>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                            Menyimpan judul skripsi &amp; pembimbing dari Feeder ke <strong>Repositori Skripsi</strong> (untuk cek kemiripan judul) tanpa menyentuh data bimbingan aktif. Otomatis melewati duplikat NPM maupun duplikat judul.
+                        </p>
+                    </div>
+                    <input
+                        type="text"
+                        x-model="yearsText"
+                        placeholder="2020, 2021, 2022, 2023, 2024, 2025, 2026"
+                        required
+                        :disabled="syncing"
+                        class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono text-slate-800 dark:text-slate-100 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 disabled:opacity-60"
+                    />
+                    <p x-show="errorMsg" x-cloak class="text-xs font-semibold text-rose-600 dark:text-rose-400" x-text="errorMsg"></p>
+
+                    <div x-show="syncing" x-cloak class="space-y-1.5">
+                        <div class="flex items-center justify-between text-[11px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+                            <span x-text="`Memproses Tahun ${currentYear} (${currentIndex}/${totalCount})...`"></span>
+                            <span x-text="`${Math.round((currentIndex / Math.max(1, totalCount)) * 100)}%`"></span>
+                        </div>
+                        <div class="h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                            <div class="h-full bg-orange-600 transition-all duration-300" :style="`width: ${Math.round((currentIndex / Math.max(1, totalCount)) * 100)}%`"></div>
+                        </div>
+                    </div>
+
+                    <ul x-show="results.length > 0" x-cloak class="space-y-1.5 max-h-48 overflow-y-auto">
+                        <template x-for="item in results" :key="item.year">
+                            <li
+                                :class="item.ok
+                                    ? 'bg-emerald-50/80 border-emerald-200 text-emerald-800 dark:bg-emerald-950/30 dark:border-emerald-800/60 dark:text-emerald-300'
+                                    : 'bg-rose-50/80 border-rose-200 text-rose-800 dark:bg-rose-950/30 dark:border-rose-800/60 dark:text-rose-300'"
+                                class="px-3 py-2 rounded-xl border text-[11px] flex items-start gap-2"
+                            >
+                                <span class="font-mono font-bold shrink-0" x-text="item.year"></span>
+                                <span class="leading-snug" x-text="item.message"></span>
+                            </li>
+                        </template>
+                    </ul>
+
+                    <button
+                        type="submit"
+                        @disabled(! $setting->hasCredentials())
+                        :disabled="syncing || {{ $setting->hasCredentials() ? 'false' : 'true' }}"
+                        class="w-full h-10 px-4 rounded-xl bg-white hover:bg-slate-50 disabled:opacity-60 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:cursor-not-allowed"
+                    >
+                        <svg x-show="syncing" x-cloak class="w-4 h-4 animate-spin text-orange-600" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                        </svg>
+                        <span x-text="syncing ? 'Menarik Riwayat Judul...' : 'Tarik Riwayat Judul Skripsi (Feeder)'">Tarik Riwayat Judul Skripsi (Feeder)</span>
+                    </button>
+                </form>
             </section>
         </div>
     </div>
