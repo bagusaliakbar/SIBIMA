@@ -76,17 +76,6 @@
                         <p class="font-bold text-slate-800 dark:text-slate-100 mt-0.5">{{ $existingActiveRegistration->partner_name }}</p>
                     </div>
                 </div>
-
-                <div class="pt-2 flex flex-wrap items-center gap-3">
-                    <a href="{{ route('mbkm.registrations.show', $existingActiveRegistration) }}"
-                       class="h-10 px-5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-2 transition-colors">
-                        <span>Buka Workspace Kegiatan Saya &rarr;</span>
-                    </a>
-                    <a href="{{ route('mbkm.index') }}"
-                       class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center transition-colors">
-                        Kembali ke Dashboard MBKM
-                    </a>
-                </div>
             </section>
         @else
         <section class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
