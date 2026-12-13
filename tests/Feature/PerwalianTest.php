@@ -1053,3 +1053,82 @@ test('student distribution map enforces role scoping, filters, and caches geocod
         ->assertSee('Kec. Cikarang Selatan, Kab. Contohbaru')
         ->assertDontSee('Perbarui Koordinat');
 });
+
+
+test('perwalian analytics page enforces kaprodi/admin role and filters metrics accurately', function () {
+    $period = createActiveAcademicPeriod();
+    $dosen = User::factory()->create(['role' => 'dosen', 'name' => 'Dosen PA Analitik', 'is_active' => true]);
+    $kaprodi = User::factory()->create(['role' => 'kaprodi', 'is_active' => true]);
+    $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+
+    $student1 = User::factory()->create([
+        'role' => 'mahasiswa',
+        'identifier' => 'D1A240100',
+        'study_program' => 'Sistem Informasi',
+        'entry_year' => 2024,
+        'is_active' => true,
+    ]);
+
+    $student2 = User::factory()->create([
+        'role' => 'mahasiswa',
+        'identifier' => 'D1A230101',
+        'study_program' => 'Ilmu Komputer',
+        'entry_year' => 2023,
+        'is_active' => true,
+    ]);
+
+    AcademicAdvisor::create(['student_id' => $student1->id, 'advisor_id' => $dosen->id, 'assigned_at' => now()]);
+    AcademicAdvisor::create(['student_id' => $student2->id, 'advisor_id' => $kaprodi->id, 'assigned_at' => now()]);
+
+    AdvisingSession::create([
+        'academic_period_id' => $period->id,
+        'student_id' => $student1->id,
+        'advisor_id' => $dosen->id,
+        'session_type' => AdvisingSession::TYPE_MANDATORY,
+        'session_date' => now()->toDateString(),
+        'study_plan' => 'Rencana studi semester ganjil',
+        'status' => 'approved',
+        'reviewed_at' => now(),
+    ]);
+
+    \App\Models\StudentAcademicSnapshot::create([
+        'academic_period_id' => $period->id,
+        'student_id' => $student1->id,
+        'nim' => 'D1A240100',
+        'krs_submitted' => true,
+        'krs_course_count' => 6,
+        'krs_total_sks' => 20,
+        'ips' => 3.55,
+        'ipk' => 3.60,
+        'synced_at' => now(),
+    ]);
+
+    // Mahasiswa and Dosen are forbidden
+    $this->actingAs($student1)->get(route('perwalian.analytics.index'))->assertForbidden();
+    $this->actingAs($dosen)->get(route('perwalian.analytics.index'))->assertForbidden();
+
+    // Kaprodi and Admin can view full analytics and filter
+    $this->actingAs($kaprodi)
+        ->get(route('perwalian.analytics.index'))
+        ->assertOk()
+        ->assertSee('Grafik &amp; Analitik Perwalian', false)
+        ->assertSee('Status Perwalian Semester')
+        ->assertSee('Status Pengisian KRS')
+        ->assertSee('Rekap Kehadiran Perwalian')
+        ->assertSee('Tren Perwalian, KRS &amp; Rata-rata IPK Lintas Semester', false)
+        ->assertSee('Capaian Perwalian per Angkatan')
+        ->assertSee('Beban &amp; Capaian per Dosen PA', false)
+        ->assertSee('Sebaran Rentang IPK Mahasiswa')
+        ->assertSee('Distribusi Beban SKS KRS')
+        ->assertSee('Profil Indikator Risiko Early Warning System (EWS)');
+
+    $this->actingAs($admin)
+        ->get(route('perwalian.analytics.index', [
+            'period_id' => $period->id,
+            'study_program' => 'Sistem Informasi',
+            'entry_year' => '2024',
+            'advisor_id' => $dosen->id,
+        ]))
+        ->assertOk()
+        ->assertSee('3.60');
+});
