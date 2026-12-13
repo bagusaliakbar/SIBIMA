@@ -945,3 +945,105 @@ test('advisor can mark quick & bulk attendance, open live QR/PIN session for stu
         ->assertOk()
         ->assertHeader('content-type', 'application/pdf');
 });
+
+
+test('student distribution map enforces role scoping, filters, and caches geocoded regions', function () {
+    $dosen = User::factory()->create(['role' => 'dosen', 'name' => 'Dosen PA Satu', 'is_active' => true]);
+    $otherDosen = User::factory()->create(['role' => 'dosen', 'name' => 'Dosen PA Dua', 'is_active' => true]);
+    $kaprodi = User::factory()->create(['role' => 'kaprodi', 'is_active' => true]);
+
+    $adviseeSubang = User::factory()->create([
+        'role' => 'mahasiswa',
+        'name' => 'Mahasiswa Subang',
+        'identifier' => 'D1A240010',
+        'study_program' => 'Sistem Informasi',
+        'entry_year' => 2024,
+        'address' => 'Jl. R.A. Kartini No. 12, RT 002/RW 005, Pasirkareumbi, Kec. Subang, Kab. Subang, 41211',
+        'is_active' => true,
+    ]);
+
+    $adviseePagaden = User::factory()->create([
+        'role' => 'mahasiswa',
+        'name' => 'Mahasiswa Pagaden',
+        'identifier' => 'D1A230011',
+        'study_program' => 'Sistem Informasi',
+        'entry_year' => 2023,
+        'address' => 'Dusun Krajan, Kec. Pagaden, Kab. Subang, 41252',
+        'is_active' => true,
+    ]);
+
+    $otherStudentCustom = User::factory()->create([
+        'role' => 'mahasiswa',
+        'name' => 'Mahasiswa Luar Wilayah',
+        'identifier' => 'D1A240012',
+        'study_program' => 'Ilmu Komputer',
+        'entry_year' => 2024,
+        'address' => 'Jl. Raya Nusantara, Kec. Cikarang Selatan, Kab. ContohBaru, 17530',
+        'is_active' => true,
+    ]);
+
+    $noAddressStudent = User::factory()->create([
+        'role' => 'mahasiswa',
+        'name' => 'Mahasiswa Tanpa Alamat',
+        'identifier' => 'D1A240013',
+        'study_program' => 'Sistem Informasi',
+        'entry_year' => 2024,
+        'address' => null,
+        'is_active' => true,
+    ]);
+
+    AcademicAdvisor::create(['student_id' => $adviseeSubang->id, 'advisor_id' => $dosen->id, 'assigned_at' => now()]);
+    AcademicAdvisor::create(['student_id' => $adviseePagaden->id, 'advisor_id' => $dosen->id, 'assigned_at' => now()]);
+    AcademicAdvisor::create(['student_id' => $otherStudentCustom->id, 'advisor_id' => $otherDosen->id, 'assigned_at' => now()]);
+    AcademicAdvisor::create(['student_id' => $noAddressStudent->id, 'advisor_id' => $otherDosen->id, 'assigned_at' => now()]);
+
+    // Mahasiswa cannot access map or geocode
+    $this->actingAs($adviseeSubang)->get(route('perwalian.map.index'))->assertForbidden();
+    $this->actingAs($adviseeSubang)->post(route('perwalian.map.geocode'))->assertForbidden();
+
+    // Dosen only sees their own advisees' regions and cannot trigger geocode
+    $this->actingAs($dosen)
+        ->get(route('perwalian.map.index'))
+        ->assertOk()
+        ->assertSee('Peta Sebaran Mahasiswa')
+        ->assertSee('Kec. Subang, Kab. Subang')
+        ->assertSee('Kec. Pagaden, Kab. Subang')
+        ->assertDontSee('Kec. Cikarang Selatan, Kab. Contohbaru');
+
+    $this->actingAs($dosen)->post(route('perwalian.map.geocode'))->assertForbidden();
+
+    // Kaprodi sees all students and can filter by study_program & advisor_id
+    $this->actingAs($kaprodi)
+        ->get(route('perwalian.map.index'))
+        ->assertOk()
+        ->assertSee('Kec. Subang, Kab. Subang')
+        ->assertSee('Mahasiswa Tanpa Alamat')
+        ->assertSee('Perbarui Koordinat (1 Wilayah)');
+
+    $this->actingAs($kaprodi)
+        ->get(route('perwalian.map.index', ['entry_year' => '2024', 'advisor_id' => $dosen->id]))
+        ->assertOk()
+        ->assertSee('Kec. Subang, Kab. Subang')
+        ->assertDontSee('Kec. Pagaden, Kab. Subang');
+
+    // Geocode caches coordinates from Nominatim for unmapped region
+    \Illuminate\Support\Facades\Http::fake([
+        'nominatim.openstreetmap.org/*' => \Illuminate\Support\Facades\Http::response([
+            ['lat' => '-6.321000', 'lon' => '107.145000'],
+        ], 200),
+    ]);
+
+    $this->actingAs($kaprodi)
+        ->postJson(route('perwalian.map.geocode'))
+        ->assertOk()
+        ->assertJsonPath('result.resolved', 1);
+
+    expect(\App\Models\RegionCoordinate::where('region_key', 'kec. cikarang selatan, kab. contohbaru')->exists())->toBeTrue();
+
+    // Now the newly geocoded region appears on Kaprodi's map
+    $this->actingAs($kaprodi)
+        ->get(route('perwalian.map.index'))
+        ->assertOk()
+        ->assertSee('Kec. Cikarang Selatan, Kab. Contohbaru')
+        ->assertDontSee('Perbarui Koordinat');
+});

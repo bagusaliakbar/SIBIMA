@@ -49,6 +49,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/perwalian/absensi/check-in', [App\Http\Controllers\PerwalianAttendanceController::class, 'studentCheckIn'])->name('perwalian.attendance.check-in');
     Route::get('/perwalian/absensi/scan/{token}', [App\Http\Controllers\PerwalianAttendanceController::class, 'studentScanCheckIn'])->name('perwalian.attendance.scan');
     Route::get('/perwalian/absensi/pdf', [App\Http\Controllers\PerwalianAttendanceController::class, 'printAttendancePdf'])->name('perwalian.attendance.pdf');
+    Route::get('/perwalian/peta-sebaran', [App\Http\Controllers\PerwalianMapController::class, 'index'])->name('perwalian.map.index');
+    Route::post('/perwalian/peta-sebaran/geocode', [App\Http\Controllers\PerwalianMapController::class, 'geocode'])->name('perwalian.map.geocode');
     Route::get('/mbkm', [App\Http\Controllers\MbkmController::class, 'index'])->name('mbkm.index');
 
     Route::get('/users/{user}/avatar', [App\Http\Controllers\UserController::class, 'avatar'])
