@@ -53,7 +53,7 @@ class PerwalianAttendanceController extends Controller
 
         foreach ($studentIds as $sid) {
             $assignment = $assignments->get($sid);
-            if ($user->role !== 'admin') {
+            if (! in_array($user->role, ['admin', 'kaprodi'], true)) {
                 if (! $assignment || (int) $assignment->advisor_id !== (int) $user->id) {
                     abort(403);
                 }
@@ -271,9 +271,10 @@ class PerwalianAttendanceController extends Controller
             ? AcademicPeriod::find((int) $request->input('period_id'))
             : AcademicPeriod::active();
 
-        $advisorId = ($user->role === 'admin' && $request->filled('advisor_id'))
+        $isManager = in_array($user->role, ['admin', 'kaprodi'], true);
+        $advisorId = ($isManager && $request->filled('advisor_id'))
             ? (int) $request->input('advisor_id')
-            : ($user->role === 'admin' ? null : (int) $user->id);
+            : ($isManager ? null : (int) $user->id);
 
         $advisor = $advisorId ? User::find($advisorId) : $user;
 

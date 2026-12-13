@@ -11,7 +11,7 @@
                     />
                 </th>
                 <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Mahasiswa</th>
-                @if($user->role === 'admin')
+                @if(in_array($user->role, ['admin', 'kaprodi'], true))
                     <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Dosen PA</th>
                 @endif
                 <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Kehadiran</th>
@@ -75,7 +75,7 @@
                             </div>
                         </div>
                     </td>
-                    @if($user->role === 'admin')
+                    @if(in_array($user->role, ['admin', 'kaprodi'], true))
                         <td class="px-4 py-3.5 text-xs text-slate-700 dark:text-slate-200 whitespace-nowrap">
                             {{ $pa?->advisor?->name ?? '-' }}
                         </td>
@@ -200,7 +200,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="{{ $user->role === 'admin' ? 6 : 5 }}" class="px-6 py-12 text-center space-y-1">
+                    <td colspan="{{ in_array($user->role, ['admin', 'kaprodi'], true) ? 6 : 5 }}" class="px-6 py-12 text-center space-y-1">
                         <p class="text-sm font-bold text-slate-800 dark:text-slate-100">Belum Ada Mahasiswa Perwalian</p>
                         <p class="text-xs text-slate-500 dark:text-slate-400">Belum ada mahasiswa bimbingan PA yang cocok dengan pencarian atau filter ini.</p>
                     </td>

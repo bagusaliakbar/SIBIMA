@@ -443,12 +443,18 @@ test('mahasiswa perwalian page scopes students strictly by logged-in dosen or ka
         ->assertDontSee('Mahasiswa Milik B')
         ->assertDontSee('Mahasiswa Milik Kaprodi');
 
-    // Kaprodi only sees Mahasiswa Milik Kaprodi on Mahasiswa Perwalian
+    // Kaprodi sees all assigned students and can filter by advisor_id
     $this->actingAs($kaprodi)
         ->get(route('perwalian.students.index'))
         ->assertOk()
         ->assertSee('Mahasiswa Milik Kaprodi')
-        ->assertDontSee('Mahasiswa Milik A')
+        ->assertSee('Mahasiswa Milik A')
+        ->assertSee('Mahasiswa Milik B');
+
+    $this->actingAs($kaprodi)
+        ->get(route('perwalian.students.index', ['advisor_id' => $dosenA->id]))
+        ->assertOk()
+        ->assertSee('Mahasiswa Milik A')
         ->assertDontSee('Mahasiswa Milik B');
 
     // Live JSON search filters Dosen A's own students accurately

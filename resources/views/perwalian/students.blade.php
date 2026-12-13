@@ -11,7 +11,7 @@
                     Mahasiswa Perwalian
                 </h1>
                 <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-                    @if($user->role === 'admin')
+                    @if(in_array($user->role, ['admin', 'kaprodi'], true))
                         Daftar seluruh mahasiswa yang telah dipetakan ke Dosen Pembimbing Akademik (PA).
                     @else
                         Daftar mahasiswa bimbingan akademik yang dibimbing oleh <strong class="text-slate-700 dark:text-slate-200">{{ $user->name }}</strong>.
@@ -224,7 +224,7 @@
                     <option value="sudah" @selected(in_array(request('status'), ['sudah', 'approved'], true))>Sudah Perwalian</option>
                 </select>
 
-                @if($user->role === 'admin' && $advisors->isNotEmpty())
+                @if(in_array($user->role, ['admin', 'kaprodi'], true) && $advisors->isNotEmpty())
                     <select name="advisor_id" x-model="filters.advisor_id" @change="fetchStudents()" class="w-full sm:w-auto min-w-[175px] h-10 pl-3.5 pr-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 transition-colors">
                         <option value="">Semua Dosen PA</option>
                         @foreach($advisors as $adv)

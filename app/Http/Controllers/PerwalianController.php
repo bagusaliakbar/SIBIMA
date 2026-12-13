@@ -656,14 +656,14 @@ class PerwalianController extends Controller
         $scopedBase = User::where('role', 'mahasiswa')
             ->where('is_active', true);
 
-        if ($user->role === 'admin') {
+        if (in_array($user->role, ['admin', 'kaprodi'], true)) {
             $scopedBase->whereHas('academicAdvisorAssignment');
             if ($request->filled('advisor_id')) {
                 $advisorId = (int) $request->input('advisor_id');
                 $scopedBase->whereHas('academicAdvisorAssignment', fn ($q) => $q->where('advisor_id', $advisorId));
             }
         } else {
-            // Dosen & Kaprodi hanya melihat mahasiswa perwalian miliknya masing-masing
+            // Dosen hanya melihat mahasiswa perwalian miliknya masing-masing
             $scopedBase->whereHas('academicAdvisorAssignment', fn ($q) => $q->where('advisor_id', $user->id));
         }
 
@@ -745,7 +745,7 @@ class PerwalianController extends Controller
             ]);
         }
 
-        $advisors = $user->role === 'admin'
+        $advisors = in_array($user->role, ['admin', 'kaprodi'], true)
             ? User::whereIn('role', ['dosen', 'kaprodi'])
                 ->where('is_active', true)
                 ->orderBy('name')
