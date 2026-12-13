@@ -467,14 +467,15 @@ test('mbkm dashboard renders distinct role-specific layouts for mahasiswa, dosen
         ->assertSee('Tim Pembimbing')
         ->assertSee('Riwayat Program MBKM Saya');
 
-    // Dosen: Dashboard Bimbingan MBKM + Ringkasan Bimbingan + Antrean Validasi Logbook
+    // Dosen: Dashboard Bimbingan MBKM + Ringkasan Bimbingan + Antrean Validasi Logbook + Menunggu Input Nilai
     $this->actingAs($dosen)
         ->get(route('mbkm.index'))
         ->assertOk()
         ->assertSee('Dashboard Bimbingan MBKM')
         ->assertSee('Ringkasan Bimbingan')
         ->assertSee('Antrean Validasi Logbook')
-        ->assertSee('Daftar Mahasiswa Bimbingan MBKM');
+        ->assertSee('Menunggu Input Nilai')
+        ->assertDontSee('Daftar Mahasiswa Bimbingan MBKM');
 
     // Mitra: Portal Pembimbing Mitra MBKM + Daftar Peserta + Logbook Lapangan
     $this->actingAs($mitra)

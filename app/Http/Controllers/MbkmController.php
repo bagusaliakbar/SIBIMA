@@ -140,6 +140,36 @@ class MbkmController extends Controller
                 ->whereIn('mbkm_registration_id', $scopedIds ?: [-1])
                 ->where('status', MbkmLogbook::STATUS_PENDING);
 
+            $unscoredList = (clone $scopedQuery)
+                ->whereIn('status', [MbkmRegistration::STATUS_APPROVED, MbkmRegistration::STATUS_COMPLETED])
+                ->where(function ($q) use ($user) {
+                    $q->where(function ($sub) use ($user) {
+                        $sub->where('supervisor_id', $user->id)->whereNull('supervisor_score');
+                    })->orWhere(function ($sub) use ($user) {
+                        $sub->where('supervisor2_id', $user->id)->whereNull('mitra_score');
+                    });
+                })
+                ->orderByRaw('CASE WHEN final_report_path IS NOT NULL THEN 0 ELSE 1 END')
+                ->orderByDesc('updated_at')
+                ->limit(4)
+                ->get();
+
+            $totalForPct = max(1, $allScoped->count());
+            $bkpBreakdown = collect($programs)
+                ->map(function (array $prog) use ($allScoped, $totalForPct) {
+                    $cnt = $allScoped->where('program_type', $prog['code'])->count();
+
+                    return [
+                        'name' => $prog['name'],
+                        'count' => $cnt,
+                        'percent' => (int) round(($cnt / $totalForPct) * 100),
+                    ];
+                })
+                ->filter(fn (array $item) => $item['count'] > 0)
+                ->sortByDesc('count')
+                ->take(5)
+                ->values();
+
             $dashboardData = [
                 'as_p1' => $asP1,
                 'as_p2' => $asP2,
@@ -150,8 +180,10 @@ class MbkmController extends Controller
                     ->with(['student:id,name,identifier', 'registration:id,activity_title,partner_name'])
                     ->orderByDesc('log_date')
                     ->orderByDesc('id')
-                    ->limit(5)
+                    ->limit(6)
                     ->get(),
+                'unscored_list' => $unscoredList,
+                'bkp_breakdown' => $bkpBreakdown,
             ];
         } elseif ($user->role === 'mitra') {
             $pendingQuery = MbkmLogbook::query()
