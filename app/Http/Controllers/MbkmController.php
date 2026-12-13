@@ -141,12 +141,15 @@ class MbkmController extends Controller
             'start_date' => ['required', 'date'],
             'end_date' => ['required', 'date', 'after_or_equal:start_date'],
             'loa_file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'cv_file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'commitment_letter_file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'proposal_file' => ['nullable', 'file', 'mimes:pdf,doc,docx', 'max:10240'],
         ]);
 
-        $loaPath = null;
-        if ($request->hasFile('loa_file')) {
-            $loaPath = $request->file('loa_file')->store('mbkm/loa', 'local');
-        }
+        $loaPath = $request->hasFile('loa_file') ? $request->file('loa_file')->store('mbkm/loa', 'local') : null;
+        $cvPath = $request->hasFile('cv_file') ? $request->file('cv_file')->store('mbkm/cv', 'local') : null;
+        $commitmentLetterPath = $request->hasFile('commitment_letter_file') ? $request->file('commitment_letter_file')->store('mbkm/commitment', 'local') : null;
+        $proposalPath = $request->hasFile('proposal_file') ? $request->file('proposal_file')->store('mbkm/proposal', 'local') : null;
 
         $periodId = $validated['academic_period_id'] ?? AcademicPeriod::active()?->id;
 
@@ -164,6 +167,9 @@ class MbkmController extends Controller
             'start_date' => $validated['start_date'],
             'end_date' => $validated['end_date'],
             'loa_path' => $loaPath,
+            'cv_path' => $cvPath,
+            'commitment_letter_path' => $commitmentLetterPath,
+            'proposal_path' => $proposalPath,
             'status' => MbkmRegistration::STATUS_PENDING,
         ]);
 

@@ -130,6 +130,24 @@
                             Unduh LoA / Surat Penerimaan
                         </a>
                     @endif
+                    @if($registration->cv_path)
+                        <a href="{{ route('download.private', ['path' => $registration->cv_path]) }}" target="_blank"
+                           class="h-9 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5">
+                            Unduh CV
+                        </a>
+                    @endif
+                    @if($registration->commitment_letter_path)
+                        <a href="{{ route('download.private', ['path' => $registration->commitment_letter_path]) }}" target="_blank"
+                           class="h-9 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5">
+                            Unduh Surat Kesanggupan
+                        </a>
+                    @endif
+                    @if($registration->proposal_path)
+                        <a href="{{ route('download.private', ['path' => $registration->proposal_path]) }}" target="_blank"
+                           class="h-9 px-3.5 rounded-xl bg-orange-50 hover:bg-orange-100 dark:bg-orange-950/50 text-xs font-semibold text-orange-700 dark:text-orange-300 inline-flex items-center gap-1.5">
+                            Unduh Proposal Rencana
+                        </a>
+                    @endif
                     @if($registration->final_report_path)
                         <a href="{{ route('download.private', ['path' => $registration->final_report_path]) }}" target="_blank"
                            class="h-9 px-3.5 rounded-xl bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/50 text-xs font-semibold text-blue-700 dark:text-blue-300 inline-flex items-center gap-1.5">

@@ -48,13 +48,26 @@ test('mbkm phase 1 end-to-end workflow covers registration, approval, logbook, e
             'start_date' => '2026-09-01',
             'end_date' => '2026-12-31',
             'loa_file' => UploadedFile::fake()->create('loa.pdf', 100, 'application/pdf'),
+            'cv_file' => UploadedFile::fake()->create('cv.pdf', 100, 'application/pdf'),
+            'commitment_letter_file' => UploadedFile::fake()->create('kesanggupan.pdf', 100, 'application/pdf'),
+            'proposal_file' => UploadedFile::fake()->create('proposal.pdf', 150, 'application/pdf'),
         ])
         ->assertRedirect();
 
     $reg = MbkmRegistration::where('student_id', $student->id)->first();
     expect($reg)->not->toBeNull()
         ->and($reg->status)->toBe(MbkmRegistration::STATUS_PENDING)
-        ->and($reg->loa_path)->not->toBeNull();
+        ->and($reg->loa_path)->not->toBeNull()
+        ->and($reg->cv_path)->not->toBeNull()
+        ->and($reg->commitment_letter_path)->not->toBeNull()
+        ->and($reg->proposal_path)->not->toBeNull();
+
+    $this->actingAs($student)
+        ->get(route('mbkm.registrations.show', $reg))
+        ->assertOk()
+        ->assertSee('Unduh CV')
+        ->assertSee('Unduh Surat Kesanggupan')
+        ->assertSee('Unduh Proposal Rencana');
 
     // Other student and unassigned dosen cannot view it
     $this->actingAs($otherStudent)->get(route('mbkm.registrations.show', $reg))->assertForbidden();

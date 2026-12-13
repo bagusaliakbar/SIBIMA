@@ -22,6 +22,7 @@
     </x-slot>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 pb-12" x-data="{
+        programType: @js(old('program_type', $programs[0]['code'] ?? 'magang')),
         partnerName: @js(old('partner_name', '')),
         partnerLocation: @js(old('partner_location', '')),
         mentorName: @js(old('partner_mentor_name', '')),
@@ -66,9 +67,9 @@
 
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Jenis Program BKP <span class="text-rose-600">*</span></label>
-                        <select name="program_type" required class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
+                        <select name="program_type" x-model="programType" required class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
                             @foreach($programs as $prog)
-                                <option value="{{ $prog['code'] }}" @selected(old('program_type') === $prog['code'])>{{ $prog['name'] }}</option>
+                                <option value="{{ $prog['code'] }}">{{ $prog['name'] }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -142,10 +143,34 @@
                               class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 p-3.5">{{ old('description') }}</textarea>
                 </div>
 
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Surat Penerimaan / LoA (PDF/JPG/PNG, maks 5MB)</label>
-                    <input type="file" name="loa_file" accept=".pdf,.jpg,.jpeg,.png"
-                           class="w-full text-xs text-slate-600 dark:text-slate-300 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-slate-100 dark:file:bg-slate-800 file:text-slate-700 dark:file:text-slate-200">
+                <div class="p-4 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-700/80 space-y-4">
+                    <p class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">Berkas Persyaratan Pendaftaran</p>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Surat Penerimaan / LoA (PDF/JPG/PNG, maks 5MB)</label>
+                            <input type="file" name="loa_file" accept=".pdf,.jpg,.jpeg,.png"
+                                   class="w-full text-xs text-slate-600 dark:text-slate-300 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-white dark:file:bg-slate-900 file:text-slate-700 dark:file:text-slate-200">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Curriculum Vitae / CV (PDF/JPG/PNG, maks 5MB)</label>
+                            <input type="file" name="cv_file" accept=".pdf,.jpg,.jpeg,.png"
+                                   class="w-full text-xs text-slate-600 dark:text-slate-300 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-white dark:file:bg-slate-900 file:text-slate-700 dark:file:text-slate-200">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Surat Kesanggupan (PDF/JPG/PNG, maks 5MB)</label>
+                            <input type="file" name="commitment_letter_file" accept=".pdf,.jpg,.jpeg,.png"
+                                   class="w-full text-xs text-slate-600 dark:text-slate-300 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-white dark:file:bg-slate-900 file:text-slate-700 dark:file:text-slate-200">
+                        </div>
+
+                        <div x-show="programType === 'wirausaha' || programType === 'studi_independen'" x-cloak>
+                            <label class="block text-xs font-semibold text-orange-700 dark:text-orange-300 mb-1">Proposal Rencana (Khusus Kewirausahaan &amp; Proyek Independen, PDF/DOC/DOCX, maks 10MB)</label>
+                            <input type="file" name="proposal_file" accept=".pdf,.doc,.docx"
+                                   class="w-full text-xs text-slate-600 dark:text-slate-300 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-orange-50 dark:file:bg-orange-950/60 file:text-orange-700 dark:file:text-orange-300">
+                        </div>
+                    </div>
                 </div>
 
                 <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2.5">
