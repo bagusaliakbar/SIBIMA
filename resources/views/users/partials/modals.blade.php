@@ -83,9 +83,9 @@
                                         <!-- 3. Status Akun -->
                                         <div>
                                             <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">Status Akun</span>
-                                            <div class="flex items-center gap-1.5 mt-1">
-                                                <span class="w-2 h-2 rounded-full" :class="selectedUser.is_active ? 'bg-emerald-500' : 'bg-amber-500 animate-pulse'"></span>
-                                                <span class="text-xs font-bold" :class="selectedUser.is_active ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'" x-text="selectedUser.is_active ? 'Aktif' : 'Menunggu Aktivasi'"></span>
+                                            <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                                                <span class="w-2 h-2 rounded-full" :class="selectedUser.is_active ? 'bg-emerald-500' : (selectedUser.pddikti_status ? 'bg-slate-400' : 'bg-amber-500 animate-pulse')"></span>
+                                                <span class="text-xs font-bold" :class="selectedUser.is_active ? 'text-emerald-700 dark:text-emerald-300' : (selectedUser.pddikti_status ? 'text-slate-700 dark:text-slate-200' : 'text-amber-700 dark:text-amber-300')" x-text="selectedUser.is_active ? 'Aktif' : (selectedUser.pddikti_status ? 'Nonaktif (PDDIKTI: ' + selectedUser.pddikti_status + ')' : 'Menunggu Aktivasi')"></span>
                                             </div>
                                         </div>
 
@@ -143,7 +143,7 @@
                                             <div class="p-4.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 space-y-3.5">
                                                 <!-- Thesis Title -->
                                                 <div>
-                                                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Judul Skripsi Aktif:</span>
+                                                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400" x-text="selectedUser.thesis.is_archive ? 'Judul Skripsi (Arsip Repositori / Feeder):' : 'Judul Skripsi Aktif:'"></span>
                                                     <h5 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-tight mt-1 leading-relaxed" x-text="selectedUser.thesis.title"></h5>
                                                 </div>
 
@@ -175,7 +175,7 @@
                                                 <div class="pt-1 flex justify-end">
                                                     <a :href="selectedUser.thesis.url" target="_blank"
                                                        class="inline-flex items-center gap-2 px-4.5 py-2.5 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs">
-                                                        <span>Buka Halaman Skripsi</span>
+                                                        <span x-text="selectedUser.thesis.is_archive ? 'Lihat di Repositori Skripsi' : 'Buka Halaman Skripsi'"></span>
                                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
                                                     </a>
                                                 </div>

@@ -311,6 +311,7 @@
 
                                 $thesisData = [
                                     'id' => $user->thesis->id,
+                                    'is_archive' => false,
                                     'title' => $user->thesis->final_title ?: $user->thesis->title,
                                     'topic' => $user->thesis->topic ?: 'Belum diatur',
                                     'stage' => $stageText,
@@ -320,6 +321,23 @@
                                     'url' => route('theses.show', $user->thesis->id),
                                     'is_old_cohort' => $user->entry_year ? ($user->entry_year <= $oldCohortThresholdYear) : false,
                                 ];
+                            } elseif ($user->role === 'mahasiswa' && !empty($user->identifier)) {
+                                $normUserNim = preg_replace('/[^a-z0-9]/', '', mb_strtolower(trim((string) $user->identifier)));
+                                $archiveRepo = $repositoryByNormNim[$normUserNim] ?? null;
+                                if ($archiveRepo) {
+                                    $thesisData = [
+                                        'id' => $archiveRepo->id,
+                                        'is_archive' => true,
+                                        'title' => $archiveRepo->title,
+                                        'topic' => 'Arsip Repositori / Neo Feeder',
+                                        'stage' => $user->pddikti_status ? "Arsip Skripsi (PDDIKTI: {$user->pddikti_status})" : 'Arsip Repositori Skripsi',
+                                        'stage_color' => 'blue',
+                                        'pembimbing1' => $archiveRepo->pembimbing1 ?: 'Belum tercatat',
+                                        'pembimbing2' => $archiveRepo->pembimbing2 ?: 'Belum tercatat',
+                                        'url' => route('repositories.index', ['search' => $user->identifier]),
+                                        'is_old_cohort' => $user->entry_year ? ($user->entry_year <= $oldCohortThresholdYear) : false,
+                                    ];
+                                }
                             }
 
                             // Dosen supervision details
@@ -365,6 +383,7 @@
                                 'entry_year' => $user->entry_year,
                                 'is_old_cohort' => $user->entry_year ? ($user->entry_year <= $oldCohortThresholdYear) : false,
                                 'is_active' => (bool)$user->is_active,
+                                'pddikti_status' => $user->pddikti_status,
                                 'registered_at' => $user->created_at ? $user->created_at->translatedFormat('d F Y, H:i') : '-',
                                 'last_login_at_human' => $user->last_login_at ? $user->last_login_at->diffForHumans() : 'Belum pernah login',
                                 'last_login_at_full' => $user->last_login_at ? $user->last_login_at->translatedFormat('d F Y, H:i') : null,

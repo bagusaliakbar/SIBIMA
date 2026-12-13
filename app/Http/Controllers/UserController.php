@@ -188,6 +188,27 @@ class UserController extends Controller implements HasMiddleware
                 'per_page' => $perPage,
             ]);
 
+        $paginatedNormNims = $users->getCollection()
+            ->filter(fn ($u) => $u->role === 'mahasiswa' && ! empty($u->identifier))
+            ->map(fn ($u) => preg_replace('/[^a-z0-9]/', '', mb_strtolower(trim((string) $u->identifier))))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        $repositoryByNormNim = [];
+        if (! empty($paginatedNormNims)) {
+            $normLookup = array_flip($paginatedNormNims);
+            \App\Models\ThesisRepository::select(['id', 'identifier', 'title', 'pembimbing1', 'pembimbing2', 'year'])
+                ->get()
+                ->each(function ($repo) use (&$repositoryByNormNim, $normLookup) {
+                    $key = preg_replace('/[^a-z0-9]/', '', mb_strtolower(trim((string) $repo->identifier)));
+                    if ($key !== '' && isset($normLookup[$key]) && ! isset($repositoryByNormNim[$key])) {
+                        $repositoryByNormNim[$key] = $repo;
+                    }
+                });
+        }
+
         return view('users.index', compact(
             'users',
             'search',
@@ -197,6 +218,7 @@ class UserController extends Controller implements HasMiddleware
             'entryYear',
             'pddiktiStatus',
             'availablePddiktiStatuses',
+            'repositoryByNormNim',
             'perPage',
             'roleCounts',
             'statusCounts',
