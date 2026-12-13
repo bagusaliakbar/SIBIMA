@@ -10,9 +10,9 @@ use Illuminate\Console\Command;
 
 class SyncNeoFeederCommand extends Command
 {
-    protected $signature = 'neofeeder:sync {--period= : Kode periode akademik tertentu (default: periode aktif)}';
+    protected $signature = 'neofeeder:sync {--period= : Kode periode akademik tertentu (default: periode aktif)} {--skip-status : Lewati sinkronisasi status PDDIKTI dan biodata mahasiswa}';
 
-    protected $description = 'Sinkronisasi otomatis data KRS dan AKM mahasiswa dari Neo Feeder PDDIKTI';
+    protected $description = 'Sinkronisasi otomatis data KRS, KHS, AKM, dan status PDDIKTI mahasiswa dari Neo Feeder';
 
     public function handle(NeoFeederService $neoFeederService): int
     {
@@ -37,6 +37,15 @@ class SyncNeoFeederCommand extends Command
         try {
             $summary = $neoFeederService->syncPeriod($setting, $period);
             $summaryText = "Periode {$period->name} ({$period->code}): {$summary['krs_submitted']} sudah isi KRS, {$summary['krs_not_submitted']} belum KRS, {$summary['akm_updated']} data IPS/IPK diperbarui.";
+
+            if (! $this->option('skip-status')) {
+                try {
+                    $statusSummary = $neoFeederService->syncStudentStatuses($setting);
+                    $summaryText .= " Status PDDIKTI: {$statusSummary['matched']} cocok, {$statusSummary['deactivated']} dinonaktifkan, {$statusSummary['profile_updated']} biodata dilengkapi.";
+                } catch (\Throwable $statusError) {
+                    $this->warn('Sinkronisasi status PDDIKTI dilewati karena gagal: ' . $statusError->getMessage());
+                }
+            }
 
             $setting->update([
                 'last_synced_at' => now(),

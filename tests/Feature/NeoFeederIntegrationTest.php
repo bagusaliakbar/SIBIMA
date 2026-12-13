@@ -547,21 +547,35 @@ test('neofeeder:sync artisan command skips when disabled and syncs active period
                 ]);
             }
 
+            if ($act === 'GetListMahasiswa') {
+                return Http::response([
+                    'error_code' => 0,
+                    'data' => [
+                        ['id_mahasiswa' => 'mhs-123', 'nim' => 'D1A230123', 'nama_mahasiswa' => 'Auto Sync Student', 'nama_program_studi' => 'Sistem Informasi', 'id_periode' => '20231', 'nama_status_mahasiswa' => 'Lulus'],
+                    ],
+                ]);
+            }
+
             return Http::response(['error_code' => 0, 'data' => []]);
         },
     ]);
 
     $this->artisan('neofeeder:sync')
-        ->expectsOutputToContain('berhasil')
+        ->expectsOutputToContain('Status PDDIKTI: 1 cocok')
         ->assertSuccessful();
 
     $snap = StudentAcademicSnapshot::where('academic_period_id', $period->id)
         ->where('student_id', $student->id)
         ->first();
 
+    $student->refresh();
+
     expect($snap)->not->toBeNull()
         ->and($snap->krs_submitted)->toBeTrue()
-        ->and((float) $snap->ipk)->toBe(3.65);
+        ->and((float) $snap->ipk)->toBe(3.65)
+        ->and($student->pddikti_status)->toBe('Lulus')
+        ->and($student->is_active)->toBeFalse()
+        ->and(NeoFeederSetting::current()->last_sync_summary)->toContain('Status PDDIKTI:');
 });
 
 test('sync period pulls KHS grades, detects D/E repeat courses in EWS and academic history, and sync-students updates PDDIKTI status', function () {
