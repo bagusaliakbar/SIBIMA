@@ -47,7 +47,12 @@
                 <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">Daftar Peserta Magang / MBKM</h2>
                 <p class="text-xs text-slate-500 dark:text-slate-400">Mahasiswa yang dibimbing langsung pada instansi/mitra Anda.</p>
             </div>
-            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">{{ number_format($stats['total']) }} peserta</span>
+            <div class="flex items-center gap-3 shrink-0">
+                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">{{ number_format($stats['total']) }} peserta</span>
+                <a href="{{ route('mbkm.students.index') }}" class="text-xs font-semibold text-orange-600 hover:text-orange-700 dark:text-orange-400">
+                    Lihat Semua &rarr;
+                </a>
+            </div>
         </div>
 
         <div class="px-5 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40">

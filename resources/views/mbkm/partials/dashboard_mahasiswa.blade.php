@@ -201,7 +201,12 @@
             <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">Riwayat Program MBKM Saya</h2>
             <p class="text-xs text-slate-500 dark:text-slate-400">Daftar seluruh pengajuan MBKM dan Kerja Praktik yang pernah Anda ikuti.</p>
         </div>
-        <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">{{ number_format($stats['total']) }} pengajuan</span>
+        <div class="flex items-center gap-3">
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">{{ number_format($stats['total']) }} pengajuan</span>
+            <a href="{{ route('mbkm.students.index') }}" class="text-xs font-semibold text-orange-600 hover:text-orange-700 dark:text-orange-400">
+                Lihat Semua &rarr;
+            </a>
+        </div>
     </div>
 
     <div class="px-5 py-3.5 sm:px-6 border-t border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40">

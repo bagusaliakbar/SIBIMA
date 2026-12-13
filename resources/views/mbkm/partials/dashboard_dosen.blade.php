@@ -108,6 +108,9 @@
             <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">Daftar Mahasiswa Bimbingan MBKM</h2>
             <p class="text-xs text-slate-500 dark:text-slate-400">Kelola validasi logbook, laporan akhir, dan input nilai sesuai peran Pembimbing 1 atau Pembimbing 2.</p>
         </div>
+        <a href="{{ route('mbkm.students.index') }}" class="text-xs font-semibold text-orange-600 hover:text-orange-700 dark:text-orange-400 shrink-0">
+            Lihat Semua &rarr;
+        </a>
     </div>
 
     <div class="px-5 py-3.5 sm:px-6 border-t border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40">

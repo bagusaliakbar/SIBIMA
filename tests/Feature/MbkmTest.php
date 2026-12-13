@@ -490,5 +490,30 @@ test('mbkm dashboard renders distinct role-specific layouts for mahasiswa, dosen
         ->assertOk()
         ->assertSee('Command Center MBKM &amp; Praktik Kerja', false)
         ->assertSee('Pusat Aksi &amp; Kesehatan Operasional', false)
-        ->assertSee('Sebaran 8 BKP &amp; Status Pelaksanaan', false);
+        ->assertSee('Sebaran 8 BKP &amp; Status Pelaksanaan', false)
+        ->assertSee(route('mbkm.students.index'))
+        ->assertDontSee('Program MBKM &amp; KP', false);
+
+    // Role-adapted Mahasiswa MBKM page (mbkm.students.index)
+    $this->actingAs($student)
+        ->get(route('mbkm.students.index'))
+        ->assertOk()
+        ->assertSee('Kegiatan MBKM Saya');
+
+    $this->actingAs($dosen)
+        ->get(route('mbkm.students.index'))
+        ->assertOk()
+        ->assertSee('Mahasiswa MBKM')
+        ->assertSee('Peran Anda');
+
+    $this->actingAs($mitra)
+        ->get(route('mbkm.students.index'))
+        ->assertOk()
+        ->assertSee('Peserta MBKM');
+
+    $this->actingAs($kaprodi)
+        ->get(route('mbkm.students.index'))
+        ->assertOk()
+        ->assertSee('Daftar Mahasiswa MBKM')
+        ->assertSee('Import Excel (GForm)');
 });

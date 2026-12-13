@@ -137,111 +137,52 @@
     </div>
 </section>
 
-{{-- 2-Tier Registration List Card --}}
+{{-- Compact Recent Submissions Card --}}
 <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
-    {{-- Tier 1 --}}
-    <div class="px-5 py-4 sm:px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+    <div class="px-5 py-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800">
         <div>
-            <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">Daftar Kegiatan MBKM &amp; Kerja Praktik</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Klik detail kegiatan untuk melihat logbook, penetapan Pembimbing 1 &amp; 2, penilaian, dan konversi SKS.</p>
+            <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">Pengajuan MBKM Terbaru</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Ringkasan 5 pengajuan terbaru. Gunakan menu Mahasiswa MBKM untuk pencarian, filter lengkap, dan pengelolaan.</p>
         </div>
+
+        <a href="{{ route('mbkm.students.index') }}"
+           class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-1.5 shrink-0 transition-colors">
+            <span>Kelola Semua Mahasiswa MBKM &rarr;</span>
+        </a>
     </div>
 
-    {{-- Tier 2: Filter Toolbar --}}
-    <div class="px-5 py-3.5 sm:px-6 border-t border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40">
-        <form method="GET" action="{{ route('mbkm.index') }}" class="flex flex-wrap items-center gap-2.5">
-            <input type="text" name="search" value="{{ $filters['search'] }}" placeholder="Cari nama, NPM, mitra, atau judul..."
-                   class="w-full sm:w-56 h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200 px-3.5 focus:border-orange-500 focus:ring-orange-500">
-
-            <select name="period_id" class="w-full sm:w-44 h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 px-3 focus:border-orange-500 focus:ring-orange-500">
-                <option value="">Semua Periode</option>
-                @foreach($periods as $p)
-                    <option value="{{ $p->id }}" @selected($filters['period_id'] === (string) $p->id)>{{ $p->name }}</option>
-                @endforeach
-            </select>
-
-            <select name="program_type" class="w-full sm:w-52 h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 px-3 focus:border-orange-500 focus:ring-orange-500">
-                <option value="">Semua 8 BKP</option>
-                @foreach($programs as $prog)
-                    <option value="{{ $prog['code'] }}" @selected($filters['program_type'] === $prog['code'])>{{ $prog['name'] }}</option>
-                @endforeach
-            </select>
-
-            <select name="status" class="w-full sm:w-44 h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 px-3 focus:border-orange-500 focus:ring-orange-500">
-                <option value="">Semua Status</option>
-                @foreach(\App\Models\MbkmRegistration::STATUSES as $key => $label)
-                    <option value="{{ $key }}" @selected($filters['status'] === $key)>{{ $label }}</option>
-                @endforeach
-            </select>
-
-            <button type="submit" class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm transition-colors cursor-pointer">
-                Terapkan
-            </button>
-
-            @if($hasActiveFilter)
-                <a href="{{ route('mbkm.index') }}" class="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center">
-                    Reset
-                </a>
-            @endif
-        </form>
-    </div>
-
-    {{-- Table --}}
-    <div class="overflow-x-auto border-t border-slate-100 dark:border-slate-800">
+    <div class="overflow-x-auto">
         <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-left text-xs">
             <thead class="bg-slate-50/70 dark:bg-slate-800/50">
                 <tr>
                     <th class="px-5 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Mahasiswa</th>
                     <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Program BKP &amp; Mitra</th>
                     <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Pembimbing</th>
-                    <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-center">Logbook &amp; SKS</th>
                     <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-center">Status</th>
                     <th class="px-5 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-right">Aksi</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                @forelse($registrations as $reg)
-                    @php
-                        $badge = $reg->status_badge;
-                    @endphp
+                @forelse($registrations->take(5) as $reg)
+                    @php $badge = $reg->status_badge; @endphp
                     <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors">
                         <td class="px-5 py-3.5 whitespace-nowrap">
                             <div class="font-bold text-slate-800 dark:text-slate-100">{{ $reg->student?->name ?? '-' }}</div>
-                            <div class="text-[11px] font-mono text-slate-500 dark:text-slate-400">
-                                {{ $reg->student?->identifier ?? '-' }}
-                                @if($reg->student?->study_program)
-                                    &middot; {{ $reg->student->study_program }}
-                                @endif
-                            </div>
+                            <div class="text-[11px] font-mono text-slate-500 dark:text-slate-400">{{ $reg->student?->identifier ?? '-' }}</div>
                         </td>
                         <td class="px-4 py-3.5 max-w-xs">
                             <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 mb-1">
                                 {{ $reg->program_label }}
                             </span>
                             <div class="font-semibold text-slate-800 dark:text-slate-100 truncate">{{ $reg->activity_title }}</div>
-                            <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                                {{ $reg->partner_name }} &middot; {{ $reg->start_date->format('d/m/Y') }} - {{ $reg->end_date->format('d/m/Y') }}
-                            </div>
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">{{ $reg->partner_name }}</div>
                         </td>
                         <td class="px-4 py-3.5 whitespace-nowrap text-[11px]">
-                            <div class="text-slate-700 dark:text-slate-200 font-semibold">
-                                P1: {{ $reg->supervisor?->name ?? 'Belum ditetapkan' }}
-                            </div>
-                            <div class="text-slate-500 dark:text-slate-400">
-                                P2: {{ $reg->second_supervisor_name !== '-' ? $reg->second_supervisor_name : ($reg->partner_mentor_name ?: 'Belum ditetapkan') }}
-                            </div>
-                        </td>
-                        <td class="px-4 py-3.5 text-center whitespace-nowrap">
-                            <div class="font-bold text-slate-800 dark:text-slate-100 tabular-nums">{{ $reg->logbooks_count }} logbook</div>
-                            <div class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">{{ (int) ($reg->total_sks ?? 0) }} SKS konversi</div>
+                            <div class="text-slate-700 dark:text-slate-200 font-semibold">P1: {{ $reg->supervisor?->name ?? 'Belum ditetapkan' }}</div>
+                            <div class="text-slate-500 dark:text-slate-400">P2: {{ $reg->second_supervisor_name !== '-' ? $reg->second_supervisor_name : ($reg->partner_mentor_name ?: 'Belum ditetapkan') }}</div>
                         </td>
                         <td class="px-4 py-3.5 text-center whitespace-nowrap">
                             <x-status-badge :type="$badge['type']" :label="$badge['label']" />
-                            @if($reg->final_grade)
-                                <div class="mt-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
-                                    Nilai: {{ number_format($reg->final_score, 1) }} ({{ $reg->final_grade }})
-                                </div>
-                            @endif
                         </td>
                         <td class="px-5 py-3.5 text-right whitespace-nowrap">
                             <a href="{{ route('mbkm.registrations.show', $reg) }}"
@@ -252,21 +193,15 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="6" class="px-6 py-12 text-center space-y-2">
+                        <td colspan="5" class="px-6 py-10 text-center">
                             <p class="text-sm font-bold text-slate-800 dark:text-slate-100">Belum Ada Data MBKM / Praktik Kerja</p>
-                            <p class="text-xs text-slate-500 dark:text-slate-400">Belum ada pengajuan kegiatan MBKM yang sesuai dengan filter saat ini.</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Gunakan tombol Import Excel atau tunggu pengajuan mahasiswa.</p>
                         </td>
                     </tr>
                 @endforelse
             </tbody>
         </table>
     </div>
-
-    @if($registrations->hasPages())
-        <div class="px-5 py-3.5 border-t border-slate-100 dark:border-slate-800">
-            {{ $registrations->links() }}
-        </div>
-    @endif
 </section>
 
 {{-- Import Modal --}}

@@ -232,6 +232,80 @@ class MbkmController extends Controller
         ));
     }
 
+    public function students(Request $request): View|RedirectResponse
+    {
+        $user = Auth::user();
+        if (! $user || ! in_array($user->role, ['mahasiswa', 'dosen', 'kaprodi', 'admin', 'mitra'], true)) {
+            abort(403);
+        }
+
+        if (! config('modules.items.mbkm.is_available', false)) {
+            return redirect()->route('portal.index')
+                ->with('info', 'Modul MBKM & Praktik Kerja segera hadir (Coming Soon).');
+        }
+
+        $request->session()->put('active_module', 'mbkm');
+
+        $periods = AcademicPeriod::orderByDesc('is_active')->orderByDesc('start_date')->get();
+        $activePeriod = AcademicPeriod::active() ?? $periods->first();
+        $programs = config('modules.mbkm_programs', []);
+        $programCodes = collect($programs)->pluck('code')->all();
+
+        $filters = [
+            'period_id' => trim((string) $request->input('period_id', '')),
+            'program_type' => trim((string) $request->input('program_type', '')),
+            'status' => trim((string) $request->input('status', '')),
+            'search' => trim((string) $request->input('search', '')),
+        ];
+
+        $scopedQuery = MbkmRegistration::query()
+            ->with([
+                'academicPeriod:id,name,code',
+                'student:id,name,identifier,study_program,entry_year',
+                'supervisor:id,name,identifier',
+                'supervisor2:id,name,identifier,role',
+                'mitraUser:id,name',
+            ])
+            ->withCount('logbooks')
+            ->withSum('conversions as total_sks', 'sks');
+
+        $this->applyRoleScope($scopedQuery, $user);
+
+        $allScoped = (clone $scopedQuery)->get(['id', 'status']);
+        $stats = [
+            'total' => $allScoped->count(),
+            'approved' => $allScoped->where('status', MbkmRegistration::STATUS_APPROVED)->count(),
+            'pending' => $allScoped->whereIn('status', [MbkmRegistration::STATUS_PENDING, MbkmRegistration::STATUS_REVISION])->count(),
+            'completed' => $allScoped->where('status', MbkmRegistration::STATUS_COMPLETED)->count(),
+        ];
+
+        $registrations = (clone $scopedQuery)
+            ->when($filters['period_id'] !== '', fn ($q) => $q->where('academic_period_id', (int) $filters['period_id']))
+            ->when($filters['program_type'] !== '' && in_array($filters['program_type'], $programCodes, true), fn ($q) => $q->where('program_type', $filters['program_type']))
+            ->when($filters['status'] !== '', fn ($q) => $q->where('status', $filters['status']))
+            ->when($filters['search'] !== '', function ($q) use ($filters) {
+                $s = $filters['search'];
+                $q->where(function ($sub) use ($s) {
+                    $sub->where('partner_name', 'like', "%{$s}%")
+                        ->orWhere('activity_title', 'like', "%{$s}%")
+                        ->orWhereHas('student', fn ($sq) => $sq->where('name', 'like', "%{$s}%")->orWhere('identifier', 'like', "%{$s}%"));
+                });
+            })
+            ->orderByDesc('created_at')
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('mbkm.students', compact(
+            'user',
+            'periods',
+            'activePeriod',
+            'programs',
+            'filters',
+            'stats',
+            'registrations'
+        ));
+    }
+
     public function create(Request $request): View
     {
         $user = Auth::user();
