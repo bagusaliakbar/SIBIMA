@@ -216,27 +216,50 @@
         {{-- Tab 2: Logbooks --}}
         <section x-show="tab === 'logbooks'" x-cloak class="space-y-6">
             @if($user->role === 'mahasiswa' && in_array($registration->status, [\App\Models\MbkmRegistration::STATUS_APPROVED, \App\Models\MbkmRegistration::STATUS_COMPLETED], true))
-                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm">
-                    <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100 mb-4">Tambah Catatan Logbook Kegiatan</h2>
-                    <form action="{{ route('mbkm.logbooks.store', $registration) }}" method="POST" enctype="multipart/form-data" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm"
+                     x-data="{
+                        startTime: '08:00',
+                        endTime: '16:00',
+                        duration: '8.00',
+                        calcDuration() {
+                            if (!this.startTime || !this.endTime) { this.duration = ''; return; }
+                            const [sh, sm] = this.startTime.split(':').map(Number);
+                            const [eh, em] = this.endTime.split(':').map(Number);
+                            const diff = (eh * 60 + em) - (sh * 60 + sm);
+                            this.duration = diff > 0 ? (diff / 60).toFixed(2) : '0.00';
+                        }
+                     }">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Tambah Catatan Logbook Kegiatan</h2>
+                        <span class="text-[11px] text-slate-500 dark:text-slate-400">Durasi jam terhitung otomatis dari Jam Mulai &amp; Jam Selesai.</span>
+                    </div>
+                    <form action="{{ route('mbkm.logbooks.store', $registration) }}" method="POST" enctype="multipart/form-data" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                         @csrf
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Tanggal <span class="text-rose-600">*</span></label>
-                            <input type="date" name="log_date" value="{{ now()->toDateString() }}" required class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3">
+                            <input type="date" name="log_date" value="{{ old('log_date', now()->toDateString()) }}" required class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Minggu Ke-</label>
-                            <input type="number" name="week_number" min="1" max="52" placeholder="1" class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3">
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Jam Mulai <span class="text-rose-600">*</span></label>
+                            <input type="time" name="start_time" x-model="startTime" @input="calcDuration()" @change="calcDuration()" required class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Durasi (Jam) <span class="text-rose-600">*</span></label>
-                            <input type="number" name="hours" step="0.5" min="0.5" max="24" value="8" required class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3">
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Jam Selesai <span class="text-rose-600">*</span></label>
+                            <input type="time" name="end_time" x-model="endTime" @input="calcDuration()" @change="calcDuration()" required class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
                         </div>
-                        <div class="sm:col-span-3">
-                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Uraian Kegiatan <span class="text-rose-600">*</span></label>
-                            <textarea name="activity_summary" rows="2" required placeholder="Jelaskan aktivitas dan progres pekerjaan..." class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs p-3"></textarea>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Durasi Jam (Otomatis)</label>
+                            <input type="number" name="hours" x-model="duration" step="0.01" min="0.25" max="24" readonly class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-xs font-bold text-slate-800 dark:text-slate-100 px-3 tabular-nums">
                         </div>
-                        <div class="sm:col-span-2">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Minggu Ke- (Opsional)</label>
+                            <input type="number" name="week_number" min="1" max="52" placeholder="1" class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
+                        </div>
+                        <div class="sm:col-span-2 lg:col-span-5">
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Penjelasan Kegiatan <span class="text-rose-600">*</span></label>
+                            <textarea name="activity_summary" rows="2" required placeholder="Jelaskan aktivitas dan progres pekerjaan..." class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 p-3">{{ old('activity_summary') }}</textarea>
+                        </div>
+                        <div class="sm:col-span-2 lg:col-span-4">
                             <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Output / Bukti Lampiran (Opsional)</label>
                             <input type="file" name="attachment_file" accept=".pdf,.jpg,.jpeg,.png" class="w-full text-xs text-slate-600 dark:text-slate-300">
                         </div>
@@ -249,16 +272,31 @@
                 </div>
             @endif
 
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm divide-y divide-slate-100 dark:divide-slate-800">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100">Riwayat Catatan Logbook</h3>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Total {{ $registration->logbooks->count() }} entri &middot; {{ number_format($totalLogbookHours, 2) }} jam</p>
+                    </div>
+                    <a href="{{ route('mbkm.registrations.logbook-pdf', $registration) }}" target="_blank"
+                       class="h-9 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
+                        <svg class="w-4 h-4 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
+                        <span>Cetak Logbook (PDF)</span>
+                    </a>
+                </div>
+                <div class="divide-y divide-slate-100 dark:divide-slate-800">
                 @forelse($registration->logbooks as $log)
                     <div class="p-5 space-y-3">
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div class="flex items-center gap-2 text-xs">
+                            <div class="flex flex-wrap items-center gap-2 text-xs">
                                 <span class="font-bold text-slate-800 dark:text-slate-100">{{ $log->log_date->format('d M Y') }}</span>
+                                @if($log->start_time && $log->end_time)
+                                    <span class="px-2 py-0.5 rounded bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 text-[11px] font-semibold tabular-nums">{{ $log->start_time }} &ndash; {{ $log->end_time }}</span>
+                                @endif
                                 @if($log->week_number)
                                     <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold">Minggu {{ $log->week_number }}</span>
                                 @endif
-                                <span class="text-slate-500 dark:text-slate-400">{{ number_format($log->hours, 1) }} jam</span>
+                                <span class="text-slate-500 dark:text-slate-400 tabular-nums">{{ number_format($log->hours, 2) }} jam</span>
                             </div>
                             <x-status-badge
                                 :type="$log->status === 'approved' ? 'emerald' : ($log->status === 'revision' ? 'rose' : 'amber')"
@@ -288,6 +326,7 @@
                 @empty
                     <div class="p-8 text-center text-xs text-slate-500 dark:text-slate-400">Belum ada catatan logbook kegiatan.</div>
                 @endforelse
+                </div>
             </div>
         </section>
 

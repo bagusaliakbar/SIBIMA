@@ -14,6 +14,8 @@ class MbkmLogbook extends Model
         'mbkm_registration_id',
         'student_id',
         'log_date',
+        'start_time',
+        'end_time',
         'week_number',
         'hours',
         'activity_summary',

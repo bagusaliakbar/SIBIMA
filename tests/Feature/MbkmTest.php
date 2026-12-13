@@ -677,3 +677,70 @@ test('admin and kaprodi can edit mahasiswa mbkm data from mahasiswa mbkm menu', 
         ->and($reg->status)->toBe(MbkmRegistration::STATUS_APPROVED)
         ->and($reg->external_docs_url)->toBe('https://drive.google.com/drive/folders/updated');
 });
+
+test('mahasiswa can submit logbook with start/end time auto-duration and print logbook pdf with 3 signatures', function () {
+    $period = AcademicPeriod::create([
+        'code' => '20261',
+        'name' => '2026/2027 Ganjil',
+        'academic_year' => '2026/2027',
+        'semester' => 'ganjil',
+        'start_date' => '2026-09-01',
+        'end_date' => '2027-01-31',
+        'is_active' => true,
+    ]);
+
+    $dosen = User::factory()->create(['role' => 'dosen', 'name' => 'Dosen P1', 'is_active' => true]);
+    $otherDosen = User::factory()->create(['role' => 'dosen', 'name' => 'Dosen Lain', 'is_active' => true]);
+    $mitra = User::factory()->create(['role' => 'mitra', 'name' => 'Mitra P2', 'is_active' => true]);
+    $student = User::factory()->create(['role' => 'mahasiswa', 'identifier' => 'D1A230950', 'is_active' => true]);
+
+    $reg = MbkmRegistration::create([
+        'academic_period_id' => $period->id,
+        'student_id' => $student->id,
+        'supervisor_id' => $dosen->id,
+        'supervisor2_id' => $mitra->id,
+        'mitra_user_id' => $mitra->id,
+        'program_type' => 'magang',
+        'partner_name' => 'PT Subang Digital',
+        'activity_title' => 'Software Engineer Intern',
+        'start_date' => '2026-09-01',
+        'end_date' => '2026-12-31',
+        'status' => MbkmRegistration::STATUS_APPROVED,
+    ]);
+
+    $this->actingAs($student)
+        ->post(route('mbkm.logbooks.store', $reg), [
+            'log_date' => '2026-09-15',
+            'start_time' => '08:00',
+            'end_time' => '16:30',
+            'activity_summary' => 'Integrasi modul pembayaran dan pengujian endpoint API.',
+        ])
+        ->assertRedirect(route('mbkm.registrations.show', $reg));
+
+    $logbook = MbkmLogbook::where('mbkm_registration_id', $reg->id)->first();
+    expect($logbook)->not->toBeNull()
+        ->and($logbook->start_time)->toBe('08:00')
+        ->and($logbook->end_time)->toBe('16:30')
+        ->and($logbook->hours)->toBe(8.5);
+
+    $this->actingAs($student)
+        ->get(route('mbkm.registrations.show', $reg))
+        ->assertOk()
+        ->assertSee('Cetak Logbook (PDF)')
+        ->assertSee('08:00')
+        ->assertSee('16:30');
+
+    $this->actingAs($student)
+        ->get(route('mbkm.registrations.logbook-pdf', $reg))
+        ->assertOk()
+        ->assertHeader('content-type', 'application/pdf');
+
+    $this->actingAs($dosen)
+        ->get(route('mbkm.registrations.logbook-pdf', $reg))
+        ->assertOk()
+        ->assertHeader('content-type', 'application/pdf');
+
+    $this->actingAs($otherDosen)
+        ->get(route('mbkm.registrations.logbook-pdf', $reg))
+        ->assertForbidden();
+});

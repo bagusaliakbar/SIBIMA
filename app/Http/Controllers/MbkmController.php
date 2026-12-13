@@ -655,12 +655,21 @@ class MbkmController extends Controller
 
         $validated = $request->validate([
             'log_date' => ['required', 'date'],
+            'start_time' => ['nullable', 'date_format:H:i'],
+            'end_time' => ['nullable', 'date_format:H:i', 'after:start_time'],
             'week_number' => ['nullable', 'integer', 'min:1', 'max:52'],
-            'hours' => ['required', 'numeric', 'min:0.5', 'max:24'],
+            'hours' => ['required_without_all:start_time,end_time', 'nullable', 'numeric', 'min:0.25', 'max:24'],
             'activity_summary' => ['required', 'string', 'min:5', 'max:3000'],
             'output_notes' => ['nullable', 'string', 'max:1500'],
             'attachment_file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
         ]);
+
+        $hours = $validated['hours'] ?? 0;
+        if (! empty($validated['start_time']) && ! empty($validated['end_time'])) {
+            [$sh, $sm] = array_map('intval', explode(':', $validated['start_time']));
+            [$eh, $em] = array_map('intval', explode(':', $validated['end_time']));
+            $hours = round((($eh * 60 + $em) - ($sh * 60 + $sm)) / 60, 2);
+        }
 
         $attachmentPath = $request->hasFile('attachment_file')
             ? $request->file('attachment_file')->store('mbkm/logbooks', 'local')
@@ -670,8 +679,10 @@ class MbkmController extends Controller
             'mbkm_registration_id' => $registration->id,
             'student_id' => $user->id,
             'log_date' => $validated['log_date'],
+            'start_time' => $validated['start_time'] ?? null,
+            'end_time' => $validated['end_time'] ?? null,
             'week_number' => $validated['week_number'] ?? null,
-            'hours' => $validated['hours'],
+            'hours' => $hours,
             'activity_summary' => trim($validated['activity_summary']),
             'output_notes' => isset($validated['output_notes']) ? trim($validated['output_notes']) : null,
             'attachment_path' => $attachmentPath,
@@ -859,6 +870,30 @@ class MbkmController extends Controller
         $npm = preg_replace('/[^a-zA-Z0-9_-]/', '', (string) ($registration->student?->identifier ?? 'mahasiswa'));
 
         return $pdf->stream("konversi-sks-mbkm-{$npm}.pdf");
+    }
+
+    public function printLogbookPdf(MbkmRegistration $registration)
+    {
+        $user = Auth::user();
+        $this->authorizeRegistrationAccess($registration, $user);
+
+        $registration->load([
+            'academicPeriod',
+            'student:id,name,identifier,study_program,entry_year',
+            'supervisor:id,name,identifier',
+            'supervisor2:id,name,identifier,role',
+            'mitraUser:id,name',
+            'logbooks' => fn ($q) => $q->orderBy('log_date')->orderBy('start_time')->orderBy('id'),
+        ]);
+
+        $totalHours = (float) $registration->logbooks->sum('hours');
+
+        $pdf = Pdf::loadView('mbkm.pdf_logbook', compact('registration', 'totalHours'))
+            ->setPaper('a4', 'landscape');
+
+        $npm = preg_replace('/[^a-zA-Z0-9_-]/', '', (string) ($registration->student?->identifier ?? 'mahasiswa'));
+
+        return $pdf->stream("logbook-mbkm-{$npm}.pdf");
     }
 
     private function applyRoleScope($query, User $user): void
