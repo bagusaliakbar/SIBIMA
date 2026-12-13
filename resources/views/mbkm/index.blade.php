@@ -33,7 +33,7 @@
         $hasActiveFilter = $filters['period_id'] !== '' || $filters['program_type'] !== '' || $filters['status'] !== '' || $filters['search'] !== '';
     @endphp
 
-    <div class="w-full space-y-6" x-data="{ showProgramsRef: false }">
+    <div class="w-full space-y-6">
         @if(session('success'))
             <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 flex items-center gap-3">
                 <span class="w-8 h-8 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
@@ -108,8 +108,8 @@
                     <p class="text-xs text-slate-500 dark:text-slate-400">Klik detail kegiatan untuk melihat logbook, bimbingan, penilaian, dan konversi SKS.</p>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2.5">
-                    @if(in_array($user->role, ['admin', 'kaprodi'], true))
+                @if(in_array($user->role, ['admin', 'kaprodi'], true))
+                    <div class="flex flex-wrap items-center gap-2.5">
                         <a href="{{ route('mbkm.export.excel', request()->query()) }}"
                            class="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5">
                             Export Excel
@@ -118,21 +118,8 @@
                            class="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5">
                             Export PDF
                         </a>
-                    @endif
-
-                    <button type="button" @click="showProgramsRef = !showProgramsRef"
-                            class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold transition-colors inline-flex items-center gap-2 cursor-pointer">
-                        <span>Referensi 8 BKP</span>
-                    </button>
-
-                    @if($user->role === 'mahasiswa')
-                        <a href="{{ route('mbkm.create') }}"
-                           class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 dark:bg-orange-600 dark:hover:bg-orange-500 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-2 transition-colors">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" /></svg>
-                            <span>Ajukan Program MBKM / KP</span>
-                        </a>
-                    @endif
-                </div>
+                    </div>
+                @endif
             </div>
 
             {{-- Tier 2: Filter Toolbar --}}
@@ -244,7 +231,7 @@
                                     <p class="text-sm font-bold text-slate-800 dark:text-slate-100">Belum Ada Data MBKM / Praktik Kerja</p>
                                     <p class="text-xs text-slate-500 dark:text-slate-400">
                                         @if($user->role === 'mahasiswa')
-                                            Klik tombol <strong>Ajukan Program MBKM / KP</strong> di atas untuk memulai pendaftaran.
+                                            Buka menu <strong>Pendaftaran MBKM</strong> di sidebar untuk mengajukan program baru.
                                         @else
                                             Belum ada pengajuan kegiatan MBKM yang sesuai dengan filter saat ini.
                                         @endif
@@ -261,19 +248,6 @@
                     {{ $registrations->links() }}
                 </div>
             @endif
-        </section>
-
-        {{-- Collapsible 8 BKP Reference --}}
-        <section x-show="showProgramsRef" x-cloak class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            @foreach($programs as $idx => $program)
-                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-2">
-                    <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-[11px] font-bold text-slate-700 dark:text-slate-200">
-                        BKP {{ str_pad((string) ($idx + 1), 2, '0', STR_PAD_LEFT) }}
-                    </span>
-                    <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100">{{ $program['name'] }}</h3>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">{{ $program['desc'] }}</p>
-                </div>
-            @endforeach
         </section>
     </div>
 </x-app-layout>
