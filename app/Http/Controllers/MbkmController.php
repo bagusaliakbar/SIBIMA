@@ -57,6 +57,12 @@ class MbkmController extends Controller
 
         $this->applyRoleScope($scopedQuery, $user);
 
+        if ($user->role === 'mahasiswa') {
+            $scopedQuery
+                ->withSum('logbooks as total_hours', 'hours')
+                ->withCount(['logbooks as approved_logbooks_count' => fn ($q) => $q->where('status', MbkmLogbook::STATUS_APPROVED)]);
+        }
+
         $allScoped = (clone $scopedQuery)->get([
             'id',
             'status',
@@ -275,6 +281,12 @@ class MbkmController extends Controller
 
         $this->applyRoleScope($scopedQuery, $user);
 
+        if ($user->role === 'mahasiswa') {
+            $scopedQuery
+                ->withSum('logbooks as total_hours', 'hours')
+                ->withCount(['logbooks as approved_logbooks_count' => fn ($q) => $q->where('status', MbkmLogbook::STATUS_APPROVED)]);
+        }
+
         $allScoped = (clone $scopedQuery)->get(['id', 'status']);
         $stats = [
             'total' => $allScoped->count(),
@@ -301,6 +313,27 @@ class MbkmController extends Controller
 
         $hasActiveSemesterRegistration = $user->role === 'mahasiswa'
             && $this->findActiveSemesterRegistration($user->id, $activePeriod?->id) !== null;
+
+        if ($user->role === 'mahasiswa') {
+            $studentTotals = [
+                'total_hours' => (float) MbkmLogbook::where('student_id', $user->id)->sum('hours'),
+                'total_sks' => $allScoped->isNotEmpty()
+                    ? (int) MbkmCourseConversion::whereIn('mbkm_registration_id', $allScoped->pluck('id'))->sum('sks')
+                    : 0,
+            ];
+
+            return view('mbkm.student_activities', compact(
+                'user',
+                'periods',
+                'activePeriod',
+                'programs',
+                'filters',
+                'stats',
+                'registrations',
+                'hasActiveSemesterRegistration',
+                'studentTotals'
+            ));
+        }
 
         $isManager = in_array($user->role, ['admin', 'kaprodi'], true);
         $supervisors = $isManager

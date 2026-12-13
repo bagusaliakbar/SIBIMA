@@ -498,7 +498,9 @@ test('mbkm dashboard renders distinct role-specific layouts for mahasiswa, dosen
     $this->actingAs($student)
         ->get(route('mbkm.students.index'))
         ->assertOk()
-        ->assertSee('Kegiatan MBKM Saya');
+        ->assertSee('Kegiatan MBKM Saya')
+        ->assertSee('Total Jam Logbook')
+        ->assertSee('Buka Workspace &amp; Logbook', false);
 
     $this->actingAs($dosen)
         ->get(route('mbkm.students.index'))
