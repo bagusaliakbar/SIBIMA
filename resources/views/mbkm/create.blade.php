@@ -14,14 +14,10 @@
                     Daftarkan program BKP Kemendikbudristek atau Kerja Praktik Anda untuk diverifikasi Kaprodi dan ditetapkan Dosen Pembimbing Lapangan (DPL).
                 </p>
             </div>
-
-            <a href="{{ route('mbkm.index') }}" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-2 shrink-0">
-                &larr; Daftar Kegiatan Saya
-            </a>
         </div>
     </x-slot>
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 pb-12" x-data="{
+    <div class="w-full pb-12" x-data="{
         programType: @js(old('program_type', $programs[0]['code'] ?? 'magang')),
         partnerName: @js(old('partner_name', '')),
         partnerLocation: @js(old('partner_location', '')),
@@ -37,8 +33,7 @@
             }
         }
     }">
-        {{-- Left: Registration Form --}}
-        <section class="lg:col-span-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+        <section class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
             <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800">
                 <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">Formulir Pengajuan Program</h2>
                 <p class="text-xs text-slate-500 dark:text-slate-400">Lengkapi seluruh data kegiatan dan unggah Letter of Acceptance (LoA) jika sudah tersedia.</p>
@@ -185,42 +180,5 @@
                 </div>
             </form>
         </section>
-
-        {{-- Right: Workflow Guide --}}
-        <aside class="lg:col-span-4 space-y-4">
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
-                <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100">Alur Pelaksanaan MBKM &amp; KP</h3>
-                <ol class="space-y-3 text-xs">
-                    <li class="flex gap-3">
-                        <span class="w-6 h-6 rounded-lg bg-orange-50 dark:bg-orange-950/50 text-orange-700 dark:text-orange-300 font-bold flex items-center justify-center shrink-0">1</span>
-                        <div>
-                            <p class="font-semibold text-slate-800 dark:text-slate-100">Ajukan Pendaftaran</p>
-                            <p class="text-slate-500 dark:text-slate-400">Isi formulir ini dan lampirkan LoA / surat penerimaan dari mitra.</p>
-                        </div>
-                    </li>
-                    <li class="flex gap-3">
-                        <span class="w-6 h-6 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 font-bold flex items-center justify-center shrink-0">2</span>
-                        <div>
-                            <p class="font-semibold text-slate-800 dark:text-slate-100">Verifikasi &amp; Penetapan DPL</p>
-                            <p class="text-slate-500 dark:text-slate-400">Kaprodi memverifikasi berkas dan menetapkan Dosen Pembimbing Lapangan.</p>
-                        </div>
-                    </li>
-                    <li class="flex gap-3">
-                        <span class="w-6 h-6 rounded-lg bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 font-bold flex items-center justify-center shrink-0">3</span>
-                        <div>
-                            <p class="font-semibold text-slate-800 dark:text-slate-100">Pengisian Logbook Kegiatan</p>
-                            <p class="text-slate-500 dark:text-slate-400">Catat aktivitas harian/mingguan selama program berlangsung untuk divalidasi DPL &amp; Mitra.</p>
-                        </div>
-                    </li>
-                    <li class="flex gap-3">
-                        <span class="w-6 h-6 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 font-bold flex items-center justify-center shrink-0">4</span>
-                        <div>
-                            <p class="font-semibold text-slate-800 dark:text-slate-100">Laporan Akhir &amp; Konversi SKS</p>
-                            <p class="text-slate-500 dark:text-slate-400">Unggah laporan akhir &amp; sertifikat, lalu unduh Lembar Konversi SKS PDF.</p>
-                        </div>
-                    </li>
-                </ol>
-            </div>
-        </aside>
     </div>
 </x-app-layout>
