@@ -1,0 +1,148 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class MbkmRegistration extends Model
+{
+    public const STATUS_PENDING = 'pending';
+    public const STATUS_REVISION = 'revision';
+    public const STATUS_APPROVED = 'approved';
+    public const STATUS_REJECTED = 'rejected';
+    public const STATUS_COMPLETED = 'completed';
+
+    public const STATUSES = [
+        self::STATUS_PENDING => 'Menunggu Verifikasi',
+        self::STATUS_REVISION => 'Perlu Revisi',
+        self::STATUS_APPROVED => 'Aktif Berjalan',
+        self::STATUS_REJECTED => 'Ditolak',
+        self::STATUS_COMPLETED => 'Selesai',
+    ];
+
+    protected $fillable = [
+        'academic_period_id',
+        'student_id',
+        'supervisor_id',
+        'mitra_user_id',
+        'program_type',
+        'partner_name',
+        'partner_location',
+        'partner_mentor_name',
+        'partner_mentor_contact',
+        'activity_title',
+        'description',
+        'start_date',
+        'end_date',
+        'loa_path',
+        'final_report_path',
+        'certificate_path',
+        'status',
+        'review_notes',
+        'reviewed_by',
+        'reviewed_at',
+        'supervisor_score',
+        'mitra_score',
+        'final_score',
+        'final_grade',
+        'evaluation_notes',
+        'completed_at',
+    ];
+
+    protected $casts = [
+        'start_date' => 'date',
+        'end_date' => 'date',
+        'reviewed_at' => 'datetime',
+        'completed_at' => 'datetime',
+        'supervisor_score' => 'float',
+        'mitra_score' => 'float',
+        'final_score' => 'float',
+    ];
+
+    public function academicPeriod()
+    {
+        return $this->belongsTo(AcademicPeriod::class, 'academic_period_id');
+    }
+
+    public function student()
+    {
+        return $this->belongsTo(User::class, 'student_id');
+    }
+
+    public function supervisor()
+    {
+        return $this->belongsTo(User::class, 'supervisor_id');
+    }
+
+    public function mitraUser()
+    {
+        return $this->belongsTo(User::class, 'mitra_user_id');
+    }
+
+    public function reviewer()
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    public function logbooks()
+    {
+        return $this->hasMany(MbkmLogbook::class, 'mbkm_registration_id')->orderByDesc('log_date')->orderByDesc('id');
+    }
+
+    public function conversions()
+    {
+        return $this->hasMany(MbkmCourseConversion::class, 'mbkm_registration_id')->orderBy('course_code');
+    }
+
+    public function getProgramLabelAttribute(): string
+    {
+        $programs = collect(config('modules.mbkm_programs', []))->keyBy('code');
+
+        return $programs->get($this->program_type)['name'] ?? ucfirst(str_replace('_', ' ', (string) $this->program_type));
+    }
+
+    public function getStatusBadgeAttribute(): array
+    {
+        return match ($this->status) {
+            self::STATUS_APPROVED => ['label' => self::STATUSES[self::STATUS_APPROVED], 'type' => 'blue'],
+            self::STATUS_COMPLETED => ['label' => self::STATUSES[self::STATUS_COMPLETED], 'type' => 'emerald'],
+            self::STATUS_REVISION => ['label' => self::STATUSES[self::STATUS_REVISION], 'type' => 'amber'],
+            self::STATUS_REJECTED => ['label' => self::STATUSES[self::STATUS_REJECTED], 'type' => 'rose'],
+            default => ['label' => self::STATUSES[self::STATUS_PENDING], 'type' => 'amber'],
+        };
+    }
+
+    public function recalculateFinalScore(): void
+    {
+        $sup = $this->supervisor_score;
+        $mitra = $this->mitra_score;
+
+        if ($sup !== null && $mitra !== null) {
+            $final = round(($sup * 0.5) + ($mitra * 0.5), 2);
+        } elseif ($sup !== null) {
+            $final = round($sup, 2);
+        } elseif ($mitra !== null) {
+            $final = round($mitra, 2);
+        } else {
+            $this->final_score = null;
+            $this->final_grade = null;
+            return;
+        }
+
+        $this->final_score = $final;
+        $this->final_grade = self::scoreToGrade($final);
+    }
+
+    public static function scoreToGrade(float $score): string
+    {
+        return match (true) {
+            $score >= 85 => 'A',
+            $score >= 80 => 'B+',
+            $score >= 75 => 'B',
+            $score >= 70 => 'C+',
+            $score >= 60 => 'C',
+            $score >= 50 => 'D',
+            default => 'E',
+        };
+    }
+}

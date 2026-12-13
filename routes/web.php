@@ -53,6 +53,16 @@ Route::middleware('auth')->group(function () {
     Route::post('/perwalian/peta-sebaran/geocode', [App\Http\Controllers\PerwalianMapController::class, 'geocode'])->name('perwalian.map.geocode');
     Route::get('/perwalian/grafik', [App\Http\Controllers\PerwalianAnalyticsController::class, 'index'])->name('perwalian.analytics.index');
     Route::get('/mbkm', [App\Http\Controllers\MbkmController::class, 'index'])->name('mbkm.index');
+    Route::post('/mbkm/registrations', [App\Http\Controllers\MbkmController::class, 'store'])->name('mbkm.registrations.store');
+    Route::get('/mbkm/registrations/{registration}', [App\Http\Controllers\MbkmController::class, 'show'])->name('mbkm.registrations.show');
+    Route::post('/mbkm/registrations/{registration}/review', [App\Http\Controllers\MbkmController::class, 'review'])->name('mbkm.registrations.review');
+    Route::post('/mbkm/registrations/{registration}/logbooks', [App\Http\Controllers\MbkmController::class, 'storeLogbook'])->name('mbkm.logbooks.store');
+    Route::post('/mbkm/logbooks/{logbook}/review', [App\Http\Controllers\MbkmController::class, 'reviewLogbook'])->name('mbkm.logbooks.review');
+    Route::post('/mbkm/registrations/{registration}/final-submission', [App\Http\Controllers\MbkmController::class, 'submitFinal'])->name('mbkm.registrations.final-submission');
+    Route::post('/mbkm/registrations/{registration}/evaluate', [App\Http\Controllers\MbkmController::class, 'evaluate'])->name('mbkm.registrations.evaluate');
+    Route::post('/mbkm/registrations/{registration}/conversions', [App\Http\Controllers\MbkmController::class, 'storeConversion'])->name('mbkm.conversions.store');
+    Route::delete('/mbkm/conversions/{conversion}', [App\Http\Controllers\MbkmController::class, 'destroyConversion'])->name('mbkm.conversions.destroy');
+    Route::get('/mbkm/registrations/{registration}/conversion-pdf', [App\Http\Controllers\MbkmController::class, 'printConversionPdf'])->name('mbkm.registrations.conversion-pdf');
 
     Route::get('/users/{user}/avatar', [App\Http\Controllers\UserController::class, 'avatar'])
         ->name('users.avatar');

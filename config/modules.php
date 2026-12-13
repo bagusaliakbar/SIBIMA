@@ -23,9 +23,9 @@ return [
             'tagline' => '8 BKP Kemendikbudristek & KP',
             'description' => 'Pengajuan 8 kegiatan MBKM & Kerja Praktik, bimbingan dosen dan pembimbing lapangan/mitra, logbook, hingga konversi SKS.',
             'route' => 'mbkm.index',
-            'badge' => 'Coming Soon',
+            'badge' => 'Aktif v1.0',
             'accent' => 'emerald',
-            'is_available' => false,
+            'is_available' => true,
             'roles' => ['mahasiswa', 'dosen', 'kaprodi', 'admin', 'mitra'],
         ],
         'skripsi' => [

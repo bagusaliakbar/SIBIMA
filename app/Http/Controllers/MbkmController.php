@@ -3,15 +3,24 @@
 namespace App\Http\Controllers;
 
 use App\Models\AcademicPeriod;
+use App\Models\ActivityLog;
+use App\Models\MbkmCourseConversion;
+use App\Models\MbkmLogbook;
+use App\Models\MbkmRegistration;
+use App\Models\User;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
 
 class MbkmController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request): View|RedirectResponse
     {
         $user = Auth::user();
-        if (! in_array($user->role, ['mahasiswa', 'dosen', 'kaprodi', 'admin', 'mitra'], true)) {
+        if (! $user || ! in_array($user->role, ['mahasiswa', 'dosen', 'kaprodi', 'admin', 'mitra'], true)) {
             abort(403);
         }
 
@@ -22,15 +31,458 @@ class MbkmController extends Controller
 
         $request->session()->put('active_module', 'mbkm');
 
-        $activePeriod = null;
-        try {
-            $activePeriod = AcademicPeriod::active();
-        } catch (\Throwable $e) {
-            $activePeriod = null;
+        $periods = AcademicPeriod::orderByDesc('is_active')->orderByDesc('start_date')->get();
+        $activePeriod = AcademicPeriod::active() ?? $periods->first();
+        $programs = config('modules.mbkm_programs', []);
+        $programCodes = collect($programs)->pluck('code')->all();
+
+        $filters = [
+            'period_id' => trim((string) $request->input('period_id', '')),
+            'program_type' => trim((string) $request->input('program_type', '')),
+            'status' => trim((string) $request->input('status', '')),
+            'search' => trim((string) $request->input('search', '')),
+        ];
+
+        $scopedQuery = MbkmRegistration::query()
+            ->with([
+                'academicPeriod:id,name,code',
+                'student:id,name,identifier,study_program,entry_year',
+                'supervisor:id,name,identifier',
+                'mitraUser:id,name',
+            ])
+            ->withCount('logbooks')
+            ->withSum('conversions as total_sks', 'sks');
+
+        $this->applyRoleScope($scopedQuery, $user);
+
+        $allScoped = (clone $scopedQuery)->get(['id', 'status']);
+        $stats = [
+            'total' => $allScoped->count(),
+            'approved' => $allScoped->where('status', MbkmRegistration::STATUS_APPROVED)->count(),
+            'pending' => $allScoped->whereIn('status', [MbkmRegistration::STATUS_PENDING, MbkmRegistration::STATUS_REVISION])->count(),
+            'completed' => $allScoped->where('status', MbkmRegistration::STATUS_COMPLETED)->count(),
+        ];
+
+        $registrations = (clone $scopedQuery)
+            ->when($filters['period_id'] !== '', fn ($q) => $q->where('academic_period_id', (int) $filters['period_id']))
+            ->when($filters['program_type'] !== '' && in_array($filters['program_type'], $programCodes, true), fn ($q) => $q->where('program_type', $filters['program_type']))
+            ->when($filters['status'] !== '', fn ($q) => $q->where('status', $filters['status']))
+            ->when($filters['search'] !== '', function ($q) use ($filters) {
+                $s = $filters['search'];
+                $q->where(function ($sub) use ($s) {
+                    $sub->where('partner_name', 'like', "%{$s}%")
+                        ->orWhere('activity_title', 'like', "%{$s}%")
+                        ->orWhereHas('student', fn ($sq) => $sq->where('name', 'like', "%{$s}%")->orWhere('identifier', 'like', "%{$s}%"));
+                });
+            })
+            ->orderByDesc('created_at')
+            ->paginate(12)
+            ->withQueryString();
+
+        return view('mbkm.index', compact(
+            'user',
+            'periods',
+            'activePeriod',
+            'programs',
+            'filters',
+            'stats',
+            'registrations'
+        ));
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $user = Auth::user();
+        if ($user->role !== 'mahasiswa') {
+            abort(403, 'Hanya mahasiswa yang dapat mengajukan program MBKM / Kerja Praktik.');
         }
 
-        $programs = config('modules.mbkm_programs', []);
+        $programCodes = collect(config('modules.mbkm_programs', []))->pluck('code')->all();
 
-        return view('mbkm.index', compact('user', 'activePeriod', 'programs'));
+        $validated = $request->validate([
+            'academic_period_id' => ['nullable', 'integer', 'exists:academic_periods,id'],
+            'program_type' => ['required', 'string', Rule::in($programCodes)],
+            'partner_name' => ['required', 'string', 'max:200'],
+            'partner_location' => ['nullable', 'string', 'max:255'],
+            'partner_mentor_name' => ['nullable', 'string', 'max:150'],
+            'partner_mentor_contact' => ['nullable', 'string', 'max:100'],
+            'activity_title' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:3000'],
+            'start_date' => ['required', 'date'],
+            'end_date' => ['required', 'date', 'after_or_equal:start_date'],
+            'loa_file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+        ]);
+
+        $loaPath = null;
+        if ($request->hasFile('loa_file')) {
+            $loaPath = $request->file('loa_file')->store('mbkm/loa', 'local');
+        }
+
+        $periodId = $validated['academic_period_id'] ?? AcademicPeriod::active()?->id;
+
+        $registration = MbkmRegistration::create([
+            'academic_period_id' => $periodId,
+            'student_id' => $user->id,
+            'program_type' => $validated['program_type'],
+            'partner_name' => trim($validated['partner_name']),
+            'partner_location' => isset($validated['partner_location']) ? trim($validated['partner_location']) : null,
+            'partner_mentor_name' => isset($validated['partner_mentor_name']) ? trim($validated['partner_mentor_name']) : null,
+            'partner_mentor_contact' => isset($validated['partner_mentor_contact']) ? trim($validated['partner_mentor_contact']) : null,
+            'activity_title' => trim($validated['activity_title']),
+            'description' => $validated['description'] ?? null,
+            'start_date' => $validated['start_date'],
+            'end_date' => $validated['end_date'],
+            'loa_path' => $loaPath,
+            'status' => MbkmRegistration::STATUS_PENDING,
+        ]);
+
+        ActivityLog::log(
+            'Pengajuan MBKM',
+            "Mahasiswa mengajukan program {$registration->program_label} di {$registration->partner_name}.",
+            'MBKM',
+            $registration
+        );
+
+        return redirect()->route('mbkm.registrations.show', $registration)
+            ->with('success', 'Pengajuan MBKM / Praktik Kerja berhasil dikirim dan menunggu verifikasi Kaprodi.');
+    }
+
+    public function show(MbkmRegistration $registration): View
+    {
+        $user = Auth::user();
+        $this->authorizeRegistrationAccess($registration, $user);
+
+        request()->session()->put('active_module', 'mbkm');
+
+        $registration->load([
+            'academicPeriod',
+            'student:id,name,identifier,study_program,entry_year,email,phone_number',
+            'supervisor:id,name,identifier',
+            'mitraUser:id,name,email',
+            'reviewer:id,name',
+            'logbooks.reviewer:id,name',
+            'conversions.approver:id,name',
+        ]);
+
+        $isManager = in_array($user->role, ['admin', 'kaprodi'], true);
+        $supervisors = $isManager
+            ? User::whereIn('role', ['dosen', 'kaprodi'])->where('is_active', true)->orderBy('name')->get(['id', 'name', 'identifier'])
+            : collect();
+        $mitraUsers = $isManager
+            ? User::where('role', 'mitra')->where('is_active', true)->orderBy('name')->get(['id', 'name', 'email'])
+            : collect();
+
+        $totalLogbookHours = (float) $registration->logbooks->sum('hours');
+        $approvedLogbooksCount = $registration->logbooks->where('status', MbkmLogbook::STATUS_APPROVED)->count();
+        $totalConvertedSks = (int) $registration->conversions->sum('sks');
+
+        return view('mbkm.show', compact(
+            'user',
+            'registration',
+            'isManager',
+            'supervisors',
+            'mitraUsers',
+            'totalLogbookHours',
+            'approvedLogbooksCount',
+            'totalConvertedSks'
+        ));
+    }
+
+    public function review(Request $request, MbkmRegistration $registration): RedirectResponse
+    {
+        $user = Auth::user();
+        if (! in_array($user->role, ['admin', 'kaprodi'], true)) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'status' => ['required', Rule::in(array_keys(MbkmRegistration::STATUSES))],
+            'supervisor_id' => ['nullable', 'integer', 'exists:users,id'],
+            'mitra_user_id' => ['nullable', 'integer', 'exists:users,id'],
+            'review_notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $registration->update([
+            'status' => $validated['status'],
+            'supervisor_id' => $validated['supervisor_id'] ?? $registration->supervisor_id,
+            'mitra_user_id' => $validated['mitra_user_id'] ?? $registration->mitra_user_id,
+            'review_notes' => $validated['review_notes'] ?? $registration->review_notes,
+            'reviewed_by' => $user->id,
+            'reviewed_at' => now(),
+            'completed_at' => $validated['status'] === MbkmRegistration::STATUS_COMPLETED ? ($registration->completed_at ?? now()) : $registration->completed_at,
+        ]);
+
+        ActivityLog::log(
+            'Verifikasi MBKM',
+            "Status pengajuan {$registration->student?->name} diubah menjadi {$registration->status_badge['label']}.",
+            'MBKM',
+            $registration
+        );
+
+        return redirect()->route('mbkm.registrations.show', $registration)
+            ->with('success', 'Verifikasi dan penetapan pembimbing MBKM berhasil disimpan.');
+    }
+
+    public function storeLogbook(Request $request, MbkmRegistration $registration): RedirectResponse
+    {
+        $user = Auth::user();
+        if ($user->role !== 'mahasiswa' || (int) $registration->student_id !== (int) $user->id) {
+            abort(403);
+        }
+
+        if (! in_array($registration->status, [MbkmRegistration::STATUS_APPROVED, MbkmRegistration::STATUS_COMPLETED], true)) {
+            return redirect()->route('mbkm.registrations.show', $registration)
+                ->with('error', 'Logbook hanya dapat diisi setelah pengajuan MBKM berstatus Aktif Berjalan.');
+        }
+
+        $validated = $request->validate([
+            'log_date' => ['required', 'date'],
+            'week_number' => ['nullable', 'integer', 'min:1', 'max:52'],
+            'hours' => ['required', 'numeric', 'min:0.5', 'max:24'],
+            'activity_summary' => ['required', 'string', 'min:5', 'max:3000'],
+            'output_notes' => ['nullable', 'string', 'max:1500'],
+            'attachment_file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+        ]);
+
+        $attachmentPath = $request->hasFile('attachment_file')
+            ? $request->file('attachment_file')->store('mbkm/logbooks', 'local')
+            : null;
+
+        MbkmLogbook::create([
+            'mbkm_registration_id' => $registration->id,
+            'student_id' => $user->id,
+            'log_date' => $validated['log_date'],
+            'week_number' => $validated['week_number'] ?? null,
+            'hours' => $validated['hours'],
+            'activity_summary' => trim($validated['activity_summary']),
+            'output_notes' => isset($validated['output_notes']) ? trim($validated['output_notes']) : null,
+            'attachment_path' => $attachmentPath,
+            'status' => MbkmLogbook::STATUS_PENDING,
+        ]);
+
+        return redirect()->route('mbkm.registrations.show', $registration)
+            ->with('success', 'Catatan logbook kegiatan berhasil ditambahkan.');
+    }
+
+    public function reviewLogbook(Request $request, MbkmLogbook $logbook): RedirectResponse
+    {
+        $user = Auth::user();
+        $registration = $logbook->registration;
+
+        if (! $this->canEvaluateOrReview($registration, $user)) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'status' => ['required', Rule::in([MbkmLogbook::STATUS_APPROVED, MbkmLogbook::STATUS_REVISION])],
+            'reviewer_notes' => ['nullable', 'string', 'max:1500'],
+        ]);
+
+        $logbook->update([
+            'status' => $validated['status'],
+            'reviewer_notes' => $validated['reviewer_notes'] ?? null,
+            'reviewed_by' => $user->id,
+            'reviewed_at' => now(),
+        ]);
+
+        return redirect()->route('mbkm.registrations.show', $registration)
+            ->with('success', 'Status validasi logbook berhasil diperbarui.');
+    }
+
+    public function submitFinal(Request $request, MbkmRegistration $registration): RedirectResponse
+    {
+        $user = Auth::user();
+        if ($user->role !== 'mahasiswa' || (int) $registration->student_id !== (int) $user->id) {
+            abort(403);
+        }
+
+        $request->validate([
+            'final_report_file' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
+            'certificate_file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+        ]);
+
+        $updates = [];
+        if ($request->hasFile('final_report_file')) {
+            $updates['final_report_path'] = $request->file('final_report_file')->store('mbkm/reports', 'local');
+        }
+        if ($request->hasFile('certificate_file')) {
+            $updates['certificate_path'] = $request->file('certificate_file')->store('mbkm/certificates', 'local');
+        }
+
+        if (empty($updates)) {
+            return redirect()->route('mbkm.registrations.show', $registration)
+                ->with('error', 'Pilih minimal satu berkas Laporan Akhir atau Sertifikat untuk diunggah.');
+        }
+
+        $registration->update($updates);
+
+        return redirect()->route('mbkm.registrations.show', $registration)
+            ->with('success', 'Dokumen akhir MBKM berhasil diunggah.');
+    }
+
+    public function evaluate(Request $request, MbkmRegistration $registration): RedirectResponse
+    {
+        $user = Auth::user();
+        if (! $this->canEvaluateOrReview($registration, $user)) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'supervisor_score' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'mitra_score' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'evaluation_notes' => ['nullable', 'string', 'max:2000'],
+            'mark_completed' => ['nullable', 'boolean'],
+        ]);
+
+        $isManager = in_array($user->role, ['admin', 'kaprodi'], true);
+
+        if (($isManager || (int) $registration->supervisor_id === (int) $user->id) && array_key_exists('supervisor_score', $validated) && $validated['supervisor_score'] !== null) {
+            $registration->supervisor_score = (float) $validated['supervisor_score'];
+        }
+
+        if (($isManager || (int) $registration->mitra_user_id === (int) $user->id) && array_key_exists('mitra_score', $validated) && $validated['mitra_score'] !== null) {
+            $registration->mitra_score = (float) $validated['mitra_score'];
+        }
+
+        if (isset($validated['evaluation_notes'])) {
+            $registration->evaluation_notes = trim((string) $validated['evaluation_notes']);
+        }
+
+        $registration->recalculateFinalScore();
+
+        if ($isManager && $request->boolean('mark_completed')) {
+            $registration->status = MbkmRegistration::STATUS_COMPLETED;
+            $registration->completed_at = $registration->completed_at ?? now();
+        }
+
+        $registration->save();
+
+        ActivityLog::log(
+            'Penilaian MBKM',
+            "Nilai MBKM {$registration->student?->name} diperbarui (Nilai Akhir: {$registration->final_score} / {$registration->final_grade}).",
+            'MBKM',
+            $registration
+        );
+
+        return redirect()->route('mbkm.registrations.show', $registration)
+            ->with('success', 'Nilai evaluasi MBKM berhasil disimpan.');
+    }
+
+    public function storeConversion(Request $request, MbkmRegistration $registration): RedirectResponse
+    {
+        $user = Auth::user();
+        if (! in_array($user->role, ['admin', 'kaprodi'], true)) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'course_code' => ['required', 'string', 'max:30'],
+            'course_name' => ['required', 'string', 'max:200'],
+            'sks' => ['required', 'integer', 'min:1', 'max:24'],
+            'numeric_score' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'grade_letter' => ['nullable', 'string', 'max:5'],
+            'notes' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $numericScore = $validated['numeric_score'] ?? $registration->final_score;
+        $gradeLetter = trim((string) ($validated['grade_letter'] ?? ''));
+        if ($gradeLetter === '' && $numericScore !== null) {
+            $gradeLetter = MbkmRegistration::scoreToGrade((float) $numericScore);
+        }
+
+        MbkmCourseConversion::create([
+            'mbkm_registration_id' => $registration->id,
+            'course_code' => strtoupper(trim($validated['course_code'])),
+            'course_name' => trim($validated['course_name']),
+            'sks' => (int) $validated['sks'],
+            'numeric_score' => $numericScore,
+            'grade_letter' => $gradeLetter !== '' ? strtoupper($gradeLetter) : null,
+            'notes' => isset($validated['notes']) ? trim($validated['notes']) : null,
+            'approved_by' => $user->id,
+        ]);
+
+        return redirect()->route('mbkm.registrations.show', $registration)
+            ->with('success', 'Mata kuliah konversi SKS MBKM berhasil ditambahkan.');
+    }
+
+    public function destroyConversion(MbkmCourseConversion $conversion): RedirectResponse
+    {
+        $user = Auth::user();
+        if (! in_array($user->role, ['admin', 'kaprodi'], true)) {
+            abort(403);
+        }
+
+        $registrationId = $conversion->mbkm_registration_id;
+        $conversion->delete();
+
+        return redirect()->route('mbkm.registrations.show', $registrationId)
+            ->with('success', 'Mata kuliah konversi SKS berhasil dihapus.');
+    }
+
+    public function printConversionPdf(MbkmRegistration $registration)
+    {
+        $user = Auth::user();
+        $this->authorizeRegistrationAccess($registration, $user);
+
+        $registration->load([
+            'academicPeriod',
+            'student:id,name,identifier,study_program,entry_year',
+            'supervisor:id,name,identifier',
+            'mitraUser:id,name',
+            'conversions',
+        ]);
+
+        $totalSks = (int) $registration->conversions->sum('sks');
+
+        $pdf = Pdf::loadView('mbkm.pdf_conversion', compact('registration', 'totalSks'))
+            ->setPaper('a4', 'portrait');
+
+        $npm = preg_replace('/[^a-zA-Z0-9_-]/', '', (string) ($registration->student?->identifier ?? 'mahasiswa'));
+
+        return $pdf->stream("konversi-sks-mbkm-{$npm}.pdf");
+    }
+
+    private function applyRoleScope($query, User $user): void
+    {
+        if ($user->role === 'mahasiswa') {
+            $query->where('student_id', $user->id);
+        } elseif ($user->role === 'dosen') {
+            $query->where('supervisor_id', $user->id);
+        } elseif ($user->role === 'mitra') {
+            $query->where('mitra_user_id', $user->id);
+        }
+    }
+
+    private function authorizeRegistrationAccess(MbkmRegistration $registration, User $user): void
+    {
+        if (in_array($user->role, ['admin', 'kaprodi'], true)) {
+            return;
+        }
+        if ($user->role === 'mahasiswa' && (int) $registration->student_id === (int) $user->id) {
+            return;
+        }
+        if ($user->role === 'dosen' && (int) $registration->supervisor_id === (int) $user->id) {
+            return;
+        }
+        if ($user->role === 'mitra' && (int) $registration->mitra_user_id === (int) $user->id) {
+            return;
+        }
+
+        abort(403);
+    }
+
+    private function canEvaluateOrReview(MbkmRegistration $registration, User $user): bool
+    {
+        if (in_array($user->role, ['admin', 'kaprodi'], true)) {
+            return true;
+        }
+        if ($user->role === 'dosen' && (int) $registration->supervisor_id === (int) $user->id) {
+            return true;
+        }
+        if ($user->role === 'mitra' && (int) $registration->mitra_user_id === (int) $user->id) {
+            return true;
+        }
+
+        return false;
     }
 }

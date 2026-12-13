@@ -1,0 +1,131 @@
+<?php
+
+use App\Models\AcademicPeriod;
+use App\Models\MbkmCourseConversion;
+use App\Models\MbkmLogbook;
+use App\Models\MbkmRegistration;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+
+uses(RefreshDatabase::class);
+
+test('mbkm phase 1 end-to-end workflow covers registration, approval, logbook, evaluation, conversion, and pdf', function () {
+    Storage::fake('local');
+
+    $period = AcademicPeriod::create([
+        'code' => '20261',
+        'name' => '2026/2027 Ganjil',
+        'academic_year' => '2026/2027',
+        'semester' => 'ganjil',
+        'start_date' => '2026-09-01',
+        'end_date' => '2027-01-31',
+        'is_active' => true,
+    ]);
+
+    $kaprodi = User::factory()->create(['role' => 'kaprodi', 'is_active' => true]);
+    $dosen = User::factory()->create(['role' => 'dosen', 'name' => 'Dosen DPL', 'is_active' => true]);
+    $otherDosen = User::factory()->create(['role' => 'dosen', 'name' => 'Dosen Lain', 'is_active' => true]);
+    $mitra = User::factory()->create(['role' => 'mitra', 'name' => 'Mentor PT Subang Tech', 'is_active' => true]);
+    $student = User::factory()->create(['role' => 'mahasiswa', 'identifier' => 'D1A230001', 'is_active' => true]);
+    $otherStudent = User::factory()->create(['role' => 'mahasiswa', 'identifier' => 'D1A230002', 'is_active' => true]);
+
+    // 1. Student registers for Magang / Praktik Kerja
+    $this->actingAs($student)
+        ->post(route('mbkm.registrations.store'), [
+            'academic_period_id' => $period->id,
+            'program_type' => 'magang',
+            'activity_title' => 'Backend Developer Intern',
+            'partner_name' => 'PT Subang Tech',
+            'partner_location' => 'Kab. Subang',
+            'partner_mentor_name' => 'Budi Santoso',
+            'start_date' => '2026-09-01',
+            'end_date' => '2026-12-31',
+            'loa_file' => UploadedFile::fake()->create('loa.pdf', 100, 'application/pdf'),
+        ])
+        ->assertRedirect();
+
+    $reg = MbkmRegistration::where('student_id', $student->id)->first();
+    expect($reg)->not->toBeNull()
+        ->and($reg->status)->toBe(MbkmRegistration::STATUS_PENDING)
+        ->and($reg->loa_path)->not->toBeNull();
+
+    // Other student and unassigned dosen cannot view it
+    $this->actingAs($otherStudent)->get(route('mbkm.registrations.show', $reg))->assertForbidden();
+    $this->actingAs($otherDosen)->get(route('mbkm.registrations.show', $reg))->assertForbidden();
+
+    // 2. Kaprodi approves and assigns DPL & Mitra
+    $this->actingAs($kaprodi)
+        ->post(route('mbkm.registrations.review', $reg), [
+            'status' => MbkmRegistration::STATUS_APPROVED,
+            'supervisor_id' => $dosen->id,
+            'mitra_user_id' => $mitra->id,
+            'review_notes' => 'Disetujui untuk pelaksanaan KP semester ganjil.',
+        ])
+        ->assertRedirect(route('mbkm.registrations.show', $reg));
+
+    $reg->refresh();
+    expect($reg->status)->toBe(MbkmRegistration::STATUS_APPROVED)
+        ->and((int) $reg->supervisor_id)->toBe($dosen->id)
+        ->and((int) $reg->mitra_user_id)->toBe($mitra->id);
+
+    // 3. Student submits logbook & assigned Mitra approves it
+    $this->actingAs($student)
+        ->post(route('mbkm.logbooks.store', $reg), [
+            'log_date' => '2026-09-07',
+            'week_number' => 1,
+            'hours' => 8,
+            'activity_summary' => 'Setup database dan API autentikasi sistem ERP.',
+        ])
+        ->assertRedirect(route('mbkm.registrations.show', $reg));
+
+    $logbook = MbkmLogbook::where('mbkm_registration_id', $reg->id)->first();
+    expect($logbook)->not->toBeNull();
+
+    $this->actingAs($mitra)
+        ->post(route('mbkm.logbooks.review', $logbook), [
+            'status' => MbkmLogbook::STATUS_APPROVED,
+            'reviewer_notes' => 'Pekerjaan rapi dan sesuai target.',
+        ])
+        ->assertRedirect(route('mbkm.registrations.show', $reg));
+
+    expect($logbook->fresh()->status)->toBe(MbkmLogbook::STATUS_APPROVED);
+
+    // 4. Student uploads final report; Mitra + Dosen submit scores
+    $this->actingAs($student)
+        ->post(route('mbkm.registrations.final-submission', $reg), [
+            'final_report_file' => UploadedFile::fake()->create('laporan.pdf', 200, 'application/pdf'),
+        ])
+        ->assertRedirect(route('mbkm.registrations.show', $reg));
+
+    $this->actingAs($mitra)
+        ->post(route('mbkm.registrations.evaluate', $reg), ['mitra_score' => 90])
+        ->assertRedirect(route('mbkm.registrations.show', $reg));
+
+    $this->actingAs($dosen)
+        ->post(route('mbkm.registrations.evaluate', $reg), ['supervisor_score' => 86])
+        ->assertRedirect(route('mbkm.registrations.show', $reg));
+
+    $reg->refresh();
+    expect((float) $reg->final_score)->toBe(88.0)
+        ->and($reg->final_grade)->toBe('A');
+
+    // 5. Kaprodi adds SKS conversion & marks completed, then downloads PDF
+    $this->actingAs($kaprodi)
+        ->post(route('mbkm.conversions.store', $reg), [
+            'course_code' => 'SI401',
+            'course_name' => 'Kerja Praktik / Magang Industri',
+            'sks' => 4,
+        ])
+        ->assertRedirect(route('mbkm.registrations.show', $reg));
+
+    $conv = MbkmCourseConversion::where('mbkm_registration_id', $reg->id)->first();
+    expect($conv)->not->toBeNull()
+        ->and($conv->grade_letter)->toBe('A');
+
+    $this->actingAs($student)
+        ->get(route('mbkm.registrations.conversion-pdf', $reg))
+        ->assertOk()
+        ->assertHeader('content-type', 'application/pdf');
+});

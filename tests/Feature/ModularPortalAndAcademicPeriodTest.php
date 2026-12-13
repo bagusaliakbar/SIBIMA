@@ -40,7 +40,7 @@ test('mahasiswa sees perwalian active and mbkm coming soon non-clickable card wh
     $portalResponse->assertSee('2026/2027 Ganjil');
     $portalResponse->assertSee('href="' . route('portal.switch', 'skripsi') . '"', false);
     $portalResponse->assertSee('href="' . route('portal.switch', 'perwalian') . '"', false);
-    $portalResponse->assertDontSee('href="' . route('portal.switch', 'mbkm') . '"', false);
+    $portalResponse->assertSee('href="' . route('portal.switch', 'mbkm') . '"', false);
 
     $this->actingAs($student)
         ->get(route('portal.switch', 'perwalian'))
@@ -53,13 +53,12 @@ test('mahasiswa sees perwalian active and mbkm coming soon non-clickable card wh
 
     $this->actingAs($student)
         ->get(route('portal.switch', 'mbkm'))
-        ->assertRedirect(route('portal.index'))
-        ->assertSessionHas('info');
+        ->assertRedirect(route('mbkm.index'));
 
     $this->actingAs($student)
         ->get(route('mbkm.index'))
-        ->assertRedirect(route('portal.index'))
-        ->assertSessionHas('info');
+        ->assertOk()
+        ->assertSee('MBKM &amp; Praktik Kerja (KP)', false);
 
     $this->actingAs($student)
         ->get(route('portal.switch', 'skripsi'))
@@ -79,7 +78,8 @@ test('mitra role only sees mbkm coming soon card on portal and is blocked from s
     $portalRes = $this->actingAs($mitra)->get(route('portal.index'));
     $portalRes->assertOk();
     $portalRes->assertSee('MBKM &amp; Praktik Kerja', false);
-    $portalRes->assertSee('Coming Soon');
+    $portalRes->assertSee('href="' . route('portal.switch', 'mbkm') . '"', false);
+    $portalRes->assertDontSee('Coming Soon');
     $portalRes->assertDontSee('Bimbingan Tugas Akhir');
     $portalRes->assertDontSee('Bimbingan Akademik &amp; Non Akademik', false);
     $portalRes->assertDontSee('Dashboard Eksekutif');
@@ -94,8 +94,7 @@ test('mitra role only sees mbkm coming soon card on portal and is blocked from s
 
     $this->actingAs($mitra)
         ->get(route('portal.switch', 'mbkm'))
-        ->assertRedirect(route('portal.index'))
-        ->assertSessionHas('info');
+        ->assertRedirect(route('mbkm.index'));
 });
 
 test('admin and kaprodi can create update activate and safely delete academic periods', function () {

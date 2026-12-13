@@ -1,0 +1,399 @@
+<x-app-layout>
+    <x-slot name="header">
+        <div class="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <x-breadcrumb :items="[
+                    ['label' => 'Portal Modul', 'route' => route('portal.index')],
+                    ['label' => 'MBKM & Praktik Kerja', 'route' => route('mbkm.index')],
+                    ['label' => 'Detail Kegiatan', 'route' => null],
+                ]" />
+                <div class="flex flex-wrap items-center gap-2.5 mt-1">
+                    <h1 class="text-xl sm:text-2xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">
+                        {{ $registration->activity_title }}
+                    </h1>
+                    <x-status-badge :type="$registration->status_badge['type']" :label="$registration->status_badge['label']" />
+                </div>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                    {{ $registration->program_label }} &middot; {{ $registration->partner_name }}
+                </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                <a href="{{ route('mbkm.index') }}" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-2">
+                    &larr; Kembali
+                </a>
+                <a href="{{ route('mbkm.registrations.conversion-pdf', $registration) }}" target="_blank"
+                   class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                    <span>Cetak Konversi SKS PDF</span>
+                </a>
+            </div>
+        </div>
+    </x-slot>
+
+    <div class="space-y-6 pb-12" x-data="{ tab: 'overview' }">
+        @if(session('success'))
+            <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-xs sm:text-sm font-semibold text-emerald-800 dark:text-emerald-200">
+                {{ session('success') }}
+            </div>
+        @endif
+        @if(session('error'))
+            <div class="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-xs sm:text-sm font-semibold text-rose-800 dark:text-rose-200">
+                {{ session('error') }}
+            </div>
+        @endif
+
+        {{-- Summary Strip --}}
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                <p class="text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400">Mahasiswa</p>
+                <p class="text-sm font-bold text-slate-800 dark:text-slate-100 mt-1">{{ $registration->student?->name }}</p>
+                <p class="text-[11px] font-mono text-slate-500 dark:text-slate-400">{{ $registration->student?->identifier ?? '-' }}</p>
+            </div>
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                <p class="text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400">Logbook Kegiatan</p>
+                <p class="text-sm font-bold text-slate-800 dark:text-slate-100 mt-1">{{ $registration->logbooks->count() }} entri ({{ $approvedLogbooksCount }} disetujui)</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Total {{ number_format($totalLogbookHours, 1) }} jam</p>
+            </div>
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                <p class="text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400">Nilai Akhir</p>
+                <p class="text-sm font-bold text-emerald-600 dark:text-emerald-400 mt-1">
+                    {{ $registration->final_score !== null ? number_format($registration->final_score, 2) . ' (' . $registration->final_grade . ')' : 'Belum dinilai' }}
+                </p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">DPL: {{ $registration->supervisor_score ?? '-' }} &middot; Mitra: {{ $registration->mitra_score ?? '-' }}</p>
+            </div>
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                <p class="text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400">Konversi SKS</p>
+                <p class="text-sm font-bold text-blue-600 dark:text-blue-400 mt-1">{{ $totalConvertedSks }} SKS</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">{{ $registration->conversions->count() }} mata kuliah</p>
+            </div>
+        </section>
+
+        {{-- Segmented Tabs --}}
+        <div class="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700">
+            @foreach([
+                'overview' => 'Detail & Verifikasi',
+                'logbooks' => 'Logbook (' . $registration->logbooks->count() . ')',
+                'evaluation' => 'Laporan & Penilaian',
+                'conversions' => 'Konversi SKS (' . $totalConvertedSks . ' SKS)',
+            ] as $key => $label)
+                <button type="button" @click="tab = '{{ $key }}'"
+                        :class="tab === '{{ $key }}' ? 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'"
+                        class="h-9 px-3.5 rounded-lg text-xs font-semibold transition-all cursor-pointer">
+                    {{ $label }}
+                </button>
+            @endforeach
+        </div>
+
+        {{-- Tab 1: Overview & Kaprodi Review --}}
+        <section x-show="tab === 'overview'" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-4">
+                <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Informasi Program &amp; Mitra</h2>
+                <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                    <div>
+                        <dt class="text-slate-500 dark:text-slate-400">Periode Akademik</dt>
+                        <dd class="font-semibold text-slate-800 dark:text-slate-100 mt-0.5">{{ $registration->academicPeriod?->name ?? '-' }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-slate-500 dark:text-slate-400">Rentang Pelaksanaan</dt>
+                        <dd class="font-semibold text-slate-800 dark:text-slate-100 mt-0.5">{{ $registration->start_date->format('d M Y') }} s.d. {{ $registration->end_date->format('d M Y') }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-slate-500 dark:text-slate-400">Lokasi Mitra</dt>
+                        <dd class="font-semibold text-slate-800 dark:text-slate-100 mt-0.5">{{ $registration->partner_location ?: '-' }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-slate-500 dark:text-slate-400">Pembimbing Lapangan</dt>
+                        <dd class="font-semibold text-slate-800 dark:text-slate-100 mt-0.5">{{ $registration->partner_mentor_name ?: '-' }} {{ $registration->partner_mentor_contact ? '(' . $registration->partner_mentor_contact . ')' : '' }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-slate-500 dark:text-slate-400">Dosen Pembimbing (DPL)</dt>
+                        <dd class="font-semibold text-slate-800 dark:text-slate-100 mt-0.5">{{ $registration->supervisor?->name ?? 'Belum ditetapkan' }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-slate-500 dark:text-slate-400">Akun Mitra SIBIMA</dt>
+                        <dd class="font-semibold text-slate-800 dark:text-slate-100 mt-0.5">{{ $registration->mitraUser?->name ?? 'Belum ditautkan' }}</dd>
+                    </div>
+                </dl>
+
+                @if($registration->description)
+                    <div class="pt-3 border-t border-slate-100 dark:border-slate-800">
+                        <p class="text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Deskripsi Kegiatan</p>
+                        <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line">{{ $registration->description }}</p>
+                    </div>
+                @endif
+
+                <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap gap-2">
+                    @if($registration->loa_path)
+                        <a href="{{ route('download.private', ['path' => $registration->loa_path]) }}" target="_blank"
+                           class="h-9 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5">
+                            Unduh LoA / Surat Penerimaan
+                        </a>
+                    @endif
+                    @if($registration->final_report_path)
+                        <a href="{{ route('download.private', ['path' => $registration->final_report_path]) }}" target="_blank"
+                           class="h-9 px-3.5 rounded-xl bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/50 text-xs font-semibold text-blue-700 dark:text-blue-300 inline-flex items-center gap-1.5">
+                            Unduh Laporan Akhir
+                        </a>
+                    @endif
+                    @if($registration->certificate_path)
+                        <a href="{{ route('download.private', ['path' => $registration->certificate_path]) }}" target="_blank"
+                           class="h-9 px-3.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 text-xs font-semibold text-emerald-700 dark:text-emerald-300 inline-flex items-center gap-1.5">
+                            Unduh Sertifikat
+                        </a>
+                    @endif
+                </div>
+            </div>
+
+            <div class="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-4">
+                <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Verifikasi &amp; Penetapan Pembimbing</h2>
+                @if($isManager)
+                    <form action="{{ route('mbkm.registrations.review', $registration) }}" method="POST" class="space-y-3.5">
+                        @csrf
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Status Pengajuan</label>
+                            <select name="status" class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
+                                @foreach(\App\Models\MbkmRegistration::STATUSES as $k => $lbl)
+                                    <option value="{{ $k }}" @selected($registration->status === $k)>{{ $lbl }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Dosen Pembimbing Lapangan (DPL)</label>
+                            <select name="supervisor_id" class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
+                                <option value="">-- Pilih Dosen --</option>
+                                @foreach($supervisors as $sup)
+                                    <option value="{{ $sup->id }}" @selected((int) $registration->supervisor_id === (int) $sup->id)>{{ $sup->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Akun Mitra / Pembimbing Lapangan</label>
+                            <select name="mitra_user_id" class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
+                                <option value="">-- Opsional: Tautkan Akun Mitra --</option>
+                                @foreach($mitraUsers as $m)
+                                    <option value="{{ $m->id }}" @selected((int) $registration->mitra_user_id === (int) $m->id)>{{ $m->name }} ({{ $m->email }})</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Catatan Verifikasi</label>
+                            <textarea name="review_notes" rows="3" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 p-3">{{ old('review_notes', $registration->review_notes) }}</textarea>
+                        </div>
+                        <button type="submit" class="w-full h-10 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">
+                            Simpan Verifikasi &amp; Pembimbing
+                        </button>
+                    </form>
+                @else
+                    <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 text-xs space-y-2">
+                        <p class="font-semibold text-slate-700 dark:text-slate-200">Catatan Kaprodi / Admin:</p>
+                        <p class="text-slate-600 dark:text-slate-300">{{ $registration->review_notes ?: 'Belum ada catatan verifikasi.' }}</p>
+                    </div>
+                @endif
+            </div>
+        </section>
+
+        {{-- Tab 2: Logbooks --}}
+        <section x-show="tab === 'logbooks'" x-cloak class="space-y-6">
+            @if($user->role === 'mahasiswa' && in_array($registration->status, [\App\Models\MbkmRegistration::STATUS_APPROVED, \App\Models\MbkmRegistration::STATUS_COMPLETED], true))
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm">
+                    <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100 mb-4">Tambah Catatan Logbook Kegiatan</h2>
+                    <form action="{{ route('mbkm.logbooks.store', $registration) }}" method="POST" enctype="multipart/form-data" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        @csrf
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Tanggal <span class="text-rose-600">*</span></label>
+                            <input type="date" name="log_date" value="{{ now()->toDateString() }}" required class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Minggu Ke-</label>
+                            <input type="number" name="week_number" min="1" max="52" placeholder="1" class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Durasi (Jam) <span class="text-rose-600">*</span></label>
+                            <input type="number" name="hours" step="0.5" min="0.5" max="24" value="8" required class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3">
+                        </div>
+                        <div class="sm:col-span-3">
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Uraian Kegiatan <span class="text-rose-600">*</span></label>
+                            <textarea name="activity_summary" rows="2" required placeholder="Jelaskan aktivitas dan progres pekerjaan..." class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs p-3"></textarea>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Output / Bukti Lampiran (Opsional)</label>
+                            <input type="file" name="attachment_file" accept=".pdf,.jpg,.jpeg,.png" class="w-full text-xs text-slate-600 dark:text-slate-300">
+                        </div>
+                        <div class="flex items-end justify-end">
+                            <button type="submit" class="h-10 px-5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">
+                                Simpan Logbook
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            @endif
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm divide-y divide-slate-100 dark:divide-slate-800">
+                @forelse($registration->logbooks as $log)
+                    <div class="p-5 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 text-xs">
+                                <span class="font-bold text-slate-800 dark:text-slate-100">{{ $log->log_date->format('d M Y') }}</span>
+                                @if($log->week_number)
+                                    <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold">Minggu {{ $log->week_number }}</span>
+                                @endif
+                                <span class="text-slate-500 dark:text-slate-400">{{ number_format($log->hours, 1) }} jam</span>
+                            </div>
+                            <x-status-badge
+                                :type="$log->status === 'approved' ? 'emerald' : ($log->status === 'revision' ? 'rose' : 'amber')"
+                                :label="$log->status === 'approved' ? 'Disetujui' : ($log->status === 'revision' ? 'Perlu Perbaikan' : 'Menunggu Validasi')" />
+                        </div>
+
+                        <p class="text-xs text-slate-700 dark:text-slate-200 leading-relaxed">{{ $log->activity_summary }}</p>
+
+                        @if($log->reviewer_notes)
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Catatan pembimbing ({{ $log->reviewer?->name }}): {{ $log->reviewer_notes }}</p>
+                        @endif
+
+                        @if(in_array($user->role, ['admin', 'kaprodi', 'dosen', 'mitra'], true))
+                            <form action="{{ route('mbkm.logbooks.review', $log) }}" method="POST" class="flex flex-wrap items-center gap-2 pt-2">
+                                @csrf
+                                <input type="text" name="reviewer_notes" value="{{ $log->reviewer_notes }}" placeholder="Catatan validasi (opsional)..."
+                                       class="flex-1 min-w-[200px] h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3">
+                                <button type="submit" name="status" value="approved" class="h-9 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">
+                                    Setujui
+                                </button>
+                                <button type="submit" name="status" value="revision" class="h-9 px-3 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer">
+                                    Revisi
+                                </button>
+                            </form>
+                        @endif
+                    </div>
+                @empty
+                    <div class="p-8 text-center text-xs text-slate-500 dark:text-slate-400">Belum ada catatan logbook kegiatan.</div>
+                @endforelse
+            </div>
+        </section>
+
+        {{-- Tab 3: Final Report & Evaluation --}}
+        <section x-show="tab === 'evaluation'" x-cloak class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-4">
+                <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Dokumen Laporan Akhir &amp; Sertifikat</h2>
+                @if($user->role === 'mahasiswa')
+                    <form action="{{ route('mbkm.registrations.final-submission', $registration) }}" method="POST" enctype="multipart/form-data" class="space-y-4">
+                        @csrf
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Laporan Akhir MBKM / KP (PDF, maks 10MB)</label>
+                            <input type="file" name="final_report_file" accept=".pdf" class="w-full text-xs text-slate-600 dark:text-slate-300">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Sertifikat / Surat Keterangan Selesai (PDF/Gambar)</label>
+                            <input type="file" name="certificate_file" accept=".pdf,.jpg,.jpeg,.png" class="w-full text-xs text-slate-600 dark:text-slate-300">
+                        </div>
+                        <button type="submit" class="h-10 px-5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">
+                            Unggah Dokumen Akhir
+                        </button>
+                    </form>
+                @else
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Mahasiswa mengunggah laporan akhir dan sertifikat selesai pada bagian ini.</p>
+                @endif
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-4">
+                <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Penilaian Pembimbing &amp; Mitra</h2>
+                @if(in_array($user->role, ['admin', 'kaprodi', 'dosen', 'mitra'], true))
+                    <form action="{{ route('mbkm.registrations.evaluate', $registration) }}" method="POST" class="space-y-3.5">
+                        @csrf
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            @if($isManager || (int) $registration->supervisor_id === (int) $user->id)
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Nilai Dosen Pembimbing (0–100)</label>
+                                    <input type="number" step="0.01" min="0" max="100" name="supervisor_score" value="{{ old('supervisor_score', $registration->supervisor_score) }}"
+                                           class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3.5">
+                                </div>
+                            @endif
+                            @if($isManager || (int) $registration->mitra_user_id === (int) $user->id)
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Nilai Mitra / Lapangan (0–100)</label>
+                                    <input type="number" step="0.01" min="0" max="100" name="mitra_score" value="{{ old('mitra_score', $registration->mitra_score) }}"
+                                           class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3.5">
+                                </div>
+                            @endif
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Catatan Evaluasi</label>
+                            <textarea name="evaluation_notes" rows="2" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs p-3">{{ old('evaluation_notes', $registration->evaluation_notes) }}</textarea>
+                        </div>
+                        @if($isManager)
+                            <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
+                                <input type="checkbox" name="mark_completed" value="1" @checked($registration->status === \App\Models\MbkmRegistration::STATUS_COMPLETED) class="rounded border-slate-300 text-orange-600 focus:ring-orange-500">
+                                <span>Tandai Kegiatan Selesai</span>
+                            </label>
+                        @endif
+                        <button type="submit" class="w-full h-10 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">
+                            Simpan Penilaian
+                        </button>
+                    </form>
+                @else
+                    <p class="text-xs text-slate-600 dark:text-slate-300">
+                        Nilai Akhir Anda: <strong>{{ $registration->final_score ?? '-' }} ({{ $registration->final_grade ?? '-' }})</strong>
+                    </p>
+                @endif
+            </div>
+        </section>
+
+        {{-- Tab 4: Course Conversions --}}
+        <section x-show="tab === 'conversions'" x-cloak class="space-y-6">
+            @if($isManager)
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm">
+                    <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100 mb-4">Tambah Mata Kuliah Konversi SKS</h2>
+                    <form action="{{ route('mbkm.conversions.store', $registration) }}" method="POST" class="grid grid-cols-1 sm:grid-cols-6 gap-3">
+                        @csrf
+                        <input type="text" name="course_code" required placeholder="Kode MK (SI401)" class="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3 font-mono">
+                        <input type="text" name="course_name" required placeholder="Nama Mata Kuliah" class="sm:col-span-2 h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3">
+                        <input type="number" name="sks" min="1" max="24" value="3" required placeholder="SKS" class="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3">
+                        <input type="number" step="0.01" min="0" max="100" name="numeric_score" value="{{ $registration->final_score }}" placeholder="Nilai (0-100)" class="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3">
+                        <button type="submit" class="h-10 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">
+                            + Tambah MK
+                        </button>
+                    </form>
+                </div>
+            @endif
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+                <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-left text-xs">
+                    <thead class="bg-slate-50/70 dark:bg-slate-800/50">
+                        <tr>
+                            <th class="px-5 py-3 font-bold uppercase text-[11px] text-slate-500 dark:text-slate-400">Kode MK</th>
+                            <th class="px-4 py-3 font-bold uppercase text-[11px] text-slate-500 dark:text-slate-400">Mata Kuliah</th>
+                            <th class="px-4 py-3 font-bold uppercase text-[11px] text-slate-500 dark:text-slate-400 text-center">SKS</th>
+                            <th class="px-4 py-3 font-bold uppercase text-[11px] text-slate-500 dark:text-slate-400 text-center">Nilai</th>
+                            @if($isManager)
+                                <th class="px-5 py-3 font-bold uppercase text-[11px] text-slate-500 dark:text-slate-400 text-right">Aksi</th>
+                            @endif
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                        @forelse($registration->conversions as $conv)
+                            <tr>
+                                <td class="px-5 py-3 font-mono text-slate-700 dark:text-slate-200">{{ $conv->course_code }}</td>
+                                <td class="px-4 py-3 font-semibold text-slate-800 dark:text-slate-100">{{ $conv->course_name }}</td>
+                                <td class="px-4 py-3 text-center tabular-nums">{{ $conv->sks }}</td>
+                                <td class="px-4 py-3 text-center font-bold">{{ $conv->numeric_score ?? '-' }} ({{ $conv->grade_letter ?? '-' }})</td>
+                                @if($isManager)
+                                    <td class="px-5 py-3 text-right">
+                                        <form action="{{ route('mbkm.conversions.destroy', $conv) }}" method="POST" class="inline">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="text-rose-600 hover:text-rose-700 text-xs font-semibold cursor-pointer">Hapus</button>
+                                        </form>
+                                    </td>
+                                @endif
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="{{ $isManager ? 5 : 4 }}" class="px-6 py-8 text-center text-xs text-slate-500 dark:text-slate-400">Belum ada mata kuliah konversi SKS.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</x-app-layout>
