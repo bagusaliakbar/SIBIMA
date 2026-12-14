@@ -20,6 +20,11 @@
 
     <div class="space-y-6 pb-12"
          x-data="{
+            viewMode: localStorage.getItem('mbkm_seminar_view') || 'table',
+            switchView(mode) {
+                this.viewMode = mode;
+                localStorage.setItem('mbkm_seminar_view', mode);
+            },
             createModalOpen: false,
             importModalOpen: false,
             editModalOpen: false,
@@ -140,6 +145,21 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <div class="h-10 inline-flex items-center p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
+                        <button type="button" @click="switchView('table')"
+                                :class="viewMode === 'table' ? 'bg-white dark:bg-slate-700 text-orange-600 dark:text-orange-400 shadow-xs' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'"
+                                class="h-full px-3 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-all">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                            <span>Tabel</span>
+                        </button>
+                        <button type="button" @click="switchView('cards')"
+                                :class="viewMode === 'cards' ? 'bg-white dark:bg-slate-700 text-orange-600 dark:text-orange-400 shadow-xs' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'"
+                                class="h-full px-3 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-all">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" /></svg>
+                            <span>Kartu</span>
+                        </button>
+                    </div>
+
                     <a href="{{ route('mbkm.seminars.schedule-pdf', array_filter(['stage' => $activeStage !== 'all' ? $activeStage : null, 'period_id' => $selectedPeriodId ?? 'all'])) }}" target="_blank"
                        class="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-2 transition-colors">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
@@ -204,20 +224,19 @@
                 </form>
             </div>
 
-            {{-- Table --}}
-            <div class="overflow-x-auto">
+            {{-- MODE TABEL --}}
+            <div x-show="viewMode === 'table'" class="overflow-x-auto">
                 <table class="w-full text-left border-collapse text-xs">
                     <thead>
-                        <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                            <th class="py-3 px-4">Jadwal &amp; Lokasi</th>
-                            <th class="py-3 px-4">Mahasiswa &amp; Kegiatan</th>
-                            <th class="py-3 px-4">Tim Penilai</th>
-                            <th class="py-3 px-4">Evaluasi / Nilai</th>
-                            <th class="py-3 px-4">Status</th>
-                            <th class="py-3 px-4 text-right">Aksi</th>
+                        <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-800/70 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            <th class="py-3.5 px-5">Jadwal &amp; Tempat</th>
+                            <th class="py-3.5 px-4">Mahasiswa &amp; Program</th>
+                            <th class="py-3.5 px-4">Tim Penilai</th>
+                            <th class="py-3.5 px-4">Evaluasi &amp; Status</th>
+                            <th class="py-3.5 px-5 text-right">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800/80">
                         @forelse($seminars as $item)
                             @php
                                 $reg = $item->registration;
@@ -226,10 +245,13 @@
                                 $canP2 = $isManager || ((int) $reg?->supervisor2_id === (int) $user->id || (int) $reg?->mitra_user_id === (int) $user->id);
                                 $canEx = $isManager || ($user->role === 'dosen' && (int) $item->examiner_id === (int) $user->id);
                                 $canEvaluate = $canP1 || $canP2 || $canEx;
+                                $isOnlineUrl = $item->room_or_link && preg_match('#^https?://#i', $item->room_or_link);
+                                $sName = $item->student?->name ?? 'Mahasiswa';
+                                $sInitials = collect(explode(' ', trim($sName)))->filter()->take(2)->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))->implode('');
 
                                 $evalPayload = [
                                     'evalUrl' => route('mbkm.seminars.evaluate', $item),
-                                    'studentName' => $item->student?->name ?? '-',
+                                    'studentName' => $sName,
                                     'stage' => $item->stage,
                                     'stageLabel' => $item->stage_label,
                                     'status' => $item->status,
@@ -252,7 +274,7 @@
                                     'room_or_link' => $item->room_or_link,
                                     'examiner_id' => $item->examiner_id,
                                     'status' => $item->status,
-                                    'studentName' => $item->student?->name ?? '-',
+                                    'studentName' => $sName,
                                     'stageLabel' => $item->stage_label,
                                 ];
                                 $slidePayload = [
@@ -261,106 +283,170 @@
                                     'stageLabel' => $item->stage_label,
                                 ];
                             @endphp
-                            <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors">
-                                <td class="py-3.5 px-4 align-top whitespace-nowrap">
-                                    <span class="inline-block mb-1 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase {{ $item->stage === 'uas' ? 'bg-orange-50 text-orange-700 border border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800/60' : 'bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60' }}">
-                                        {{ strtoupper($item->stage) }}
-                                    </span>
-                                    <p class="font-bold text-slate-800 dark:text-slate-100 tabular-nums">{{ $item->seminar_date?->format('d M Y') ?? '-' }}</p>
-                                    @if($item->start_time)
-                                        <p class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">{{ $item->start_time }}{{ $item->end_time ? ' – ' . $item->end_time : '' }} WIB</p>
-                                    @endif
-                                    <p class="text-[11px] text-slate-600 dark:text-slate-300 mt-1">
-                                        {{ \App\Models\MbkmSeminar::DELIVERY_MODES[$item->delivery_mode] ?? $item->delivery_mode }}
-                                        @if($item->room_or_link)
-                                            &middot; {{ $item->room_or_link }}
-                                        @endif
-                                    </p>
-                                </td>
-
-                                <td class="py-3.5 px-4 align-top">
-                                    <p class="font-bold text-slate-800 dark:text-slate-100">{{ $item->student?->name ?? '-' }}</p>
-                                    <p class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">{{ $item->student?->identifier ?? '-' }}</p>
-                                    <p class="text-[11px] text-slate-600 dark:text-slate-300 mt-1">{{ $reg?->program_label ?? '-' }} &middot; {{ $reg?->partner_name ?? '-' }}</p>
-                                    @if($item->presentation_url)
-                                        <a href="{{ $item->presentation_url }}" target="_blank" rel="noopener noreferrer"
-                                           class="inline-flex items-center gap-1 mt-1.5 text-[11px] font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400">
-                                            <span>Slide Presentasi &nearr;</span>
-                                        </a>
-                                    @endif
-                                </td>
-
-                                <td class="py-3.5 px-4 align-top space-y-1 text-[11px]">
-                                    <p><span class="text-slate-500 dark:text-slate-400">P1:</span> <strong class="text-slate-800 dark:text-slate-100">{{ $reg?->supervisor?->name ?? '-' }}</strong></p>
-                                    <p><span class="text-slate-500 dark:text-slate-400">P2:</span> <strong class="text-slate-800 dark:text-slate-100">{{ $reg?->second_supervisor_name ?? '-' }}</strong></p>
-                                    <p><span class="text-slate-500 dark:text-slate-400">Penguji:</span> <strong class="text-slate-800 dark:text-slate-100">{{ $item->examiner?->name ?? '-' }}</strong></p>
-                                </td>
-
-                                <td class="py-3.5 px-4 align-top space-y-1.5 min-w-[200px]">
-                                    @if($item->stage === 'uts')
-                                        <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                                            Tanpa Nilai (Revisi Saja)
-                                        </span>
-                                    @else
-                                        <div class="flex flex-wrap items-center gap-1.5 tabular-nums text-[11px]">
-                                            <span>P1: <strong>{{ $item->supervisor1_score !== null ? number_format($item->supervisor1_score, 1) : '-' }}</strong></span>
-                                            <span>&middot;</span>
-                                            <span>P2: <strong>{{ $item->supervisor2_score !== null ? number_format($item->supervisor2_score, 1) : '-' }}</strong></span>
-                                            <span>&middot;</span>
-                                            <span>Penguji: <strong>{{ $item->examiner_score !== null ? number_format($item->examiner_score, 1) : '-' }}</strong></span>
+                            <tr class="group hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
+                                {{-- 1. Jadwal & Tempat --}}
+                                <td class="py-4 px-5 align-top">
+                                    <div class="flex items-start gap-3">
+                                        <div class="w-11 shrink-0 rounded-xl border text-center overflow-hidden shadow-2xs {{ $item->stage === 'uas' ? 'border-orange-200 dark:border-orange-800/60' : 'border-blue-200 dark:border-blue-800/60' }}">
+                                            <div class="py-0.5 text-[9px] font-extrabold uppercase tracking-wider {{ $item->stage === 'uas' ? 'bg-orange-50 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300' : 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300' }}">
+                                                {{ $item->seminar_date?->locale('id')->translatedFormat('M') ?? '-' }}
+                                            </div>
+                                            <div class="py-1 bg-white dark:bg-slate-900">
+                                                <p class="text-sm font-extrabold text-slate-800 dark:text-slate-100 leading-none tabular-nums">{{ $item->seminar_date?->format('d') ?? '-' }}</p>
+                                                <p class="text-[9px] font-medium text-slate-400 dark:text-slate-500 mt-0.5 tabular-nums">{{ $item->seminar_date?->format('Y') ?? '' }}</p>
+                                            </div>
                                         </div>
-                                        @if($item->final_score !== null)
-                                            <p class="text-xs font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums">
-                                                Akhir: {{ number_format($item->final_score, 2) }} ({{ $item->final_grade }})
-                                            </p>
+
+                                        <div class="min-w-0 space-y-1.5">
+                                            <div class="flex flex-wrap items-center gap-1.5">
+                                                <span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold uppercase {{ $item->stage === 'uas' ? 'bg-orange-100 text-orange-800 dark:bg-orange-950/60 dark:text-orange-300' : 'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300' }}">
+                                                    {{ strtoupper($item->stage) }}
+                                                </span>
+                                                @if($item->start_time)
+                                                    <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
+                                                        <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                                        {{ $item->start_time }}{{ $item->end_time ? ' – ' . $item->end_time : '' }}
+                                                    </span>
+                                                @endif
+                                            </div>
+
+                                            @if($isOnlineUrl)
+                                                <a href="{{ $item->room_or_link }}" target="_blank" rel="noopener noreferrer" title="{{ $item->room_or_link }}"
+                                                   class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 dark:bg-blue-950/40 dark:hover:bg-blue-900/50 dark:text-blue-300 dark:border-blue-800/60 text-[11px] font-semibold transition-colors">
+                                                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
+                                                    <span>Gabung Meeting &nearr;</span>
+                                                </a>
+                                            @else
+                                                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-medium">
+                                                    <svg class="w-3 h-3 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                                                    <span>{{ $item->room_or_link ?: (\App\Models\MbkmSeminar::DELIVERY_MODES[$item->delivery_mode] ?? $item->delivery_mode) }}</span>
+                                                </span>
+                                            @endif
+                                        </div>
+                                    </div>
+                                </td>
+
+                                {{-- 2. Mahasiswa & Program --}}
+                                <td class="py-4 px-4 align-top">
+                                    <div class="flex items-start gap-3">
+                                        <span class="w-9 h-9 rounded-xl bg-orange-50 dark:bg-orange-950/50 border border-orange-200/80 dark:border-orange-800/60 text-orange-700 dark:text-orange-300 text-xs font-extrabold flex items-center justify-center shrink-0">
+                                            {{ $sInitials ?: 'M' }}
+                                        </span>
+                                        <div class="min-w-0 space-y-1">
+                                            <p class="font-bold text-slate-800 dark:text-slate-100 leading-snug">{{ $sName }}</p>
+                                            <div class="flex flex-wrap items-center gap-1.5">
+                                                <span class="font-mono text-[10.5px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 tabular-nums">
+                                                    {{ $item->student?->identifier ?? '-' }}
+                                                </span>
+                                                <span class="text-[11px] text-slate-500 dark:text-slate-400">{{ $reg?->program_label ?? '-' }}</span>
+                                            </div>
+                                            <p class="text-[11px] font-medium text-slate-600 dark:text-slate-300">{{ $reg?->partner_name ?? '-' }}</p>
+                                            @if($item->presentation_url)
+                                                <a href="{{ $item->presentation_url }}" target="_blank" rel="noopener noreferrer"
+                                                   class="inline-flex items-center gap-1 pt-0.5 text-[11px] font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400">
+                                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                                                    <span>Slide Presentasi &nearr;</span>
+                                                </a>
+                                            @endif
+                                        </div>
+                                    </div>
+                                </td>
+
+                                {{-- 3. Tim Penilai --}}
+                                <td class="py-4 px-4 align-top">
+                                    <div class="space-y-1.5 text-[11px]">
+                                        <div class="flex items-center gap-2">
+                                            <span class="w-12 text-center py-0.5 rounded-md font-bold text-[10px] bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60 shrink-0">P1</span>
+                                            <span class="font-semibold text-slate-800 dark:text-slate-100 truncate">{{ $reg?->supervisor?->name ?? '-' }}</span>
+                                        </div>
+                                        <div class="flex items-center gap-2">
+                                            <span class="w-12 text-center py-0.5 rounded-md font-bold text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60 shrink-0">P2</span>
+                                            <span class="font-semibold text-slate-800 dark:text-slate-100 truncate">{{ $reg?->second_supervisor_name ?? '-' }}</span>
+                                        </div>
+                                        <div class="flex items-center gap-2">
+                                            <span class="w-12 text-center py-0.5 rounded-md font-bold text-[10px] bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60 shrink-0">Penguji</span>
+                                            <span class="font-semibold {{ $item->examiner ? 'text-slate-800 dark:text-slate-100' : 'text-slate-400 dark:text-slate-500 font-normal' }} truncate">{{ $item->examiner?->name ?? 'Belum ditetapkan' }}</span>
+                                        </div>
+                                    </div>
+                                </td>
+
+                                {{-- 4. Evaluasi & Status --}}
+                                <td class="py-4 px-4 align-top space-y-2 min-w-[210px]">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <x-status-badge :type="$sBadge['type']" :label="$sBadge['label']" />
+                                        @if($item->stage === 'uts')
+                                            <span class="text-[10.5px] font-medium text-slate-500 dark:text-slate-400">Mode Revisi Saja</span>
+                                        @elseif($item->final_score !== null)
+                                            <span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60 tabular-nums">
+                                                {{ number_format($item->final_score, 2) }} &middot; {{ $item->final_grade }}
+                                            </span>
                                         @endif
+                                    </div>
+
+                                    @if($item->stage === 'uas')
+                                        <div class="grid grid-cols-3 gap-1.5 text-center text-[10.5px] tabular-nums">
+                                            <div class="px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+                                                <span class="text-slate-400 dark:text-slate-500 block text-[9px] uppercase font-bold">P1</span>
+                                                <strong class="text-slate-800 dark:text-slate-100">{{ $item->supervisor1_score !== null ? number_format($item->supervisor1_score, 1) : '-' }}</strong>
+                                            </div>
+                                            <div class="px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+                                                <span class="text-slate-400 dark:text-slate-500 block text-[9px] uppercase font-bold">P2</span>
+                                                <strong class="text-slate-800 dark:text-slate-100">{{ $item->supervisor2_score !== null ? number_format($item->supervisor2_score, 1) : '-' }}</strong>
+                                            </div>
+                                            <div class="px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+                                                <span class="text-slate-400 dark:text-slate-500 block text-[9px] uppercase font-bold">Penguji</span>
+                                                <strong class="text-slate-800 dark:text-slate-100">{{ $item->examiner_score !== null ? number_format($item->examiner_score, 1) : '-' }}</strong>
+                                            </div>
+                                        </div>
                                     @endif
 
                                     @if($item->supervisor1_notes || $item->supervisor2_notes || $item->examiner_notes)
-                                        <div class="p-2 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 text-[11px] space-y-1">
-                                            @if($item->supervisor1_notes)<p><strong>P1:</strong> {{ $item->supervisor1_notes }}</p>@endif
-                                            @if($item->supervisor2_notes)<p><strong>P2:</strong> {{ $item->supervisor2_notes }}</p>@endif
-                                            @if($item->examiner_notes)<p><strong>Penguji:</strong> {{ $item->examiner_notes }}</p>@endif
+                                        <div class="p-2.5 rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/80 text-[11px] text-slate-700 dark:text-slate-200 space-y-1">
+                                            @if($item->supervisor1_notes)<p><strong class="text-blue-700 dark:text-blue-300">P1:</strong> {{ $item->supervisor1_notes }}</p>@endif
+                                            @if($item->supervisor2_notes)<p><strong class="text-emerald-700 dark:text-emerald-300">P2:</strong> {{ $item->supervisor2_notes }}</p>@endif
+                                            @if($item->examiner_notes)<p><strong class="text-amber-700 dark:text-amber-300">Penguji:</strong> {{ $item->examiner_notes }}</p>@endif
                                         </div>
+                                    @elseif($item->stage === 'uts')
+                                        <p class="text-[11px] text-slate-400 dark:text-slate-500 italic">Belum ada catatan revisi.</p>
                                     @endif
                                 </td>
 
-                                <td class="py-3.5 px-4 align-top whitespace-nowrap">
-                                    <x-status-badge :type="$sBadge['type']" :label="$sBadge['label']" />
-                                </td>
-
-                                <td class="py-3.5 px-4 align-top text-right whitespace-nowrap">
-                                    <div class="inline-flex flex-wrap items-center justify-end gap-1.5">
+                                {{-- 5. Aksi --}}
+                                <td class="py-4 px-5 align-top text-right whitespace-nowrap">
+                                    <div class="inline-flex items-center justify-end gap-1.5">
                                         @if($user->role === 'mahasiswa' && (int) $item->student_id === (int) $user->id)
                                             <button type="button" @click="openSlideModal({{ \Illuminate\Support\Js::from($slidePayload) }})"
-                                                    class="h-8 px-3 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-semibold cursor-pointer">
-                                                {{ $item->presentation_url ? 'Ubah Slide' : 'Link Slide' }}
+                                                    class="h-8 px-3 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-semibold shadow-2xs inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" /></svg>
+                                                <span>{{ $item->presentation_url ? 'Ubah Slide' : 'Link Slide' }}</span>
                                             </button>
                                         @endif
 
                                         @if($canEvaluate)
                                             <button type="button" @click="openEvaluate({{ \Illuminate\Support\Js::from($evalPayload) }})"
-                                                    class="h-8 px-3 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-semibold cursor-pointer">
-                                                {{ $item->stage === 'uts' ? 'Input Revisi' : 'Nilai & Revisi' }}
+                                                    class="h-8 px-3 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-semibold shadow-2xs inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                                                <span>{{ $item->stage === 'uts' ? 'Input Revisi' : 'Nilai & Revisi' }}</span>
                                             </button>
                                         @endif
 
-                                        <a href="{{ route('mbkm.seminars.berita-acara-pdf', $item) }}" target="_blank"
-                                           class="h-8 px-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold inline-flex items-center">
-                                            Berita Acara
+                                        <a href="{{ route('mbkm.seminars.berita-acara-pdf', $item) }}" target="_blank" title="Cetak Berita Acara PDF"
+                                           class="h-8 px-3 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors">
+                                            <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                                            <span>Berita Acara</span>
                                         </a>
 
                                         @if($isManager)
-                                            <button type="button" @click="openEdit({{ \Illuminate\Support\Js::from($editPayload) }})"
-                                                    class="h-8 px-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold cursor-pointer">
-                                                Edit
+                                            <button type="button" @click="openEdit({{ \Illuminate\Support\Js::from($editPayload) }})" title="Edit Jadwal"
+                                                    class="h-8 w-8 rounded-lg bg-white hover:bg-slate-50 text-slate-600 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700 inline-flex items-center justify-center cursor-pointer transition-colors">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
                                             </button>
                                             <form method="POST" action="{{ route('mbkm.seminars.destroy', $item) }}" onsubmit="return confirm('Hapus jadwal seminar ini?');" class="inline">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="submit"
-                                                        class="h-8 px-2.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 dark:text-rose-300 dark:border-rose-800/60 text-[11px] font-semibold cursor-pointer">
-                                                    Hapus
+                                                <button type="submit" title="Hapus Jadwal"
+                                                        class="h-8 w-8 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 dark:text-rose-300 dark:border-rose-800/60 inline-flex items-center justify-center cursor-pointer transition-colors">
+                                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                                                 </button>
                                             </form>
                                         @endif
@@ -369,13 +455,131 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="py-10 px-6 text-center text-slate-500 dark:text-slate-400">
+                                <td colspan="5" class="py-12 px-6 text-center text-slate-500 dark:text-slate-400">
                                     Belum ada jadwal Seminar MBKM pada tahap ini.
                                 </td>
                             </tr>
                         @endforelse
                     </tbody>
                 </table>
+            </div>
+
+            {{-- MODE KARTU --}}
+            <div x-show="viewMode === 'cards'" x-cloak class="p-5 sm:p-6 space-y-4">
+                @forelse($seminars as $item)
+                    @php
+                        $reg = $item->registration;
+                        $sBadge = $item->status_badge;
+                        $canP1 = $isManager || ($user->role === 'dosen' && (int) $reg?->supervisor_id === (int) $user->id);
+                        $canP2 = $isManager || ((int) $reg?->supervisor2_id === (int) $user->id || (int) $reg?->mitra_user_id === (int) $user->id);
+                        $canEx = $isManager || ($user->role === 'dosen' && (int) $item->examiner_id === (int) $user->id);
+                        $canEvaluate = $canP1 || $canP2 || $canEx;
+                        $isOnlineUrl = $item->room_or_link && preg_match('#^https?://#i', $item->room_or_link);
+                        $sName = $item->student?->name ?? 'Mahasiswa';
+                        $sInitials = collect(explode(' ', trim($sName)))->filter()->take(2)->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))->implode('');
+
+                        $evalPayload = [
+                            'evalUrl' => route('mbkm.seminars.evaluate', $item),
+                            'studentName' => $sName,
+                            'stage' => $item->stage,
+                            'stageLabel' => $item->stage_label,
+                            'status' => $item->status,
+                            'canP1' => $canP1,
+                            'canP2' => $canP2,
+                            'canExaminer' => $canEx,
+                            'p1Score' => $item->supervisor1_score,
+                            'p1Notes' => $item->supervisor1_notes,
+                            'p2Score' => $item->supervisor2_score,
+                            'p2Notes' => $item->supervisor2_notes,
+                            'exScore' => $item->examiner_score,
+                            'exNotes' => $item->examiner_notes,
+                        ];
+                        $editPayload = [
+                            'updateUrl' => route('mbkm.seminars.update', $item),
+                            'seminar_date' => $item->seminar_date?->format('Y-m-d') ?? '',
+                            'start_time' => $item->start_time,
+                            'end_time' => $item->end_time,
+                            'delivery_mode' => $item->delivery_mode,
+                            'room_or_link' => $item->room_or_link,
+                            'examiner_id' => $item->examiner_id,
+                            'status' => $item->status,
+                            'studentName' => $sName,
+                            'stageLabel' => $item->stage_label,
+                        ];
+                        $slidePayload = [
+                            'slideUrl' => route('mbkm.seminars.presentation', $item),
+                            'presentation_url' => $item->presentation_url,
+                            'stageLabel' => $item->stage_label,
+                        ];
+                    @endphp
+                    <article class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs overflow-hidden">
+                        <div class="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800">
+                            <div class="flex items-start gap-3.5 min-w-0">
+                                <span class="w-10 h-10 rounded-xl bg-orange-50 dark:bg-orange-950/50 border border-orange-200/80 dark:border-orange-800/60 text-orange-700 dark:text-orange-300 text-xs font-extrabold flex items-center justify-center shrink-0">
+                                    {{ $sInitials ?: 'M' }}
+                                </span>
+                                <div class="min-w-0 space-y-1">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase {{ $item->stage === 'uas' ? 'bg-orange-100 text-orange-800 dark:bg-orange-950/60 dark:text-orange-300' : 'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300' }}">
+                                            {{ $item->stage_label }}
+                                        </span>
+                                        <x-status-badge :type="$sBadge['type']" :label="$sBadge['label']" />
+                                    </div>
+                                    <h3 class="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100">{{ $sName }} <span class="font-mono text-xs font-medium text-slate-500 dark:text-slate-400">({{ $item->student?->identifier ?? '-' }})</span></h3>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400">
+                                        {{ $reg?->program_label ?? '-' }} &middot; {{ $reg?->partner_name ?? '-' }} &middot;
+                                        <strong class="text-slate-700 dark:text-slate-200">{{ $item->seminar_date?->locale('id')->translatedFormat('d M Y') ?? '-' }}</strong>
+                                        @if($item->start_time) ({{ $item->start_time }}{{ $item->end_time ? ' – ' . $item->end_time : '' }} WIB) @endif
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                                @if($isOnlineUrl)
+                                    <a href="{{ $item->room_or_link }}" target="_blank" rel="noopener noreferrer"
+                                       class="h-8 px-3 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60 text-[11px] font-semibold inline-flex items-center gap-1.5">
+                                        <span>Gabung Meeting &nearr;</span>
+                                    </a>
+                                @endif
+                                @if($user->role === 'mahasiswa' && (int) $item->student_id === (int) $user->id)
+                                    <button type="button" @click="openSlideModal({{ \Illuminate\Support\Js::from($slidePayload) }})"
+                                            class="h-8 px-3 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-semibold cursor-pointer">
+                                        {{ $item->presentation_url ? 'Ubah Slide' : 'Link Slide' }}
+                                    </button>
+                                @endif
+                                @if($canEvaluate)
+                                    <button type="button" @click="openEvaluate({{ \Illuminate\Support\Js::from($evalPayload) }})"
+                                            class="h-8 px-3 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-semibold cursor-pointer">
+                                        {{ $item->stage === 'uts' ? 'Input Revisi' : 'Nilai & Revisi' }}
+                                    </button>
+                                @endif
+                                <a href="{{ route('mbkm.seminars.berita-acara-pdf', $item) }}" target="_blank"
+                                   class="h-8 px-3 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold inline-flex items-center">
+                                    Berita Acara
+                                </a>
+                            </div>
+                        </div>
+
+                        <div class="px-5 py-3.5 bg-slate-50/60 dark:bg-slate-800/30 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                            <div>
+                                <p class="text-[10.5px] font-semibold text-slate-500 dark:text-slate-400">Pembimbing 1</p>
+                                <p class="font-bold text-slate-800 dark:text-slate-100 mt-0.5">{{ $reg?->supervisor?->name ?? '-' }}</p>
+                            </div>
+                            <div>
+                                <p class="text-[10.5px] font-semibold text-slate-500 dark:text-slate-400">Pembimbing 2 (Dosen/Mitra)</p>
+                                <p class="font-bold text-slate-800 dark:text-slate-100 mt-0.5">{{ $reg?->second_supervisor_name ?? '-' }}</p>
+                            </div>
+                            <div>
+                                <p class="text-[10.5px] font-semibold text-slate-500 dark:text-slate-400">Dosen Penguji</p>
+                                <p class="font-bold text-slate-800 dark:text-slate-100 mt-0.5">{{ $item->examiner?->name ?? 'Belum ditetapkan' }}</p>
+                            </div>
+                        </div>
+                    </article>
+                @empty
+                    <div class="py-12 px-6 text-center text-xs text-slate-500 dark:text-slate-400">
+                        Belum ada jadwal Seminar MBKM pada tahap ini.
+                    </div>
+                @endforelse
             </div>
 
             @if($seminars->hasPages())
