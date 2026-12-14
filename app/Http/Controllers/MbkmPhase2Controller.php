@@ -9,6 +9,7 @@ use App\Models\ActivityLog;
 use App\Models\MbkmPartner;
 use App\Models\MbkmRegistration;
 use App\Models\User;
+use App\Services\FasilkomPartnerSyncService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -118,6 +119,26 @@ class MbkmPhase2Controller extends Controller
 
         return redirect()->route('mbkm.partners.index')
             ->with('success', "Data mitra \"{$name}\" berhasil dihapus.");
+    }
+
+    public function syncPartnersFromFasilkom(FasilkomPartnerSyncService $service): RedirectResponse
+    {
+        $this->authorizeManager();
+
+        try {
+            $result = $service->sync();
+        } catch (\Throwable $e) {
+            return redirect()->route('mbkm.partners.index')
+                ->with('error', 'Gagal menarik data dari web Fasilkom: ' . $e->getMessage());
+        }
+
+        $msg = "Sinkronisasi dari web fasilkom.unsub.ac.id/kerjasama selesai ({$result['pages_scanned']} halaman): "
+            . "{$result['imported']} mitra baru ditambahkan, {$result['skipped']} mitra sudah ada dilewati.";
+
+        ActivityLog::log('Sinkron Mitra Fasilkom', $msg, 'MBKM');
+
+        return redirect()->route('mbkm.partners.index')
+            ->with('success', $msg);
     }
 
     public function analytics(Request $request): View

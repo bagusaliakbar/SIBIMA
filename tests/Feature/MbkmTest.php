@@ -7,6 +7,7 @@ use App\Models\MbkmRegistration;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
@@ -746,4 +747,74 @@ test('mahasiswa can submit logbook with start/end time auto-duration and print l
     $this->actingAs($otherDosen)
         ->get(route('mbkm.registrations.logbook-pdf', $reg))
         ->assertForbidden();
+});
+
+test('kaprodi can sync partners from fasilkom kerjasama web idempotently', function () {
+    $kaprodi = User::factory()->create(['role' => 'kaprodi', 'is_active' => true]);
+    $student = User::factory()->create(['role' => 'mahasiswa', 'is_active' => true]);
+
+    $page1Html = <<<'HTML'
+    <html><body>
+        <a href="/kerjasama?page=1">1</a>
+        <a href="/kerjasama?page=2">2</a>
+        <div class="partner-card">
+            <span class="partner-type-badge">Industri</span>
+            <h5 class="partner-name">PT Saungkode Inovatif</h5>
+            <p class="partner-desc">Kerjasama Magang Bersertifikat MBKM</p>
+            <span class="partner-agreement">PKS</span>
+            <a href="https://saungkode.id" class="partner-link">Kunjungi</a>
+        </div>
+        <div class="partner-card">
+            <span class="partner-type-badge">Akademik</span>
+            <h5 class="partner-name">SMK Negeri 1 Subang</h5>
+            <p class="partner-desc"></p>
+            <span class="partner-agreement">MoU</span>
+        </div>
+    </body></html>
+    HTML;
+
+    $page2Html = <<<'HTML'
+    <html><body>
+        <div class="partner-card">
+            <span class="partner-type-badge">Pemerintah</span>
+            <h5 class="partner-name">Bumdes Pesona Karya Mandiri Desa Gambar Sari</h5>
+            <p class="partner-desc">Perjanjian Kerjasama MBKM</p>
+            <span class="partner-agreement">PKS</span>
+        </div>
+    </body></html>
+    HTML;
+
+    Http::fake([
+        'https://fasilkom.unsub.ac.id/kerjasama?page=1' => Http::response($page1Html, 200),
+        'https://fasilkom.unsub.ac.id/kerjasama?page=2' => Http::response($page2Html, 200),
+    ]);
+
+    $this->actingAs($student)
+        ->post(route('mbkm.partners.sync-fasilkom'))
+        ->assertForbidden();
+
+    $this->actingAs($kaprodi)
+        ->post(route('mbkm.partners.sync-fasilkom'))
+        ->assertRedirect(route('mbkm.partners.index'))
+        ->assertSessionHas('success');
+
+    expect(\App\Models\MbkmPartner::count())->toBe(3);
+    $pt = \App\Models\MbkmPartner::where('name', 'PT Saungkode Inovatif')->firstOrFail();
+    expect($pt->category)->toBe('Perusahaan/Industri')
+        ->and($pt->mou_number)->toBe('PKS (Web Fasilkom)')
+        ->and($pt->notes)->toContain('https://saungkode.id');
+
+    $smk = \App\Models\MbkmPartner::where('name', 'SMK Negeri 1 Subang')->firstOrFail();
+    expect($smk->category)->toBe('Sekolah/Satuan Pendidikan');
+
+    $bumdes = \App\Models\MbkmPartner::where('name', 'Bumdes Pesona Karya Mandiri Desa Gambar Sari')->firstOrFail();
+    expect($bumdes->category)->toBe('Desa/Komunitas');
+
+    // Re-running skips existing partners idempotently
+    $this->actingAs($kaprodi)
+        ->post(route('mbkm.partners.sync-fasilkom'))
+        ->assertRedirect(route('mbkm.partners.index'))
+        ->assertSessionHas('success');
+
+    expect(\App\Models\MbkmPartner::count())->toBe(3);
 });

@@ -20,6 +20,7 @@
     <div class="space-y-6 pb-12" x-data="{
         modalOpen: false,
         isEdit: false,
+        syncing: false,
         formAction: '{{ route('mbkm.partners.store') }}',
         form: {
             name: '',
@@ -67,6 +68,12 @@
             </div>
         @endif
 
+        @if(session('error'))
+            <div class="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-xs sm:text-sm font-semibold text-rose-800 dark:text-rose-200">
+                {{ session('error') }}
+            </div>
+        @endif
+
         {{-- KPI Cards --}}
         <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
@@ -94,10 +101,20 @@
                     <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">Direktori Mitra MBKM / Kerja Praktik</h2>
                     <p class="text-xs text-slate-500 dark:text-slate-400">Mitra aktif dapat langsung dipilih mahasiswa saat mengajukan pendaftaran MBKM.</p>
                 </div>
-                <button type="button" @click="openCreate()"
-                        class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-2 cursor-pointer shrink-0">
-                    <span>+ Tambah Mitra</span>
-                </button>
+                <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                    <form action="{{ route('mbkm.partners.sync-fasilkom') }}" method="POST" @submit="syncing = true">
+                        @csrf
+                        <button type="submit" :disabled="syncing"
+                                class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-60">
+                            <svg class="w-4 h-4 text-slate-500 dark:text-slate-400" :class="{ 'animate-spin': syncing }" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                            <span x-text="syncing ? 'Menyinkronkan...' : 'Sinkron Web Fasilkom'"></span>
+                        </button>
+                    </form>
+                    <button type="button" @click="openCreate()"
+                            class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-2 cursor-pointer">
+                        <span>+ Tambah Mitra</span>
+                    </button>
+                </div>
             </div>
 
             <div class="px-5 py-3.5 sm:px-6 border-t border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40">
