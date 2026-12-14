@@ -7,8 +7,7 @@
         @page { margin: 12mm 15mm 14mm 15mm; }
         body { font-family: 'DejaVu Sans', sans-serif; font-size: 9.5px; color: #1e293b; line-height: 1.4; }
         .kop-surat { width: 100%; margin-bottom: 12px; text-align: center; }
-        .kop-img { max-width: 195mm; width: 100%; height: auto; display: block; margin: 0 auto; }
-        .kop-table-wrapper { border-bottom: 3px double #000; padding-bottom: 6px; }
+        .kop-table-wrapper { width: 100%; border-bottom: 3px double #000; padding-bottom: 6px; }
         .kop-surat table { width: 100%; border: none; border-collapse: collapse; }
         .kop-surat td { border: none; padding: 0; vertical-align: middle; }
         .kop-surat .logo-cell { width: 85px; text-align: left; }
@@ -35,28 +34,24 @@
 </head>
 <body>
     <div class="kop-surat">
-        @if(!empty($kopBase64))
-            <img src="data:image/png;base64,{{ $kopBase64 }}" class="kop-img" alt="Kop Surat FASILKOM UNSUB">
-        @else
-            <div class="kop-table-wrapper">
-                <table>
-                    <tr>
-                        <td class="logo-cell">
-                            @if(!empty($logoBase64))
-                                <img src="data:image/png;base64,{{ $logoBase64 }}" class="logo-img" alt="Logo UNSUB">
-                            @endif
-                        </td>
-                        <td class="info-cell">
-                            <div class="univ-name">UNIVERSITAS SUBANG</div>
-                            <div class="faculty-name">FAKULTAS ILMU KOMPUTER</div>
-                            <div class="accreditation">Akreditasi BAIK SEKALI No. 110/SK/LAM-INFOKOM/Ak/S/VIII/2025</div>
-                            <div class="address">Jalan R.A Kartini KM 3 Telp (0260) 411415 Subang</div>
-                            <div class="email">E-Mail : <span style="color: #1d4ed8; text-decoration: underline;">fasilkom@unsub.ac.id</span></div>
-                        </td>
-                    </tr>
-                </table>
-            </div>
-        @endif
+        <div class="kop-table-wrapper">
+            <table>
+                <tr>
+                    <td class="logo-cell">
+                        @if(!empty($logoBase64))
+                            <img src="data:image/png;base64,{{ $logoBase64 }}" class="logo-img" alt="Logo UNSUB">
+                        @endif
+                    </td>
+                    <td class="info-cell">
+                        <div class="univ-name">UNIVERSITAS SUBANG</div>
+                        <div class="faculty-name">FAKULTAS ILMU KOMPUTER</div>
+                        <div class="accreditation">Akreditasi BAIK SEKALI No. 110/SK/LAM-INFOKOM/Ak/S/VIII/2025</div>
+                        <div class="address">Jalan R.A Kartini KM 3 Telp (0260) 411415 Subang</div>
+                        <div class="email">E-Mail : <span style="color: #1d4ed8; text-decoration: underline;">fasilkom@unsub.ac.id</span></div>
+                    </td>
+                </tr>
+            </table>
+        </div>
     </div>
 
     <div class="doc-title">Logbook Kegiatan MBKM / Praktik Kerja</div>
