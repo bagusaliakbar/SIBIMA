@@ -56,6 +56,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/mbkm/mahasiswa', [App\Http\Controllers\MbkmController::class, 'students'])->name('mbkm.students.index');
     Route::get('/mbkm/bimbingan', [App\Http\Controllers\MbkmMentoringController::class, 'index'])->name('mbkm.mentoring.index');
     Route::post('/mbkm/bimbingan', [App\Http\Controllers\MbkmMentoringController::class, 'store'])->name('mbkm.mentoring.store');
+    Route::put('/mbkm/bimbingan/{session}/notes', [App\Http\Controllers\MbkmMentoringController::class, 'updateNotes'])->name('mbkm.mentoring.notes');
     Route::post('/mbkm/bimbingan/{session}/review', [App\Http\Controllers\MbkmMentoringController::class, 'review'])->name('mbkm.mentoring.review');
     Route::delete('/mbkm/bimbingan/{session}', [App\Http\Controllers\MbkmMentoringController::class, 'destroy'])->name('mbkm.mentoring.destroy');
     Route::get('/mbkm/registrations/{registration}/mentoring-pdf', [App\Http\Controllers\MbkmMentoringController::class, 'printPdf'])->name('mbkm.mentoring.pdf');

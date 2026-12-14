@@ -102,14 +102,23 @@
             @forelse($registration->mentoringSessions as $idx => $ms)
                 <tr>
                     <td class="text-center">{{ $idx + 1 }}</td>
-                    <td class="text-center">{{ $ms->session_date?->format('d/m/Y') ?? '-' }}</td>
+                    <td class="text-center">
+                        {{ $ms->session_date?->format('d/m/Y') ?? '-' }}
+                        @if($ms->session_time)
+                            <br><span style="font-size: 8px; color: #475569;">{{ $ms->session_time }} WIB</span>
+                        @endif
+                    </td>
                     <td>
                         {{ $ms->supervisor?->name ?? '-' }}<br>
                         <span style="font-size: 8px; color: #475569;">({{ $ms->supervisor_slot === 'pembimbing_2' ? 'Pembimbing 2' : 'Pembimbing 1' }})</span>
                     </td>
                     <td>
-                        <strong>{{ $ms->topic }}</strong><br>
-                        {{ $ms->student_notes }}
+                        <strong>{{ $ms->topic }}</strong>
+                        @if($ms->location_or_link)
+                            <span style="font-size: 8px; color: #475569;">&middot; {{ $ms->location_or_link }}</span>
+                        @endif
+                        <br>
+                        {{ $ms->student_notes ?: '-' }}
                     </td>
                     <td>{{ $ms->supervisor_feedback ?: '-' }}</td>
                     <td class="text-center">{{ \App\Models\MbkmMentoringSession::STATUSES[$ms->status] ?? $ms->status }}</td>

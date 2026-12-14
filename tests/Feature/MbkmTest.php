@@ -1211,9 +1211,42 @@ test('mbkm mentoring workflow covers submission, review, role scoping, deletion,
         ->assertOk()
         ->assertHeader('content-type', 'application/pdf');
 
+    // Tab filtering: approved session appears in history, not in active
+    $this->actingAs($student)
+        ->get(route('mbkm.mentoring.index', ['tab' => 'history']))
+        ->assertOk()
+        ->assertSee('Konsultasi Laporan Kemajuan');
+
+    // Dosen creates a mentoring schedule for student, student updates notes
+    $this->actingAs($dosen1)
+        ->post(route('mbkm.mentoring.store'), [
+            'mbkm_registration_ids' => [$registration->id],
+            'session_date' => '2026-10-20',
+            'session_time' => '10:00',
+            'topic' => 'Monitoring Tengah Semester',
+            'category' => 'progres_kegiatan',
+            'delivery_mode' => 'daring',
+            'location_or_link' => 'https://meet.google.com/abc-defg-hij',
+        ])
+        ->assertRedirect(route('mbkm.mentoring.index'));
+
+    $scheduled = \App\Models\MbkmMentoringSession::where('topic', 'Monitoring Tengah Semester')->first();
+    expect($scheduled)->not->toBeNull()
+        ->and($scheduled->session_time)->toBe('10:00')
+        ->and($scheduled->location_or_link)->toBe('https://meet.google.com/abc-defg-hij');
+
+    $this->actingAs($student)
+        ->put(route('mbkm.mentoring.notes', $scheduled), [
+            'student_notes' => 'Draft laporan sudah diunggah sebelum sesi dimulai.',
+            'attachment_url' => 'https://drive.google.com/file/d/draft/view',
+        ])
+        ->assertRedirect();
+
+    expect($scheduled->fresh()->student_notes)->toBe('Draft laporan sudah diunggah sebelum sesi dimulai.');
+
     $this->actingAs($kaprodi)
         ->delete(route('mbkm.mentoring.destroy', $session))
         ->assertRedirect();
 
-    expect(\App\Models\MbkmMentoringSession::count())->toBe(0);
+    expect(\App\Models\MbkmMentoringSession::count())->toBe(1);
 });

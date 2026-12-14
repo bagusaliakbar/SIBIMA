@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Auth;
 class MbkmMentoringController extends Controller
 {
     /**
-     * Display role-scoped MBKM mentoring sessions and submission/review controls.
+     * Display role-scoped MBKM mentoring sessions with Jadwal Aktif & Riwayat tabs.
      */
     public function index(Request $request)
     {
@@ -26,6 +26,9 @@ class MbkmMentoringController extends Controller
             ? ($request->input('period_id') === 'all' ? null : (int) $request->input('period_id'))
             : ($activePeriod?->id);
 
+        $activeTab = in_array($request->input('tab'), ['active', 'history', 'all'], true)
+            ? $request->input('tab')
+            : 'active';
         $statusFilter = $request->input('status', 'all');
         $search = trim((string) $request->input('search', ''));
 
@@ -50,6 +53,7 @@ class MbkmMentoringController extends Controller
             $baseQuery->where(function ($q) use ($search) {
                 $q->where('topic', 'like', "%{$search}%")
                     ->orWhere('student_notes', 'like', "%{$search}%")
+                    ->orWhere('location_or_link', 'like', "%{$search}%")
                     ->orWhereHas('student', function ($sq) use ($search) {
                         $sq->where('name', 'like', "%{$search}%")
                             ->orWhere('identifier', 'like', "%{$search}%");
@@ -68,10 +72,15 @@ class MbkmMentoringController extends Controller
             'approved' => (clone $statsQuery)->where('status', MbkmMentoringSession::STATUS_APPROVED)->count(),
             'revision' => (clone $statsQuery)->where('status', MbkmMentoringSession::STATUS_REVISION)->count(),
         ];
+        $stats['history'] = $stats['approved'] + $stats['revision'];
 
         $listQuery = clone $baseQuery;
         if ($statusFilter !== 'all' && array_key_exists($statusFilter, MbkmMentoringSession::STATUSES)) {
             $listQuery->where('status', $statusFilter);
+        } elseif ($activeTab === 'active') {
+            $listQuery->where('status', MbkmMentoringSession::STATUS_PENDING);
+        } elseif ($activeTab === 'history') {
+            $listQuery->whereIn('status', [MbkmMentoringSession::STATUS_APPROVED, MbkmMentoringSession::STATUS_REVISION]);
         }
 
         $sessions = $listQuery
@@ -81,6 +90,8 @@ class MbkmMentoringController extends Controller
             ->withQueryString();
 
         $eligibleRegistrations = collect();
+        $mentoredRegistrations = collect();
+
         if ($user->role === 'mahasiswa') {
             $eligibleRegistrations = MbkmRegistration::query()
                 ->with(['academicPeriod', 'supervisor:id,name', 'supervisor2:id,name,role', 'mitraUser:id,name'])
@@ -88,6 +99,22 @@ class MbkmMentoringController extends Controller
                 ->whereIn('status', [MbkmRegistration::STATUS_APPROVED, MbkmRegistration::STATUS_COMPLETED])
                 ->orderByDesc('created_at')
                 ->get();
+        } else {
+            $regQuery = MbkmRegistration::query()
+                ->with(['academicPeriod', 'student:id,name,identifier'])
+                ->whereIn('status', [MbkmRegistration::STATUS_APPROVED, MbkmRegistration::STATUS_COMPLETED]);
+
+            if ($selectedPeriodId) {
+                $regQuery->where('academic_period_id', $selectedPeriodId);
+            }
+
+            if ($user->role === 'dosen') {
+                $regQuery->where(fn ($q) => $q->where('supervisor_id', $user->id)->orWhere('supervisor2_id', $user->id));
+            } elseif ($user->role === 'mitra') {
+                $regQuery->where(fn ($q) => $q->where('supervisor2_id', $user->id)->orWhere('mitra_user_id', $user->id));
+            }
+
+            $mentoredRegistrations = $regQuery->orderByDesc('created_at')->get();
         }
 
         $isManager = in_array($user->role, ['admin', 'kaprodi'], true);
@@ -97,64 +124,148 @@ class MbkmMentoringController extends Controller
             'periods',
             'activePeriod',
             'selectedPeriodId',
+            'activeTab',
             'statusFilter',
             'search',
             'stats',
             'sessions',
             'eligibleRegistrations',
+            'mentoredRegistrations',
             'isManager'
         ));
     }
 
     /**
-     * Store a new MBKM mentoring session submitted by a student.
+     * Store a mentoring request (mahasiswa) or scheduled mentoring session (dosen/mitra/kaprodi/admin).
      */
     public function store(Request $request)
     {
         $user = Auth::user();
-        if ($user->role !== 'mahasiswa') {
-            abort(403, 'Hanya mahasiswa yang dapat mengajukan catatan bimbingan MBKM.');
+
+        if ($user->role === 'mahasiswa') {
+            $validated = $request->validate([
+                'mbkm_registration_id' => ['required', 'integer', 'exists:mbkm_registrations,id'],
+                'supervisor_slot' => ['required', 'in:pembimbing_1,pembimbing_2'],
+                'session_date' => ['required', 'date'],
+                'session_time' => ['nullable', 'string', 'max:20'],
+                'topic' => ['required', 'string', 'max:200'],
+                'category' => ['required', 'in:' . implode(',', array_keys(MbkmMentoringSession::CATEGORIES))],
+                'delivery_mode' => ['required', 'in:' . implode(',', array_keys(MbkmMentoringSession::DELIVERY_MODES))],
+                'location_or_link' => ['nullable', 'string', 'max:255'],
+                'student_notes' => ['required', 'string', 'max:3000'],
+                'attachment_url' => ['nullable', 'url', 'max:500'],
+            ]);
+
+            $registration = MbkmRegistration::findOrFail((int) $validated['mbkm_registration_id']);
+            if ((int) $registration->student_id !== (int) $user->id) {
+                abort(403, 'Anda tidak berhak mengajukan bimbingan untuk kegiatan MBKM ini.');
+            }
+
+            if (! in_array($registration->status, [MbkmRegistration::STATUS_APPROVED, MbkmRegistration::STATUS_COMPLETED], true)) {
+                return back()->with('error', 'Bimbingan hanya dapat diajukan untuk kegiatan MBKM yang sudah disetujui / aktif berjalan.');
+            }
+
+            $supervisorId = $validated['supervisor_slot'] === 'pembimbing_2'
+                ? ($registration->supervisor2_id ?? $registration->mitra_user_id)
+                : $registration->supervisor_id;
+
+            MbkmMentoringSession::create([
+                'mbkm_registration_id' => $registration->id,
+                'student_id' => $user->id,
+                'supervisor_id' => $supervisorId,
+                'supervisor_slot' => $validated['supervisor_slot'],
+                'session_date' => $validated['session_date'],
+                'session_time' => ($validated['session_time'] ?? null) ?: null,
+                'topic' => $validated['topic'],
+                'category' => $validated['category'],
+                'delivery_mode' => $validated['delivery_mode'],
+                'location_or_link' => ($validated['location_or_link'] ?? null) ?: null,
+                'student_notes' => $validated['student_notes'],
+                'attachment_url' => ($validated['attachment_url'] ?? null) ?: null,
+                'status' => MbkmMentoringSession::STATUS_PENDING,
+            ]);
+
+            return redirect()->route('mbkm.mentoring.index')->with('success', 'Catatan bimbingan MBKM berhasil diajukan.');
         }
 
+        // Supervisor / Mitra / Kaprodi / Admin creating a mentoring schedule for 1 or more students
         $validated = $request->validate([
-            'mbkm_registration_id' => ['required', 'integer', 'exists:mbkm_registrations,id'],
-            'supervisor_slot' => ['required', 'in:pembimbing_1,pembimbing_2'],
+            'mbkm_registration_ids' => ['required', 'array', 'min:1'],
+            'mbkm_registration_ids.*' => ['integer', 'exists:mbkm_registrations,id'],
             'session_date' => ['required', 'date'],
+            'session_time' => ['nullable', 'string', 'max:20'],
             'topic' => ['required', 'string', 'max:200'],
             'category' => ['required', 'in:' . implode(',', array_keys(MbkmMentoringSession::CATEGORIES))],
             'delivery_mode' => ['required', 'in:' . implode(',', array_keys(MbkmMentoringSession::DELIVERY_MODES))],
+            'location_or_link' => ['nullable', 'string', 'max:255'],
+            'student_notes' => ['nullable', 'string', 'max:3000'],
+        ]);
+
+        $registrations = MbkmRegistration::whereIn('id', $validated['mbkm_registration_ids'])->get();
+        $createdCount = 0;
+
+        foreach ($registrations as $registration) {
+            if (! $this->canReviewSession($registration, $user)) {
+                abort(403, 'Anda tidak berhak menjadwalkan bimbingan untuk salah satu mahasiswa yang dipilih.');
+            }
+
+            $isSecondSlot = (int) $registration->supervisor2_id === (int) $user->id
+                || (int) $registration->mitra_user_id === (int) $user->id;
+            $slot = $isSecondSlot && (int) $registration->supervisor_id !== (int) $user->id
+                ? 'pembimbing_2'
+                : 'pembimbing_1';
+
+            $supervisorId = $slot === 'pembimbing_2'
+                ? ($registration->supervisor2_id ?? $registration->mitra_user_id ?? $user->id)
+                : ($registration->supervisor_id ?? $user->id);
+
+            MbkmMentoringSession::create([
+                'mbkm_registration_id' => $registration->id,
+                'student_id' => $registration->student_id,
+                'supervisor_id' => $supervisorId,
+                'supervisor_slot' => $slot,
+                'session_date' => $validated['session_date'],
+                'session_time' => ($validated['session_time'] ?? null) ?: null,
+                'topic' => $validated['topic'],
+                'category' => $validated['category'],
+                'delivery_mode' => $validated['delivery_mode'],
+                'location_or_link' => ($validated['location_or_link'] ?? null) ?: null,
+                'student_notes' => ($validated['student_notes'] ?? null) ?: null,
+                'status' => MbkmMentoringSession::STATUS_PENDING,
+            ]);
+            $createdCount++;
+        }
+
+        return redirect()->route('mbkm.mentoring.index')
+            ->with('success', "Jadwal bimbingan MBKM berhasil dibuat untuk {$createdCount} mahasiswa.");
+    }
+
+    /**
+     * Allow student owner to fill/update notes & attachment on a pending or revision session.
+     */
+    public function updateNotes(Request $request, MbkmMentoringSession $session)
+    {
+        $user = Auth::user();
+        if ($user->role !== 'mahasiswa' || (int) $session->student_id !== (int) $user->id) {
+            abort(403, 'Anda tidak berhak mengubah catatan bimbingan ini.');
+        }
+
+        if ($session->status === MbkmMentoringSession::STATUS_APPROVED) {
+            return back()->with('error', 'Sesi bimbingan yang sudah disetujui tidak dapat diubah.');
+        }
+
+        $validated = $request->validate([
             'student_notes' => ['required', 'string', 'max:3000'],
             'attachment_url' => ['nullable', 'url', 'max:500'],
         ]);
 
-        $registration = MbkmRegistration::findOrFail((int) $validated['mbkm_registration_id']);
-        if ((int) $registration->student_id !== (int) $user->id) {
-            abort(403, 'Anda tidak berhak mengajukan bimbingan untuk kegiatan MBKM ini.');
-        }
-
-        if (! in_array($registration->status, [MbkmRegistration::STATUS_APPROVED, MbkmRegistration::STATUS_COMPLETED], true)) {
-            return back()->with('error', 'Bimbingan hanya dapat diajukan untuk kegiatan MBKM yang sudah disetujui / aktif berjalan.');
-        }
-
-        $supervisorId = $validated['supervisor_slot'] === 'pembimbing_2'
-            ? ($registration->supervisor2_id ?? $registration->mitra_user_id)
-            : $registration->supervisor_id;
-
-        MbkmMentoringSession::create([
-            'mbkm_registration_id' => $registration->id,
-            'student_id' => $user->id,
-            'supervisor_id' => $supervisorId,
-            'supervisor_slot' => $validated['supervisor_slot'],
-            'session_date' => $validated['session_date'],
-            'topic' => $validated['topic'],
-            'category' => $validated['category'],
-            'delivery_mode' => $validated['delivery_mode'],
+        $session->update([
             'student_notes' => $validated['student_notes'],
             'attachment_url' => $validated['attachment_url'] ?: null,
             'status' => MbkmMentoringSession::STATUS_PENDING,
         ]);
 
-        return redirect()->route('mbkm.mentoring.index')->with('success', 'Catatan bimbingan MBKM berhasil diajukan.');
+        return back()->with('success', 'Catatan & lampiran bimbingan berhasil diperbarui.');
     }
 
     /**
@@ -186,17 +297,19 @@ class MbkmMentoringController extends Controller
     }
 
     /**
-     * Delete a pending mentoring session (student owner) or any session (admin/kaprodi).
+     * Delete a pending mentoring session (student owner) or any session (admin/kaprodi/assigned supervisor).
      */
     public function destroy(MbkmMentoringSession $session)
     {
         $user = Auth::user();
+        $session->loadMissing('registration');
         $isManager = in_array($user->role, ['admin', 'kaprodi'], true);
+        $isAssignedSupervisor = $session->registration && $this->canReviewSession($session->registration, $user);
         $isPendingOwner = $user->role === 'mahasiswa'
             && (int) $session->student_id === (int) $user->id
             && $session->status === MbkmMentoringSession::STATUS_PENDING;
 
-        if (! $isManager && ! $isPendingOwner) {
+        if (! $isManager && ! $isAssignedSupervisor && ! $isPendingOwner) {
             abort(403, 'Anda tidak memiliki izin untuk menghapus catatan bimbingan ini.');
         }
 
