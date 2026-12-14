@@ -3,13 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Exports\MbkmImportTemplateExport;
+use App\Exports\MbkmLogbookTemplateExport;
 use App\Exports\MbkmReportExport;
 use App\Models\AcademicPeriod;
 use App\Models\ActivityLog;
+use App\Models\MbkmLogbook;
 use App\Models\MbkmPartner;
 use App\Models\MbkmRegistration;
 use App\Models\User;
 use App\Services\FasilkomPartnerSyncService;
+use App\Services\MbkmLogbookImportService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -261,6 +264,43 @@ class MbkmPhase2Controller extends Controller
         ])->setPaper('a4', 'landscape');
 
         return $pdf->stream('rekap-mbkm-kp-' . $payload['slug'] . '.pdf');
+    }
+
+    public function downloadLogbookImportTemplate()
+    {
+        $this->authorizeManager();
+
+        return Excel::download(new MbkmLogbookTemplateExport(), 'template-import-logbook-mbkm.xlsx');
+    }
+
+    public function importLogbooks(Request $request, MbkmRegistration $registration, MbkmLogbookImportService $service): RedirectResponse
+    {
+        $this->authorizeManager();
+
+        $validated = $request->validate([
+            'default_status' => ['required', Rule::in([MbkmLogbook::STATUS_APPROVED, MbkmLogbook::STATUS_PENDING])],
+            'file' => ['required', 'file', 'mimes:xlsx,xls,csv,txt,docx', 'max:10240'],
+        ]);
+
+        try {
+            $result = $service->import(
+                $registration,
+                $request->file('file'),
+                $validated['default_status'],
+                (int) Auth::id()
+            );
+        } catch (\Throwable $e) {
+            return redirect()->route('mbkm.registrations.show', $registration)
+                ->with('error', 'Gagal mengimpor logbook: ' . $e->getMessage());
+        }
+
+        $msg = "Import logbook selesai: {$result['imported']} entri ditambahkan, {$result['skipped']} duplikat dilewati"
+            . ($result['invalid'] > 0 ? ", {$result['invalid']} baris tanggal tidak valid dilewati." : '.');
+
+        ActivityLog::log('Import Logbook MBKM', $msg, 'MBKM', $registration);
+
+        return redirect()->route('mbkm.registrations.show', $registration)
+            ->with('success', $msg);
     }
 
     public function downloadImportTemplate()

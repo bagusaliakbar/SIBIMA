@@ -27,7 +27,7 @@
         </div>
     </x-slot>
 
-    <div class="space-y-6 pb-12" x-data="{ tab: 'overview' }">
+    <div class="space-y-6 pb-12" x-data="{ tab: 'overview', importLogbookModalOpen: false }">
         @if(session('success'))
             <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-xs sm:text-sm font-semibold text-emerald-800 dark:text-emerald-200">
                 {{ session('success') }}
@@ -300,11 +300,20 @@
                         <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100">Riwayat Catatan Logbook</h3>
                         <p class="text-[11px] text-slate-500 dark:text-slate-400">Total {{ $registration->logbooks->count() }} entri &middot; {{ number_format($totalLogbookHours, 2) }} jam</p>
                     </div>
-                    <a href="{{ route('mbkm.registrations.logbook-pdf', $registration) }}" target="_blank"
-                       class="h-9 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
-                        <svg class="w-4 h-4 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
-                        <span>Cetak Logbook (PDF)</span>
-                    </a>
+                    <div class="flex flex-wrap items-center gap-2">
+                        @if($isManager)
+                            <button type="button" @click="importLogbookModalOpen = true"
+                                    class="h-9 px-3.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-1.5 transition-colors cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+                                <span>Import Excel / Word</span>
+                            </button>
+                        @endif
+                        <a href="{{ route('mbkm.registrations.logbook-pdf', $registration) }}" target="_blank"
+                           class="h-9 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
+                            <svg class="w-4 h-4 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
+                            <span>Cetak Logbook (PDF)</span>
+                        </a>
+                    </div>
                 </div>
                 <div class="divide-y divide-slate-100 dark:divide-slate-800">
                 @forelse($registration->logbooks as $log)
@@ -561,5 +570,51 @@
                 </table>
             </div>
         </section>
+
+        @if($isManager)
+            <div x-show="importLogbookModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+                <div @click.away="importLogbookModalOpen = false" class="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+                    <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Import Logbook dari Excel / Word</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Mendukung berkas Excel (.xlsx, .xls, .csv) dan tabel pada Word (.docx).</p>
+                        </div>
+                        <button type="button" @click="importLogbookModalOpen = false" class="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer">&times;</button>
+                    </div>
+
+                    <form action="{{ route('mbkm.logbooks.import', $registration) }}" method="POST" enctype="multipart/form-data" class="p-6 space-y-4">
+                        @csrf
+                        <div class="p-3.5 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/60 flex items-center justify-between gap-3">
+                            <span class="text-xs text-blue-800 dark:text-blue-200">Unduh contoh format kolom Excel resmi:</span>
+                            <a href="{{ route('mbkm.logbooks.import-template') }}" class="h-8 px-3 rounded-lg bg-white dark:bg-slate-900 border border-blue-200 dark:border-blue-700 text-xs font-semibold text-blue-700 dark:text-blue-300 inline-flex items-center shrink-0">
+                                Unduh Template
+                            </a>
+                        </div>
+
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                            Untuk file Word (<strong>.docx</strong>), pastikan logbook berbentuk tabel dengan header seperti <em>Tanggal</em>, <em>Jam Mulai</em>, <em>Jam Selesai</em>, dan <em>Penjelasan / Uraian Kegiatan</em>. Baris duplikat dilewati otomatis.
+                        </p>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Status Default Entri Logbook</label>
+                            <select name="default_status" required class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
+                                <option value="approved" selected>Disetujui (Sudah Tervalidasi)</option>
+                                <option value="pending">Menunggu Validasi</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Berkas Excel atau Word (.xlsx, .xls, .csv, .docx) *</label>
+                            <input type="file" name="file" accept=".xlsx,.xls,.csv,.docx" required class="w-full text-xs text-slate-600 dark:text-slate-300">
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2.5">
+                            <button type="button" @click="importLogbookModalOpen = false" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer">Batal</button>
+                            <button type="submit" class="h-10 px-5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">Import Logbook</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        @endif
     </div>
 </x-app-layout>

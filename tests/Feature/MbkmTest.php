@@ -902,3 +902,98 @@ test('mahasiswa can submit 6 google drive final document links with prototype co
         ->assertSee('https://drive.google.com/drive/folders/prototype')
         ->assertSee('https://drive.google.com/file/d/score/view');
 });
+
+test('admin and kaprodi can import mbkm logbooks from excel/csv and word docx idempotently', function () {
+    $period = AcademicPeriod::create([
+        'code' => '20261',
+        'name' => '2026/2027 Ganjil',
+        'academic_year' => '2026/2027',
+        'semester' => 'ganjil',
+        'start_date' => '2026-09-01',
+        'end_date' => '2027-01-31',
+        'is_active' => true,
+    ]);
+
+    $kaprodi = User::factory()->create(['role' => 'kaprodi', 'is_active' => true]);
+    $student = User::factory()->create(['role' => 'mahasiswa', 'identifier' => 'D1A231100', 'is_active' => true]);
+
+    $reg = MbkmRegistration::create([
+        'academic_period_id' => $period->id,
+        'student_id' => $student->id,
+        'program_type' => 'magang',
+        'partner_name' => 'PT Nusantara',
+        'activity_title' => 'Backend Intern',
+        'start_date' => '2026-09-01',
+        'end_date' => '2026-12-31',
+        'status' => MbkmRegistration::STATUS_APPROVED,
+    ]);
+
+    $this->actingAs($student)->get(route('mbkm.logbooks.import-template'))->assertForbidden();
+    $this->actingAs($kaprodi)->get(route('mbkm.logbooks.import-template'))->assertOk();
+
+    $csv = implode("\n", [
+        'tanggal,jam_mulai,jam_selesai,durasi_jam,minggu_ke,penjelasan_kegiatan,link_gdrive',
+        '2026-09-10,08:00,16:00,8,2,Membangun endpoint REST API modul transaksi,https://drive.google.com/file/d/log1/view',
+    ]);
+    $csvFile = UploadedFile::fake()->createWithContent('logbook.csv', $csv);
+
+    $this->actingAs($student)
+        ->post(route('mbkm.logbooks.import', $reg), [
+            'default_status' => MbkmLogbook::STATUS_APPROVED,
+            'file' => $csvFile,
+        ])
+        ->assertForbidden();
+
+    $this->actingAs($kaprodi)
+        ->post(route('mbkm.logbooks.import', $reg), [
+            'default_status' => MbkmLogbook::STATUS_APPROVED,
+            'file' => $csvFile,
+        ])
+        ->assertRedirect(route('mbkm.registrations.show', $reg))
+        ->assertSessionHas('success');
+
+    expect(MbkmLogbook::where('mbkm_registration_id', $reg->id)->count())->toBe(1);
+
+    // Build a real .docx file via PhpWord containing a Word table
+    if (! class_exists(\ZipArchive::class)) {
+        \PhpOffice\PhpWord\Settings::setZipClass(\PhpOffice\PhpWord\Settings::PCLZIP);
+    }
+    $docxPath = tempnam(sys_get_temp_dir(), 'mbkm_logbook_') . '.docx';
+    $phpWord = new \PhpOffice\PhpWord\PhpWord();
+    $section = $phpWord->addSection();
+    $table = $section->addTable();
+    $table->addRow();
+    $table->addCell(2000)->addText('Tanggal');
+    $table->addCell(1500)->addText('Jam Mulai');
+    $table->addCell(1500)->addText('Jam Selesai');
+    $table->addCell(4000)->addText('Penjelasan Kegiatan');
+    $table->addRow();
+    $table->addCell(2000)->addText('Senin, 14 September 2026');
+    $table->addCell(1500)->addText('08.00');
+    $table->addCell(1500)->addText('16.30');
+    $table->addCell(4000)->addText('Pengujian integrasi database dan dokumentasi API.');
+    \PhpOffice\PhpWord\IOFactory::createWriter($phpWord, 'Word2007')->save($docxPath);
+
+    $docxFile = new UploadedFile($docxPath, 'logbook.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', null, true);
+
+    $this->actingAs($kaprodi)
+        ->post(route('mbkm.logbooks.import', $reg), [
+            'default_status' => MbkmLogbook::STATUS_APPROVED,
+            'file' => $docxFile,
+        ])
+        ->assertRedirect(route('mbkm.registrations.show', $reg))
+        ->assertSessionHas('success');
+
+    @unlink($docxPath);
+
+    $wordEntry = MbkmLogbook::where('mbkm_registration_id', $reg->id)
+        ->whereDate('log_date', '2026-09-14')
+        ->first();
+
+    expect(MbkmLogbook::where('mbkm_registration_id', $reg->id)->count())->toBe(2)
+        ->and($wordEntry)->not->toBeNull()
+        ->and($wordEntry->start_time)->toBe('08:00')
+        ->and($wordEntry->end_time)->toBe('16:30')
+        ->and($wordEntry->hours)->toBe(8.5)
+        ->and($wordEntry->status)->toBe(MbkmLogbook::STATUS_APPROVED);
+});
