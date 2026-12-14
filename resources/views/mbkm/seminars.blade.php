@@ -375,7 +375,7 @@
                                     <div class="flex flex-wrap items-center gap-2">
                                         <x-status-badge :type="$sBadge['type']" :label="$sBadge['label']" />
                                         @if($item->stage === 'uts')
-                                            <span class="text-[10.5px] font-medium text-slate-500 dark:text-slate-400">Mode Revisi Saja</span>
+                                            <span class="text-[10.5px] font-medium text-slate-500 dark:text-slate-400">Hanya Revisi</span>
                                         @elseif($item->final_score !== null)
                                             <span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60 tabular-nums">
                                                 {{ number_format($item->final_score, 2) }} &middot; {{ $item->final_grade }}
