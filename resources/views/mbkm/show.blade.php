@@ -70,7 +70,7 @@
             @foreach([
                 'overview' => 'Detail & Verifikasi',
                 'logbooks' => 'Logbook (' . $registration->logbooks->count() . ')',
-                'evaluation' => 'Laporan & Penilaian',
+                'evaluation' => 'Pengumpulan Berkas & Penilaian',
                 'conversions' => 'Konversi SKS (' . $totalConvertedSks . ' SKS)',
             ] as $key => $label)
                 <button type="button" @click="tab = '{{ $key }}'"
