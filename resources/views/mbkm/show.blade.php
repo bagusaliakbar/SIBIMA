@@ -350,7 +350,7 @@
                             <p class="text-[11px] text-slate-500 dark:text-slate-400">Catatan pembimbing ({{ $log->reviewer?->name }}): {{ $log->reviewer_notes }}</p>
                         @endif
 
-                        @if(in_array($user->role, ['admin', 'kaprodi', 'dosen', 'mitra'], true))
+                        @if(in_array($user->role, ['admin', 'kaprodi', 'dosen', 'mitra'], true) && $log->status !== \App\Models\MbkmLogbook::STATUS_APPROVED)
                             <form action="{{ route('mbkm.logbooks.review', $log) }}" method="POST" class="flex flex-wrap items-center gap-2 pt-2">
                                 @csrf
                                 <input type="text" name="reviewer_notes" value="{{ $log->reviewer_notes }}" placeholder="Catatan validasi (opsional)..."
