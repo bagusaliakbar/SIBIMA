@@ -7,11 +7,10 @@
                     ['label' => 'MBKM & Praktik Kerja', 'route' => route('mbkm.index')],
                     ['label' => 'Detail Kegiatan', 'route' => null],
                 ]" />
-                <div class="flex flex-wrap items-center gap-2.5 mt-1">
+                <div class="mt-1">
                     <h1 class="text-xl sm:text-2xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">
                         {{ $registration->activity_title }}
                     </h1>
-                    <x-status-badge :type="$registration->status_badge['type']" :label="$registration->status_badge['label']" />
                 </div>
                 <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
                     {{ $registration->program_label }} &middot; {{ $registration->partner_name }}
@@ -19,9 +18,6 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-                <a href="{{ route('mbkm.index') }}" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-2">
-                    &larr; Kembali
-                </a>
                 <a href="{{ route('mbkm.registrations.conversion-pdf', $registration) }}" target="_blank"
                    class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-2">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
