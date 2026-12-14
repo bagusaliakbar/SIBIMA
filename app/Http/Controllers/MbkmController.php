@@ -899,9 +899,14 @@ class MbkmController extends Controller
         ]);
 
         $totalSks = (int) $registration->conversions->sum('sks');
+        $kopAssets = $this->resolveKopAssets();
 
-        $pdf = Pdf::loadView('mbkm.pdf_conversion', compact('registration', 'totalSks'))
-            ->setPaper('a4', 'portrait');
+        $pdf = Pdf::loadView('mbkm.pdf_conversion', [
+            'registration' => $registration,
+            'totalSks' => $totalSks,
+            'kopBase64' => $kopAssets['kopBase64'],
+            'logoBase64' => $kopAssets['logoBase64'],
+        ])->setPaper('a4', 'portrait');
 
         $npm = preg_replace('/[^a-zA-Z0-9_-]/', '', (string) ($registration->student?->identifier ?? 'mahasiswa'));
 
@@ -923,9 +928,14 @@ class MbkmController extends Controller
         ]);
 
         $totalHours = (float) $registration->logbooks->sum('hours');
+        $kopAssets = $this->resolveKopAssets();
 
-        $pdf = Pdf::loadView('mbkm.pdf_logbook', compact('registration', 'totalHours'))
-            ->setPaper('a4', 'landscape');
+        $pdf = Pdf::loadView('mbkm.pdf_logbook', [
+            'registration' => $registration,
+            'totalHours' => $totalHours,
+            'kopBase64' => $kopAssets['kopBase64'],
+            'logoBase64' => $kopAssets['logoBase64'],
+        ])->setPaper('a4', 'landscape');
 
         $npm = preg_replace('/[^a-zA-Z0-9_-]/', '', (string) ($registration->student?->identifier ?? 'mahasiswa'));
 
@@ -995,5 +1005,40 @@ class MbkmController extends Controller
             ->where('status', '!=', MbkmRegistration::STATUS_REJECTED)
             ->orderByDesc('created_at')
             ->first();
+    }
+
+    /**
+     * Resolve base64 letterhead and university logo assets for DOMPDF views.
+     */
+    private function resolveKopAssets(): array
+    {
+        $kopBase64 = null;
+        $logoBase64 = null;
+
+        if (! extension_loaded('gd')) {
+            return ['kopBase64' => null, 'logoBase64' => null];
+        }
+
+        foreach ([
+            public_path('images/kop_fasilkom.png'),
+            public_path('kop_fasilkom.png'),
+            base_path('public/images/kop_fasilkom.png'),
+            base_path('public/kop_fasilkom.png'),
+            resource_path('images/kop_fasilkom.png'),
+        ] as $candidate) {
+            if (is_file($candidate) && is_readable($candidate)) {
+                $kopBase64 = base64_encode(file_get_contents($candidate));
+                break;
+            }
+        }
+
+        foreach ([public_path('logo_unsub.png'), base_path('logo_unsub.png')] as $candidate) {
+            if (is_file($candidate) && is_readable($candidate)) {
+                $logoBase64 = base64_encode(file_get_contents($candidate));
+                break;
+            }
+        }
+
+        return ['kopBase64' => $kopBase64, 'logoBase64' => $logoBase64];
     }
 }
