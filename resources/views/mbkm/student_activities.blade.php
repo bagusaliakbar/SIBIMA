@@ -23,10 +23,6 @@
                     Portofolio perjalanan program 8 BKP MBKM &amp; Kerja Praktik, progres logbook, nilai pembimbing, dan pengakuan SKS Anda.
                 </p>
             </div>
-
-            <a href="{{ route('mbkm.index') }}" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-2 transition-colors shrink-0">
-                <span>&larr; Dashboard MBKM</span>
-            </a>
         </div>
     </x-slot>
 
