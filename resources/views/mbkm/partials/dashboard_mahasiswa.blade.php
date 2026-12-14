@@ -12,17 +12,6 @@
         @if($primary)
             @php
                 $pBadge = $primary->status_badge;
-                $hasSupervisor = $primary->supervisor_id !== null || $primary->supervisor2_id !== null || $primary->mitra_user_id !== null;
-                $step1Done = true;
-                $step2Done = $primary->status !== \App\Models\MbkmRegistration::STATUS_PENDING && $hasSupervisor;
-                $step3Done = ($primary->logbooks_count ?? 0) > 0;
-                $step4Done = $primary->status === \App\Models\MbkmRegistration::STATUS_COMPLETED || ! empty($primary->final_report_path) || ($primary->total_sks ?? 0) > 0;
-                $steps = [
-                    ['label' => 'Pendaftaran', 'done' => $step1Done],
-                    ['label' => 'Penetapan Pembimbing', 'done' => $step2Done],
-                    ['label' => 'Logbook & Bimbingan', 'done' => $step3Done],
-                    ['label' => 'Laporan & Konversi SKS', 'done' => $step4Done],
-                ];
             @endphp
 
             <div class="space-y-4">
@@ -50,27 +39,6 @@
                     </div>
 
                     <x-status-badge :type="$pBadge['type']" :label="$pBadge['label']" />
-                </div>
-
-                {{-- 4-Step Horizontal Progress Stepper --}}
-                <div class="p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
-                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2.5">Progres Pelaksanaan MBKM</p>
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                        @foreach($steps as $idx => $st)
-                            <div class="flex items-center gap-2">
-                                <span class="w-6 h-6 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0 {{ $st['done'] ? 'bg-emerald-600 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300' }}">
-                                    @if($st['done'])
-                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" /></svg>
-                                    @else
-                                        {{ $idx + 1 }}
-                                    @endif
-                                </span>
-                                <span class="text-xs font-semibold {{ $st['done'] ? 'text-slate-800 dark:text-slate-100' : 'text-slate-500 dark:text-slate-400' }}">
-                                    {{ $st['label'] }}
-                                </span>
-                            </div>
-                        @endforeach
-                    </div>
                 </div>
 
                 {{-- 4 Inline Stat Chips --}}
