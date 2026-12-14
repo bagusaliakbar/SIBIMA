@@ -307,6 +307,18 @@
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
                                 <span>Import Excel / Word</span>
                             </button>
+                            @if($registration->logbooks->isNotEmpty())
+                                <form action="{{ route('mbkm.logbooks.clear', $registration) }}" method="POST"
+                                      onsubmit="return confirm('Hapus seluruh {{ $registration->logbooks->count() }} entri logbook mahasiswa ini? Tindakan ini tidak dapat dibatalkan.');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit"
+                                            class="h-9 px-3.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 dark:text-rose-300 dark:border-rose-800/60 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                                        <span>Hapus Semua</span>
+                                    </button>
+                                </form>
+                            @endif
                         @endif
                         <a href="{{ route('mbkm.registrations.logbook-pdf', $registration) }}" target="_blank"
                            class="h-9 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
@@ -329,9 +341,22 @@
                                 @endif
                                 <span class="text-slate-500 dark:text-slate-400 tabular-nums">{{ number_format($log->hours, 2) }} jam</span>
                             </div>
-                            <x-status-badge
-                                :type="$log->status === 'approved' ? 'emerald' : ($log->status === 'revision' ? 'rose' : 'amber')"
-                                :label="$log->status === 'approved' ? 'Disetujui' : ($log->status === 'revision' ? 'Perlu Perbaikan' : 'Menunggu Validasi')" />
+                            <div class="flex items-center gap-2">
+                                <x-status-badge
+                                    :type="$log->status === 'approved' ? 'emerald' : ($log->status === 'revision' ? 'rose' : 'amber')"
+                                    :label="$log->status === 'approved' ? 'Disetujui' : ($log->status === 'revision' ? 'Perlu Perbaikan' : 'Menunggu Validasi')" />
+                                @if($isManager)
+                                    <form action="{{ route('mbkm.logbooks.destroy', $log) }}" method="POST"
+                                          onsubmit="return confirm('Hapus catatan logbook tanggal {{ $log->log_date->format('d M Y') }}?');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" title="Hapus entri logbook"
+                                                class="h-7 px-2.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 dark:text-rose-300 dark:border-rose-800/60 text-[11px] font-semibold cursor-pointer">
+                                            Hapus
+                                        </button>
+                                    </form>
+                                @endif
+                            </div>
                         </div>
 
                         <p class="text-xs text-slate-700 dark:text-slate-200 leading-relaxed">{{ $log->activity_summary }}</p>
@@ -607,6 +632,11 @@
                             <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Berkas Excel atau Word (.xlsx, .xls, .csv, .docx) *</label>
                             <input type="file" name="file" accept=".xlsx,.xls,.csv,.docx" required class="w-full text-xs text-slate-600 dark:text-slate-300">
                         </div>
+
+                        <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer">
+                            <input type="checkbox" name="replace_existing" value="1" class="rounded border-slate-300 text-rose-600 focus:ring-rose-500">
+                            <span>Hapus &amp; timpa seluruh logbook lama sebelum import</span>
+                        </label>
 
                         <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2.5">
                             <button type="button" @click="importLogbookModalOpen = false" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer">Batal</button>

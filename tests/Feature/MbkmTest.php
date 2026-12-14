@@ -996,4 +996,22 @@ test('admin and kaprodi can import mbkm logbooks from excel/csv and word docx id
         ->and($wordEntry->end_time)->toBe('16:30')
         ->and($wordEntry->hours)->toBe(8.5)
         ->and($wordEntry->status)->toBe(MbkmLogbook::STATUS_APPROVED);
+
+    // Non-managers cannot delete or clear logbooks
+    $this->actingAs($student)->delete(route('mbkm.logbooks.destroy', $wordEntry))->assertForbidden();
+    $this->actingAs($student)->delete(route('mbkm.logbooks.clear', $reg))->assertForbidden();
+
+    // Kaprodi deletes single logbook
+    $this->actingAs($kaprodi)
+        ->delete(route('mbkm.logbooks.destroy', $wordEntry))
+        ->assertRedirect(route('mbkm.registrations.show', $reg))
+        ->assertSessionHas('success');
+    expect(MbkmLogbook::where('mbkm_registration_id', $reg->id)->count())->toBe(1);
+
+    // Kaprodi clears all remaining logbooks
+    $this->actingAs($kaprodi)
+        ->delete(route('mbkm.logbooks.clear', $reg))
+        ->assertRedirect(route('mbkm.registrations.show', $reg))
+        ->assertSessionHas('success');
+    expect(MbkmLogbook::where('mbkm_registration_id', $reg->id)->count())->toBe(0);
 });

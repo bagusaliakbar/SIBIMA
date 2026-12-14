@@ -62,6 +62,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/mbkm/registrations/{registration}/logbooks', [App\Http\Controllers\MbkmController::class, 'storeLogbook'])->name('mbkm.logbooks.store');
     Route::get('/mbkm/logbooks/import-template', [App\Http\Controllers\MbkmPhase2Controller::class, 'downloadLogbookImportTemplate'])->name('mbkm.logbooks.import-template');
     Route::post('/mbkm/registrations/{registration}/logbooks/import', [App\Http\Controllers\MbkmPhase2Controller::class, 'importLogbooks'])->name('mbkm.logbooks.import');
+    Route::delete('/mbkm/registrations/{registration}/logbooks', [App\Http\Controllers\MbkmPhase2Controller::class, 'clearLogbooks'])->name('mbkm.logbooks.clear');
+    Route::delete('/mbkm/logbooks/{logbook}', [App\Http\Controllers\MbkmPhase2Controller::class, 'destroyLogbook'])->name('mbkm.logbooks.destroy');
     Route::post('/mbkm/logbooks/{logbook}/review', [App\Http\Controllers\MbkmController::class, 'reviewLogbook'])->name('mbkm.logbooks.review');
     Route::post('/mbkm/registrations/{registration}/final-submission', [App\Http\Controllers\MbkmController::class, 'submitFinal'])->name('mbkm.registrations.final-submission');
     Route::post('/mbkm/registrations/{registration}/evaluate', [App\Http\Controllers\MbkmController::class, 'evaluate'])->name('mbkm.registrations.evaluate');

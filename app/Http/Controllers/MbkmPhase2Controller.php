@@ -279,8 +279,14 @@ class MbkmPhase2Controller extends Controller
 
         $validated = $request->validate([
             'default_status' => ['required', Rule::in([MbkmLogbook::STATUS_APPROVED, MbkmLogbook::STATUS_PENDING])],
+            'replace_existing' => ['nullable', 'boolean'],
             'file' => ['required', 'file', 'mimes:xlsx,xls,csv,txt,docx', 'max:10240'],
         ]);
+
+        $replacedCount = 0;
+        if ($request->boolean('replace_existing')) {
+            $replacedCount = MbkmLogbook::where('mbkm_registration_id', $registration->id)->delete();
+        }
 
         try {
             $result = $service->import(
@@ -295,12 +301,49 @@ class MbkmPhase2Controller extends Controller
         }
 
         $msg = "Import logbook selesai: {$result['imported']} entri ditambahkan, {$result['skipped']} duplikat dilewati"
+            . ($replacedCount > 0 ? ", {$replacedCount} entri lama dihapus" : '')
             . ($result['invalid'] > 0 ? ", {$result['invalid']} baris tanggal tidak valid dilewati." : '.');
 
         ActivityLog::log('Import Logbook MBKM', $msg, 'MBKM', $registration);
 
         return redirect()->route('mbkm.registrations.show', $registration)
             ->with('success', $msg);
+    }
+
+    public function clearLogbooks(MbkmRegistration $registration): RedirectResponse
+    {
+        $this->authorizeManager();
+
+        $deleted = MbkmLogbook::where('mbkm_registration_id', $registration->id)->delete();
+
+        ActivityLog::log(
+            'Clear Logbook MBKM',
+            "Menghapus seluruh {$deleted} entri logbook mahasiswa {$registration->student?->name}.",
+            'MBKM',
+            $registration
+        );
+
+        return redirect()->route('mbkm.registrations.show', $registration)
+            ->with('success', "Seluruh {$deleted} entri logbook berhasil dihapus.");
+    }
+
+    public function destroyLogbook(MbkmLogbook $logbook): RedirectResponse
+    {
+        $this->authorizeManager();
+
+        $registration = $logbook->registration;
+        $dateLabel = $logbook->log_date?->format('d/m/Y') ?? '-';
+        $logbook->delete();
+
+        ActivityLog::log(
+            'Hapus Logbook MBKM',
+            "Menghapus 1 entri logbook ({$dateLabel}) mahasiswa {$registration?->student?->name}.",
+            'MBKM',
+            $registration
+        );
+
+        return redirect()->route('mbkm.registrations.show', $registration)
+            ->with('success', '1 entri logbook berhasil dihapus.');
     }
 
     public function downloadImportTemplate()
