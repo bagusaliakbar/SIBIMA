@@ -18,10 +18,10 @@ return [
         ],
         'mbkm' => [
             'key' => 'mbkm',
-            'name' => 'MBKM / PDPS',
+            'name' => 'Bimbingan MBKM / PDPS',
             'short_name' => 'MBKM / PDPS',
-            'tagline' => 'Kegiatan MBKM & PDPS',
-            'description' => 'Pengajuan Kegiatan MBKM & PDPS, bimbingan dosen dan pembimbing lapangan/mitra, logbook, hingga konversi SKS.',
+            'tagline' => 'Kegiatan Merdeka Belajar Kampus Merdeka / Pembelajaran Diluar Program Studi',
+            'description' => 'Pengajuan Kegiatan MBKM / PDPS, bimbingan dosen dan pembimbing lapangan/mitra, logbook, hingga konversi SKS.',
             'route' => 'mbkm.index',
             'badge' => 'Aktif v1.0',
             'accent' => 'emerald',
