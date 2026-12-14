@@ -1044,3 +1044,76 @@ test('admin and kaprodi can import mbkm logbooks from excel/csv and word docx id
         ->and($dec10->week_number)->toBe(14)
         ->and($dec14->week_number)->toBe(15);
 });
+
+test('mbkm course conversion seeder populates 6 courses (20 sks) with empty grades idempotently for ganjil 2026/2027', function () {
+    $ganjil = AcademicPeriod::create([
+        'code' => '20261',
+        'name' => '2026/2027 Ganjil',
+        'academic_year' => '2026/2027',
+        'semester' => 'ganjil',
+        'start_date' => '2026-09-01',
+        'end_date' => '2027-01-31',
+        'is_active' => true,
+    ]);
+
+    $genap = AcademicPeriod::create([
+        'code' => '20262',
+        'name' => '2026/2027 Genap',
+        'academic_year' => '2026/2027',
+        'semester' => 'genap',
+        'start_date' => '2027-02-01',
+        'end_date' => '2027-06-30',
+        'is_active' => false,
+    ]);
+
+    User::factory()->create(['role' => 'kaprodi', 'is_active' => true]);
+    $s1 = User::factory()->create(['role' => 'mahasiswa', 'identifier' => 'D1A231201', 'is_active' => true]);
+    $s2 = User::factory()->create(['role' => 'mahasiswa', 'identifier' => 'D1A231202', 'is_active' => true]);
+    $s3 = User::factory()->create(['role' => 'mahasiswa', 'identifier' => 'D1A231203', 'is_active' => true]);
+
+    $regActive = MbkmRegistration::create([
+        'academic_period_id' => $ganjil->id,
+        'student_id' => $s1->id,
+        'program_type' => 'magang',
+        'partner_name' => 'PT Satu',
+        'activity_title' => 'Backend Intern',
+        'start_date' => '2026-09-01',
+        'end_date' => '2026-12-31',
+        'status' => MbkmRegistration::STATUS_APPROVED,
+    ]);
+
+    $regRejected = MbkmRegistration::create([
+        'academic_period_id' => $ganjil->id,
+        'student_id' => $s2->id,
+        'program_type' => 'magang',
+        'partner_name' => 'PT Dua',
+        'activity_title' => 'Ditolak Intern',
+        'start_date' => '2026-09-01',
+        'end_date' => '2026-12-31',
+        'status' => MbkmRegistration::STATUS_REJECTED,
+    ]);
+
+    $regOtherPeriod = MbkmRegistration::create([
+        'academic_period_id' => $genap->id,
+        'student_id' => $s3->id,
+        'program_type' => 'magang',
+        'partner_name' => 'PT Tiga',
+        'activity_title' => 'Genap Intern',
+        'start_date' => '2027-02-01',
+        'end_date' => '2027-05-31',
+        'status' => MbkmRegistration::STATUS_APPROVED,
+    ]);
+
+    (new \Database\Seeders\MbkmCourseConversionSeeder())->run();
+
+    $conversions = MbkmCourseConversion::where('mbkm_registration_id', $regActive->id)->get();
+    expect($conversions)->toHaveCount(6)
+        ->and((int) $conversions->sum('sks'))->toBe(20)
+        ->and($conversions->every(fn ($c) => $c->numeric_score === null && $c->grade_letter === null))->toBeTrue()
+        ->and(MbkmCourseConversion::where('mbkm_registration_id', $regRejected->id)->count())->toBe(0)
+        ->and(MbkmCourseConversion::where('mbkm_registration_id', $regOtherPeriod->id)->count())->toBe(0);
+
+    // Re-running is idempotent
+    (new \Database\Seeders\MbkmCourseConversionSeeder())->run();
+    expect(MbkmCourseConversion::where('mbkm_registration_id', $regActive->id)->count())->toBe(6);
+});

@@ -608,6 +608,15 @@ Route::match(['get', 'post'], '/clear-cache', function (\Illuminate\Http\Request
             $migrationOutput = trim(\Illuminate\Support\Facades\Artisan::output());
         }
 
+        $seederOutput = null;
+        if ($request->has('seed_mbkm_conversions')) {
+            \Illuminate\Support\Facades\Artisan::call('db:seed', [
+                '--class' => 'Database\\Seeders\\MbkmCourseConversionSeeder',
+                '--force' => true,
+            ]);
+            $seederOutput = trim(\Illuminate\Support\Facades\Artisan::output());
+        }
+
         // Recompile all views fresh so hosting serves updated templates
         \Illuminate\Support\Facades\Artisan::call('view:cache');
         $viewCacheOutput = trim(\Illuminate\Support\Facades\Artisan::output());
@@ -625,6 +634,7 @@ Route::match(['get', 'post'], '/clear-cache', function (\Illuminate\Http\Request
             'public_manifest_exists' => file_exists(public_path('build/manifest.json')),
             'git_pull_output' => $gitPullOutput,
             'migration_output' => $migrationOutput,
+            'seeder_output' => $seederOutput,
             'timestamp' => now()->toIso8601String(),
         ]);
     } catch (\Throwable $e) {
