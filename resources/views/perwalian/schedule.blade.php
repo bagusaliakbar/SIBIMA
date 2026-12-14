@@ -695,11 +695,11 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                             <div>
                                 <label for="active_advising_start_date" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">Tanggal Mulai Perwalian</label>
-                                <input id="active_advising_start_date" type="date" name="advising_start_date" value="{{ old('advising_start_date', $activePeriod->advising_start_date?->format('Y-m-d')) }}" class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100" />
+                                <x-date-picker id="active_advising_start_date" name="advising_start_date" :value="old('advising_start_date', $activePeriod->advising_start_date?->format('Y-m-d'))" placeholder="Pilih tanggal mulai..." />
                             </div>
                             <div>
                                 <label for="active_advising_end_date" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">Batas Akhir Perwalian</label>
-                                <input id="active_advising_end_date" type="date" name="advising_end_date" value="{{ old('advising_end_date', $activePeriod->advising_end_date?->format('Y-m-d')) }}" class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100" />
+                                <x-date-picker id="active_advising_end_date" name="advising_end_date" :value="old('advising_end_date', $activePeriod->advising_end_date?->format('Y-m-d'))" placeholder="Pilih batas akhir..." />
                             </div>
                             <div class="sm:col-span-2 lg:col-span-1">
                                 <label for="active_advising_notes" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">Catatan / Pengumuman Jadwal</label>
@@ -813,8 +813,8 @@
             </section>
 
             {{-- Create / Edit Advisor Schedule Slot Modal --}}
-            <div x-show="slotModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs" role="dialog" aria-modal="true">
-                <div @click.away="slotModalOpen = false" class="w-full max-w-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+            <div x-show="slotModalOpen" x-cloak @click.self="slotModalOpen = false" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs" role="dialog" aria-modal="true">
+                <div class="w-full max-w-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden">
                     <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
                         <div>
                             <h3 class="text-base font-bold text-slate-800 dark:text-slate-100" x-text="slotEditing ? 'Edit Jadwal Dosen Wali' : 'Tambah Jadwal Dosen Wali'"></h3>
@@ -854,7 +854,7 @@
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Tanggal (Hari Otomatis)</label>
-                                <input type="date" name="schedule_date" x-model="slotForm.schedule_date" required class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100" />
+                                <x-date-picker name="schedule_date" x-model="slotForm.schedule_date" required placeholder="Pilih tanggal..." />
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Jam Mulai</label>
@@ -904,8 +904,8 @@
             </div>
 
             {{-- Edit Modal for Period Window --}}
-            <div x-show="editModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs" role="dialog" aria-modal="true">
-                <div @click.away="editModalOpen = false" class="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+            <div x-show="editModalOpen" x-cloak @click.self="editModalOpen = false" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs" role="dialog" aria-modal="true">
+                <div class="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden">
                     <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
                         <div>
                             <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Atur Rentang Periode Perwalian</h3>
@@ -924,11 +924,11 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Tanggal Mulai Perwalian</label>
-                                <input type="date" name="advising_start_date" x-model="modalPeriod.start_date" class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100" />
+                                <x-date-picker name="advising_start_date" x-model="modalPeriod.start_date" placeholder="Pilih tanggal mulai..." />
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Batas Akhir Perwalian</label>
-                                <input type="date" name="advising_end_date" x-model="modalPeriod.end_date" class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100" />
+                                <x-date-picker name="advising_end_date" x-model="modalPeriod.end_date" placeholder="Pilih batas akhir..." />
                             </div>
                         </div>
 

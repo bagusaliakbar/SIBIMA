@@ -350,7 +350,7 @@
                         @csrf
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Tanggal <span class="text-rose-600">*</span></label>
-                            <input type="date" name="log_date" value="{{ old('log_date', now()->toDateString()) }}" required class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
+                            <x-date-picker name="log_date" :value="old('log_date', now()->toDateString())" required />
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Jam Mulai <span class="text-rose-600">*</span></label>

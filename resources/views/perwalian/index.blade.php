@@ -276,8 +276,8 @@
 
         {{-- Mahasiswa Create / Edit Modal --}}
         @if($user->role === 'mahasiswa')
-            <div x-show="sessionModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs" role="dialog" aria-modal="true">
-                <div @click.away="sessionModalOpen = false" class="w-full max-w-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+            <div x-show="sessionModalOpen" x-cloak @click.self="sessionModalOpen = false" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs" role="dialog" aria-modal="true">
+                <div class="w-full max-w-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden">
                     <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
                         <h3 class="text-base font-bold text-slate-800 dark:text-slate-100" x-text="editingSession ? 'Ubah Data Perwalian' : 'Isi Perwalian Semester'"></h3>
                         <button type="button" @click="sessionModalOpen = false" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer">
@@ -324,7 +324,7 @@
                             </template>
                             <div :class="editingSession ? 'sm:col-span-2' : ''">
                                 <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Tanggal Konsultasi</label>
-                                <input type="date" name="session_date" x-model="sessionForm.session_date" required class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100" />
+                                <x-date-picker name="session_date" x-model="sessionForm.session_date" required placeholder="Pilih tanggal konsultasi..." />
                             </div>
                         </div>
 
@@ -451,8 +451,8 @@
 
         {{-- Admin / Kaprodi Schedule Modal --}}
         @if(in_array($user->role, ['admin', 'kaprodi'], true) && $activePeriod)
-            <div x-show="scheduleModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs" role="dialog" aria-modal="true">
-                <div @click.away="scheduleModalOpen = false" class="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+            <div x-show="scheduleModalOpen" x-cloak @click.self="scheduleModalOpen = false" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs" role="dialog" aria-modal="true">
+                <div class="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden">
                     <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
                         <div>
                             <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Atur Jadwal Perwalian</h3>
@@ -471,11 +471,11 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Tanggal Mulai Perwalian</label>
-                                <input type="date" name="advising_start_date" value="{{ $activePeriod->advising_start_date?->format('Y-m-d') }}" class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100" />
+                                <x-date-picker name="advising_start_date" :value="$activePeriod->advising_start_date?->format('Y-m-d')" placeholder="Pilih tanggal mulai..." />
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Batas Akhir Perwalian</label>
-                                <input type="date" name="advising_end_date" value="{{ $activePeriod->advising_end_date?->format('Y-m-d') }}" class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100" />
+                                <x-date-picker name="advising_end_date" :value="$activePeriod->advising_end_date?->format('Y-m-d')" placeholder="Pilih batas akhir..." />
                             </div>
                         </div>
 

@@ -164,13 +164,11 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Tanggal Mulai <span class="text-rose-600">*</span></label>
-                        <input type="date" name="start_date" value="{{ old('start_date') }}" required
-                               class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
+                        <x-date-picker name="start_date" :value="old('start_date')" required placeholder="Pilih tanggal mulai..." />
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Tanggal Selesai <span class="text-rose-600">*</span></label>
-                        <input type="date" name="end_date" value="{{ old('end_date') }}" required
-                               class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
+                        <x-date-picker name="end_date" :value="old('end_date')" required placeholder="Pilih tanggal selesai..." />
                     </div>
                 </div>
 

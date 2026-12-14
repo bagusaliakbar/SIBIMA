@@ -305,8 +305,8 @@
 
         @if(in_array($user->role, ['admin', 'kaprodi'], true))
             {{-- Edit Modal --}}
-            <div x-show="editModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
-                <div @click.away="editModalOpen = false" class="w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden my-6">
+            <div x-show="editModalOpen" x-cloak @click.self="editModalOpen = false" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
+                <div class="w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden my-6">
                     <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
                         <div>
                             <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Edit Data Mahasiswa MBKM</h3>
@@ -359,11 +359,11 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Tanggal Mulai *</label>
-                                <input type="date" name="start_date" x-model="editForm.start_date" required class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
+                                <x-date-picker name="start_date" x-model="editForm.start_date" required placeholder="Pilih tanggal mulai..." />
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Tanggal Selesai *</label>
-                                <input type="date" name="end_date" x-model="editForm.end_date" required class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
+                                <x-date-picker name="end_date" x-model="editForm.end_date" required placeholder="Pilih tanggal selesai..." />
                             </div>
                         </div>
 

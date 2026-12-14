@@ -207,8 +207,8 @@
         </section>
 
         {{-- Add/Edit Partner Modal --}}
-        <div x-show="modalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-            <div @click.away="modalOpen = false" class="w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
+        <div x-show="modalOpen" x-cloak @click.self="modalOpen = false" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+            <div class="w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
                 <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
                     <h3 class="text-base font-bold text-slate-800 dark:text-slate-100" x-text="isEdit ? 'Edit Data Mitra MBKM' : 'Tambah Mitra MBKM Baru'"></h3>
                     <button type="button" @click="modalOpen = false" class="p-1.5 text-slate-400 hover:text-slate-700 cursor-pointer">&times;</button>
@@ -253,11 +253,11 @@
                         <div class="grid grid-cols-2 gap-2">
                             <div>
                                 <label class="block text-xs font-semibold mb-1">Mulai MoU</label>
-                                <input type="date" name="mou_start_date" x-model="form.mou_start_date" class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-2.5">
+                                <x-date-picker name="mou_start_date" x-model="form.mou_start_date" placeholder="Mulai MoU..." />
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold mb-1">Berakhir MoU</label>
-                                <input type="date" name="mou_end_date" x-model="form.mou_end_date" class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-2.5">
+                                <x-date-picker name="mou_end_date" x-model="form.mou_end_date" placeholder="Berakhir MoU..." />
                             </div>
                         </div>
                     </div>
