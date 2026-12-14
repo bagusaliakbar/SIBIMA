@@ -459,14 +459,16 @@ test('mbkm dashboard renders distinct role-specific layouts for mahasiswa, dosen
         'status' => MbkmLogbook::STATUS_PENDING,
     ]);
 
-    // Mahasiswa: Workspace MBKM + Tim Pembimbing
+    // Mahasiswa: Workspace MBKM + Tim Pembimbing + Checklist Luaran Akhir + Aktivitas Logbook Terbaru
     $this->actingAs($student)
         ->get(route('mbkm.index'))
         ->assertOk()
         ->assertSee('Workspace MBKM &amp; Praktik Kerja', false)
         ->assertDontSee('Progres Pelaksanaan MBKM')
+        ->assertSee('Masa Pelaksanaan')
         ->assertSee('Tim Pembimbing')
-        ->assertSee('Riwayat Program MBKM Saya');
+        ->assertSee('Checklist Luaran Akhir')
+        ->assertSee('Aktivitas Logbook Terbaru');
 
     // Dosen: Dashboard Bimbingan MBKM + Ringkasan Bimbingan + Antrean Validasi Logbook + Menunggu Input Nilai
     $this->actingAs($dosen)

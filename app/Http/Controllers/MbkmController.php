@@ -120,7 +120,7 @@ class MbkmController extends Controller
                     ->with('registration:id,activity_title')
                     ->orderByDesc('log_date')
                     ->orderByDesc('id')
-                    ->limit(4)
+                    ->limit(5)
                     ->get(),
             ];
         } elseif ($user->role === 'dosen') {
