@@ -17,7 +17,7 @@
                 </p>
             </div>
 
-            @if($user->role !== 'mahasiswa')
+            @if($isManager)
                 <div class="flex flex-wrap items-center gap-2.5 shrink-0">
                     <a href="{{ route('mbkm.registrations.conversion-pdf', $registration) }}" target="_blank"
                        class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-2 transition-colors">
@@ -663,7 +663,7 @@
                     <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Daftar Mata Kuliah Konversi SKS</h2>
                     <p class="text-[11px] text-slate-500 dark:text-slate-400">Total {{ $registration->conversions->count() }} mata kuliah &middot; {{ $totalConvertedSks }} SKS diakui</p>
                 </div>
-                @if($user->role !== 'mahasiswa')
+                @if($isManager)
                     <a href="{{ route('mbkm.registrations.conversion-pdf', $registration) }}" target="_blank"
                        class="h-9 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 w-fit">
                         <span>Cetak Lembar Konversi PDF</span>
