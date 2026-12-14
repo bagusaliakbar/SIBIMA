@@ -108,26 +108,6 @@
             </div>
         @endif
 
-        {{-- KPI Summary --}}
-        <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Seminar UTS (Kemajuan)</p>
-                <p class="text-2xl font-extrabold text-blue-600 dark:text-blue-400 mt-1 tabular-nums">{{ $stats['uts'] }}</p>
-            </div>
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Seminar UAS (Hasil)</p>
-                <p class="text-2xl font-extrabold text-orange-600 dark:text-orange-400 mt-1 tabular-nums">{{ $stats['uas'] }}</p>
-            </div>
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Selesai</p>
-                <p class="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">{{ $stats['completed'] }}</p>
-            </div>
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Perlu Revisi</p>
-                <p class="text-2xl font-extrabold text-amber-600 dark:text-amber-400 mt-1 tabular-nums">{{ $stats['revision'] }}</p>
-            </div>
-        </section>
-
         {{-- 2-Tier Workspace --}}
         <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
             {{-- Tier 1 Header --}}
