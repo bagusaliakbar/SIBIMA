@@ -2,13 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\MbkmSeminarImportTemplateExport;
 use App\Models\AcademicPeriod;
 use App\Models\MbkmRegistration;
 use App\Models\MbkmSeminar;
 use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Maatwebsite\Excel\Facades\Excel;
+use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 
 class MbkmSeminarController extends Controller
 {
@@ -393,6 +397,214 @@ class MbkmSeminarController extends Controller
         $npm = preg_replace('/[^a-zA-Z0-9_-]/', '', (string) ($seminar->student?->identifier ?? 'mahasiswa'));
 
         return $pdf->stream("berita-acara-seminar-{$seminar->stage}-mbkm-{$npm}.pdf");
+    }
+
+    /**
+     * Download Excel template for importing MBKM seminar schedules.
+     */
+    public function downloadImportTemplate()
+    {
+        $user = Auth::user();
+        if (! in_array($user->role, ['admin', 'kaprodi'], true)) {
+            abort(403, 'Hanya Admin/Kaprodi yang dapat mengunduh template import Seminar MBKM.');
+        }
+
+        return Excel::download(new MbkmSeminarImportTemplateExport(), 'template-import-seminar-mbkm.xlsx');
+    }
+
+    /**
+     * Import MBKM seminar schedules from Excel/CSV idempotently (admin/kaprodi).
+     */
+    public function importExcel(Request $request)
+    {
+        $user = Auth::user();
+        if (! in_array($user->role, ['admin', 'kaprodi'], true)) {
+            abort(403, 'Hanya Admin/Kaprodi yang dapat mengimpor jadwal Seminar MBKM.');
+        }
+
+        $validated = $request->validate([
+            'academic_period_id' => ['required', 'integer', 'exists:academic_periods,id'],
+            'default_stage' => ['required', 'in:uts,uas'],
+            'file' => ['required', 'file', 'mimes:xlsx,xls,csv,txt', 'max:5120'],
+        ]);
+
+        $sheets = Excel::toArray([], $request->file('file'));
+        $rows = $sheets[0] ?? [];
+
+        if (count($rows) < 2) {
+            return back()->with('error', 'Berkas Excel kosong atau tidak memiliki baris data.');
+        }
+
+        $headerRow = array_map(
+            fn ($h) => strtolower(trim((string) preg_replace('/[^a-zA-Z0-9_]+/', '_', (string) $h), '_')),
+            $rows[0]
+        );
+        $colIndex = array_flip($headerRow);
+
+        $npmCol = $colIndex['npm'] ?? $colIndex['nim'] ?? null;
+        if ($npmCol === null) {
+            return back()->with('error', 'Kolom wajib "npm" tidak ditemukan pada baris header.');
+        }
+
+        $studentsByNormNim = User::where('role', 'mahasiswa')
+            ->whereNotNull('identifier')
+            ->get(['id', 'identifier'])
+            ->keyBy(fn (User $u) => preg_replace('/[^a-z0-9]/', '', mb_strtolower(trim((string) $u->identifier))));
+
+        $examiners = User::whereIn('role', ['dosen', 'kaprodi'])
+            ->where('is_active', true)
+            ->get(['id', 'identifier', 'name']);
+
+        $examinerById = [];
+        $examinerByName = [];
+        foreach ($examiners as $ex) {
+            if (! empty($ex->identifier)) {
+                $examinerById[preg_replace('/[^a-z0-9]/', '', mb_strtolower(trim((string) $ex->identifier)))] = $ex->id;
+            }
+            $examinerByName[preg_replace('/\s+/', ' ', mb_strtolower(trim((string) $ex->name)))] = $ex->id;
+        }
+
+        $resolveExaminerId = function (string $raw) use ($examinerById, $examinerByName): ?int {
+            if ($raw === '') {
+                return null;
+            }
+            $normId = preg_replace('/[^a-z0-9]/', '', mb_strtolower($raw));
+            $normName = preg_replace('/\s+/', ' ', mb_strtolower($raw));
+            if (isset($examinerById[$normId])) {
+                return $examinerById[$normId];
+            }
+            if (isset($examinerByName[$normName])) {
+                return $examinerByName[$normName];
+            }
+            foreach ($examinerByName as $nameKey => $id) {
+                if ($normName !== '' && str_contains($nameKey, $normName)) {
+                    return $id;
+                }
+            }
+
+            return null;
+        };
+
+        $cell = function (array $row, array $keys) use ($colIndex): string {
+            foreach ($keys as $key) {
+                if (isset($colIndex[$key]) && array_key_exists($colIndex[$key], $row)) {
+                    $val = trim((string) ($row[$colIndex[$key]] ?? ''));
+                    if ($val !== '') {
+                        return $val;
+                    }
+                }
+            }
+
+            return '';
+        };
+
+        $parseDate = function ($raw): ?string {
+            if ($raw === null || $raw === '') {
+                return null;
+            }
+            if (is_numeric($raw)) {
+                try {
+                    return ExcelDate::excelToDateTimeObject((float) $raw)->format('Y-m-d');
+                } catch (\Throwable) {
+                    return null;
+                }
+            }
+            try {
+                return Carbon::parse(trim((string) $raw))->format('Y-m-d');
+            } catch (\Throwable) {
+                return null;
+            }
+        };
+
+        $parseTime = function ($raw): ?string {
+            if ($raw === null || $raw === '') {
+                return null;
+            }
+            if (is_numeric($raw)) {
+                try {
+                    return ExcelDate::excelToDateTimeObject((float) $raw)->format('H:i');
+                } catch (\Throwable) {
+                    return null;
+                }
+            }
+            $str = str_replace('.', ':', trim((string) $raw));
+            if (preg_match('/^(\d{1,2}):(\d{2})/', $str, $m)) {
+                return sprintf('%02d:%02d', (int) $m[1], (int) $m[2]);
+            }
+
+            return null;
+        };
+
+        $saved = 0;
+        $skipped = 0;
+
+        foreach (array_slice($rows, 1) as $row) {
+            $rawNpm = trim((string) ($row[$npmCol] ?? ''));
+            $normNpm = preg_replace('/[^a-z0-9]/', '', mb_strtolower($rawNpm));
+            if ($normNpm === '' || ! isset($studentsByNormNim[$normNpm])) {
+                $skipped++;
+                continue;
+            }
+
+            $student = $studentsByNormNim[$normNpm];
+            $registration = MbkmRegistration::query()
+                ->where('student_id', $student->id)
+                ->where('academic_period_id', (int) $validated['academic_period_id'])
+                ->where('status', '!=', MbkmRegistration::STATUS_REJECTED)
+                ->orderByDesc('created_at')
+                ->first();
+
+            if (! $registration) {
+                $skipped++;
+                continue;
+            }
+
+            $rawStage = mb_strtolower($cell($row, ['tahap', 'stage']));
+            $stage = in_array($rawStage, [MbkmSeminar::STAGE_UTS, MbkmSeminar::STAGE_UAS], true)
+                ? $rawStage
+                : $validated['default_stage'];
+
+            $rawDate = isset($colIndex['tanggal_seminar']) ? ($row[$colIndex['tanggal_seminar']] ?? null)
+                : (isset($colIndex['tanggal']) ? ($row[$colIndex['tanggal']] ?? null) : null);
+            $seminarDate = $parseDate($rawDate);
+            if (! $seminarDate) {
+                $skipped++;
+                continue;
+            }
+
+            $rawStart = isset($colIndex['jam_mulai']) ? ($row[$colIndex['jam_mulai']] ?? null) : null;
+            $rawEnd = isset($colIndex['jam_selesai']) ? ($row[$colIndex['jam_selesai']] ?? null) : null;
+            $rawMode = mb_strtolower($cell($row, ['metode', 'delivery_mode']));
+            $deliveryMode = in_array($rawMode, ['daring', 'online'], true) ? 'daring' : 'luring';
+            $roomOrLink = $cell($row, ['ruang_atau_link', 'ruangan', 'room_or_link']);
+            $examinerId = $resolveExaminerId($cell($row, ['penguji', 'dosen_penguji', 'examiner']));
+
+            MbkmSeminar::updateOrCreate(
+                [
+                    'mbkm_registration_id' => $registration->id,
+                    'stage' => $stage,
+                ],
+                [
+                    'student_id' => $registration->student_id,
+                    'seminar_date' => $seminarDate,
+                    'start_time' => $parseTime($rawStart),
+                    'end_time' => $parseTime($rawEnd),
+                    'delivery_mode' => $deliveryMode,
+                    'room_or_link' => $roomOrLink !== '' ? $roomOrLink : null,
+                    'examiner_id' => $examinerId,
+                    'scheduled_by' => $user->id,
+                ]
+            );
+            $saved++;
+        }
+
+        $msg = "Import jadwal Seminar MBKM selesai: {$saved} data disimpan/diperbarui";
+        if ($skipped > 0) {
+            $msg .= ", {$skipped} baris dilewati (NPM/registrasi/tanggal tidak valid)";
+        }
+
+        return redirect()->route('mbkm.seminars.index', ['stage' => $validated['default_stage']])
+            ->with('success', $msg . '.');
     }
 
     private function applyRoleScope($query, User $user): void

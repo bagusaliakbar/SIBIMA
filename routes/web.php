@@ -62,6 +62,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/mbkm/registrations/{registration}/mentoring-pdf', [App\Http\Controllers\MbkmMentoringController::class, 'printPdf'])->name('mbkm.mentoring.pdf');
     Route::get('/mbkm/seminar', [App\Http\Controllers\MbkmSeminarController::class, 'index'])->name('mbkm.seminars.index');
     Route::post('/mbkm/seminar', [App\Http\Controllers\MbkmSeminarController::class, 'store'])->name('mbkm.seminars.store');
+    Route::get('/mbkm/seminar/import-template', [App\Http\Controllers\MbkmSeminarController::class, 'downloadImportTemplate'])->name('mbkm.seminars.import-template');
+    Route::post('/mbkm/seminar/import', [App\Http\Controllers\MbkmSeminarController::class, 'importExcel'])->name('mbkm.seminars.import');
     Route::put('/mbkm/seminar/{seminar}', [App\Http\Controllers\MbkmSeminarController::class, 'update'])->name('mbkm.seminars.update');
     Route::post('/mbkm/seminar/{seminar}/presentation', [App\Http\Controllers\MbkmSeminarController::class, 'submitPresentation'])->name('mbkm.seminars.presentation');
     Route::post('/mbkm/seminar/{seminar}/evaluate', [App\Http\Controllers\MbkmSeminarController::class, 'evaluate'])->name('mbkm.seminars.evaluate');

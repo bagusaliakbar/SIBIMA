@@ -1398,3 +1398,74 @@ test('mbkm seminar supports uts revision-only and uas 3-assessor scoring with sc
         ->assertOk()
         ->assertHeader('content-type', 'application/pdf');
 });
+
+test('kaprodi can download seminar import template and import seminar schedule excel/csv idempotently', function () {
+    $period = AcademicPeriod::create([
+        'code' => '20261',
+        'name' => '2026/2027 Ganjil',
+        'academic_year' => '2026/2027',
+        'semester' => 'ganjil',
+        'start_date' => '2026-09-01',
+        'end_date' => '2027-01-31',
+        'is_active' => true,
+    ]);
+
+    $kaprodi = User::factory()->create(['role' => 'kaprodi', 'is_active' => true]);
+    $examiner = User::factory()->create(['role' => 'dosen', 'name' => 'Bagus Ali Akbar', 'is_active' => true]);
+    $student = User::factory()->create(['role' => 'mahasiswa', 'identifier' => 'D1A230999', 'is_active' => true]);
+
+    $reg = MbkmRegistration::create([
+        'academic_period_id' => $period->id,
+        'student_id' => $student->id,
+        'program_type' => 'magang',
+        'partner_name' => 'PT Subang Digital',
+        'activity_title' => 'Data Analyst Intern',
+        'start_date' => '2026-09-01',
+        'end_date' => '2026-12-31',
+        'status' => MbkmRegistration::STATUS_APPROVED,
+    ]);
+
+    $this->actingAs($kaprodi)
+        ->get(route('mbkm.seminars.import-template'))
+        ->assertOk();
+
+    $this->actingAs($student)
+        ->get(route('mbkm.seminars.import-template'))
+        ->assertForbidden();
+
+    $csv = implode("\n", [
+        'npm,nama_mahasiswa,tahap,tanggal_seminar,jam_mulai,jam_selesai,metode,ruang_atau_link,penguji',
+        'D1A230999,Mahasiswa Test,uts,2026-10-28,09:00,10:00,luring,Lab Komputer 2,Bagus Ali Akbar',
+        'D1A230999,Mahasiswa Test,uas,2027-01-12,13:30,14:30,daring,https://meet.google.com/uas-999,Bagus Ali Akbar',
+    ]);
+
+    $file = UploadedFile::fake()->createWithContent('jadwal-seminar.csv', $csv);
+
+    $this->actingAs($kaprodi)
+        ->post(route('mbkm.seminars.import'), [
+            'academic_period_id' => $period->id,
+            'default_stage' => 'uts',
+            'file' => $file,
+        ])
+        ->assertRedirect(route('mbkm.seminars.index', ['stage' => 'uts']))
+        ->assertSessionHas('success');
+
+    expect(\App\Models\MbkmSeminar::where('mbkm_registration_id', $reg->id)->count())->toBe(2);
+
+    $uts = \App\Models\MbkmSeminar::where('mbkm_registration_id', $reg->id)->where('stage', 'uts')->first();
+    expect($uts->delivery_mode)->toBe('luring')
+        ->and($uts->room_or_link)->toBe('Lab Komputer 2')
+        ->and((int) $uts->examiner_id)->toBe($examiner->id);
+
+    // Re-importing same CSV updates idempotently without duplicating rows
+    $file2 = UploadedFile::fake()->createWithContent('jadwal-seminar.csv', $csv);
+    $this->actingAs($kaprodi)
+        ->post(route('mbkm.seminars.import'), [
+            'academic_period_id' => $period->id,
+            'default_stage' => 'uts',
+            'file' => $file2,
+        ])
+        ->assertRedirect();
+
+    expect(\App\Models\MbkmSeminar::where('mbkm_registration_id', $reg->id)->count())->toBe(2);
+});

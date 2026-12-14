@@ -21,6 +21,7 @@
     <div class="space-y-6 pb-12"
          x-data="{
             createModalOpen: false,
+            importModalOpen: false,
             editModalOpen: false,
             editActionUrl: '',
             editForm: { seminar_date: '', start_time: '', end_time: '', delivery_mode: 'luring', room_or_link: '', examiner_id: '', status: 'scheduled', studentName: '', stageLabel: '' },
@@ -164,6 +165,14 @@
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
                         <span>Cetak Jadwal PDF</span>
                     </a>
+
+                    @if($isManager)
+                        <button type="button" @click="importModalOpen = true"
+                                class="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+                            <span>Import Excel</span>
+                        </button>
+                    @endif
 
                     @if($isManager && $eligibleRegistrations->isNotEmpty())
                         <button type="button" @click="createModalOpen = true"
@@ -395,6 +404,67 @@
                 </div>
             @endif
         </section>
+
+        {{-- Modal: Import Excel Jadwal Seminar (Admin / Kaprodi) --}}
+        @if($isManager)
+            <div x-show="importModalOpen" x-cloak @click.self="importModalOpen = false" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs" role="dialog" aria-modal="true">
+                <div class="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+                    <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Import Jadwal Seminar MBKM (Excel)</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Unggah file .xlsx/.xls/.csv untuk menjadwalkan seminar UTS atau UAS secara massal.</p>
+                        </div>
+                        <button type="button" @click="importModalOpen = false" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                        </button>
+                    </div>
+
+                    <form method="POST" action="{{ route('mbkm.seminars.import') }}" enctype="multipart/form-data" class="p-6 space-y-4">
+                        @csrf
+                        <div class="p-3.5 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/60 flex items-center justify-between gap-3">
+                            <div class="text-xs text-blue-800 dark:text-blue-200">
+                                <p class="font-bold">Template Import Seminar MBKM</p>
+                                <p class="text-[11px] opacity-85">Gunakan kolom: npm, tahap (uts/uas), tanggal_seminar, jam_mulai, jam_selesai, metode, ruang_atau_link, penguji.</p>
+                            </div>
+                            <a href="{{ route('mbkm.seminars.import-template') }}"
+                               class="h-9 px-3 rounded-xl bg-white hover:bg-slate-50 text-blue-700 border border-blue-200 dark:bg-slate-900 dark:border-blue-800 dark:text-blue-300 text-xs font-semibold inline-flex items-center shrink-0">
+                                Unduh Template
+                            </a>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Periode Akademik <span class="text-rose-600">*</span></label>
+                                <select name="academic_period_id" required class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3">
+                                    @foreach($periods as $p)
+                                        <option value="{{ $p->id }}" @selected((int) ($selectedPeriodId ?? $activePeriod?->id) === (int) $p->id)>{{ $p->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Tahap Default <span class="text-rose-600">*</span></label>
+                                <select name="default_stage" required class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3">
+                                    @foreach(\App\Models\MbkmSeminar::STAGES as $k => $lbl)
+                                        <option value="{{ $k }}" @selected($activeStage === $k)>{{ $lbl }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Berkas Excel / CSV <span class="text-rose-600">*</span></label>
+                            <input type="file" name="file" accept=".xlsx,.xls,.csv" required
+                                   class="w-full text-xs text-slate-700 dark:text-slate-200 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-orange-50 file:text-orange-700 hover:file:bg-orange-100 dark:file:bg-orange-950/60 dark:file:text-orange-300">
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2.5">
+                            <button type="button" @click="importModalOpen = false" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer">Batal</button>
+                            <button type="submit" class="h-10 px-5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">Import Jadwal</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        @endif
 
         {{-- Modal: Jadwalkan Seminar (Admin / Kaprodi) --}}
         @if($isManager && $eligibleRegistrations->isNotEmpty())
