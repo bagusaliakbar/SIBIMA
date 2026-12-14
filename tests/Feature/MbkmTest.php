@@ -818,3 +818,87 @@ test('kaprodi can sync partners from fasilkom kerjasama web idempotently', funct
 
     expect(\App\Models\MbkmPartner::count())->toBe(3);
 });
+
+test('mahasiswa can submit 6 google drive final document links with prototype conditional on studi independen', function () {
+    $period = AcademicPeriod::create([
+        'code' => '20261',
+        'name' => '2026/2027 Ganjil',
+        'academic_year' => '2026/2027',
+        'semester' => 'ganjil',
+        'start_date' => '2026-09-01',
+        'end_date' => '2027-01-31',
+        'is_active' => true,
+    ]);
+
+    $dosen = User::factory()->create(['role' => 'dosen', 'is_active' => true]);
+    $studentSi = User::factory()->create(['role' => 'mahasiswa', 'identifier' => 'D1A231001', 'is_active' => true]);
+    $studentMagang = User::factory()->create(['role' => 'mahasiswa', 'identifier' => 'D1A231002', 'is_active' => true]);
+
+    $regSi = MbkmRegistration::create([
+        'academic_period_id' => $period->id,
+        'student_id' => $studentSi->id,
+        'supervisor_id' => $dosen->id,
+        'program_type' => 'studi_independen',
+        'partner_name' => 'Bangkit Academy',
+        'activity_title' => 'Cloud Computing Cohort',
+        'start_date' => '2026-09-01',
+        'end_date' => '2026-12-31',
+        'status' => MbkmRegistration::STATUS_APPROVED,
+    ]);
+
+    $regMagang = MbkmRegistration::create([
+        'academic_period_id' => $period->id,
+        'student_id' => $studentMagang->id,
+        'supervisor_id' => $dosen->id,
+        'program_type' => 'magang',
+        'partner_name' => 'PT Subang Tech',
+        'activity_title' => 'Web Intern',
+        'start_date' => '2026-09-01',
+        'end_date' => '2026-12-31',
+        'status' => MbkmRegistration::STATUS_APPROVED,
+    ]);
+
+    // Magang does NOT see Aplikasi / Prototype field
+    $this->actingAs($studentMagang)
+        ->get(route('mbkm.registrations.show', $regMagang))
+        ->assertOk()
+        ->assertSee('Laporan Akhir MBKM Final')
+        ->assertSee('Video Dokumentasi')
+        ->assertSee('Foto Dokumentasi')
+        ->assertSee('Sertifikat MBKM')
+        ->assertSee('Nilai Pembimbing Lapangan')
+        ->assertDontSee('Aplikasi / Prototype');
+
+    // Studi Independen sees all 6 fields and can submit all 6 Google Drive links
+    $this->actingAs($studentSi)
+        ->get(route('mbkm.registrations.show', $regSi))
+        ->assertOk()
+        ->assertSee('Aplikasi / Prototype');
+
+    $this->actingAs($studentSi)
+        ->post(route('mbkm.registrations.final-submission', $regSi), [
+            'final_report_url' => 'https://drive.google.com/file/d/report/view',
+            'video_doc_url' => 'https://drive.google.com/file/d/video/view',
+            'photo_doc_url' => 'https://drive.google.com/drive/folders/photos',
+            'certificate_url' => 'https://drive.google.com/file/d/cert/view',
+            'prototype_url' => 'https://drive.google.com/drive/folders/prototype',
+            'field_score_doc_url' => 'https://drive.google.com/file/d/score/view',
+        ])
+        ->assertRedirect(route('mbkm.registrations.show', $regSi))
+        ->assertSessionHas('success');
+
+    $regSi->refresh();
+    expect($regSi->final_report_path)->toBe('https://drive.google.com/file/d/report/view')
+        ->and($regSi->video_doc_url)->toBe('https://drive.google.com/file/d/video/view')
+        ->and($regSi->photo_doc_url)->toBe('https://drive.google.com/drive/folders/photos')
+        ->and($regSi->certificate_path)->toBe('https://drive.google.com/file/d/cert/view')
+        ->and($regSi->prototype_url)->toBe('https://drive.google.com/drive/folders/prototype')
+        ->and($regSi->field_score_doc_url)->toBe('https://drive.google.com/file/d/score/view');
+
+    $this->actingAs($dosen)
+        ->get(route('mbkm.registrations.show', $regSi))
+        ->assertOk()
+        ->assertSee('https://drive.google.com/file/d/report/view')
+        ->assertSee('https://drive.google.com/drive/folders/prototype')
+        ->assertSee('https://drive.google.com/file/d/score/view');
+});

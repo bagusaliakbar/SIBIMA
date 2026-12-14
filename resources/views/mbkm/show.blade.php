@@ -147,15 +147,41 @@
                         </a>
                     @endif
                     @if($registration->final_report_path)
-                        <a href="{{ route('download.private', ['path' => $registration->final_report_path]) }}" target="_blank"
+                        @php $isReportUrl = (bool) preg_match('#^https?://#i', $registration->final_report_path); @endphp
+                        <a href="{{ $isReportUrl ? $registration->final_report_path : route('download.private', ['path' => $registration->final_report_path]) }}" target="_blank" @if($isReportUrl) rel="noopener noreferrer" @endif
                            class="h-9 px-3.5 rounded-xl bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/50 text-xs font-semibold text-blue-700 dark:text-blue-300 inline-flex items-center gap-1.5">
-                            Unduh Laporan Akhir
+                            Laporan Akhir MBKM Final &nearr;
                         </a>
                     @endif
                     @if($registration->certificate_path)
-                        <a href="{{ route('download.private', ['path' => $registration->certificate_path]) }}" target="_blank"
+                        @php $isCertUrl = (bool) preg_match('#^https?://#i', $registration->certificate_path); @endphp
+                        <a href="{{ $isCertUrl ? $registration->certificate_path : route('download.private', ['path' => $registration->certificate_path]) }}" target="_blank" @if($isCertUrl) rel="noopener noreferrer" @endif
                            class="h-9 px-3.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 text-xs font-semibold text-emerald-700 dark:text-emerald-300 inline-flex items-center gap-1.5">
-                            Unduh Sertifikat
+                            Sertifikat MBKM &nearr;
+                        </a>
+                    @endif
+                    @if($registration->video_doc_url)
+                        <a href="{{ $registration->video_doc_url }}" target="_blank" rel="noopener noreferrer"
+                           class="h-9 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5">
+                            Video Dokumentasi &nearr;
+                        </a>
+                    @endif
+                    @if($registration->photo_doc_url)
+                        <a href="{{ $registration->photo_doc_url }}" target="_blank" rel="noopener noreferrer"
+                           class="h-9 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5">
+                            Foto Dokumentasi &nearr;
+                        </a>
+                    @endif
+                    @if($registration->prototype_url)
+                        <a href="{{ $registration->prototype_url }}" target="_blank" rel="noopener noreferrer"
+                           class="h-9 px-3.5 rounded-xl bg-orange-50 hover:bg-orange-100 dark:bg-orange-950/50 text-xs font-semibold text-orange-700 dark:text-orange-300 inline-flex items-center gap-1.5">
+                            Aplikasi / Prototype &nearr;
+                        </a>
+                    @endif
+                    @if($registration->field_score_doc_url)
+                        <a href="{{ $registration->field_score_doc_url }}" target="_blank" rel="noopener noreferrer"
+                           class="h-9 px-3.5 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 text-xs font-semibold text-amber-800 dark:text-amber-300 inline-flex items-center gap-1.5">
+                            Nilai Pembimbing Lapangan &nearr;
                         </a>
                     @endif
                 </div>
@@ -339,25 +365,100 @@
         {{-- Tab 3: Final Report & Evaluation --}}
         <section x-show="tab === 'evaluation'" x-cloak class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-4">
-                <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Dokumen Laporan Akhir &amp; Sertifikat</h2>
+                <div>
+                    <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Dokumen Laporan Akhir &amp; Luaran MBKM (Link Google Drive)</h2>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Pastikan akses tautan Google Drive diatur agar dapat dilihat oleh dosen pembimbing &amp; kaprodi.</p>
+                </div>
+
                 @if($user->role === 'mahasiswa')
-                    <form action="{{ route('mbkm.registrations.final-submission', $registration) }}" method="POST" enctype="multipart/form-data" class="space-y-4">
+                    <form action="{{ route('mbkm.registrations.final-submission', $registration) }}" method="POST" class="space-y-3.5">
                         @csrf
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Laporan Akhir MBKM / KP (PDF, maks 10MB)</label>
-                            <input type="file" name="final_report_file" accept=".pdf" class="w-full text-xs text-slate-600 dark:text-slate-300">
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">1. Laporan Akhir MBKM Final (Link Google Drive)</label>
+                            <input type="url" name="final_report_url"
+                                   value="{{ old('final_report_url', preg_match('#^https?://#i', (string) $registration->final_report_path) ? $registration->final_report_path : '') }}"
+                                   placeholder="https://drive.google.com/..."
+                                   class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Sertifikat / Surat Keterangan Selesai (PDF/Gambar)</label>
-                            <input type="file" name="certificate_file" accept=".pdf,.jpg,.jpeg,.png" class="w-full text-xs text-slate-600 dark:text-slate-300">
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">2. Video Dokumentasi (Link Google Drive)</label>
+                            <input type="url" name="video_doc_url"
+                                   value="{{ old('video_doc_url', $registration->video_doc_url) }}"
+                                   placeholder="https://drive.google.com/..."
+                                   class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">3. Foto Dokumentasi (Link Google Drive)</label>
+                            <input type="url" name="photo_doc_url"
+                                   value="{{ old('photo_doc_url', $registration->photo_doc_url) }}"
+                                   placeholder="https://drive.google.com/..."
+                                   class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">4. Sertifikat MBKM (Link Google Drive)</label>
+                            <input type="url" name="certificate_url"
+                                   value="{{ old('certificate_url', preg_match('#^https?://#i', (string) $registration->certificate_path) ? $registration->certificate_path : '') }}"
+                                   placeholder="https://drive.google.com/..."
+                                   class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
+                        </div>
+                        @if($registration->program_type === 'studi_independen')
+                            <div>
+                                <label class="block text-xs font-semibold text-orange-700 dark:text-orange-300 mb-1">5. Aplikasi / Prototype (Khusus Studi / Proyek Independen — Link Google Drive)</label>
+                                <input type="url" name="prototype_url"
+                                       value="{{ old('prototype_url', $registration->prototype_url) }}"
+                                       placeholder="https://drive.google.com/..."
+                                       class="w-full h-10 rounded-xl border border-orange-200 dark:border-orange-800/60 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
+                            </div>
+                        @endif
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">{{ $registration->program_type === 'studi_independen' ? '6.' : '5.' }} Nilai Pembimbing Lapangan (Link Google Drive)</label>
+                            <input type="url" name="field_score_doc_url"
+                                   value="{{ old('field_score_doc_url', $registration->field_score_doc_url) }}"
+                                   placeholder="https://drive.google.com/..."
+                                   class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
                         </div>
                         <button type="submit" class="h-10 px-5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">
-                            Unggah Dokumen Akhir
+                            Simpan Tautan Dokumen Akhir
                         </button>
                     </form>
-                @else
-                    <p class="text-xs text-slate-500 dark:text-slate-400">Mahasiswa mengunggah laporan akhir dan sertifikat selesai pada bagian ini.</p>
                 @endif
+
+                @php
+                    $finalDocs = [
+                        ['label' => 'Laporan Akhir MBKM Final', 'val' => $registration->final_report_path],
+                        ['label' => 'Video Dokumentasi', 'val' => $registration->video_doc_url],
+                        ['label' => 'Foto Dokumentasi', 'val' => $registration->photo_doc_url],
+                        ['label' => 'Sertifikat MBKM', 'val' => $registration->certificate_path],
+                    ];
+                    if ($registration->program_type === 'studi_independen') {
+                        $finalDocs[] = ['label' => 'Aplikasi / Prototype', 'val' => $registration->prototype_url];
+                    }
+                    $finalDocs[] = ['label' => 'Nilai Pembimbing Lapangan', 'val' => $registration->field_score_doc_url];
+                @endphp
+
+                <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Status Tautan Dokumen Akhir</p>
+                    <div class="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                        @foreach($finalDocs as $fDoc)
+                            @php
+                                $hasVal = ! empty($fDoc['val']);
+                                $isUrl = $hasVal && preg_match('#^https?://#i', (string) $fDoc['val']);
+                            @endphp
+                            <div class="py-2 flex items-center justify-between gap-2">
+                                <span class="font-medium text-slate-700 dark:text-slate-200">{{ $fDoc['label'] }}</span>
+                                @if($hasVal)
+                                    <a href="{{ $isUrl ? $fDoc['val'] : route('download.private', ['path' => $fDoc['val']]) }}"
+                                       target="_blank" @if($isUrl) rel="noopener noreferrer" @endif
+                                       class="font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 shrink-0">
+                                        Buka Tautan &nearr;
+                                    </a>
+                                @else
+                                    <span class="text-[11px] text-slate-400">Belum diisi</span>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
             </div>
 
             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-4">

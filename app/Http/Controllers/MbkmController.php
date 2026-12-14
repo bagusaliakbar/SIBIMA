@@ -731,28 +731,52 @@ class MbkmController extends Controller
             abort(403);
         }
 
-        $request->validate([
+        $validated = $request->validate([
+            'final_report_url' => ['nullable', 'url', 'max:500'],
+            'video_doc_url' => ['nullable', 'url', 'max:500'],
+            'photo_doc_url' => ['nullable', 'url', 'max:500'],
+            'certificate_url' => ['nullable', 'url', 'max:500'],
+            'prototype_url' => ['nullable', 'url', 'max:500'],
+            'field_score_doc_url' => ['nullable', 'url', 'max:500'],
             'final_report_file' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
             'certificate_file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
         ]);
 
         $updates = [];
-        if ($request->hasFile('final_report_file')) {
+        $urlMappings = [
+            'final_report_url' => 'final_report_path',
+            'video_doc_url' => 'video_doc_url',
+            'photo_doc_url' => 'photo_doc_url',
+            'certificate_url' => 'certificate_path',
+            'field_score_doc_url' => 'field_score_doc_url',
+        ];
+        if ($registration->program_type === 'studi_independen') {
+            $urlMappings['prototype_url'] = 'prototype_url';
+        }
+
+        foreach ($urlMappings as $inputKey => $column) {
+            $val = isset($validated[$inputKey]) ? trim((string) $validated[$inputKey]) : '';
+            if ($val !== '' && preg_match('#^https?://#i', $val)) {
+                $updates[$column] = $val;
+            }
+        }
+
+        if (! isset($updates['final_report_path']) && $request->hasFile('final_report_file')) {
             $updates['final_report_path'] = $request->file('final_report_file')->store('mbkm/reports', 'local');
         }
-        if ($request->hasFile('certificate_file')) {
+        if (! isset($updates['certificate_path']) && $request->hasFile('certificate_file')) {
             $updates['certificate_path'] = $request->file('certificate_file')->store('mbkm/certificates', 'local');
         }
 
         if (empty($updates)) {
             return redirect()->route('mbkm.registrations.show', $registration)
-                ->with('error', 'Pilih minimal satu berkas Laporan Akhir atau Sertifikat untuk diunggah.');
+                ->with('error', 'Masukkan minimal satu tautan Google Drive dokumen akhir MBKM.');
         }
 
         $registration->update($updates);
 
         return redirect()->route('mbkm.registrations.show', $registration)
-            ->with('success', 'Dokumen akhir MBKM berhasil diunggah.');
+            ->with('success', 'Tautan dokumen akhir MBKM berhasil disimpan.');
     }
 
     public function evaluate(Request $request, MbkmRegistration $registration): RedirectResponse
