@@ -1,7 +1,7 @@
 <section
     data-orb-pane
     tabindex="0"
-    aria-label="Peta konstelasi 3D enam tahap skripsi SIBIMA"
+    aria-label="Peta konstelasi 3D enam layanan bimbingan SIBIMA"
     class="hidden lg:flex lg:sticky lg:top-0 lg:h-screen flex-col justify-between relative overflow-hidden bg-slate-100 dark:bg-[#070b14] px-8 xl:px-10 py-7 select-none focus:outline-none"
 >
     {{-- Subtle Tech Dot-Grid restricted to visual showcase pane --}}
@@ -18,13 +18,13 @@
     <div class="relative z-10 flex items-center justify-between gap-3 flex-wrap">
         <span class="inline-flex items-center gap-2 text-[11.5px] font-bold uppercase tracking-[0.06em] text-slate-500 dark:text-slate-400">
             <span class="w-2 h-2 rounded-full bg-orange-600 dark:bg-orange-500"></span>
-            <span>Alur Skripsi SIBIMA &bull; 6 Tahap</span>
+            <span>Layanan Bimbingan SIBIMA &bull; 6 Modul</span>
         </span>
         <span
             data-orb-readout
             class="font-mono text-[11.5px] font-semibold tabular-nums text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-full px-3 py-1 shadow-2xs"
         >
-            01 &middot; Pengajuan Judul &middot; 10%
+            01 &middot; Bimbingan PA &middot; Aktif
         </span>
     </div>
 
@@ -38,31 +38,31 @@
         <div class="flex items-center justify-between gap-3">
             <div class="flex items-center gap-2.5 min-w-0">
                 <span data-orb-step-tag class="inline-flex items-center px-2 py-0.5 rounded-md bg-orange-50 dark:bg-orange-950/50 border border-orange-200/80 dark:border-orange-800/60 font-mono text-[10.5px] font-bold tracking-wide text-orange-700 dark:text-orange-300 shrink-0">
-                    TAHAP 01
+                    LAYANAN 01
                 </span>
                 <span data-orb-req class="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">
-                    Pengajuan judul &amp; penetapan pembimbing skripsi
+                    Bimbingan Akademik &amp; Non Akademik — perwalian, IPS/IPK &amp; Kartu Kendali
                 </span>
             </div>
-            <span data-orb-pct-header class="font-mono text-xs font-bold tabular-nums text-orange-600 dark:text-orange-400 shrink-0">
-                10%
+            <span data-orb-pct-header class="font-mono text-xs font-bold shrink-0 text-emerald-600 dark:text-emerald-400">
+                Aktif
             </span>
         </div>
 
         {{-- Continuous Milestone Progress Bar --}}
         <div class="mt-2.5 h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden" aria-hidden="true">
-            <div data-orb-progress-bar class="h-full rounded-full bg-orange-600 dark:bg-orange-500 transition-all duration-300 ease-out" style="width: 10%"></div>
+            <div data-orb-progress-bar class="h-full rounded-full bg-orange-600 dark:bg-orange-500 transition-all duration-300 ease-out" style="width: 17%"></div>
         </div>
 
-        <div class="mt-3.5 grid grid-cols-3 gap-2" role="group" aria-label="Pilih tahap skripsi SIBIMA">
+        <div class="mt-3.5 grid grid-cols-3 gap-2" role="group" aria-label="Pilih layanan bimbingan SIBIMA">
             @php
                 $orbStages = [
-                    ['code' => '01', 'label' => 'Pengajuan Judul', 'pct' => '10%'],
-                    ['code' => '02', 'label' => 'Pendaftaran Seminar', 'pct' => '35%'],
-                    ['code' => '03', 'label' => 'Revisi Seminar', 'pct' => '50%'],
-                    ['code' => '04', 'label' => 'Pendaftaran Sidang', 'pct' => '70%'],
-                    ['code' => '05', 'label' => 'Revisi Sidang', 'pct' => '85%'],
-                    ['code' => '06', 'label' => 'Yudisium & SKL', 'pct' => '100%'],
+                    ['code' => '01', 'label' => 'Bimbingan PA', 'status' => 'Aktif', 'isAvailable' => true],
+                    ['code' => '02', 'label' => 'MBKM / PDPS', 'status' => 'Aktif', 'isAvailable' => true],
+                    ['code' => '03', 'label' => 'Tugas Akhir', 'status' => 'Aktif', 'isAvailable' => true],
+                    ['code' => '04', 'label' => 'Pengelolaan Alumni', 'status' => 'Segera', 'isAvailable' => false],
+                    ['code' => '05', 'label' => 'Tracer Study', 'status' => 'Segera', 'isAvailable' => false],
+                    ['code' => '06', 'label' => 'Dashboard Eksekutif', 'status' => 'Segera', 'isAvailable' => false],
                 ];
             @endphp
 
@@ -80,7 +80,7 @@
                         </span>
                         <span class="text-xs font-semibold truncate">{{ $st['label'] }}</span>
                     </span>
-                    <span data-orb-pct class="font-mono text-[10.5px] font-bold shrink-0 tabular-nums {{ $idx === 0 ? 'text-orange-600 dark:text-orange-400' : 'text-slate-400 dark:text-slate-500' }}">{{ $st['pct'] }}</span>
+                    <span data-orb-pct class="font-mono text-[10.5px] font-bold shrink-0 {{ $idx === 0 ? 'text-orange-600 dark:text-orange-400' : ($st['isAvailable'] ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400 dark:text-slate-500') }}">{{ $st['status'] }}</span>
                 </button>
             @endforeach
         </div>
@@ -102,15 +102,13 @@
             const pctHeader = pane.querySelector('[data-orb-pct-header]');
             const progressBar = pane.querySelector('[data-orb-progress-bar]');
             const stageBtns = Array.from(pane.querySelectorAll('[data-orb-stage-btn]'));
-            const CHECK_ICON = '<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>';
-
             const STAGES = [
-                { id: 1, code: '01', short: '01', label: 'Pengajuan Judul', pct: 10, req: 'Pengajuan judul & penetapan pembimbing skripsi' },
-                { id: 2, code: '02', short: '02', label: 'Pendaftaran Seminar', pct: 35, req: 'Bimbingan berkala & pendaftaran jadwal Sempro' },
-                { id: 3, code: '03', short: '03', label: 'Revisi Seminar', pct: 50, req: 'Pelaksanaan ujian Sempro & approval revisi penguji' },
-                { id: 4, code: '04', short: '04', label: 'Pendaftaran Sidang', pct: 70, req: 'Bimbingan Bab 4-5 & pendaftaran sidang skripsi' },
-                { id: 5, code: '05', short: '05', label: 'Revisi Sidang', pct: 85, req: 'Ujian sidang skripsi & approval revisi dosen penguji' },
-                { id: 6, code: '06', short: '06', label: 'Yudisium & SKL', pct: 100, req: 'Verifikasi bebas tanggungan & Surat Keterangan Lulus' },
+                { id: 1, code: '01', short: '01', label: 'Bimbingan PA', status: 'Aktif', isAvailable: true, pct: 17, req: 'Bimbingan Akademik & Non Akademik — perwalian, IPS/IPK & Kartu Kendali' },
+                { id: 2, code: '02', short: '02', label: 'MBKM / PDPS', status: 'Aktif', isAvailable: true, pct: 33, req: 'Pengajuan MBKM & PDPS, bimbingan dosen/mitra, logbook & konversi SKS' },
+                { id: 3, code: '03', short: '03', label: 'Tugas Akhir', status: 'Aktif', isAvailable: true, pct: 50, req: 'Bimbingan Tugas Akhir — judul, bimbingan terstruktur, seminar, sidang & SKL' },
+                { id: 4, code: '04', short: '04', label: 'Pengelolaan Alumni', status: 'Segera', isAvailable: false, pct: 67, req: 'Basis data lulusan terintegrasi PDDIKTI, karier & jejaring alumni' },
+                { id: 5, code: '05', short: '05', label: 'Tracer Study', status: 'Segera', isAvailable: false, pct: 83, req: 'Pelacakan lulusan standar Dikti & survei kepuasan pengguna lulusan' },
+                { id: 6, code: '06', short: '06', label: 'Dashboard Eksekutif', status: 'Segera', isAvailable: false, pct: 100, req: 'Ringkasan strategis pimpinan lintas modul untuk AMI & akreditasi' },
             ];
 
             const desktopMq = window.matchMedia('(min-width: 1024px)');
@@ -529,7 +527,7 @@
 
                 if (activeHubForCallout) {
                     const s = STAGES[activeHubForCallout.i];
-                    const labelText = s.code + ' · ' + s.label + ' (' + s.pct + '%)';
+                    const labelText = s.code + ' · ' + s.label + ' · ' + s.status;
                     ctx.font = '700 11.5px Inter, system-ui, sans-serif';
                     const textW = ctx.measureText(labelText).width;
                     const pillW = textW + 24;
@@ -565,24 +563,25 @@
 
             function updateHud() {
                 const s = STAGES[activeStageIdx];
-                const badge = s.code + ' · ' + s.label + ' · ' + s.pct + '%';
+                const badge = s.code + ' · ' + s.label + ' · ' + s.status;
                 if (readoutBadge && readoutBadge.textContent !== badge) readoutBadge.textContent = badge;
-                if (stepTag) stepTag.textContent = 'TAHAP ' + s.code;
+                if (stepTag) stepTag.textContent = 'LAYANAN ' + s.code;
                 if (reqText && reqText.textContent !== s.req) reqText.textContent = s.req;
-                if (pctHeader) pctHeader.textContent = s.pct + '%';
+                if (pctHeader) {
+                    pctHeader.textContent = s.status;
+                    pctHeader.className = 'font-mono text-xs font-bold shrink-0 ' + (s.isAvailable ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400');
+                }
                 if (progressBar) progressBar.style.width = s.pct + '%';
 
                 stageBtns.forEach((b, i) => {
                     const isActive = i === activeStageIdx;
-                    const isDone = i < activeStageIdx;
+                    const isAvailable = STAGES[i].isAvailable;
                     b.setAttribute('data-active', isActive ? 'true' : 'false');
                     b.setAttribute('aria-pressed', isActive ? 'true' : 'false');
 
                     const btnCls = isActive
                         ? 'bg-orange-50/90 dark:bg-orange-950/40 border-orange-500 ring-1 ring-orange-500/20 text-slate-900 dark:text-white shadow-2xs'
-                        : isDone
-                            ? 'bg-slate-50/90 dark:bg-slate-800/50 border-slate-200/90 dark:border-slate-700/80 text-slate-800 dark:text-slate-200 hover:border-orange-400/70'
-                            : 'bg-transparent border-slate-200/80 dark:border-slate-800/90 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:border-slate-300 dark:hover:border-slate-700';
+                        : 'bg-transparent border-slate-200/80 dark:border-slate-800/90 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:border-slate-300 dark:hover:border-slate-700';
                     b.className = 'orb-stage-btn group flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border text-left transition-all duration-150 cursor-pointer ' + btnCls;
 
                     const badgeEl = b.querySelector('[data-orb-badge]');
@@ -590,24 +589,18 @@
                         badgeEl.className = 'w-5 h-5 rounded-md flex items-center justify-center font-mono text-[10.5px] font-bold shrink-0 transition-colors ' + (
                             isActive
                                 ? 'bg-orange-600 text-white'
-                                : isDone
-                                    ? 'bg-orange-100 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400'
-                                    : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                                : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
                         );
-                        if (isDone) {
-                            badgeEl.innerHTML = CHECK_ICON;
-                        } else {
-                            badgeEl.textContent = STAGES[i].code;
-                        }
+                        badgeEl.textContent = STAGES[i].code;
                     }
 
                     const pctEl = b.querySelector('[data-orb-pct]');
                     if (pctEl) {
-                        pctEl.className = 'font-mono text-[10.5px] font-bold shrink-0 tabular-nums ' + (
+                        pctEl.className = 'font-mono text-[10.5px] font-bold shrink-0 ' + (
                             isActive
                                 ? 'text-orange-600 dark:text-orange-400'
-                                : isDone
-                                    ? 'text-slate-500 dark:text-slate-400'
+                                : isAvailable
+                                    ? 'text-emerald-600 dark:text-emerald-400'
                                     : 'text-slate-400 dark:text-slate-500'
                         );
                     }
