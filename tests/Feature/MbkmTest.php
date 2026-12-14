@@ -714,6 +714,7 @@ test('mahasiswa can submit logbook with start/end time auto-duration and print l
             'start_time' => '08:00',
             'end_time' => '16:30',
             'activity_summary' => 'Integrasi modul pembayaran dan pengujian endpoint API.',
+            'attachment_url' => 'https://drive.google.com/file/d/example/view',
         ])
         ->assertRedirect(route('mbkm.registrations.show', $reg));
 
@@ -721,14 +722,16 @@ test('mahasiswa can submit logbook with start/end time auto-duration and print l
     expect($logbook)->not->toBeNull()
         ->and($logbook->start_time)->toBe('08:00')
         ->and($logbook->end_time)->toBe('16:30')
-        ->and($logbook->hours)->toBe(8.5);
+        ->and($logbook->hours)->toBe(8.5)
+        ->and($logbook->attachment_path)->toBe('https://drive.google.com/file/d/example/view');
 
     $this->actingAs($student)
         ->get(route('mbkm.registrations.show', $reg))
         ->assertOk()
         ->assertSee('Cetak Logbook (PDF)')
         ->assertSee('08:00')
-        ->assertSee('16:30');
+        ->assertSee('16:30')
+        ->assertSee('Buka Bukti Google Drive');
 
     $this->actingAs($student)
         ->get(route('mbkm.registrations.logbook-pdf', $reg))

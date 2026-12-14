@@ -233,7 +233,7 @@
                         <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Tambah Catatan Logbook Kegiatan</h2>
                         <span class="text-[11px] text-slate-500 dark:text-slate-400">Durasi jam terhitung otomatis dari Jam Mulai &amp; Jam Selesai.</span>
                     </div>
-                    <form action="{{ route('mbkm.logbooks.store', $registration) }}" method="POST" enctype="multipart/form-data" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                    <form action="{{ route('mbkm.logbooks.store', $registration) }}" method="POST" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                         @csrf
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Tanggal <span class="text-rose-600">*</span></label>
@@ -260,8 +260,8 @@
                             <textarea name="activity_summary" rows="2" required placeholder="Jelaskan aktivitas dan progres pekerjaan..." class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 p-3">{{ old('activity_summary') }}</textarea>
                         </div>
                         <div class="sm:col-span-2 lg:col-span-4">
-                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Output / Bukti Lampiran (Opsional)</label>
-                            <input type="file" name="attachment_file" accept=".pdf,.jpg,.jpeg,.png" class="w-full text-xs text-slate-600 dark:text-slate-300">
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Link Bukti / Output Google Drive (Opsional)</label>
+                            <input type="url" name="attachment_url" value="{{ old('attachment_url') }}" placeholder="https://drive.google.com/..." class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
                         </div>
                         <div class="flex items-end justify-end">
                             <button type="submit" class="h-10 px-5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">
@@ -304,6 +304,16 @@
                         </div>
 
                         <p class="text-xs text-slate-700 dark:text-slate-200 leading-relaxed">{{ $log->activity_summary }}</p>
+
+                        @if($log->attachment_path && preg_match('#^https?://#i', $log->attachment_path))
+                            <div>
+                                <a href="{{ $log->attachment_path }}" target="_blank" rel="noopener noreferrer"
+                                   class="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
+                                    <span>Buka Bukti Google Drive</span>
+                                </a>
+                            </div>
+                        @endif
 
                         @if($log->reviewer_notes)
                             <p class="text-[11px] text-slate-500 dark:text-slate-400">Catatan pembimbing ({{ $log->reviewer?->name }}): {{ $log->reviewer_notes }}</p>

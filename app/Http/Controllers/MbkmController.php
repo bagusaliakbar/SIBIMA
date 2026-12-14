@@ -661,6 +661,7 @@ class MbkmController extends Controller
             'hours' => ['required_without_all:start_time,end_time', 'nullable', 'numeric', 'min:0.25', 'max:24'],
             'activity_summary' => ['required', 'string', 'min:5', 'max:3000'],
             'output_notes' => ['nullable', 'string', 'max:1500'],
+            'attachment_url' => ['nullable', 'url', 'max:255'],
             'attachment_file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
         ]);
 
@@ -671,9 +672,14 @@ class MbkmController extends Controller
             $hours = round((($eh * 60 + $em) - ($sh * 60 + $sm)) / 60, 2);
         }
 
-        $attachmentPath = $request->hasFile('attachment_file')
-            ? $request->file('attachment_file')->store('mbkm/logbooks', 'local')
-            : null;
+        $attachmentUrl = isset($validated['attachment_url']) ? trim((string) $validated['attachment_url']) : '';
+        if ($attachmentUrl !== '' && preg_match('#^https?://#i', $attachmentUrl)) {
+            $attachmentPath = $attachmentUrl;
+        } else {
+            $attachmentPath = $request->hasFile('attachment_file')
+                ? $request->file('attachment_file')->store('mbkm/logbooks', 'local')
+                : null;
+        }
 
         MbkmLogbook::create([
             'mbkm_registration_id' => $registration->id,
