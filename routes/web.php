@@ -60,6 +60,14 @@ Route::middleware('auth')->group(function () {
     Route::post('/mbkm/bimbingan/{session}/review', [App\Http\Controllers\MbkmMentoringController::class, 'review'])->name('mbkm.mentoring.review');
     Route::delete('/mbkm/bimbingan/{session}', [App\Http\Controllers\MbkmMentoringController::class, 'destroy'])->name('mbkm.mentoring.destroy');
     Route::get('/mbkm/registrations/{registration}/mentoring-pdf', [App\Http\Controllers\MbkmMentoringController::class, 'printPdf'])->name('mbkm.mentoring.pdf');
+    Route::get('/mbkm/seminar', [App\Http\Controllers\MbkmSeminarController::class, 'index'])->name('mbkm.seminars.index');
+    Route::post('/mbkm/seminar', [App\Http\Controllers\MbkmSeminarController::class, 'store'])->name('mbkm.seminars.store');
+    Route::put('/mbkm/seminar/{seminar}', [App\Http\Controllers\MbkmSeminarController::class, 'update'])->name('mbkm.seminars.update');
+    Route::post('/mbkm/seminar/{seminar}/presentation', [App\Http\Controllers\MbkmSeminarController::class, 'submitPresentation'])->name('mbkm.seminars.presentation');
+    Route::post('/mbkm/seminar/{seminar}/evaluate', [App\Http\Controllers\MbkmSeminarController::class, 'evaluate'])->name('mbkm.seminars.evaluate');
+    Route::delete('/mbkm/seminar/{seminar}', [App\Http\Controllers\MbkmSeminarController::class, 'destroy'])->name('mbkm.seminars.destroy');
+    Route::get('/mbkm/seminar/schedule-pdf', [App\Http\Controllers\MbkmSeminarController::class, 'printSchedulePdf'])->name('mbkm.seminars.schedule-pdf');
+    Route::get('/mbkm/seminar/{seminar}/berita-acara-pdf', [App\Http\Controllers\MbkmSeminarController::class, 'printBeritaAcaraPdf'])->name('mbkm.seminars.berita-acara-pdf');
     Route::get('/mbkm/daftar', [App\Http\Controllers\MbkmController::class, 'create'])->name('mbkm.create');
     Route::post('/mbkm/registrations', [App\Http\Controllers\MbkmController::class, 'store'])->name('mbkm.registrations.store');
     Route::get('/mbkm/registrations/{registration}', [App\Http\Controllers\MbkmController::class, 'show'])->name('mbkm.registrations.show');

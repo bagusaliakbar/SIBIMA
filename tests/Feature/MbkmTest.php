@@ -1250,3 +1250,151 @@ test('mbkm mentoring workflow covers submission, review, role scoping, deletion,
 
     expect(\App\Models\MbkmMentoringSession::count())->toBe(1);
 });
+
+test('mbkm seminar supports uts revision-only and uas 3-assessor scoring with schedule and berita acara pdf', function () {
+    $period = AcademicPeriod::create([
+        'code' => '20261',
+        'name' => '2026/2027 Ganjil',
+        'academic_year' => '2026/2027',
+        'semester' => 'ganjil',
+        'start_date' => '2026-09-01',
+        'end_date' => '2027-01-31',
+        'is_active' => true,
+    ]);
+
+    $kaprodi = User::factory()->create(['role' => 'kaprodi', 'is_active' => true]);
+    $dosen1 = User::factory()->create(['role' => 'dosen', 'name' => 'Pembimbing 1', 'is_active' => true]);
+    $mitra2 = User::factory()->create(['role' => 'mitra', 'name' => 'Pembimbing 2 Mitra', 'is_active' => true]);
+    $examiner = User::factory()->create(['role' => 'dosen', 'name' => 'Dosen Penguji', 'is_active' => true]);
+    $otherDosen = User::factory()->create(['role' => 'dosen', 'name' => 'Dosen Luar', 'is_active' => true]);
+    $student = User::factory()->create(['role' => 'mahasiswa', 'identifier' => 'D1A230950', 'is_active' => true]);
+
+    $registration = MbkmRegistration::create([
+        'academic_period_id' => $period->id,
+        'student_id' => $student->id,
+        'program_type' => 'magang',
+        'partner_name' => 'PT Inovasi Nusantara',
+        'activity_title' => 'Fullstack Intern',
+        'start_date' => '2026-09-01',
+        'end_date' => '2026-12-31',
+        'status' => MbkmRegistration::STATUS_APPROVED,
+        'supervisor_id' => $dosen1->id,
+        'supervisor2_id' => $mitra2->id,
+    ]);
+
+    // Kaprodi schedules Seminar UTS and UAS
+    $this->actingAs($kaprodi)
+        ->post(route('mbkm.seminars.store'), [
+            'mbkm_registration_ids' => [$registration->id],
+            'stage' => 'uts',
+            'seminar_date' => '2026-10-25',
+            'start_time' => '09:00',
+            'end_time' => '10:00',
+            'delivery_mode' => 'luring',
+            'room_or_link' => 'Lab Komputer 1',
+            'examiner_id' => $examiner->id,
+        ])
+        ->assertRedirect(route('mbkm.seminars.index', ['stage' => 'uts']));
+
+    $this->actingAs($kaprodi)
+        ->post(route('mbkm.seminars.store'), [
+            'mbkm_registration_ids' => [$registration->id],
+            'stage' => 'uas',
+            'seminar_date' => '2027-01-10',
+            'start_time' => '13:00',
+            'end_time' => '14:00',
+            'delivery_mode' => 'daring',
+            'room_or_link' => 'https://meet.google.com/uas-mbkm',
+            'examiner_id' => $examiner->id,
+        ])
+        ->assertRedirect(route('mbkm.seminars.index', ['stage' => 'uas']));
+
+    $uts = \App\Models\MbkmSeminar::where('stage', 'uts')->first();
+    $uas = \App\Models\MbkmSeminar::where('stage', 'uas')->first();
+    expect($uts)->not->toBeNull()->and($uas)->not->toBeNull();
+
+    // Student views schedule and submits slide link
+    $this->actingAs($student)
+        ->get(route('mbkm.seminars.index', ['stage' => 'uts']))
+        ->assertOk()
+        ->assertSee('Lab Komputer 1');
+
+    $this->actingAs($student)
+        ->post(route('mbkm.seminars.presentation', $uts), [
+            'presentation_url' => 'https://drive.google.com/file/d/slide-uts/view',
+        ])
+        ->assertRedirect();
+
+    expect($uts->fresh()->presentation_url)->toBe('https://drive.google.com/file/d/slide-uts/view');
+
+    // UTS: Pembimbing 1 and Penguji submit revision notes; scores remain null even if sent
+    $this->actingAs($dosen1)
+        ->post(route('mbkm.seminars.evaluate', $uts), [
+            'status' => 'revision',
+            'supervisor1_notes' => 'Perjelas arsitektur database pada Bab 2.',
+            'supervisor1_score' => 95,
+        ])
+        ->assertRedirect();
+
+    $this->actingAs($examiner)
+        ->post(route('mbkm.seminars.evaluate', $uts), [
+            'status' => 'revision',
+            'examiner_notes' => 'Tambahkan screenshot pengujian API.',
+        ])
+        ->assertRedirect();
+
+    $uts->refresh();
+    expect($uts->status)->toBe('revision')
+        ->and($uts->supervisor1_notes)->toBe('Perjelas arsitektur database pada Bab 2.')
+        ->and($uts->examiner_notes)->toBe('Tambahkan screenshot pengujian API.')
+        ->and($uts->supervisor1_score)->toBeNull()
+        ->and($uts->final_score)->toBeNull();
+
+    // Unassigned dosen cannot evaluate
+    $this->actingAs($otherDosen)
+        ->post(route('mbkm.seminars.evaluate', $uas), [
+            'status' => 'completed',
+            'examiner_score' => 50,
+        ])
+        ->assertForbidden();
+
+    // UAS: P1 (90), P2/Mitra (84), Penguji (81) -> average = 85.00 (Grade A)
+    $this->actingAs($dosen1)
+        ->post(route('mbkm.seminars.evaluate', $uas), [
+            'status' => 'completed',
+            'supervisor1_score' => 90,
+            'supervisor1_notes' => 'Laporan sangat baik.',
+        ])
+        ->assertRedirect();
+
+    $this->actingAs($mitra2)
+        ->post(route('mbkm.seminars.evaluate', $uas), [
+            'status' => 'completed',
+            'supervisor2_score' => 84,
+            'supervisor2_notes' => 'Kinerja di mitra memuaskan.',
+        ])
+        ->assertRedirect();
+
+    $this->actingAs($examiner)
+        ->post(route('mbkm.seminars.evaluate', $uas), [
+            'status' => 'completed',
+            'examiner_score' => 81,
+            'examiner_notes' => 'Presentasi jelas dan terstruktur.',
+        ])
+        ->assertRedirect();
+
+    $uas->refresh();
+    expect((float) $uas->final_score)->toBe(85.0)
+        ->and($uas->final_grade)->toBe('A');
+
+    // Schedule PDF and Berita Acara PDF
+    $this->actingAs($kaprodi)
+        ->get(route('mbkm.seminars.schedule-pdf', ['stage' => 'uas']))
+        ->assertOk()
+        ->assertHeader('content-type', 'application/pdf');
+
+    $this->actingAs($student)
+        ->get(route('mbkm.seminars.berita-acara-pdf', $uas))
+        ->assertOk()
+        ->assertHeader('content-type', 'application/pdf');
+});

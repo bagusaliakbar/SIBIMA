@@ -1,0 +1,691 @@
+<x-app-layout>
+    <x-slot name="header">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <h1 class="text-xl sm:text-2xl font-bold text-slate-800 dark:text-slate-100">
+                    Seminar MBKM (UTS &amp; UAS)
+                </h1>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                    @if($user->role === 'mahasiswa')
+                        Jadwal Seminar Kemajuan (UTS) dan Seminar Hasil (UAS), unggah tautan slide presentasi, serta pantau catatan revisi &amp; nilai.
+                    @elseif($user->role === 'dosen' || $user->role === 'mitra')
+                        Jadwal seminar mahasiswa MBKM &mdash; Seminar UTS (catatan revisi) dan Seminar UAS (nilai &amp; revisi Pembimbing 1, 2, dan Penguji).
+                    @else
+                        Penjadwalan Seminar UTS &amp; UAS MBKM, cetak jadwal resmi, berita acara, dan rekap penilaian 3 penilai.
+                    @endif
+                </p>
+            </div>
+        </div>
+    </x-slot>
+
+    <div class="space-y-6 pb-12"
+         x-data="{
+            createModalOpen: false,
+            editModalOpen: false,
+            editActionUrl: '',
+            editForm: { seminar_date: '', start_time: '', end_time: '', delivery_mode: 'luring', room_or_link: '', examiner_id: '', status: 'scheduled', studentName: '', stageLabel: '' },
+            openEdit(item) {
+                this.editActionUrl = item.updateUrl;
+                this.editForm = {
+                    seminar_date: item.seminar_date,
+                    start_time: item.start_time || '',
+                    end_time: item.end_time || '',
+                    delivery_mode: item.delivery_mode,
+                    room_or_link: item.room_or_link || '',
+                    examiner_id: item.examiner_id ? String(item.examiner_id) : '',
+                    status: item.status,
+                    studentName: item.studentName,
+                    stageLabel: item.stageLabel
+                };
+                this.editModalOpen = true;
+            },
+            slideModalOpen: false,
+            slideActionUrl: '',
+            slideForm: { presentation_url: '', stageLabel: '' },
+            openSlideModal(item) {
+                this.slideActionUrl = item.slideUrl;
+                this.slideForm = { presentation_url: item.presentation_url || '', stageLabel: item.stageLabel };
+                this.slideModalOpen = true;
+            },
+            evalModalOpen: false,
+            evalActionUrl: '',
+            evalMeta: {
+                studentName: '', stage: 'uts', stageLabel: '', status: 'completed',
+                canP1: false, canP2: false, canExaminer: false,
+                p1Score: '', p1Notes: '', p2Score: '', p2Notes: '', exScore: '', exNotes: ''
+            },
+            openEvaluate(item) {
+                this.evalActionUrl = item.evalUrl;
+                this.evalMeta = {
+                    studentName: item.studentName,
+                    stage: item.stage,
+                    stageLabel: item.stageLabel,
+                    status: item.status,
+                    canP1: item.canP1,
+                    canP2: item.canP2,
+                    canExaminer: item.canExaminer,
+                    p1Score: item.p1Score ?? '',
+                    p1Notes: item.p1Notes ?? '',
+                    p2Score: item.p2Score ?? '',
+                    p2Notes: item.p2Notes ?? '',
+                    exScore: item.exScore ?? '',
+                    exNotes: item.exNotes ?? ''
+                };
+                this.evalModalOpen = true;
+            },
+            selectedIds: [],
+            toggleAll(allIds, checked) {
+                this.selectedIds = checked ? [...allIds] : [];
+            }
+         }">
+
+        @if(session('success'))
+            <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 flex items-center gap-3">
+                <span class="w-8 h-8 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" /></svg>
+                </span>
+                <p class="text-xs sm:text-sm font-semibold text-emerald-800 dark:text-emerald-200">{{ session('success') }}</p>
+            </div>
+        @endif
+
+        @if(session('error'))
+            <div class="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 flex items-center gap-3">
+                <span class="w-8 h-8 rounded-full bg-rose-100 dark:bg-rose-900/60 text-rose-700 dark:text-rose-300 flex items-center justify-center shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                </span>
+                <p class="text-xs sm:text-sm font-semibold text-rose-800 dark:text-rose-200">{{ session('error') }}</p>
+            </div>
+        @endif
+
+        @if($errors->any())
+            <div class="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-xs text-rose-800 dark:text-rose-200">
+                <ul class="list-disc list-inside space-y-1">
+                    @foreach($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        {{-- KPI Summary --}}
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Seminar UTS (Kemajuan)</p>
+                <p class="text-2xl font-extrabold text-blue-600 dark:text-blue-400 mt-1 tabular-nums">{{ $stats['uts'] }}</p>
+            </div>
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Seminar UAS (Hasil)</p>
+                <p class="text-2xl font-extrabold text-orange-600 dark:text-orange-400 mt-1 tabular-nums">{{ $stats['uas'] }}</p>
+            </div>
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Selesai</p>
+                <p class="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">{{ $stats['completed'] }}</p>
+            </div>
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Perlu Revisi</p>
+                <p class="text-2xl font-extrabold text-amber-600 dark:text-amber-400 mt-1 tabular-nums">{{ $stats['revision'] }}</p>
+            </div>
+        </section>
+
+        {{-- 2-Tier Workspace --}}
+        <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+            {{-- Tier 1 Header --}}
+            <div class="px-5 py-4 sm:px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800">
+                <div class="flex flex-wrap items-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200/80 dark:border-slate-700/80 w-fit">
+                    @php
+                        $tabParams = array_filter([
+                            'period_id' => $selectedPeriodId ?? 'all',
+                            'search' => $search !== '' ? $search : null,
+                        ]);
+                    @endphp
+                    <a href="{{ route('mbkm.seminars.index', array_merge($tabParams, ['stage' => 'uts'])) }}"
+                       class="h-8 px-3.5 rounded-lg text-xs font-bold inline-flex items-center gap-2 transition-all {{ $activeStage === 'uts' ? 'bg-white dark:bg-slate-900 text-orange-600 dark:text-orange-400 shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200' }}">
+                        <span>Seminar UTS</span>
+                        <span class="px-1.5 py-0.5 rounded-md text-[10px] tabular-nums {{ $activeStage === 'uts' ? 'bg-orange-50 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300' : 'bg-slate-200/80 dark:bg-slate-700 text-slate-600 dark:text-slate-300' }}">
+                            {{ $stats['uts'] }}
+                        </span>
+                    </a>
+                    <a href="{{ route('mbkm.seminars.index', array_merge($tabParams, ['stage' => 'uas'])) }}"
+                       class="h-8 px-3.5 rounded-lg text-xs font-bold inline-flex items-center gap-2 transition-all {{ $activeStage === 'uas' ? 'bg-white dark:bg-slate-900 text-orange-600 dark:text-orange-400 shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200' }}">
+                        <span>Seminar UAS</span>
+                        <span class="px-1.5 py-0.5 rounded-md text-[10px] tabular-nums {{ $activeStage === 'uas' ? 'bg-orange-50 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300' : 'bg-slate-200/80 dark:bg-slate-700 text-slate-600 dark:text-slate-300' }}">
+                            {{ $stats['uas'] }}
+                        </span>
+                    </a>
+                    <a href="{{ route('mbkm.seminars.index', array_merge($tabParams, ['stage' => 'all'])) }}"
+                       class="h-8 px-3 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition-all {{ $activeStage === 'all' ? 'bg-white dark:bg-slate-900 text-orange-600 dark:text-orange-400 shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200' }}">
+                        <span>Semua</span>
+                    </a>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <a href="{{ route('mbkm.seminars.schedule-pdf', array_filter(['stage' => $activeStage !== 'all' ? $activeStage : null, 'period_id' => $selectedPeriodId ?? 'all'])) }}" target="_blank"
+                       class="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-2 transition-colors">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
+                        <span>Cetak Jadwal PDF</span>
+                    </a>
+
+                    @if($isManager && $eligibleRegistrations->isNotEmpty())
+                        <button type="button" @click="createModalOpen = true"
+                                class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-2 transition-colors cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
+                            <span>Jadwalkan Seminar</span>
+                        </button>
+                    @endif
+                </div>
+            </div>
+
+            {{-- Tier 2 Toolbar --}}
+            <div class="px-5 py-3.5 sm:px-6 bg-slate-50/60 dark:bg-slate-800/40 border-b border-slate-100 dark:border-slate-800">
+                <form method="GET" action="{{ route('mbkm.seminars.index') }}" class="flex flex-wrap items-center gap-2.5">
+                    <input type="hidden" name="stage" value="{{ $activeStage }}">
+
+                    <select name="period_id" onchange="this.form.submit()"
+                            class="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 px-3">
+                        <option value="all" @selected($selectedPeriodId === null)>Semua Periode</option>
+                        @foreach($periods as $p)
+                            <option value="{{ $p->id }}" @selected((int) $selectedPeriodId === (int) $p->id)>{{ $p->name }}</option>
+                        @endforeach
+                    </select>
+
+                    <select name="status" onchange="this.form.submit()"
+                            class="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 px-3">
+                        <option value="all" @selected($statusFilter === 'all')>Semua Status</option>
+                        @foreach(\App\Models\MbkmSeminar::STATUSES as $k => $lbl)
+                            <option value="{{ $k }}" @selected($statusFilter === $k)>{{ $lbl }}</option>
+                        @endforeach
+                    </select>
+
+                    <div class="relative flex-1 min-w-[200px] max-w-sm">
+                        <input type="text" name="search" value="{{ $search }}" placeholder="Cari mahasiswa, mitra, atau ruangan..."
+                               class="w-full h-10 pl-3.5 pr-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100">
+                    </div>
+
+                    <button type="submit"
+                            class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer">
+                        Filter
+                    </button>
+
+                    @if($search !== '' || $statusFilter !== 'all')
+                        <a href="{{ route('mbkm.seminars.index', ['stage' => $activeStage]) }}"
+                           class="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-600 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center">
+                            Reset
+                        </a>
+                    @endif
+                </form>
+            </div>
+
+            {{-- Table --}}
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            <th class="py-3 px-4">Jadwal &amp; Lokasi</th>
+                            <th class="py-3 px-4">Mahasiswa &amp; Kegiatan</th>
+                            <th class="py-3 px-4">Tim Penilai</th>
+                            <th class="py-3 px-4">Evaluasi / Nilai</th>
+                            <th class="py-3 px-4">Status</th>
+                            <th class="py-3 px-4 text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                        @forelse($seminars as $item)
+                            @php
+                                $reg = $item->registration;
+                                $sBadge = $item->status_badge;
+                                $canP1 = $isManager || ($user->role === 'dosen' && (int) $reg?->supervisor_id === (int) $user->id);
+                                $canP2 = $isManager || ((int) $reg?->supervisor2_id === (int) $user->id || (int) $reg?->mitra_user_id === (int) $user->id);
+                                $canEx = $isManager || ($user->role === 'dosen' && (int) $item->examiner_id === (int) $user->id);
+                                $canEvaluate = $canP1 || $canP2 || $canEx;
+
+                                $evalPayload = [
+                                    'evalUrl' => route('mbkm.seminars.evaluate', $item),
+                                    'studentName' => $item->student?->name ?? '-',
+                                    'stage' => $item->stage,
+                                    'stageLabel' => $item->stage_label,
+                                    'status' => $item->status,
+                                    'canP1' => $canP1,
+                                    'canP2' => $canP2,
+                                    'canExaminer' => $canEx,
+                                    'p1Score' => $item->supervisor1_score,
+                                    'p1Notes' => $item->supervisor1_notes,
+                                    'p2Score' => $item->supervisor2_score,
+                                    'p2Notes' => $item->supervisor2_notes,
+                                    'exScore' => $item->examiner_score,
+                                    'exNotes' => $item->examiner_notes,
+                                ];
+                                $editPayload = [
+                                    'updateUrl' => route('mbkm.seminars.update', $item),
+                                    'seminar_date' => $item->seminar_date?->format('Y-m-d') ?? '',
+                                    'start_time' => $item->start_time,
+                                    'end_time' => $item->end_time,
+                                    'delivery_mode' => $item->delivery_mode,
+                                    'room_or_link' => $item->room_or_link,
+                                    'examiner_id' => $item->examiner_id,
+                                    'status' => $item->status,
+                                    'studentName' => $item->student?->name ?? '-',
+                                    'stageLabel' => $item->stage_label,
+                                ];
+                                $slidePayload = [
+                                    'slideUrl' => route('mbkm.seminars.presentation', $item),
+                                    'presentation_url' => $item->presentation_url,
+                                    'stageLabel' => $item->stage_label,
+                                ];
+                            @endphp
+                            <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors">
+                                <td class="py-3.5 px-4 align-top whitespace-nowrap">
+                                    <span class="inline-block mb-1 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase {{ $item->stage === 'uas' ? 'bg-orange-50 text-orange-700 border border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800/60' : 'bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60' }}">
+                                        {{ strtoupper($item->stage) }}
+                                    </span>
+                                    <p class="font-bold text-slate-800 dark:text-slate-100 tabular-nums">{{ $item->seminar_date?->format('d M Y') ?? '-' }}</p>
+                                    @if($item->start_time)
+                                        <p class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">{{ $item->start_time }}{{ $item->end_time ? ' – ' . $item->end_time : '' }} WIB</p>
+                                    @endif
+                                    <p class="text-[11px] text-slate-600 dark:text-slate-300 mt-1">
+                                        {{ \App\Models\MbkmSeminar::DELIVERY_MODES[$item->delivery_mode] ?? $item->delivery_mode }}
+                                        @if($item->room_or_link)
+                                            &middot; {{ $item->room_or_link }}
+                                        @endif
+                                    </p>
+                                </td>
+
+                                <td class="py-3.5 px-4 align-top">
+                                    <p class="font-bold text-slate-800 dark:text-slate-100">{{ $item->student?->name ?? '-' }}</p>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">{{ $item->student?->identifier ?? '-' }}</p>
+                                    <p class="text-[11px] text-slate-600 dark:text-slate-300 mt-1">{{ $reg?->program_label ?? '-' }} &middot; {{ $reg?->partner_name ?? '-' }}</p>
+                                    @if($item->presentation_url)
+                                        <a href="{{ $item->presentation_url }}" target="_blank" rel="noopener noreferrer"
+                                           class="inline-flex items-center gap-1 mt-1.5 text-[11px] font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400">
+                                            <span>Slide Presentasi &nearr;</span>
+                                        </a>
+                                    @endif
+                                </td>
+
+                                <td class="py-3.5 px-4 align-top space-y-1 text-[11px]">
+                                    <p><span class="text-slate-500 dark:text-slate-400">P1:</span> <strong class="text-slate-800 dark:text-slate-100">{{ $reg?->supervisor?->name ?? '-' }}</strong></p>
+                                    <p><span class="text-slate-500 dark:text-slate-400">P2:</span> <strong class="text-slate-800 dark:text-slate-100">{{ $reg?->second_supervisor_name ?? '-' }}</strong></p>
+                                    <p><span class="text-slate-500 dark:text-slate-400">Penguji:</span> <strong class="text-slate-800 dark:text-slate-100">{{ $item->examiner?->name ?? '-' }}</strong></p>
+                                </td>
+
+                                <td class="py-3.5 px-4 align-top space-y-1.5 min-w-[200px]">
+                                    @if($item->stage === 'uts')
+                                        <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                                            Tanpa Nilai (Revisi Saja)
+                                        </span>
+                                    @else
+                                        <div class="flex flex-wrap items-center gap-1.5 tabular-nums text-[11px]">
+                                            <span>P1: <strong>{{ $item->supervisor1_score !== null ? number_format($item->supervisor1_score, 1) : '-' }}</strong></span>
+                                            <span>&middot;</span>
+                                            <span>P2: <strong>{{ $item->supervisor2_score !== null ? number_format($item->supervisor2_score, 1) : '-' }}</strong></span>
+                                            <span>&middot;</span>
+                                            <span>Penguji: <strong>{{ $item->examiner_score !== null ? number_format($item->examiner_score, 1) : '-' }}</strong></span>
+                                        </div>
+                                        @if($item->final_score !== null)
+                                            <p class="text-xs font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                                                Akhir: {{ number_format($item->final_score, 2) }} ({{ $item->final_grade }})
+                                            </p>
+                                        @endif
+                                    @endif
+
+                                    @if($item->supervisor1_notes || $item->supervisor2_notes || $item->examiner_notes)
+                                        <div class="p-2 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 text-[11px] space-y-1">
+                                            @if($item->supervisor1_notes)<p><strong>P1:</strong> {{ $item->supervisor1_notes }}</p>@endif
+                                            @if($item->supervisor2_notes)<p><strong>P2:</strong> {{ $item->supervisor2_notes }}</p>@endif
+                                            @if($item->examiner_notes)<p><strong>Penguji:</strong> {{ $item->examiner_notes }}</p>@endif
+                                        </div>
+                                    @endif
+                                </td>
+
+                                <td class="py-3.5 px-4 align-top whitespace-nowrap">
+                                    <x-status-badge :type="$sBadge['type']" :label="$sBadge['label']" />
+                                </td>
+
+                                <td class="py-3.5 px-4 align-top text-right whitespace-nowrap">
+                                    <div class="inline-flex flex-wrap items-center justify-end gap-1.5">
+                                        @if($user->role === 'mahasiswa' && (int) $item->student_id === (int) $user->id)
+                                            <button type="button" @click="openSlideModal({{ \Illuminate\Support\Js::from($slidePayload) }})"
+                                                    class="h-8 px-3 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-semibold cursor-pointer">
+                                                {{ $item->presentation_url ? 'Ubah Slide' : 'Link Slide' }}
+                                            </button>
+                                        @endif
+
+                                        @if($canEvaluate)
+                                            <button type="button" @click="openEvaluate({{ \Illuminate\Support\Js::from($evalPayload) }})"
+                                                    class="h-8 px-3 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-semibold cursor-pointer">
+                                                {{ $item->stage === 'uts' ? 'Input Revisi' : 'Nilai & Revisi' }}
+                                            </button>
+                                        @endif
+
+                                        <a href="{{ route('mbkm.seminars.berita-acara-pdf', $item) }}" target="_blank"
+                                           class="h-8 px-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold inline-flex items-center">
+                                            Berita Acara
+                                        </a>
+
+                                        @if($isManager)
+                                            <button type="button" @click="openEdit({{ \Illuminate\Support\Js::from($editPayload) }})"
+                                                    class="h-8 px-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold cursor-pointer">
+                                                Edit
+                                            </button>
+                                            <form method="POST" action="{{ route('mbkm.seminars.destroy', $item) }}" onsubmit="return confirm('Hapus jadwal seminar ini?');" class="inline">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit"
+                                                        class="h-8 px-2.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 dark:text-rose-300 dark:border-rose-800/60 text-[11px] font-semibold cursor-pointer">
+                                                    Hapus
+                                                </button>
+                                            </form>
+                                        @endif
+                                    </div>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="6" class="py-10 px-6 text-center text-slate-500 dark:text-slate-400">
+                                    Belum ada jadwal Seminar MBKM pada tahap ini.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+
+            @if($seminars->hasPages())
+                <div class="px-5 py-3.5 border-t border-slate-100 dark:border-slate-800">
+                    {{ $seminars->links() }}
+                </div>
+            @endif
+        </section>
+
+        {{-- Modal: Jadwalkan Seminar (Admin / Kaprodi) --}}
+        @if($isManager && $eligibleRegistrations->isNotEmpty())
+            @php $allRegIds = $eligibleRegistrations->pluck('id')->values()->all(); @endphp
+            <div x-show="createModalOpen" x-cloak @click.self="createModalOpen = false" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs overflow-y-auto" role="dialog" aria-modal="true">
+                <div class="w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden my-6">
+                    <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Jadwalkan Seminar MBKM</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Pilih tahap Seminar UTS (revisi saja) atau UAS (penilaian 3 penilai) dan peserta.</p>
+                        </div>
+                        <button type="button" @click="createModalOpen = false" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                        </button>
+                    </div>
+
+                    <form method="POST" action="{{ route('mbkm.seminars.store') }}" class="p-6 space-y-4">
+                        @csrf
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="text-xs font-semibold text-slate-700 dark:text-slate-200">Pilih Mahasiswa MBKM <span class="text-rose-600">*</span></label>
+                                <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-orange-600 dark:text-orange-400 cursor-pointer">
+                                    <input type="checkbox" @change="toggleAll({{ \Illuminate\Support\Js::from($allRegIds) }}, $event.target.checked)" class="rounded border-slate-300 text-orange-600 focus:ring-orange-500">
+                                    <span>Pilih Semua ({{ count($allRegIds) }})</span>
+                                </label>
+                            </div>
+                            <div class="max-h-40 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-700 divide-y divide-slate-100 dark:divide-slate-800">
+                                @foreach($eligibleRegistrations as $regItem)
+                                    <label class="flex items-center gap-3 px-3.5 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/40 cursor-pointer text-xs">
+                                        <input type="checkbox" name="mbkm_registration_ids[]" value="{{ $regItem->id }}" x-model="selectedIds" class="rounded border-slate-300 text-orange-600 focus:ring-orange-500">
+                                        <span class="min-w-0 flex-1">
+                                            <span class="font-bold text-slate-800 dark:text-slate-100">{{ $regItem->student?->name ?? '-' }}</span>
+                                            <span class="text-slate-500 dark:text-slate-400">({{ $regItem->student?->identifier ?? '-' }}) &middot; {{ $regItem->partner_name }}</span>
+                                        </span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Tahap Seminar <span class="text-rose-600">*</span></label>
+                                <select name="stage" required class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
+                                    @foreach(\App\Models\MbkmSeminar::STAGES as $k => $lbl)
+                                        <option value="{{ $k }}" @selected($activeStage === $k)>{{ $lbl }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Dosen Penguji (Opsional)</label>
+                                <select name="examiner_id" class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
+                                    <option value="">-- Pilih Dosen Penguji --</option>
+                                    @foreach($examiners as $ex)
+                                        <option value="{{ $ex->id }}">{{ $ex->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Tanggal Seminar <span class="text-rose-600">*</span></label>
+                                <x-date-picker name="seminar_date" :value="old('seminar_date', now()->toDateString())" required />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Jam Mulai</label>
+                                <input type="time" name="start_time" value="{{ old('start_time', '09:00') }}" class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Jam Selesai</label>
+                                <input type="time" name="end_time" value="{{ old('end_time', '11:00') }}" class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Metode Pelaksanaan <span class="text-rose-600">*</span></label>
+                                <select name="delivery_mode" required class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
+                                    @foreach(\App\Models\MbkmSeminar::DELIVERY_MODES as $k => $lbl)
+                                        <option value="{{ $k }}">{{ $lbl }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Ruangan / Tautan Meeting</label>
+                                <input type="text" name="room_or_link" value="{{ old('room_or_link') }}" placeholder="Misal: Ruang Lab 1 / https://meet.google.com/..."
+                                       class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
+                            </div>
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2.5">
+                            <button type="button" @click="createModalOpen = false" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer">Batal</button>
+                            <button type="submit" class="h-10 px-5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">Simpan Jadwal Seminar</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            {{-- Modal: Edit Jadwal Seminar --}}
+            <div x-show="editModalOpen" x-cloak @click.self="editModalOpen = false" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs" role="dialog" aria-modal="true">
+                <div class="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+                    <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Edit Jadwal Seminar</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400" x-text="editForm.studentName + ' · ' + editForm.stageLabel"></p>
+                        </div>
+                        <button type="button" @click="editModalOpen = false" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                        </button>
+                    </div>
+
+                    <form method="POST" :action="editActionUrl" class="p-6 space-y-4">
+                        @csrf
+                        @method('PUT')
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Tanggal</label>
+                                <x-date-picker name="seminar_date" x-model="editForm.seminar_date" required />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Mulai</label>
+                                <input type="time" name="start_time" x-model="editForm.start_time" class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Selesai</label>
+                                <input type="time" name="end_time" x-model="editForm.end_time" class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Metode</label>
+                                <select name="delivery_mode" x-model="editForm.delivery_mode" required class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3">
+                                    @foreach(\App\Models\MbkmSeminar::DELIVERY_MODES as $k => $lbl)
+                                        <option value="{{ $k }}">{{ $lbl }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Status</label>
+                                <select name="status" x-model="editForm.status" required class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3">
+                                    @foreach(\App\Models\MbkmSeminar::STATUSES as $k => $lbl)
+                                        <option value="{{ $k }}">{{ $lbl }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Dosen Penguji</label>
+                            <select name="examiner_id" x-model="editForm.examiner_id" class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3">
+                                <option value="">-- Tidak Ada / Opsional --</option>
+                                @foreach($examiners as $ex)
+                                    <option value="{{ $ex->id }}">{{ $ex->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Ruangan / Tautan Meeting</label>
+                            <input type="text" name="room_or_link" x-model="editForm.room_or_link" class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3.5">
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2.5">
+                            <button type="button" @click="editModalOpen = false" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer">Batal</button>
+                            <button type="submit" class="h-10 px-5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">Simpan Perubahan</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        @endif
+
+        {{-- Modal: Mahasiswa Unggah Link Slide Presentasi --}}
+        @if($user->role === 'mahasiswa')
+            <div x-show="slideModalOpen" x-cloak @click.self="slideModalOpen = false" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs" role="dialog" aria-modal="true">
+                <div class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+                    <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Tautan Slide Presentasi</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400" x-text="slideForm.stageLabel"></p>
+                        </div>
+                        <button type="button" @click="slideModalOpen = false" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                        </button>
+                    </div>
+                    <form method="POST" :action="slideActionUrl" class="p-6 space-y-4">
+                        @csrf
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Link Google Drive Slide / Berkas <span class="text-rose-600">*</span></label>
+                            <input type="url" name="presentation_url" x-model="slideForm.presentation_url" required placeholder="https://drive.google.com/..."
+                                   class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
+                        </div>
+                        <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2.5">
+                            <button type="button" @click="slideModalOpen = false" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer">Batal</button>
+                            <button type="submit" class="h-10 px-5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">Simpan Tautan</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        @endif
+
+        {{-- Modal: Evaluasi / Revisi / Nilai (P1, P2, Penguji, Kaprodi/Admin) --}}
+        <div x-show="evalModalOpen" x-cloak @click.self="evalModalOpen = false" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs overflow-y-auto" role="dialog" aria-modal="true">
+            <div class="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden my-6">
+                <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-800 dark:text-slate-100" x-text="evalMeta.stage === 'uts' ? 'Input Catatan Revisi Seminar UTS' : 'Penilaian &amp; Revisi Seminar UAS'"></h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400" x-text="evalMeta.studentName + ' · ' + evalMeta.stageLabel"></p>
+                    </div>
+                    <button type="button" @click="evalModalOpen = false" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                    </button>
+                </div>
+
+                <form method="POST" :action="evalActionUrl" class="p-6 space-y-4">
+                    @csrf
+                    <template x-if="evalMeta.stage === 'uts'">
+                        <div class="p-3 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/60 text-xs text-blue-800 dark:text-blue-200">
+                            Seminar UTS hanya mencatat masukan &amp; revisi kemajuan. Penilaian angka dilakukan pada Seminar UAS.
+                        </div>
+                    </template>
+
+                    <template x-if="evalMeta.canP1">
+                        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-2.5">
+                            <p class="text-xs font-bold text-slate-800 dark:text-slate-100">Pembimbing 1 (Dosen Prodi)</p>
+                            <template x-if="evalMeta.stage === 'uas'">
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Nilai Pembimbing 1 (0–100)</label>
+                                    <input type="number" step="0.01" min="0" max="100" name="supervisor1_score" x-model="evalMeta.p1Score"
+                                           class="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3">
+                                </div>
+                            </template>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Catatan / Revisi Pembimbing 1</label>
+                                <textarea name="supervisor1_notes" x-model="evalMeta.p1Notes" rows="2"
+                                          class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs p-2.5"></textarea>
+                            </div>
+                        </div>
+                    </template>
+
+                    <template x-if="evalMeta.canP2">
+                        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-2.5">
+                            <p class="text-xs font-bold text-slate-800 dark:text-slate-100">Pembimbing 2 (Dosen / Mitra)</p>
+                            <template x-if="evalMeta.stage === 'uas'">
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Nilai Pembimbing 2 (0–100)</label>
+                                    <input type="number" step="0.01" min="0" max="100" name="supervisor2_score" x-model="evalMeta.p2Score"
+                                           class="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3">
+                                </div>
+                            </template>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Catatan / Revisi Pembimbing 2</label>
+                                <textarea name="supervisor2_notes" x-model="evalMeta.p2Notes" rows="2"
+                                          class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs p-2.5"></textarea>
+                            </div>
+                        </div>
+                    </template>
+
+                    <template x-if="evalMeta.canExaminer">
+                        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-2.5">
+                            <p class="text-xs font-bold text-slate-800 dark:text-slate-100">Dosen Penguji</p>
+                            <template x-if="evalMeta.stage === 'uas'">
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Nilai Penguji (0–100)</label>
+                                    <input type="number" step="0.01" min="0" max="100" name="examiner_score" x-model="evalMeta.exScore"
+                                           class="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3">
+                                </div>
+                            </template>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Catatan / Revisi Penguji</label>
+                                <textarea name="examiner_notes" x-model="evalMeta.exNotes" rows="2"
+                                          class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs p-2.5"></textarea>
+                            </div>
+                        </div>
+                    </template>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Status Seminar</label>
+                        <select name="status" x-model="evalMeta.status" required class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3">
+                            @foreach(\App\Models\MbkmSeminar::STATUSES as $k => $lbl)
+                                <option value="{{ $k }}">{{ $lbl }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2.5">
+                        <button type="button" @click="evalModalOpen = false" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer">Batal</button>
+                        <button type="submit" class="h-10 px-5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">Simpan Evaluasi</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</x-app-layout>
