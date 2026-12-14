@@ -312,10 +312,6 @@
                     </form>
                 @else
                     <div class="p-4 rounded-xl bg-slate-50/70 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 text-xs space-y-2.5">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="text-slate-500 dark:text-slate-400">Status Saat Ini</span>
-                            <x-status-badge :type="$badge['type']" :label="$badge['label']" />
-                        </div>
                         <p class="text-slate-700 dark:text-slate-200">
                             <span class="font-semibold">Diverifikasi oleh:</span> {{ $registration->reviewer?->name ?? 'Menunggu Verifikasi Kaprodi' }}
                         </p>
