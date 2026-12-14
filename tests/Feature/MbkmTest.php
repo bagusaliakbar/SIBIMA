@@ -1014,4 +1014,33 @@ test('admin and kaprodi can import mbkm logbooks from excel/csv and word docx id
         ->assertRedirect(route('mbkm.registrations.show', $reg))
         ->assertSessionHas('success');
     expect(MbkmLogbook::where('mbkm_registration_id', $reg->id)->count())->toBe(0);
+
+    // Importing a CSV with bogus auto-fill minggu_ke (47..50) recalculates week_number from start_date
+    $reg->update(['start_date' => '2026-09-07']);
+    $bogusCsv = implode("\n", [
+        'tanggal,jam_mulai,jam_selesai,minggu_ke,penjelasan_kegiatan',
+        '2026-12-07,08:00,16:00,47,Apel pagi dan model D rekapitulasi',
+        '2026-12-09,08:00,16:00,48,Mengerjakan model D hasil rekapitulasi',
+        '2026-12-10,08:00,16:00,49,Berseka dan model D Dapil 5',
+        '2026-12-14,08:00,16:00,50,Apel pagi dan rekapitulasi Dapil 5',
+    ]);
+    $bogusFile = UploadedFile::fake()->createWithContent('bogus_weeks.csv', $bogusCsv);
+
+    $this->actingAs($kaprodi)
+        ->post(route('mbkm.logbooks.import', $reg), [
+            'default_status' => MbkmLogbook::STATUS_APPROVED,
+            'file' => $bogusFile,
+        ])
+        ->assertRedirect(route('mbkm.registrations.show', $reg))
+        ->assertSessionHas('success');
+
+    $dec07 = MbkmLogbook::where('mbkm_registration_id', $reg->id)->whereDate('log_date', '2026-12-07')->firstOrFail();
+    $dec09 = MbkmLogbook::where('mbkm_registration_id', $reg->id)->whereDate('log_date', '2026-12-09')->firstOrFail();
+    $dec10 = MbkmLogbook::where('mbkm_registration_id', $reg->id)->whereDate('log_date', '2026-12-10')->firstOrFail();
+    $dec14 = MbkmLogbook::where('mbkm_registration_id', $reg->id)->whereDate('log_date', '2026-12-14')->firstOrFail();
+
+    expect($dec07->week_number)->toBe(14)
+        ->and($dec09->week_number)->toBe(14)
+        ->and($dec10->week_number)->toBe(14)
+        ->and($dec14->week_number)->toBe(15);
 });

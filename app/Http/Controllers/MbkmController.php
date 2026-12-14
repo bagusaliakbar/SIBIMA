@@ -681,13 +681,19 @@ class MbkmController extends Controller
                 : null;
         }
 
+        $weekNumber = $validated['week_number'] ?? null;
+        if ($weekNumber === null && $registration->start_date) {
+            $days = (int) $registration->start_date->copy()->startOfDay()->diffInDays(\Carbon\Carbon::parse($validated['log_date'])->startOfDay(), false);
+            $weekNumber = $days < 0 ? 1 : min(52, (int) floor($days / 7) + 1);
+        }
+
         MbkmLogbook::create([
             'mbkm_registration_id' => $registration->id,
             'student_id' => $user->id,
             'log_date' => $validated['log_date'],
             'start_time' => $validated['start_time'] ?? null,
             'end_time' => $validated['end_time'] ?? null,
-            'week_number' => $validated['week_number'] ?? null,
+            'week_number' => $weekNumber,
             'hours' => $hours,
             'activity_summary' => trim($validated['activity_summary']),
             'output_notes' => isset($validated['output_notes']) ? trim($validated['output_notes']) : null,

@@ -48,6 +48,8 @@ class MbkmLogbookImportService
                 continue;
             }
 
+            $isBogusWeekSeries = $this->detectBogusWeekSeries($rows, $colMap);
+
             for ($i = 1; $i < count($rows); $i++) {
                 $row = $rows[$i];
                 $summary = trim((string) ($row[$colMap['summary']] ?? ''));
@@ -90,14 +92,17 @@ class MbkmLogbookImportService
                 }
 
                 $weekNumber = null;
-                if ($colMap['week'] !== null) {
+                if ($colMap['week'] !== null && ! $isBogusWeekSeries) {
                     $rawWeek = trim((string) ($row[$colMap['week']] ?? ''));
                     if (preg_match('/\d+/', $rawWeek, $wm)) {
                         $w = (int) $wm[0];
-                        if ($w >= 1 && $w <= 52) {
+                        if ($w >= 1 && $w <= 24) {
                             $weekNumber = $w;
                         }
                     }
+                }
+                if ($weekNumber === null) {
+                    $weekNumber = $this->computeWeekNumber($logDate, $registration->start_date);
                 }
 
                 $attachmentPath = null;
@@ -332,5 +337,62 @@ class MbkmLogbookImportService
         $normSummary = mb_strtolower(trim((string) preg_replace('/\s+/', ' ', $summary)));
 
         return $logDate . '|' . mb_substr($normSummary, 0, 80);
+    }
+
+    /**
+     * Deteksi jika kolom minggu_ke berisi nomor urut baris (auto-fill Excel seperti 1..50).
+     *
+     * @param  array<int, array<int, mixed>>  $rows
+     * @param  array{date: ?int, start_time: ?int, end_time: ?int, hours: ?int, week: ?int, summary: ?int, link: ?int}  $colMap
+     */
+    private function detectBogusWeekSeries(array $rows, array $colMap): bool
+    {
+        if ($colMap['week'] === null) {
+            return false;
+        }
+
+        $weekValues = [];
+        $isoWeeks = [];
+
+        for ($i = 1; $i < count($rows); $i++) {
+            $row = $rows[$i];
+            $rawWeek = trim((string) ($row[$colMap['week']] ?? ''));
+            if (preg_match('/\d+/', $rawWeek, $wm)) {
+                $w = (int) $wm[0];
+                if ($w > 0) {
+                    $weekValues[] = $w;
+                    $rawDate = $colMap['date'] !== null ? ($row[$colMap['date']] ?? null) : null;
+                    $parsedDate = $this->parseDate($rawDate);
+                    if ($parsedDate !== null) {
+                        $dt = Carbon::parse($parsedDate);
+                        $isoWeeks[] = $dt->isoWeekYear . '-' . $dt->isoWeek;
+                    }
+                }
+            }
+        }
+
+        if ($weekValues === []) {
+            return false;
+        }
+
+        if (max($weekValues) > 24) {
+            return true;
+        }
+
+        return count($weekValues) >= 4
+            && count(array_unique($weekValues)) === count($weekValues)
+            && count($isoWeeks) === count($weekValues)
+            && count(array_unique($isoWeeks)) < count($weekValues);
+    }
+
+    private function computeWeekNumber(string $logDate, ?Carbon $baseStartDate): ?int
+    {
+        if ($baseStartDate === null) {
+            return null;
+        }
+
+        $days = (int) $baseStartDate->copy()->startOfDay()->diffInDays(Carbon::parse($logDate)->startOfDay(), false);
+
+        return $days < 0 ? 1 : min(52, (int) floor($days / 7) + 1);
     }
 }
