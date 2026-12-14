@@ -119,6 +119,11 @@ class MbkmRegistration extends Model
         return $this->hasMany(MbkmCourseConversion::class, 'mbkm_registration_id')->orderBy('course_code');
     }
 
+    public function mentoringSessions()
+    {
+        return $this->hasMany(MbkmMentoringSession::class, 'mbkm_registration_id')->orderByDesc('session_date')->orderByDesc('id');
+    }
+
     public function getProgramLabelAttribute(): string
     {
         $programs = collect(config('modules.mbkm_programs', []))->keyBy('code');

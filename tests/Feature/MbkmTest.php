@@ -1119,3 +1119,101 @@ test('mbkm course conversion seeder populates 6 courses (20 sks) with empty grad
     (new \Database\Seeders\MbkmCourseConversionSeeder())->run();
     expect(MbkmCourseConversion::where('mbkm_registration_id', $regActive->id)->count())->toBe(6);
 });
+
+test('mbkm mentoring workflow covers submission, review, role scoping, deletion, and pdf', function () {
+    $period = AcademicPeriod::create([
+        'code' => '20261',
+        'name' => '2026/2027 Ganjil',
+        'academic_year' => '2026/2027',
+        'semester' => 'ganjil',
+        'start_date' => '2026-09-01',
+        'end_date' => '2027-01-31',
+        'is_active' => true,
+    ]);
+
+    $kaprodi = User::factory()->create(['role' => 'kaprodi', 'is_active' => true]);
+    $dosen1 = User::factory()->create(['role' => 'dosen', 'name' => 'Pembimbing Satu', 'is_active' => true]);
+    $otherDosen = User::factory()->create(['role' => 'dosen', 'name' => 'Dosen Lain', 'is_active' => true]);
+    $mitra2 = User::factory()->create(['role' => 'mitra', 'name' => 'Mitra Dua', 'is_active' => true]);
+    $student = User::factory()->create(['role' => 'mahasiswa', 'identifier' => 'D1A230900', 'is_active' => true]);
+
+    $registration = MbkmRegistration::create([
+        'academic_period_id' => $period->id,
+        'student_id' => $student->id,
+        'program_type' => 'magang',
+        'partner_name' => 'PT Nusantara Digital',
+        'activity_title' => 'Backend Engineer Intern',
+        'start_date' => '2026-09-01',
+        'end_date' => '2026-12-31',
+        'status' => MbkmRegistration::STATUS_APPROVED,
+        'supervisor_id' => $dosen1->id,
+        'supervisor2_id' => $mitra2->id,
+    ]);
+
+    // Student opens Bimbingan MBKM menu and submits a mentoring session
+    $this->actingAs($student)
+        ->get(route('mbkm.mentoring.index'))
+        ->assertOk()
+        ->assertSee('Bimbingan MBKM')
+        ->assertSee('Ajukan Bimbingan');
+
+    $this->actingAs($student)
+        ->post(route('mbkm.mentoring.store'), [
+            'mbkm_registration_id' => $registration->id,
+            'supervisor_slot' => 'pembimbing_1',
+            'session_date' => '2026-10-10',
+            'topic' => 'Konsultasi Laporan Kemajuan',
+            'category' => 'progres_kegiatan',
+            'delivery_mode' => 'luring',
+            'student_notes' => 'Menunjukkan progres modul API dan menanyakan format laporan.',
+            'attachment_url' => 'https://drive.google.com/file/d/sample/view',
+        ])
+        ->assertRedirect(route('mbkm.mentoring.index'));
+
+    $session = \App\Models\MbkmMentoringSession::first();
+    expect($session)->not->toBeNull()
+        ->and((int) $session->supervisor_id)->toBe($dosen1->id)
+        ->and($session->status)->toBe(\App\Models\MbkmMentoringSession::STATUS_PENDING);
+
+    // Unassigned dosen cannot review
+    $this->actingAs($otherDosen)
+        ->post(route('mbkm.mentoring.review', $session), [
+            'status' => 'approved',
+            'supervisor_feedback' => 'Tidak sah',
+        ])
+        ->assertForbidden();
+
+    // Assigned dosen1 sees and approves the session
+    $this->actingAs($dosen1)
+        ->get(route('mbkm.mentoring.index'))
+        ->assertOk()
+        ->assertSee('Konsultasi Laporan Kemajuan');
+
+    $this->actingAs($dosen1)
+        ->post(route('mbkm.mentoring.review', $session), [
+            'status' => 'approved',
+            'supervisor_feedback' => 'Lanjutkan penyusunan Bab 3.',
+        ])
+        ->assertRedirect();
+
+    $session->refresh();
+    expect($session->status)->toBe(\App\Models\MbkmMentoringSession::STATUS_APPROVED)
+        ->and($session->supervisor_feedback)->toBe('Lanjutkan penyusunan Bab 3.');
+
+    // Student cannot delete an approved session, but kaprodi can
+    $this->actingAs($student)
+        ->delete(route('mbkm.mentoring.destroy', $session))
+        ->assertForbidden();
+
+    // Student and supervisor can print Kartu Bimbingan PDF
+    $this->actingAs($student)
+        ->get(route('mbkm.mentoring.pdf', $registration))
+        ->assertOk()
+        ->assertHeader('content-type', 'application/pdf');
+
+    $this->actingAs($kaprodi)
+        ->delete(route('mbkm.mentoring.destroy', $session))
+        ->assertRedirect();
+
+    expect(\App\Models\MbkmMentoringSession::count())->toBe(0);
+});
