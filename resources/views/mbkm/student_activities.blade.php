@@ -205,12 +205,6 @@
                                class="h-8 px-3 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors">
                                 <span>Cetak Logbook PDF</span>
                             </a>
-                            @if((int) ($reg->total_sks ?? 0) > 0)
-                                <a href="{{ route('mbkm.registrations.conversion-pdf', $reg) }}" target="_blank"
-                                   class="h-8 px-3 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors">
-                                    <span>Cetak Konversi SKS PDF</span>
-                                </a>
-                            @endif
                             @if($reg->external_docs_url)
                                 <a href="{{ $reg->external_docs_url }}" target="_blank" rel="noopener noreferrer"
                                    class="h-8 px-3 rounded-lg bg-white hover:bg-slate-50 text-blue-600 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-blue-400 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors">
