@@ -6,7 +6,7 @@
         $statusTabs = [
             '' => 'Semua',
             \App\Models\MbkmRegistration::STATUS_APPROVED => 'Aktif Berjalan',
-            \App\Models\MbkmRegistration::STATUS_PENDING => 'Menunggu Verifikasi',
+            \App\Models\MbkmRegistration::STATUS_PENDING => 'Menunggu',
             \App\Models\MbkmRegistration::STATUS_COMPLETED => 'Selesai',
         ];
     @endphp
@@ -20,13 +20,13 @@
                 ]" />
                 <h1 class="text-xl sm:text-2xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">Kegiatan MBKM Saya</h1>
                 <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-                    Portofolio perjalanan program 8 BKP MBKM &amp; Kerja Praktik, progres logbook, nilai pembimbing, dan pengakuan SKS Anda.
+                    Daftar kegiatan 8 BKP MBKM &amp; Kerja Praktik, tim pembimbing, progres logbook, serta dokumen luaran Anda.
                 </p>
             </div>
         </div>
     </x-slot>
 
-    <div class="w-full space-y-6">
+    <div class="w-full space-y-5">
         @if(session('success'))
             <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 flex items-center gap-3">
                 <span class="w-8 h-8 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
@@ -45,191 +45,176 @@
             </div>
         @endif
 
-        {{-- Personal Portfolio Summary Bar --}}
-        <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
-            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                <div class="grid grid-cols-3 divide-x divide-slate-200 dark:divide-slate-800 flex-1">
+        {{-- Unified Summary & Filter Toolbar --}}
+        <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+            {{-- Top Summary Strip --}}
+            <div class="px-5 py-4 sm:px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div class="grid grid-cols-3 divide-x divide-slate-200 dark:divide-slate-800 flex-1 max-w-2xl">
                     <div class="pr-4">
                         <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Program Diikuti</p>
-                        <p class="text-xl font-bold text-slate-800 dark:text-slate-100 tabular-nums mt-0.5">{{ number_format($stats['total']) }}</p>
+                        <p class="text-lg sm:text-xl font-bold text-slate-800 dark:text-slate-100 tabular-nums mt-0.5">{{ number_format($stats['total']) }}</p>
                     </div>
                     <div class="px-4">
                         <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Total Jam Logbook</p>
-                        <p class="text-xl font-bold text-blue-600 dark:text-blue-400 tabular-nums mt-0.5">{{ number_format($totalHours, 1) }} <span class="text-xs font-normal text-slate-500">jam</span></p>
+                        <p class="text-lg sm:text-xl font-bold text-blue-600 dark:text-blue-400 tabular-nums mt-0.5">{{ number_format($totalHours, 1) }} <span class="text-xs font-normal text-slate-500">jam</span></p>
                     </div>
                     <div class="pl-4">
                         <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Total SKS Diakui</p>
-                        <p class="text-xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums mt-0.5">{{ number_format($totalSks) }} <span class="text-xs font-normal text-slate-500">SKS</span></p>
+                        <p class="text-lg sm:text-xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums mt-0.5">{{ number_format($totalSks) }} <span class="text-xs font-normal text-slate-500">SKS</span></p>
                     </div>
                 </div>
 
-                <div class="flex items-center gap-2.5 shrink-0">
-                    @if(! ($hasActiveSemesterRegistration ?? false))
-                        <a href="{{ route('mbkm.create') }}"
-                           class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-1.5 transition-colors">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
-                            <span>Daftar Program Baru</span>
+                @if(! ($hasActiveSemesterRegistration ?? false))
+                    <a href="{{ route('mbkm.create') }}"
+                       class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-1.5 shrink-0 transition-colors">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
+                        <span>Daftar Program Baru</span>
+                    </a>
+                @endif
+            </div>
+
+            {{-- Bottom Filter Toolbar --}}
+            <div class="px-5 py-3 sm:px-6 border-t border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                {{-- Segmented Status Control --}}
+                <div class="inline-flex flex-wrap items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl w-fit">
+                    @foreach($statusTabs as $statusCode => $statusLabel)
+                        @php
+                            $isSelected = $filters['status'] === $statusCode;
+                            $tabUrl = route('mbkm.students.index', array_filter([
+                                'period_id' => $filters['period_id'],
+                                'status' => $statusCode,
+                            ], fn ($v) => $v !== ''));
+                        @endphp
+                        <a href="{{ $tabUrl }}"
+                           class="h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center transition-colors {{ $isSelected ? 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200' }}">
+                            {{ $statusLabel }}
                         </a>
-                    @else
-                        <span class="h-10 px-4 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60 text-xs font-semibold inline-flex items-center gap-2">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                            <span>Terdaftar di Semester Berjalan</span>
-                        </span>
-                    @endif
-                </div>
-            </div>
-        </section>
-
-        {{-- Compact Filter Pills & Period Selector --}}
-        <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="flex flex-wrap items-center gap-2">
-                @foreach($statusTabs as $statusCode => $statusLabel)
-                    @php
-                        $isSelected = $filters['status'] === $statusCode;
-                        $tabUrl = route('mbkm.students.index', array_filter([
-                            'period_id' => $filters['period_id'],
-                            'status' => $statusCode,
-                        ], fn ($v) => $v !== ''));
-                    @endphp
-                    <a href="{{ $tabUrl }}"
-                       class="h-9 px-3.5 rounded-xl text-xs font-semibold inline-flex items-center transition-colors {{ $isSelected ? 'bg-orange-600 text-white shadow-sm' : 'bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700' }}">
-                        {{ $statusLabel }}
-                    </a>
-                @endforeach
-            </div>
-
-            <form method="GET" action="{{ route('mbkm.students.index') }}" class="flex items-center gap-2">
-                @if($filters['status'] !== '')
-                    <input type="hidden" name="status" value="{{ $filters['status'] }}">
-                @endif
-                <select name="period_id" onchange="this.form.submit()"
-                        class="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 px-3 focus:border-orange-500 focus:ring-orange-500">
-                    <option value="">Semua Periode</option>
-                    @foreach($periods as $p)
-                        <option value="{{ $p->id }}" @selected($filters['period_id'] === (string) $p->id)>{{ $p->name }}</option>
                     @endforeach
-                </select>
+                </div>
 
-                @if($hasActiveFilter)
-                    <a href="{{ route('mbkm.students.index') }}" class="h-10 px-3 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center">
-                        Reset
-                    </a>
-                @endif
-            </form>
+                {{-- Period Filter --}}
+                <form method="GET" action="{{ route('mbkm.students.index') }}" class="flex items-center gap-2">
+                    @if($filters['status'] !== '')
+                        <input type="hidden" name="status" value="{{ $filters['status'] }}">
+                    @endif
+                    <select name="period_id" onchange="this.form.submit()"
+                            class="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 px-3 focus:border-orange-500 focus:ring-orange-500">
+                        <option value="">Semua Periode</option>
+                        @foreach($periods as $p)
+                            <option value="{{ $p->id }}" @selected($filters['period_id'] === (string) $p->id)>{{ $p->name }}</option>
+                        @endforeach
+                    </select>
+
+                    @if($hasActiveFilter)
+                        <a href="{{ route('mbkm.students.index') }}" class="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center">
+                            Reset
+                        </a>
+                    @endif
+                </form>
+            </div>
         </section>
 
-        {{-- Rich Activity Portfolio Cards --}}
+        {{-- Structured 3-Band Activity Cards --}}
         <section class="space-y-4">
             @forelse($registrations as $reg)
                 @php
                     $badge = $reg->status_badge;
-                    $docs = [
-                        ['label' => 'LoA', 'ok' => ! empty($reg->loa_path)],
-                        ['label' => 'CV', 'ok' => ! empty($reg->cv_path)],
-                        ['label' => 'Kesanggupan', 'ok' => ! empty($reg->commitment_letter_path)],
-                        ['label' => 'Laporan Akhir', 'ok' => ! empty($reg->final_report_path)],
+                    $luaranChecks = [
+                        ! empty($reg->final_report_path),
+                        ! empty($reg->video_doc_url),
+                        ! empty($reg->photo_doc_url),
+                        ! empty($reg->certificate_path),
+                        ! empty($reg->field_score_doc_url),
                     ];
+                    if ($reg->program_type === 'studi_independen') {
+                        $luaranChecks[] = ! empty($reg->prototype_url);
+                    }
+                    $luaranDone = count(array_filter($luaranChecks));
+                    $luaranTotal = count($luaranChecks);
                 @endphp
 
-                <article class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
-                    {{-- Card Header --}}
-                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 border border-orange-200 dark:border-orange-800/60">
-                                {{ $reg->program_label }}
-                            </span>
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                                {{ $reg->academicPeriod?->name ?? '-' }}
-                            </span>
-                            <span class="text-xs text-slate-500 dark:text-slate-400">
-                                {{ $reg->start_date->format('d M Y') }} &ndash; {{ $reg->end_date->format('d M Y') }}
-                            </span>
+                <article class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+                    {{-- Band 1: Header --}}
+                    <div class="px-5 py-4 sm:px-6 sm:py-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                        <div class="space-y-1.5 min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 border border-orange-200 dark:border-orange-800/60">
+                                    {{ $reg->program_label }}
+                                </span>
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                                    {{ $reg->academicPeriod?->name ?? '-' }}
+                                </span>
+                                <x-status-badge :type="$badge['type']" :label="$badge['label']" />
+                            </div>
+                            <h2 class="text-base sm:text-lg font-bold text-slate-800 dark:text-slate-100">{{ $reg->activity_title }}</h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">
+                                <span class="font-semibold text-slate-700 dark:text-slate-200">{{ $reg->partner_name }}</span>{{ $reg->partner_location ? ' (' . $reg->partner_location . ')' : '' }}
+                                &middot; {{ $reg->start_date->format('d M Y') }} &ndash; {{ $reg->end_date->format('d M Y') }}
+                            </p>
                         </div>
 
-                        <x-status-badge :type="$badge['type']" :label="$badge['label']" />
-                    </div>
-
-                    {{-- Card Body (12-col Split) --}}
-                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                        {{-- Left: Activity & Supervisors (7 cols) --}}
-                        <div class="lg:col-span-7 space-y-3">
-                            <div>
-                                <h2 class="text-base sm:text-lg font-bold text-slate-800 dark:text-slate-100">{{ $reg->activity_title }}</h2>
-                                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-0.5">
-                                    {{ $reg->partner_name }}{{ $reg->partner_location ? ' · ' . $reg->partner_location : '' }}
-                                </p>
-                            </div>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                                <div class="p-3 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-700/70">
-                                    <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Pembimbing 1 (Dosen Prodi)</p>
-                                    <p class="font-semibold text-slate-800 dark:text-slate-100 mt-0.5">{{ $reg->supervisor?->name ?? 'Belum ditetapkan' }}</p>
-                                </div>
-                                <div class="p-3 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-700/70">
-                                    <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Pembimbing 2 (Dosen/Mitra)</p>
-                                    <p class="font-semibold text-slate-800 dark:text-slate-100 mt-0.5">{{ $reg->second_supervisor_name !== '-' ? $reg->second_supervisor_name : 'Belum ditetapkan' }}</p>
-                                </div>
-                            </div>
-
-                            <div class="flex flex-wrap items-center gap-1.5 pt-1">
-                                <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mr-1">Kelengkapan Berkas:</span>
-                                @foreach($docs as $doc)
-                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium border {{ $doc['ok'] ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : 'bg-slate-50 text-slate-500 border-slate-200 dark:bg-slate-800/60 dark:text-slate-400 dark:border-slate-700' }}">
-                                        @if($doc['ok'])
-                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" /></svg>
-                                        @endif
-                                        {{ $doc['label'] }}
-                                    </span>
-                                @endforeach
-                            </div>
-                        </div>
-
-                        {{-- Right: Achievement Panel (5 cols) --}}
-                        <div class="lg:col-span-5 p-4 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 grid grid-cols-3 gap-3 items-center">
-                            <div>
-                                <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Logbook</p>
-                                <p class="text-base font-bold text-slate-800 dark:text-slate-100 tabular-nums mt-0.5">
-                                    {{ (int) ($reg->approved_logbooks_count ?? 0) }}<span class="text-xs font-normal text-slate-500">/{{ (int) $reg->logbooks_count }}</span>
-                                </p>
-                                <p class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">{{ number_format((float) ($reg->total_hours ?? 0), 1) }} jam</p>
-                            </div>
-                            <div>
-                                <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Konversi</p>
-                                <p class="text-base font-bold text-slate-800 dark:text-slate-100 tabular-nums mt-0.5">{{ (int) ($reg->total_sks ?? 0) }} <span class="text-xs font-normal text-slate-500">SKS</span></p>
-                                <p class="text-[11px] text-slate-500 dark:text-slate-400">Diakui</p>
-                            </div>
-                            <div>
-                                <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Nilai Akhir</p>
-                                <p class="text-base font-bold text-emerald-600 dark:text-emerald-400 tabular-nums mt-0.5">
-                                    @if($reg->final_score !== null)
-                                        {{ number_format($reg->final_score, 1) }} ({{ $reg->final_grade }})
-                                    @else
-                                        -
-                                    @endif
-                                </p>
-                                <p class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">P1: {{ $reg->supervisor_score ?? '-' }} &middot; P2: {{ $reg->mitra_score ?? '-' }}</p>
-                            </div>
+                        <div class="flex items-center gap-2.5 shrink-0">
+                            <a href="{{ route('mbkm.registrations.show', $reg) }}"
+                               class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-1.5 transition-colors">
+                                <span>Buka Workspace &amp; Logbook &rarr;</span>
+                            </a>
                         </div>
                     </div>
 
-                    {{-- Card Footer Actions --}}
-                    <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5">
-                        <a href="{{ route('mbkm.registrations.show', $reg) }}"
-                           class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-1.5 transition-colors">
-                            <span>Buka Workspace &amp; Logbook &rarr;</span>
-                        </a>
+                    {{-- Band 2: Aligned 4-Column Metadata Strip --}}
+                    <div class="px-5 py-3.5 sm:px-6 bg-slate-50/70 dark:bg-slate-800/40 border-y border-slate-100 dark:border-slate-800 grid grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+                        <div>
+                            <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Pembimbing 1 (Dosen Prodi)</p>
+                            <p class="font-semibold text-slate-800 dark:text-slate-100 mt-0.5 truncate">{{ $reg->supervisor?->name ?? 'Belum ditetapkan' }}</p>
+                        </div>
+                        <div>
+                            <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Pembimbing 2 (Dosen/Mitra)</p>
+                            <p class="font-semibold text-slate-800 dark:text-slate-100 mt-0.5 truncate">{{ $reg->second_supervisor_name !== '-' ? $reg->second_supervisor_name : 'Belum ditetapkan' }}</p>
+                        </div>
+                        <div>
+                            <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Logbook &amp; Durasi</p>
+                            <p class="font-semibold text-slate-800 dark:text-slate-100 mt-0.5 tabular-nums">
+                                {{ (int) ($reg->approved_logbooks_count ?? 0) }}/{{ (int) $reg->logbooks_count }} disetujui
+                                <span class="font-normal text-slate-500 dark:text-slate-400">&middot; {{ number_format((float) ($reg->total_hours ?? 0), 1) }} jam</span>
+                            </p>
+                        </div>
+                        <div>
+                            <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Konversi &amp; Nilai Akhir</p>
+                            <p class="font-semibold text-slate-800 dark:text-slate-100 mt-0.5 tabular-nums">
+                                {{ (int) ($reg->total_sks ?? 0) }} SKS
+                                @if($reg->final_score !== null)
+                                    <span class="text-emerald-600 dark:text-emerald-400 font-bold">&middot; {{ number_format($reg->final_score, 1) }} ({{ $reg->final_grade }})</span>
+                                @else
+                                    <span class="font-normal text-slate-500 dark:text-slate-400">&middot; Belum dinilai</span>
+                                @endif
+                            </p>
+                        </div>
+                    </div>
+
+                    {{-- Band 3: Footer --}}
+                    <div class="px-5 py-3 sm:px-6 flex flex-wrap items-center justify-between gap-3 text-xs">
+                        <div class="flex items-center gap-2 text-slate-600 dark:text-slate-300">
+                            <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Kelengkapan Luaran Akhir:</span>
+                            <span class="px-2 py-0.5 rounded-md text-[11px] font-bold tabular-nums {{ $luaranDone === $luaranTotal ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : 'bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700' }}">
+                                {{ $luaranDone }}/{{ $luaranTotal }} tautan terisi
+                            </span>
+                        </div>
 
                         <div class="flex flex-wrap items-center gap-2">
+                            <a href="{{ route('mbkm.registrations.logbook-pdf', $reg) }}" target="_blank"
+                               class="h-8 px-3 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors">
+                                <span>Cetak Logbook PDF</span>
+                            </a>
                             @if((int) ($reg->total_sks ?? 0) > 0)
                                 <a href="{{ route('mbkm.registrations.conversion-pdf', $reg) }}" target="_blank"
-                                   class="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
-                                    <span>Cetak Konversi SKS (PDF)</span>
+                                   class="h-8 px-3 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors">
+                                    <span>Cetak Konversi SKS PDF</span>
                                 </a>
                             @endif
                             @if($reg->external_docs_url)
                                 <a href="{{ $reg->external_docs_url }}" target="_blank" rel="noopener noreferrer"
-                                   class="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
-                                    <span>Berkas Drive</span>
+                                   class="h-8 px-3 rounded-lg bg-white hover:bg-slate-50 text-blue-600 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-blue-400 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors">
+                                    <span>Berkas Drive &nearr;</span>
                                 </a>
                             @endif
                         </div>
