@@ -48,15 +48,9 @@ class PortalController extends Controller
             ->filter(fn (array $mod) => in_array($role, $mod['roles'] ?? [], true))
             ->map(function (array $mod) use ($activePeriod, $role, $thesisSummary, $activeThesisCount, $lastModuleKey) {
                 $statusText = match ($mod['key']) {
-                    'skripsi' => $role === 'mahasiswa'
-                        ? $thesisSummary
-                        : ($activeThesisCount . ' skripsi aktif dibimbing'),
-                    'perwalian' => $activePeriod
+                    'skripsi', 'perwalian', 'mbkm' => $activePeriod
                         ? 'Periode: ' . $activePeriod->name
-                        : 'Siap dikonfigurasi di Fase 3.0B',
-                    'mbkm' => $activePeriod
-                        ? '8 Program BKP · ' . $activePeriod->name
-                        : '8 Program BKP & Kerja Praktik',
+                        : 'Periode belum aktif',
                     default => '',
                 };
 
