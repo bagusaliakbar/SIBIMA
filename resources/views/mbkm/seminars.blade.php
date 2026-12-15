@@ -1035,15 +1035,6 @@
                         </template>
                     </template>
 
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Status Seminar</label>
-                        <select name="status" x-model="evalMeta.status" required class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs pl-3.5 pr-9">
-                            @foreach(\App\Models\MbkmSeminar::STATUSES as $k => $lbl)
-                                <option value="{{ $k }}">{{ $lbl }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-
                     <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2.5">
                         <button type="button" @click="evalModalOpen = false" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer">Batal</button>
                         <button type="submit" class="h-10 px-5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">Simpan Evaluasi</button>

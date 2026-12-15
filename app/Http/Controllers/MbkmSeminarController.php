@@ -249,7 +249,7 @@ class MbkmSeminarController extends Controller
         }
 
         $rules = [
-            'status' => ['required', 'in:' . implode(',', array_keys(MbkmSeminar::STATUSES))],
+            'status' => ['nullable', 'in:' . implode(',', array_keys(MbkmSeminar::STATUSES))],
             'supervisor1_notes' => ['nullable', 'string', 'max:3000'],
             'supervisor2_notes' => ['nullable', 'string', 'max:3000'],
             'examiner_notes' => ['nullable', 'string', 'max:3000'],
@@ -290,8 +290,18 @@ class MbkmSeminarController extends Controller
             }
         }
 
-        $seminar->status = $validated['status'];
         $seminar->recalculateScore();
+
+        if (! empty($validated['status'])) {
+            $seminar->status = $validated['status'];
+        } elseif ($seminar->stage === MbkmSeminar::STAGE_UAS && $seminar->final_score !== null) {
+            $seminar->status = MbkmSeminar::STATUS_COMPLETED;
+        } elseif ($seminar->supervisor1_notes || $seminar->supervisor2_notes || $seminar->examiner_notes) {
+            $seminar->status = MbkmSeminar::STATUS_REVISION;
+        } else {
+            $seminar->status = MbkmSeminar::STATUS_COMPLETED;
+        }
+
         $seminar->save();
 
         $msg = $seminar->stage === MbkmSeminar::STAGE_UTS
