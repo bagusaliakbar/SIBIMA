@@ -87,7 +87,7 @@
                 @if($seminar->stage === 'uas')
                     <td class="text-center">{{ $seminar->supervisor1_score !== null ? number_format($seminar->supervisor1_score, 2) : '-' }}</td>
                 @endif
-                <td>{{ $seminar->supervisor1_notes ?: '-' }}</td>
+                <td>{!! nl2br(e($seminar->supervisor1_notes ?: '-')) !!}</td>
             </tr>
             <tr>
                 <td>Pembimbing 2 (Dosen/Mitra)</td>
@@ -95,7 +95,7 @@
                 @if($seminar->stage === 'uas')
                     <td class="text-center">{{ $seminar->supervisor2_score !== null ? number_format($seminar->supervisor2_score, 2) : '-' }}</td>
                 @endif
-                <td>{{ $seminar->supervisor2_notes ?: '-' }}</td>
+                <td>{!! nl2br(e($seminar->supervisor2_notes ?: '-')) !!}</td>
             </tr>
             <tr>
                 <td>Dosen Penguji</td>
@@ -103,7 +103,7 @@
                 @if($seminar->stage === 'uas')
                     <td class="text-center">{{ $seminar->examiner_score !== null ? number_format($seminar->examiner_score, 2) : '-' }}</td>
                 @endif
-                <td>{{ $seminar->examiner_notes ?: '-' }}</td>
+                <td>{!! nl2br(e($seminar->examiner_notes ?: '-')) !!}</td>
             </tr>
             @if($seminar->stage === 'uas')
                 <tr>

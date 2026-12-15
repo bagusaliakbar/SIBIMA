@@ -55,13 +55,66 @@
             },
             evalModalOpen: false,
             evalActionUrl: '',
+            evalRoles: [
+                { key: 'p1', title: 'Pembimbing 1 (Dosen Prodi)', scoreLabel: 'Nilai Pembimbing 1 (0–100)', scoreName: 'supervisor1_score', notesName: 'supervisor1_notes', canKey: 'canP1' },
+                { key: 'p2', title: 'Pembimbing 2 (Dosen / Mitra)', scoreLabel: 'Nilai Pembimbing 2 (0–100)', scoreName: 'supervisor2_score', notesName: 'supervisor2_notes', canKey: 'canP2' },
+                { key: 'ex', title: 'Dosen Penguji', scoreLabel: 'Nilai Penguji (0–100)', scoreName: 'examiner_score', notesName: 'examiner_notes', canKey: 'canExaminer' }
+            ],
             evalMeta: {
                 studentName: '', stage: 'uts', stageLabel: '', status: 'completed',
                 canP1: false, canP2: false, canExaminer: false,
-                p1Score: '', p1Notes: '', p2Score: '', p2Notes: '', exScore: '', exNotes: ''
+                p1Score: '', p2Score: '', exScore: '',
+                p1Mode: 'points', p1Points: [''], p1Text: '',
+                p2Mode: 'points', p2Points: [''], p2Text: '',
+                exMode: 'points', exPoints: [''], exText: ''
+            },
+            parseRevisionNotes(raw) {
+                const str = (raw || '').replace(/\r/g, '').trim();
+                if (!str) return { mode: 'points', points: [''], text: '' };
+                const lines = str.split('\n').map(l => l.trim()).filter(Boolean);
+                const pts = [];
+                let allNumbered = lines.length > 0;
+                for (const line of lines) {
+                    const m = line.match(/^(\d+)[\.\)]\s*(.+)$/);
+                    if (m) pts.push(m[2]);
+                    else { allNumbered = false; break; }
+                }
+                if (allNumbered && pts.length > 0) {
+                    return { mode: 'points', points: pts, text: str };
+                }
+                return { mode: 'text', points: [''], text: str };
+            },
+            compileNotes(key) {
+                const mode = this.evalMeta[key + 'Mode'];
+                if (mode === 'text') return (this.evalMeta[key + 'Text'] || '').trim();
+                const clean = (this.evalMeta[key + 'Points'] || []).map(p => (p || '').trim()).filter(Boolean);
+                return clean.map((p, i) => (i + 1) + '. ' + p).join('\n');
+            },
+            addPoint(key) {
+                this.evalMeta[key + 'Points'].push('');
+            },
+            removePoint(key, idx) {
+                if (this.evalMeta[key + 'Points'].length > 1) {
+                    this.evalMeta[key + 'Points'].splice(idx, 1);
+                } else {
+                    this.evalMeta[key + 'Points'][0] = '';
+                }
+            },
+            appendTemplate(key, text) {
+                if (this.evalMeta[key + 'Mode'] === 'text') {
+                    const cur = (this.evalMeta[key + 'Text'] || '').trim();
+                    this.evalMeta[key + 'Text'] = cur ? (cur + '\n' + text) : text;
+                } else {
+                    const arr = this.evalMeta[key + 'Points'];
+                    if (arr.length === 1 && !arr[0].trim()) arr[0] = text;
+                    else arr.push(text);
+                }
             },
             openEvaluate(item) {
                 this.evalActionUrl = item.evalUrl;
+                const p1 = this.parseRevisionNotes(item.p1Notes);
+                const p2 = this.parseRevisionNotes(item.p2Notes);
+                const ex = this.parseRevisionNotes(item.exNotes);
                 this.evalMeta = {
                     studentName: item.studentName,
                     stage: item.stage,
@@ -71,11 +124,11 @@
                     canP2: item.canP2,
                     canExaminer: item.canExaminer,
                     p1Score: item.p1Score ?? '',
-                    p1Notes: item.p1Notes ?? '',
                     p2Score: item.p2Score ?? '',
-                    p2Notes: item.p2Notes ?? '',
                     exScore: item.exScore ?? '',
-                    exNotes: item.exNotes ?? ''
+                    p1Mode: p1.mode, p1Points: p1.points, p1Text: p1.text,
+                    p2Mode: p2.mode, p2Points: p2.points, p2Text: p2.text,
+                    exMode: ex.mode, exPoints: ex.points, exText: ex.text
                 };
                 this.evalModalOpen = true;
             },
@@ -409,10 +462,25 @@
                                     @endif
 
                                     @if($item->supervisor1_notes || $item->supervisor2_notes || $item->examiner_notes)
-                                        <div class="p-2.5 rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/80 text-[11px] text-slate-700 dark:text-slate-200 space-y-1">
-                                            @if($item->supervisor1_notes)<p><strong class="text-blue-700 dark:text-blue-300">P1:</strong> {{ $item->supervisor1_notes }}</p>@endif
-                                            @if($item->supervisor2_notes)<p><strong class="text-emerald-700 dark:text-emerald-300">P2:</strong> {{ $item->supervisor2_notes }}</p>@endif
-                                            @if($item->examiner_notes)<p><strong class="text-amber-700 dark:text-amber-300">Penguji:</strong> {{ $item->examiner_notes }}</p>@endif
+                                        <div class="p-2.5 rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/80 text-[11px] text-slate-700 dark:text-slate-200 space-y-2">
+                                            @if($item->supervisor1_notes)
+                                                <div>
+                                                    <p class="font-bold text-blue-700 dark:text-blue-300 mb-1">Pembimbing 1</p>
+                                                    <x-revision-message-content :message="$item->supervisor1_notes" :is-me="false" theme="orange" />
+                                                </div>
+                                            @endif
+                                            @if($item->supervisor2_notes)
+                                                <div>
+                                                    <p class="font-bold text-emerald-700 dark:text-emerald-300 mb-1">Pembimbing 2</p>
+                                                    <x-revision-message-content :message="$item->supervisor2_notes" :is-me="false" theme="orange" />
+                                                </div>
+                                            @endif
+                                            @if($item->examiner_notes)
+                                                <div>
+                                                    <p class="font-bold text-amber-700 dark:text-amber-300 mb-1">Penguji</p>
+                                                    <x-revision-message-content :message="$item->examiner_notes" :is-me="false" theme="orange" />
+                                                </div>
+                                            @endif
                                         </div>
                                     @elseif($item->stage === 'uts')
                                         <p class="text-[11px] text-slate-400 dark:text-slate-500 italic">Belum ada catatan revisi.</p>
@@ -860,7 +928,7 @@
 
         {{-- Modal: Evaluasi / Revisi / Nilai (P1, P2, Penguji, Kaprodi/Admin) --}}
         <div x-show="evalModalOpen" x-cloak @click.self="evalModalOpen = false" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs overflow-y-auto" role="dialog" aria-modal="true">
-            <div class="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden my-6">
+            <div class="w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden my-6">
                 <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
                     <div>
                         <h3 class="text-base font-bold text-slate-800 dark:text-slate-100" x-text="evalMeta.stage === 'uts' ? 'Input Catatan Revisi Seminar UTS' : 'Penilaian &amp; Revisi Seminar UAS'"></h3>
@@ -871,71 +939,105 @@
                     </button>
                 </div>
 
-                <form method="POST" :action="evalActionUrl" class="p-6 space-y-4">
+                <form method="POST" :action="evalActionUrl" class="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
                     @csrf
                     <template x-if="evalMeta.stage === 'uts'">
                         <div class="p-3 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/60 text-xs text-blue-800 dark:text-blue-200">
-                            Seminar UTS hanya mencatat masukan &amp; revisi kemajuan. Penilaian angka dilakukan pada Seminar UAS.
+                            Seminar UTS hanya mencatat masukan &amp; revisi kemajuan (per poin atau deskripsi). Penilaian angka dilakukan pada Seminar UAS.
                         </div>
                     </template>
 
-                    <template x-if="evalMeta.canP1">
-                        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-2.5">
-                            <p class="text-xs font-bold text-slate-800 dark:text-slate-100">Pembimbing 1 (Dosen Prodi)</p>
-                            <template x-if="evalMeta.stage === 'uas'">
-                                <div>
-                                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Nilai Pembimbing 1 (0–100)</label>
-                                    <input type="number" step="0.01" min="0" max="100" name="supervisor1_score" x-model="evalMeta.p1Score"
-                                           class="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3">
-                                </div>
-                            </template>
-                            <div>
-                                <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Catatan / Revisi Pembimbing 1</label>
-                                <textarea name="supervisor1_notes" x-model="evalMeta.p1Notes" rows="2"
-                                          class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs p-2.5"></textarea>
-                            </div>
-                        </div>
-                    </template>
+                    <template x-for="role in evalRoles" :key="role.key">
+                        <template x-if="evalMeta[role.canKey]">
+                            <div class="p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-3">
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-200/70 dark:border-slate-700/70">
+                                    <p class="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                                        <span class="w-2 h-2 rounded-full bg-orange-600"></span>
+                                        <span x-text="role.title"></span>
+                                    </p>
 
-                    <template x-if="evalMeta.canP2">
-                        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-2.5">
-                            <p class="text-xs font-bold text-slate-800 dark:text-slate-100">Pembimbing 2 (Dosen / Mitra)</p>
-                            <template x-if="evalMeta.stage === 'uas'">
-                                <div>
-                                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Nilai Pembimbing 2 (0–100)</label>
-                                    <input type="number" step="0.01" min="0" max="100" name="supervisor2_score" x-model="evalMeta.p2Score"
-                                           class="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3">
+                                    {{-- Mode Poin vs Mode Deskripsi --}}
+                                    <div class="inline-flex p-1 bg-slate-200/70 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 self-start sm:self-auto">
+                                        <button type="button"
+                                                @click="evalMeta[role.key + 'Mode'] = 'points'"
+                                                :class="evalMeta[role.key + 'Mode'] === 'points' ? 'bg-white dark:bg-slate-700 text-orange-600 dark:text-orange-400 shadow-xs font-bold' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 font-semibold'"
+                                                class="px-2.5 py-1 rounded-lg text-[11px] inline-flex items-center gap-1 cursor-pointer transition-all">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16" /></svg>
+                                            <span>Per Poin</span>
+                                        </button>
+                                        <button type="button"
+                                                @click="evalMeta[role.key + 'Mode'] = 'text'"
+                                                :class="evalMeta[role.key + 'Mode'] === 'text' ? 'bg-white dark:bg-slate-700 text-orange-600 dark:text-orange-400 shadow-xs font-bold' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 font-semibold'"
+                                                class="px-2.5 py-1 rounded-lg text-[11px] inline-flex items-center gap-1 cursor-pointer transition-all">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                                            <span>Deskripsi</span>
+                                        </button>
+                                    </div>
                                 </div>
-                            </template>
-                            <div>
-                                <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Catatan / Revisi Pembimbing 2</label>
-                                <textarea name="supervisor2_notes" x-model="evalMeta.p2Notes" rows="2"
-                                          class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs p-2.5"></textarea>
-                            </div>
-                        </div>
-                    </template>
 
-                    <template x-if="evalMeta.canExaminer">
-                        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-2.5">
-                            <p class="text-xs font-bold text-slate-800 dark:text-slate-100">Dosen Penguji</p>
-                            <template x-if="evalMeta.stage === 'uas'">
-                                <div>
-                                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Nilai Penguji (0–100)</label>
-                                    <input type="number" step="0.01" min="0" max="100" name="examiner_score" x-model="evalMeta.exScore"
-                                           class="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3">
+                                <template x-if="evalMeta.stage === 'uas'">
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1" x-text="role.scoreLabel"></label>
+                                        <input type="number" step="0.01" min="0" max="100" :name="role.scoreName" x-model="evalMeta[role.key + 'Score']"
+                                               class="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3">
+                                    </div>
+                                </template>
+
+                                {{-- Hidden compiled notes input --}}
+                                <input type="hidden" :name="role.notesName" :value="compileNotes(role.key)">
+
+                                {{-- Template Cepat MBKM --}}
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <button type="button" @click="appendTemplate(role.key, 'Lengkapi catatan logbook harian beserta bukti dokumentasi kegiatan di mitra.')"
+                                            class="px-2.5 py-1 rounded-lg bg-white hover:bg-orange-50 text-slate-700 hover:text-orange-700 dark:bg-slate-900 dark:hover:bg-orange-950/40 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[10.5px] font-semibold cursor-pointer transition-colors">
+                                        + Lengkapi Logbook
+                                    </button>
+                                    <button type="button" @click="appendTemplate(role.key, 'Perbaiki sistematika penulisan laporan akhir MBKM sesuai pedoman fakultas.')"
+                                            class="px-2.5 py-1 rounded-lg bg-white hover:bg-orange-50 text-slate-700 hover:text-orange-700 dark:bg-slate-900 dark:hover:bg-orange-950/40 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[10.5px] font-semibold cursor-pointer transition-colors">
+                                        + Sistematika Laporan
+                                    </button>
+                                    <button type="button" @click="appendTemplate(role.key, 'Perjelas rincian hasil pekerjaan, kontribusi proyek, serta keterkaitan dengan mata kuliah konversi.')"
+                                            class="px-2.5 py-1 rounded-lg bg-white hover:bg-orange-50 text-slate-700 hover:text-orange-700 dark:bg-slate-900 dark:hover:bg-orange-950/40 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[10.5px] font-semibold cursor-pointer transition-colors">
+                                        + Hasil &amp; Kontribusi
+                                    </button>
+                                    <button type="button" @click="appendTemplate(role.key, 'Tidak ada revisi mayor, progres seminar disetujui untuk dilanjutkan.')"
+                                            class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 text-[10.5px] font-semibold cursor-pointer transition-colors">
+                                        &#10003; Disetujui
+                                    </button>
                                 </div>
-                            </template>
-                            <div>
-                                <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Catatan / Revisi Penguji</label>
-                                <textarea name="examiner_notes" x-model="evalMeta.exNotes" rows="2"
-                                          class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs p-2.5"></textarea>
+
+                                {{-- Mode Per Poin --}}
+                                <div x-show="evalMeta[role.key + 'Mode'] === 'points'" class="space-y-2">
+                                    <template x-for="(pt, idx) in evalMeta[role.key + 'Points']" :key="idx">
+                                        <div class="flex items-start gap-2 p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus-within:border-orange-500 focus-within:ring-2 focus-within:ring-orange-500/20">
+                                            <span class="w-5 h-5 rounded-full bg-orange-600 text-white text-[10px] font-extrabold flex items-center justify-center shrink-0 mt-1" x-text="idx + 1"></span>
+                                            <textarea x-model="evalMeta[role.key + 'Points'][idx]" rows="2" placeholder="Tuliskan poin revisi atau masukan..."
+                                                      class="flex-1 border-0 p-0 bg-transparent text-xs text-slate-800 dark:text-slate-100 focus:ring-0 resize-none leading-relaxed"></textarea>
+                                            <button type="button" @click="removePoint(role.key, idx)" title="Hapus poin"
+                                                    class="w-6 h-6 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center justify-center shrink-0 cursor-pointer">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                                            </button>
+                                        </div>
+                                    </template>
+                                    <button type="button" @click="addPoint(role.key)"
+                                            class="h-8 px-3 rounded-lg bg-white hover:bg-orange-50 text-orange-600 dark:bg-slate-900 dark:hover:bg-orange-950/40 dark:text-orange-400 border border-dashed border-orange-300 dark:border-orange-800 text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
+                                        <span>Tambah Poin Revisi</span>
+                                    </button>
+                                </div>
+
+                                {{-- Mode Deskripsi Bebas --}}
+                                <div x-show="evalMeta[role.key + 'Mode'] === 'text'">
+                                    <textarea x-model="evalMeta[role.key + 'Text']" rows="3" placeholder="Tuliskan deskripsi catatan revisi atau masukan secara bebas..."
+                                              class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 p-3 focus:border-orange-500 focus:ring-orange-500"></textarea>
+                                </div>
                             </div>
-                        </div>
+                        </template>
                     </template>
 
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Status Seminar</label>
-                        <select name="status" x-model="evalMeta.status" required class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3">
+                        <select name="status" x-model="evalMeta.status" required class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs pl-3.5 pr-9">
                             @foreach(\App\Models\MbkmSeminar::STATUSES as $k => $lbl)
                                 <option value="{{ $k }}">{{ $lbl }}</option>
                             @endforeach
