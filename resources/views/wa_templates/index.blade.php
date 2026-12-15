@@ -132,6 +132,28 @@
             </div>
         </div>
 
+        @if($selectedCategory === 'Ulang Tahun')
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100">Cakupan Penerima Ucapan Ulang Tahun Mahasiswa</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                        Atur apakah ucapan ulang tahun otomatis dikirim ke seluruh mahasiswa aktif (Perwalian, MBKM, Tugas Akhir) atau hanya mahasiswa skripsi aktif.
+                    </p>
+                </div>
+
+                <form method="POST" action="{{ route('wa-templates.birthday-scope') }}" class="flex flex-wrap items-center gap-2.5 shrink-0">
+                    @csrf
+                    <select name="scope" class="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
+                        <option value="all_active" @selected(($birthdayStudentScope ?? 'all_active') === 'all_active')>Semua Mahasiswa Aktif (Global)</option>
+                        <option value="thesis_only" @selected(($birthdayStudentScope ?? 'all_active') === 'thesis_only')>Hanya Mahasiswa Skripsi Aktif</option>
+                    </select>
+                    <button type="submit" class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">
+                        Simpan Cakupan
+                    </button>
+                </form>
+            </div>
+        @endif
+
         <!-- VIEW MODE 1: CARD GRID -->
         <div x-show="viewMode === 'card'" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             @forelse($templates as $template)

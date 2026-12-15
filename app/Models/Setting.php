@@ -250,6 +250,19 @@ class Setting extends Model
      * @param string $type
      * @return mixed
      */
+    public static function getBirthdayStudentScope(): string
+    {
+        $scope = (string) self::get('wa_birthday_student_scope', 'all_active');
+
+        return in_array($scope, ['all_active', 'thesis_only'], true) ? $scope : 'all_active';
+    }
+
+    public static function setBirthdayStudentScope(string $scope): void
+    {
+        $normalized = in_array($scope, ['all_active', 'thesis_only'], true) ? $scope : 'all_active';
+        self::set('wa_birthday_student_scope', $normalized);
+    }
+
     protected static function castValue($value, string $type)
     {
         return match ($type) {

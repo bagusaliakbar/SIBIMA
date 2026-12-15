@@ -396,15 +396,17 @@ class WaTemplateSeeder extends Seeder
             ],
             [
                 'code' => 'birthday_student',
-                'name' => 'Ucapan Selamat Ulang Tahun (ke Mahasiswa Skripsi)',
+                'name' => 'Ucapan Selamat Ulang Tahun (ke Mahasiswa)',
                 'category' => 'Ulang Tahun',
-                'content' => "🎂 *SELAMAT ULANG TAHUN, {nama_mahasiswa}!* 🎉\n\nKeluarga Besar Fakultas Ilmu Komputer (FASILKOM) UNSUB & Tim Dosen Pembimbing mengucapkan selamat bertambah usia untukmu di hari yang spesial ini! ✨\n\nSemoga senantiasa diberikan kesehatan, keberkahan, serta kelancaran dan kemudahan dalam menyelesaikan perjalanan skripsimu:\n📖 *Judul*: {judul_skripsi}\n👨‍🏫 *Pembimbing*: {nama_pembimbing1}\n\nTetap semangat dan pantang menyerah, selangkah lagi menuju toga wisuda! Kami tunggu prestasimu di ruang sidang skripsi! 🎓🚀\n\n_Salam hangat & doa terbaik,_\n*SIBIMA FASILKOM UNSUB*",
+                'content' => "🎂 *SELAMAT ULANG TAHUN, {nama_mahasiswa}!* 🎉\n\nKeluarga Besar Fakultas Ilmu Komputer (FASILKOM) Universitas Subang mengucapkan selamat bertambah usia untukmu di hari yang spesial ini! ✨\n\nSemoga senantiasa diberikan kesehatan, keberkahan, serta kelancaran dan kemudahan dalam menjalani studi serta bimbingan akademik di Program Studi *{prodi}*.\n\nTetap semangat belajar, berkarya, dan raih prestasi terbaikmu bersama FASILKOM UNSUB! 🎓🚀\n\n_Salam hangat & doa terbaik,_\n*SIBIMA FASILKOM UNSUB*",
                 'available_variables' => [
                     'nama_mahasiswa'    => 'Nama Lengkap Mahasiswa',
                     'umur'              => 'Usia / Umur Mahasiswa',
-                    'judul_skripsi'     => 'Judul Skripsi Mahasiswa',
-                    'nama_pembimbing1'  => 'Nama Dosen Pembimbing 1',
+                    'prodi'             => 'Program Studi Mahasiswa',
+                    'angkatan'          => 'Tahun Angkatan',
                     'hari_ini'          => 'Tanggal Hari Ini',
+                    'judul_skripsi'     => 'Judul Skripsi (Jika Ada)',
+                    'nama_pembimbing1'  => 'Nama Pembimbing 1 (Jika Ada)',
                 ],
             ],
             [

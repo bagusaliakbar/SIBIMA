@@ -37,19 +37,33 @@ class SendBirthdayGreetings extends Command
             $this->warn("Mode SIMULASI (--dry-run) aktif. Tidak ada pesan WA yang akan terkirim.");
         }
 
-        // 1. Ambil Mahasiswa Berulang Tahun Hari Ini (yang sedang aktif menyusun skripsi)
-        $students = User::where('role', 'mahasiswa')
+        // 1. Ambil Mahasiswa Aktif Berulang Tahun Hari Ini (sesuai pengaturan cakupan di Template WA)
+        $scope = \App\Models\Setting::getBirthdayStudentScope();
+
+        $studentQuery = User::where('role', 'mahasiswa')
+            ->where('is_active', true)
             ->birthdayToday()
             ->where(function ($q) use ($currentYear) {
                 $q->whereNull('last_birthday_wished_year')
                   ->orWhere('last_birthday_wished_year', '!=', $currentYear);
             })
             ->whereNotNull('phone_number')
-            ->whereHas('thesis', function ($q) {
-                $q->where('status', '!=', 'completed');
+            ->where(function ($q) {
+                $q->whereNull('pddikti_status')
+                  ->orWhereNotIn('pddikti_status', ['Lulus', 'Keluar', 'Putus Studi', 'DO', 'Mengundurkan Diri', 'Wafat']);
             })
-            ->with(['thesis.pembimbing1'])
-            ->get();
+            ->whereDoesntHave('thesis', function ($q) {
+                $q->where('status', 'completed');
+            })
+            ->with(['thesis.pembimbing1']);
+
+        if ($scope === 'thesis_only') {
+            $studentQuery->whereHas('thesis', function ($q) {
+                $q->where('status', '!=', 'completed');
+            });
+        }
+
+        $students = $studentQuery->get();
 
         // 2. Ambil Dosen & Kaprodi Berulang Tahun Hari Ini
         $lecturers = User::whereIn('role', ['dosen', 'kaprodi'])
@@ -65,7 +79,7 @@ class SendBirthdayGreetings extends Command
         $allCelebrants = $students->concat($lecturers);
         $totalCount = $allCelebrants->count();
 
-        $this->info("Ditemukan {$students->count()} Mahasiswa Skripsi dan {$lecturers->count()} Dosen yang berulang tahun hari ini.");
+        $this->info("Ditemukan {$students->count()} Mahasiswa dan {$lecturers->count()} Dosen yang berulang tahun hari ini.");
 
         if ($totalCount === 0) {
             $this->line("Tidak ada civitas akademika yang berulang tahun hari ini atau ucapan sudah terkirim.");

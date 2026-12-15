@@ -45,12 +45,14 @@ class BirthdayNotification extends Notification implements ShouldQueue
 
         if ($notifiable->role === 'mahasiswa') {
             $thesis = $notifiable->thesis;
-            $thesisTitle = $thesis ? ($thesis->final_title ?: $thesis->title) : 'Sedang Berjalan';
+            $thesisTitle = $thesis ? ($thesis->final_title ?: $thesis->title) : '-';
             $p1Name = $thesis?->pembimbing1?->name ?: 'Dosen Pembimbing';
 
             return WaTemplate::parse('birthday_student', [
                 'nama_mahasiswa'   => $notifiable->name,
                 'umur'             => $age,
+                'prodi'            => $notifiable->study_program ?: 'FASILKOM UNSUB',
+                'angkatan'         => $notifiable->entry_year ?: '-',
                 'judul_skripsi'    => $thesisTitle,
                 'nama_pembimbing1' => $p1Name,
                 'hari_ini'         => $todayFormatted,
@@ -78,11 +80,11 @@ class BirthdayNotification extends Notification implements ShouldQueue
         return [
             'title' => 'Selamat Ulang Tahun! 🎂🎉',
             'message' => $isStudent
-                ? "Selamat ulang tahun, {$notifiable->name}! Semoga selalu sehat, dimudahkan dalam bimbingan skripsi, dan segera wisuda!"
+                ? "Selamat ulang tahun, {$notifiable->name}! Semoga selalu sehat, diberi kelancaran dalam studi serta bimbingan akademik di FASILKOM UNSUB!"
                 : "Selamat bertambah usia, {$notifiable->name}! Terima kasih atas dedikasi dan bimbingan yang tulus bagi kemajuan mahasiswa.",
             'icon' => 'cake',
             'type' => 'birthday',
-            'url' => route('dashboard'),
+            'url' => route('portal.index'),
         ];
     }
 }

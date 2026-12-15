@@ -45,8 +45,25 @@ class WaTemplateController extends Controller implements HasMiddleware
             ->selectRaw('category, count(*) as count')
             ->pluck('count', 'category')
             ->toArray();
+        $birthdayStudentScope = Setting::getBirthdayStudentScope();
 
-        return view('wa_templates.index', compact('templates', 'categories', 'selectedCategory', 'isWhatsAppGloballyEnabled', 'isCircuitTripped', 'circuitReason', 'totalCount', 'categoryCounts'));
+        return view('wa_templates.index', compact('templates', 'categories', 'selectedCategory', 'isWhatsAppGloballyEnabled', 'isCircuitTripped', 'circuitReason', 'totalCount', 'categoryCounts', 'birthdayStudentScope'));
+    }
+
+    public function updateBirthdayScope(Request $request)
+    {
+        $validated = $request->validate([
+            'scope' => ['required', 'in:all_active,thesis_only'],
+        ]);
+
+        Setting::setBirthdayStudentScope($validated['scope']);
+
+        $label = $validated['scope'] === 'all_active'
+            ? 'Semua Mahasiswa Aktif (Global)'
+            : 'Hanya Mahasiswa Skripsi Aktif';
+
+        return redirect()->route('wa-templates.index', ['category' => 'Ulang Tahun'])
+            ->with('success', "Target penerima ucapan ulang tahun mahasiswa diubah ke: {$label}.");
     }
 
     /**

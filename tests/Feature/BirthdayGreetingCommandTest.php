@@ -23,14 +23,24 @@ class BirthdayGreetingCommandTest extends TestCase
         // 1. Eligible Student (Active Thesis, Birthday today)
         $student = User::factory()->create([
             'role' => 'mahasiswa',
+            'is_active' => true,
             'birth_date' => $today->copy()->subYears(22)->format('Y-m-d'),
             'phone_number' => '081234567890',
             'last_birthday_wished_year' => null,
         ]);
-        $thesis = Thesis::create([
+        Thesis::create([
             'student_id' => $student->id,
             'title' => 'Implementasi Machine Learning pada IoT',
             'status' => 'draft',
+        ]);
+
+        // 1b. Eligible Active Non-Thesis Student (Perwalian/MBKM, Birthday today)
+        $nonThesisStudent = User::factory()->create([
+            'role' => 'mahasiswa',
+            'is_active' => true,
+            'birth_date' => $today->copy()->subYears(20)->format('Y-m-d'),
+            'phone_number' => '081234567899',
+            'last_birthday_wished_year' => null,
         ]);
 
         // 2. Eligible Lecturer (Active, Birthday today)
@@ -45,6 +55,7 @@ class BirthdayGreetingCommandTest extends TestCase
         // 3. Ineligible Student (Birthday tomorrow)
         $otherStudent = User::factory()->create([
             'role' => 'mahasiswa',
+            'is_active' => true,
             'birth_date' => $today->copy()->addDay()->subYears(21)->format('Y-m-d'),
             'phone_number' => '081111222333',
         ]);
@@ -57,6 +68,7 @@ class BirthdayGreetingCommandTest extends TestCase
         // 4. Ineligible Student (Thesis already completed)
         $graduatedStudent = User::factory()->create([
             'role' => 'mahasiswa',
+            'is_active' => true,
             'birth_date' => $today->copy()->subYears(23)->format('Y-m-d'),
             'phone_number' => '082222333444',
         ]);
@@ -67,11 +79,12 @@ class BirthdayGreetingCommandTest extends TestCase
         ]);
 
         $this->artisan('app:send-birthday-greetings')
-            ->expectsOutputToContain('Ditemukan 1 Mahasiswa Skripsi dan 1 Dosen')
+            ->expectsOutputToContain('Ditemukan 2 Mahasiswa dan 1 Dosen')
             ->assertSuccessful();
 
-        // Assert notification was dispatched to eligible celebrants
+        // Assert notification was dispatched to eligible celebrants (both thesis and non-thesis active students)
         Notification::assertSentTo($student, BirthdayNotification::class);
+        Notification::assertSentTo($nonThesisStudent, BirthdayNotification::class);
         Notification::assertSentTo($lecturer, BirthdayNotification::class);
 
         // Assert not sent to ineligible users
@@ -80,7 +93,46 @@ class BirthdayGreetingCommandTest extends TestCase
 
         // Assert last_birthday_wished_year updated
         $this->assertEquals($today->year, $student->fresh()->last_birthday_wished_year);
+        $this->assertEquals($today->year, $nonThesisStudent->fresh()->last_birthday_wished_year);
         $this->assertEquals($today->year, $lecturer->fresh()->last_birthday_wished_year);
+    }
+
+    public function test_birthday_scope_can_be_configured_from_wa_templates_to_thesis_only()
+    {
+        Notification::fake();
+
+        $today = Carbon::today();
+        $kaprodi = User::factory()->create(['role' => 'kaprodi', 'is_active' => true]);
+
+        $this->actingAs($kaprodi)
+            ->post(route('wa-templates.birthday-scope'), ['scope' => 'thesis_only'])
+            ->assertRedirect(route('wa-templates.index', ['category' => 'Ulang Tahun']));
+
+        $thesisStudent = User::factory()->create([
+            'role' => 'mahasiswa',
+            'is_active' => true,
+            'birth_date' => $today->copy()->subYears(22)->format('Y-m-d'),
+            'phone_number' => '081200001111',
+        ]);
+        Thesis::create([
+            'student_id' => $thesisStudent->id,
+            'title' => 'Skripsi Aktif',
+            'status' => 'active',
+        ]);
+
+        $nonThesisStudent = User::factory()->create([
+            'role' => 'mahasiswa',
+            'is_active' => true,
+            'birth_date' => $today->copy()->subYears(19)->format('Y-m-d'),
+            'phone_number' => '081200002222',
+        ]);
+
+        $this->artisan('app:send-birthday-greetings')
+            ->expectsOutputToContain('Ditemukan 1 Mahasiswa dan 0 Dosen')
+            ->assertSuccessful();
+
+        Notification::assertSentTo($thesisStudent, BirthdayNotification::class);
+        Notification::assertNotSentTo($nonThesisStudent, BirthdayNotification::class);
     }
 
     public function test_birthday_command_skips_if_already_wished_this_year()
