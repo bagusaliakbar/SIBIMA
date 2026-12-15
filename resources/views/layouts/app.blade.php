@@ -177,7 +177,7 @@
                 @include('layouts.partials.topbar')
 
                 <!-- Page Content (Mobile Optimized Padding & Safe Area) -->
-                <main id="main-content" tabindex="-1" class="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-8 z-10 w-full relative pb-24 sm:pb-6 flex flex-col focus:outline-none">
+                <main id="main-content" tabindex="-1" class="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-8 z-10 w-full relative pb-6 flex flex-col focus:outline-none">
                     @isset($header)
                         <div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between shrink-0">
                             {{ $header }}
@@ -221,8 +221,6 @@
                     @endunless
                 </main>
 
-                <!-- Mobile Bottom Navigation Bar (PWA One-Handed Thumb Zone) -->
-                <x-mobile-bottom-nav />
             </div>
         </div>
 
