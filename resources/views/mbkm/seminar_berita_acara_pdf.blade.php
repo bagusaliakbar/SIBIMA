@@ -66,7 +66,6 @@
         <tr><td class="label">Program BKP / Mitra</td><td>: {{ $registration?->program_label ?? '-' }} &mdash; {{ $registration?->partner_name ?? '-' }}</td></tr>
         <tr><td class="label">Judul Kegiatan</td><td>: {{ $registration?->activity_title ?? '-' }}</td></tr>
         <tr><td class="label">Tanggal &amp; Waktu</td><td>: {{ $seminar->seminar_date?->locale('id')->translatedFormat('l, d F Y') ?? '-' }} {{ $seminar->start_time ? '(' . $seminar->start_time . ($seminar->end_time ? ' - ' . $seminar->end_time : '') . ' WIB)' : '' }}</td></tr>
-        <tr><td class="label">Status Seminar</td><td>: {{ \App\Models\MbkmSeminar::STATUSES[$seminar->status] ?? $seminar->status }}</td></tr>
     </table>
 
     <table class="data">

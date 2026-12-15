@@ -195,18 +195,22 @@ class MbkmSeminarController extends Controller
             'delivery_mode' => ['required', 'in:' . implode(',', array_keys(MbkmSeminar::DELIVERY_MODES))],
             'room_or_link' => ['nullable', 'string', 'max:255'],
             'examiner_id' => ['nullable', 'integer', 'exists:users,id'],
-            'status' => ['required', 'in:' . implode(',', array_keys(MbkmSeminar::STATUSES))],
+            'status' => ['nullable', 'in:' . implode(',', array_keys(MbkmSeminar::STATUSES))],
         ]);
 
-        $seminar->update([
+        $updateData = [
             'seminar_date' => $validated['seminar_date'],
             'start_time' => ($validated['start_time'] ?? null) ?: null,
             'end_time' => ($validated['end_time'] ?? null) ?: null,
             'delivery_mode' => $validated['delivery_mode'],
             'room_or_link' => ($validated['room_or_link'] ?? null) ?: null,
             'examiner_id' => $validated['examiner_id'] ?? null,
-            'status' => $validated['status'],
-        ]);
+        ];
+        if (! empty($validated['status'])) {
+            $updateData['status'] = $validated['status'];
+        }
+
+        $seminar->update($updateData);
 
         return back()->with('success', 'Jadwal Seminar MBKM berhasil diperbarui.');
     }
@@ -291,16 +295,9 @@ class MbkmSeminarController extends Controller
         }
 
         $seminar->recalculateScore();
-
-        if (! empty($validated['status'])) {
-            $seminar->status = $validated['status'];
-        } elseif ($seminar->stage === MbkmSeminar::STAGE_UAS && $seminar->final_score !== null) {
-            $seminar->status = MbkmSeminar::STATUS_COMPLETED;
-        } elseif ($seminar->supervisor1_notes || $seminar->supervisor2_notes || $seminar->examiner_notes) {
-            $seminar->status = MbkmSeminar::STATUS_REVISION;
-        } else {
-            $seminar->status = MbkmSeminar::STATUS_COMPLETED;
-        }
+        $seminar->status = ! empty($validated['status'])
+            ? $validated['status']
+            : MbkmSeminar::STATUS_COMPLETED;
 
         $seminar->save();
 

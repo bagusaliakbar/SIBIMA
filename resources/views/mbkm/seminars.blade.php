@@ -256,14 +256,6 @@
                         @endforeach
                     </select>
 
-                    <select name="status" onchange="this.form.submit()"
-                            class="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 pl-3.5 pr-9 min-w-[165px]">
-                        <option value="all" @selected($statusFilter === 'all')>Semua Status</option>
-                        @foreach(\App\Models\MbkmSeminar::STATUSES as $k => $lbl)
-                            <option value="{{ $k }}" @selected($statusFilter === $k)>{{ $lbl }}</option>
-                        @endforeach
-                    </select>
-
                     <div class="relative flex-1 min-w-[220px] max-w-sm">
                         <span class="pointer-events-none absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 dark:text-slate-500">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
@@ -282,7 +274,7 @@
                         @endif
                     </div>
 
-                    @if($search !== '' || $statusFilter !== 'all')
+                    @if($search !== '')
                         <a href="{{ route('mbkm.seminars.index', ['stage' => $activeStage]) }}"
                            class="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-600 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center">
                             Reset
@@ -299,7 +291,7 @@
                             <th class="py-3.5 px-5">Jadwal &amp; Tempat</th>
                             <th class="py-3.5 px-4">Mahasiswa &amp; Program</th>
                             <th class="py-3.5 px-4">Tim Penilai</th>
-                            <th class="py-3.5 px-4">Evaluasi &amp; Status</th>
+                            <th class="py-3.5 px-4">Catatan &amp; Penilaian</th>
                             <th class="py-3.5 px-5 text-right">Aksi</th>
                         </tr>
                     </thead>
@@ -442,18 +434,15 @@
                                     </div>
                                 </td>
 
-                                {{-- 4. Evaluasi & Status --}}
+                                {{-- 4. Catatan & Penilaian --}}
                                 <td class="py-4 px-4 align-top space-y-2 min-w-[210px]">
-                                    <div class="flex flex-wrap items-center gap-2">
-                                        <x-status-badge :type="$sBadge['type']" :label="$sBadge['label']" />
-                                        @if($item->stage === 'uts')
-                                            <span class="text-[10.5px] font-medium text-slate-500 dark:text-slate-400">Hanya Revisi</span>
-                                        @elseif($item->final_score !== null)
+                                    @if($item->stage === 'uas' && $item->final_score !== null)
+                                        <div class="flex flex-wrap items-center gap-2">
                                             <span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60 tabular-nums">
-                                                {{ number_format($item->final_score, 2) }} &middot; {{ $item->final_grade }}
+                                                Nilai Akhir: {{ number_format($item->final_score, 2) }} &middot; {{ $item->final_grade }}
                                             </span>
-                                        @endif
-                                    </div>
+                                        </div>
+                                    @endif
 
                                     @if($item->stage === 'uas')
                                         <div class="grid grid-cols-3 gap-1.5 text-center text-[10.5px] tabular-nums">
@@ -615,7 +604,6 @@
                                         <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase {{ $item->stage === 'uas' ? 'bg-orange-100 text-orange-800 dark:bg-orange-950/60 dark:text-orange-300' : 'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300' }}">
                                             {{ $item->stage_label }}
                                         </span>
-                                        <x-status-badge :type="$sBadge['type']" :label="$sBadge['label']" />
                                     </div>
                                     <h3 class="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100">{{ $sName }} <span class="font-mono text-xs font-medium text-slate-500 dark:text-slate-400">({{ $item->student?->identifier ?? '-' }})</span></h3>
                                     <p class="text-xs text-slate-500 dark:text-slate-400">
@@ -870,23 +858,13 @@
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Metode</label>
-                                <select name="delivery_mode" x-model="editForm.delivery_mode" required class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3">
-                                    @foreach(\App\Models\MbkmSeminar::DELIVERY_MODES as $k => $lbl)
-                                        <option value="{{ $k }}">{{ $lbl }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Status</label>
-                                <select name="status" x-model="editForm.status" required class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3">
-                                    @foreach(\App\Models\MbkmSeminar::STATUSES as $k => $lbl)
-                                        <option value="{{ $k }}">{{ $lbl }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Metode</label>
+                            <select name="delivery_mode" x-model="editForm.delivery_mode" required class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs pl-3.5 pr-9">
+                                @foreach(\App\Models\MbkmSeminar::DELIVERY_MODES as $k => $lbl)
+                                    <option value="{{ $k }}">{{ $lbl }}</option>
+                                @endforeach
+                            </select>
                         </div>
 
                         <div>
