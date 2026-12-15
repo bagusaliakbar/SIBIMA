@@ -76,6 +76,18 @@ return [
             'is_available' => false,
             'roles' => ['kaprodi', 'admin'],
         ],
+        'sistem' => [
+            'key' => 'sistem',
+            'name' => 'Manajemen Sistem',
+            'short_name' => 'Manajemen Sistem',
+            'tagline' => 'Pengguna, Konfigurasi, Integrasi & Pemeliharaan',
+            'description' => 'Kelola akun pengguna, periode akademik, gelombang, nomor surat, template & broadcast WA, integrasi Neo Feeder, backup, dan log sistem.',
+            'route' => 'system-management.index',
+            'badge' => 'Khusus Admin',
+            'accent' => 'slate',
+            'is_available' => true,
+            'roles' => ['kaprodi', 'admin'],
+        ],
     ],
 
     'mbkm_programs' => [

@@ -38,19 +38,42 @@ class AppServiceProvider extends ServiceProvider
                 'faqs.*',
                 'notifications.*',
                 'admin.academic-periods.*',
+                'users.*',
+                'announcements.*',
+                'waves.*',
+                'admin.letter-settings.*',
+                'wa-templates.*',
+                'wa-broadcasts.*',
+                'admin.maintenance.*',
+                'admin.backups.*',
+                'admin.logs*',
+                'admin.bug-reports.*',
             ];
 
             $resolvedActiveModule = 'skripsi';
 
-            if ($request->routeIs('perwalian.*')) {
+            if ($request->routeIs('perwalian.*') && ! $request->routeIs('perwalian.neo-feeder.*')) {
                 $resolvedActiveModule = 'perwalian';
                 if ($request->hasSession()) {
                     $request->session()->put('active_module', 'perwalian');
+                }
+            } elseif ($request->routeIs('perwalian.neo-feeder.*')) {
+                $candidate = $request->hasSession()
+                    ? ($request->session()->get('active_module') ?? $request->cookie('sibima_last_module'))
+                    : $request->cookie('sibima_last_module');
+                $resolvedActiveModule = $candidate === 'sistem' ? 'sistem' : 'perwalian';
+                if ($request->hasSession()) {
+                    $request->session()->put('active_module', $resolvedActiveModule);
                 }
             } elseif ($request->routeIs('mbkm.*')) {
                 $resolvedActiveModule = 'mbkm';
                 if ($request->hasSession()) {
                     $request->session()->put('active_module', 'mbkm');
+                }
+            } elseif ($request->routeIs('system-management.*')) {
+                $resolvedActiveModule = 'sistem';
+                if ($request->hasSession()) {
+                    $request->session()->put('active_module', 'sistem');
                 }
             } elseif ($request->routeIs(...$sharedRoutes)) {
                 $candidate = $request->hasSession()

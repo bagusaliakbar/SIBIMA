@@ -51,6 +51,7 @@ class PortalController extends Controller
                     'skripsi', 'perwalian', 'mbkm' => $activePeriod
                         ? 'Periode: ' . $activePeriod->name
                         : 'Periode belum aktif',
+                    'sistem' => 'Panel Pengaturan & Pemeliharaan',
                     default => '',
                 };
 

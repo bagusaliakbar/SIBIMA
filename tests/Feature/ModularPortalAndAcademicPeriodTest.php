@@ -25,7 +25,7 @@ test('mahasiswa sees perwalian active and mbkm coming soon non-clickable card wh
     $portalResponse = $this->actingAs($student)->get(route('portal.index'));
     $portalResponse->assertOk();
     $portalResponse->assertSee('Bimbingan Akademik &amp; Non Akademik', false);
-    $portalResponse->assertSee('MBKM &amp; Praktik Kerja', false);
+    $portalResponse->assertSee('Bimbingan MBKM / PDPS');
     $portalResponse->assertSee('Bimbingan Tugas Akhir');
     $portalResponse->assertSee('Pengelolaan Alumni');
     $portalResponse->assertSee('Tracer Study &amp; Survei Kepuasan', false);
@@ -58,7 +58,7 @@ test('mahasiswa sees perwalian active and mbkm coming soon non-clickable card wh
     $this->actingAs($student)
         ->get(route('mbkm.index'))
         ->assertOk()
-        ->assertSee('MBKM &amp; Praktik Kerja (KP)', false);
+        ->assertSee('Workspace MBKM &amp; Praktik Kerja', false);
 
     $this->actingAs($student)
         ->get(route('portal.switch', 'skripsi'))
@@ -77,7 +77,7 @@ test('mitra role only sees mbkm coming soon card on portal and is blocked from s
 
     $portalRes = $this->actingAs($mitra)->get(route('portal.index'));
     $portalRes->assertOk();
-    $portalRes->assertSee('MBKM &amp; Praktik Kerja', false);
+    $portalRes->assertSee('Bimbingan MBKM / PDPS');
     $portalRes->assertSee('href="' . route('portal.switch', 'mbkm') . '"', false);
     $portalRes->assertDontSee('Coming Soon');
     $portalRes->assertDontSee('Bimbingan Tugas Akhir');
@@ -180,4 +180,48 @@ test('mahasiswa and dosen are forbidden from managing academic periods', functio
     $this->actingAs($dosen)
         ->get(route('admin.academic-periods.index'))
         ->assertForbidden();
+});
+
+test('manajemen sistem portal module is accessible only to admin and kaprodi', function () {
+    $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+    $kaprodi = User::factory()->create(['role' => 'kaprodi', 'is_active' => true]);
+    $student = User::factory()->create(['role' => 'mahasiswa', 'is_active' => true]);
+    $dosen = User::factory()->create(['role' => 'dosen', 'is_active' => true]);
+    $mitra = User::factory()->create(['role' => 'mitra', 'is_active' => true]);
+
+    foreach ([$admin, $kaprodi] as $manager) {
+        $this->actingAs($manager)
+            ->get(route('portal.index'))
+            ->assertOk()
+            ->assertSee('Manajemen Sistem')
+            ->assertSee('href="' . route('portal.switch', 'sistem') . '"', false);
+
+        $this->actingAs($manager)
+            ->get(route('portal.switch', 'sistem'))
+            ->assertRedirect(route('system-management.index'));
+
+        $this->actingAs($manager)
+            ->get(route('system-management.index'))
+            ->assertOk()
+            ->assertSee('Manajemen Sistem')
+            ->assertSee('Data Pengguna')
+            ->assertSee('Periode Akademik')
+            ->assertSee('Mode Pemeliharaan')
+            ->assertSee('Integrasi Neo Feeder');
+    }
+
+    foreach ([$student, $dosen, $mitra] as $nonManager) {
+        $this->actingAs($nonManager)
+            ->get(route('portal.index'))
+            ->assertOk()
+            ->assertDontSee('Manajemen Sistem');
+
+        $this->actingAs($nonManager)
+            ->get(route('portal.switch', 'sistem'))
+            ->assertForbidden();
+
+        $this->actingAs($nonManager)
+            ->get(route('system-management.index'))
+            ->assertForbidden();
+    }
 });
