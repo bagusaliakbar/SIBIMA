@@ -26,7 +26,7 @@
                 <div class="flex-1 overflow-y-auto custom-scrollbar">
                     <ul id="contact-list" class="divide-y divide-slate-100 dark:divide-slate-700/50">
                         @forelse($users as $u)
-                            <li class="contact-item" data-name="{{ strtolower($u->name) }}" data-role="{{ strtolower($u->role) }}">
+                            <li class="contact-item" data-name="{{ strtolower($u->name) }}" data-role="{{ strtolower(($u->chat_context_label ?? '') . ' ' . $u->role) }}">
                                 <a href="{{ route('chat.show', $u->id) }}" class="flex items-center px-4 sm:px-6 py-3.5 sm:py-4 hover:bg-white dark:hover:bg-slate-800 transition-all group relative">
                                     <div class="absolute left-0 top-0 bottom-0 w-1 bg-orange-600 scale-y-0 group-hover:scale-y-100 transition-transform"></div>
                                     <div class="relative w-12 h-12 shrink-0">
@@ -47,7 +47,7 @@
                                     </div>
                                     <div class="ml-4 flex-1 min-w-0">
                                         <p class="text-sm font-black text-slate-800 dark:text-slate-100 truncate group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors uppercase tracking-tight">{{ $u->name }}</p>
-                                        <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate font-black uppercase tracking-widest mt-0.5">{{ $u->role }}</p>
+                                        <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate font-semibold mt-0.5" title="{{ $u->chat_context_label ?: ucfirst($u->role) }}">{{ $u->chat_context_label ?: ucfirst($u->role) }}</p>
                                     </div>
                                     <div class="text-slate-300 dark:text-slate-600 group-hover:text-orange-500 group-hover:translate-x-0.5 transition-all">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>

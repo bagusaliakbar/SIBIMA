@@ -22,7 +22,7 @@
                 <div class="flex-1 overflow-y-auto">
                     <ul id="contact-list-show" class="divide-y divide-slate-100 dark:divide-slate-700">
                         @foreach($users as $u)
-                            <li class="contact-item-show" data-name="{{ strtolower($u->name) }}" data-role="{{ strtolower($u->role) }}">
+                            <li class="contact-item-show" data-name="{{ strtolower($u->name) }}" data-role="{{ strtolower(($u->chat_context_label ?? '') . ' ' . $u->role) }}">
                                 <a href="{{ route('chat.show', $u->id) }}" class="flex items-center px-4 py-3 transition-colors group {{ $u->id === $user->id ? 'bg-orange-50/50 dark:bg-orange-900/20 border-r-2 border-orange-500' : 'hover:bg-white dark:hover:bg-slate-800' }}">
                                     <div class="relative w-10 h-10 shrink-0">
                                         <div class="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center border border-orange-200 dark:border-orange-800 shadow-sm bg-orange-50 dark:bg-orange-900/10">
@@ -41,7 +41,7 @@
                                         <div class="flex justify-between items-baseline">
                                             <p class="text-sm font-semibold truncate transition-colors {{ $u->id === $user->id ? 'text-orange-700 dark:text-orange-400' : 'text-slate-800 dark:text-slate-100 group-hover:text-orange-600 dark:group-hover:text-orange-400' }}">{{ $u->name }}</p>
                                         </div>
-                                        <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate capitalize">{{ $u->role }}</p>
+                                        <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate" title="{{ $u->chat_context_label ?: ucfirst($u->role) }}">{{ $u->chat_context_label ?: ucfirst($u->role) }}</p>
                                     </div>
                                     @if(isset($unreadCounts[$u->id]) && $unreadCounts[$u->id] > 0 && $u->id !== $user->id)
                                         <div class="ml-2">
@@ -79,8 +79,11 @@
                         <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
                             <span>{{ $user->name }}</span>
                         </h3>
+                        @php
+                            $activeContactLabel = $users->firstWhere('id', $user->id)?->chat_context_label ?: ucfirst($user->role);
+                        @endphp
                         <div class="flex items-center gap-1.5 text-[11px]">
-                            <span class="text-slate-500 dark:text-slate-400 capitalize font-medium">{{ $user->role }}</span>
+                            <span class="text-slate-500 dark:text-slate-400 font-medium">{{ $activeContactLabel }}</span>
                             <span class="text-slate-300 dark:text-slate-600">•</span>
                             <div id="header-online-text">
                                 @if($user->is_online)

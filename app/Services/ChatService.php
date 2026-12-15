@@ -23,24 +23,59 @@ class ChatService
     {
         $user = Auth::user();
         $query = User::where('id', '!=', $user->id);
+        $contextMap = [];
+
+        $addContext = function (?int $targetId, string $label) use (&$contextMap): void {
+            if (!$targetId) {
+                return;
+            }
+            $contextMap[$targetId] ??= [];
+            if (!in_array($label, $contextMap[$targetId], true)) {
+                $contextMap[$targetId][] = $label;
+            }
+        };
 
         if ($user->role === 'mahasiswa') {
             $thesis = Thesis::where('student_id', $user->id)->first();
-            $allowedIds = $thesis ? array_filter([$thesis->pembimbing1_id, $thesis->pembimbing2_id]) : [];
+            $allowedIds = [];
+            if ($thesis) {
+                if ($thesis->pembimbing1_id) {
+                    $allowedIds[] = $thesis->pembimbing1_id;
+                    $addContext((int) $thesis->pembimbing1_id, 'Dosen Pembimbing 1 Tugas Akhir');
+                }
+                if ($thesis->pembimbing2_id) {
+                    $allowedIds[] = $thesis->pembimbing2_id;
+                    $addContext((int) $thesis->pembimbing2_id, 'Dosen Pembimbing 2 Tugas Akhir');
+                }
+            }
 
             if (Schema::hasTable('academic_advisors')) {
                 $paIds = AcademicAdvisor::where('student_id', $user->id)
                     ->pluck('advisor_id')
                     ->all();
+                foreach ($paIds as $paId) {
+                    $addContext((int) $paId, 'Dosen PA (Perwalian)');
+                }
                 $allowedIds = array_merge($allowedIds, $paIds);
             }
 
             if (Schema::hasTable('mbkm_registrations')) {
-                $mbkmIds = MbkmRegistration::where('student_id', $user->id)
-                    ->get(['supervisor_id', 'supervisor2_id', 'mitra_user_id'])
-                    ->flatMap(fn ($reg) => [$reg->supervisor_id, $reg->supervisor2_id, $reg->mitra_user_id])
-                    ->all();
-                $allowedIds = array_merge($allowedIds, $mbkmIds);
+                $mbkmRegs = MbkmRegistration::where('student_id', $user->id)
+                    ->get(['supervisor_id', 'supervisor2_id', 'mitra_user_id']);
+                foreach ($mbkmRegs as $reg) {
+                    if ($reg->supervisor_id) {
+                        $allowedIds[] = $reg->supervisor_id;
+                        $addContext((int) $reg->supervisor_id, 'Dosen Pembimbing 1 MBKM');
+                    }
+                    if ($reg->supervisor2_id) {
+                        $allowedIds[] = $reg->supervisor2_id;
+                        $addContext((int) $reg->supervisor2_id, 'Pembimbing 2 MBKM');
+                    }
+                    if ($reg->mitra_user_id && (int) $reg->mitra_user_id !== (int) $reg->supervisor2_id) {
+                        $allowedIds[] = $reg->mitra_user_id;
+                        $addContext((int) $reg->mitra_user_id, 'Pembimbing Mitra MBKM');
+                    }
+                }
             }
 
             $allowedIds = array_values(array_unique(array_filter($allowedIds)));
@@ -48,29 +83,54 @@ class ChatService
                 $q->whereIn('id', $allowedIds)->orWhereIn('role', ['admin', 'kaprodi']);
             });
         } elseif ($user->role === 'dosen') {
-            $studentIds = Thesis::where(function ($q) use ($user) {
+            $theses = Thesis::where(function ($q) use ($user) {
                     $q->where('pembimbing1_id', $user->id)
                         ->orWhere('pembimbing2_id', $user->id);
                 })
                 ->where('status', '!=', 'completed')
-                ->pluck('student_id')
-                ->all();
+                ->get(['student_id', 'pembimbing1_id', 'pembimbing2_id']);
+
+            $studentIds = [];
+            foreach ($theses as $t) {
+                if ($t->student_id) {
+                    $studentIds[] = $t->student_id;
+                    if ((int) $t->pembimbing1_id === (int) $user->id) {
+                        $addContext((int) $t->student_id, 'Mahasiswa Bimbingan 1 Tugas Akhir');
+                    }
+                    if ((int) $t->pembimbing2_id === (int) $user->id) {
+                        $addContext((int) $t->student_id, 'Mahasiswa Bimbingan 2 Tugas Akhir');
+                    }
+                }
+            }
 
             if (Schema::hasTable('academic_advisors')) {
                 $paStudentIds = AcademicAdvisor::where('advisor_id', $user->id)
                     ->pluck('student_id')
                     ->all();
+                foreach ($paStudentIds as $sid) {
+                    $addContext((int) $sid, 'Mahasiswa Perwalian (PA)');
+                }
                 $studentIds = array_merge($studentIds, $paStudentIds);
             }
 
             if (Schema::hasTable('mbkm_registrations')) {
-                $mbkmStudentIds = MbkmRegistration::where(function ($q) use ($user) {
+                $mbkmRegs = MbkmRegistration::where(function ($q) use ($user) {
                         $q->where('supervisor_id', $user->id)
                             ->orWhere('supervisor2_id', $user->id);
                     })
-                    ->pluck('student_id')
-                    ->all();
-                $studentIds = array_merge($studentIds, $mbkmStudentIds);
+                    ->get(['student_id', 'supervisor_id', 'supervisor2_id']);
+
+                foreach ($mbkmRegs as $reg) {
+                    if ($reg->student_id) {
+                        $studentIds[] = $reg->student_id;
+                        if ((int) $reg->supervisor_id === (int) $user->id) {
+                            $addContext((int) $reg->student_id, 'Mahasiswa Bimbingan 1 MBKM');
+                        }
+                        if ((int) $reg->supervisor2_id === (int) $user->id) {
+                            $addContext((int) $reg->student_id, 'Mahasiswa Bimbingan 2 MBKM');
+                        }
+                    }
+                }
             }
 
             $studentIds = array_values(array_unique(array_filter($studentIds)));
@@ -89,14 +149,38 @@ class ChatService
                     ->unique()
                     ->values()
                     ->all();
+                foreach ($studentIds as $sid) {
+                    $addContext((int) $sid, 'Peserta MBKM');
+                }
             }
 
             $query->where(function ($q) use ($studentIds) {
                 $q->whereIn('id', $studentIds)->orWhereIn('role', ['admin', 'kaprodi']);
             });
         }
-        
-        return $query->orderBy('name', 'asc')->get();
+
+        $users = $query->orderBy('name', 'asc')->get();
+
+        foreach ($users as $contact) {
+            $labels = $contextMap[$contact->id] ?? [];
+
+            if ($contact->role === 'kaprodi') {
+                $labels[] = 'Kaprodi';
+            } elseif ($contact->role === 'admin') {
+                $labels[] = 'Admin Prodi';
+            } elseif (empty($labels)) {
+                $labels[] = match ($contact->role) {
+                    'mahasiswa' => 'Mahasiswa',
+                    'dosen' => 'Dosen',
+                    'mitra' => 'Mitra MBKM',
+                    default => ucfirst((string) $contact->role),
+                };
+            }
+
+            $contact->setAttribute('chat_context_label', implode(' · ', array_values(array_unique($labels))));
+        }
+
+        return $users;
     }
 
     /**

@@ -1147,7 +1147,8 @@ test('mahasiswa assigned to dosen pa can open chat and message dosen pa without 
     $this->actingAs($assignedStudent)
         ->get(route('chat.show', $advisor))
         ->assertOk()
-        ->assertSee($advisor->name);
+        ->assertSee($advisor->name)
+        ->assertSee('Dosen PA (Perwalian)');
 
     $this->actingAs($assignedStudent)
         ->post(route('chat.store', $advisor), [
@@ -1158,6 +1159,7 @@ test('mahasiswa assigned to dosen pa can open chat and message dosen pa without 
     $this->actingAs($advisor)
         ->get(route('chat.show', $assignedStudent))
         ->assertOk()
+        ->assertSee('Mahasiswa Perwalian (PA)')
         ->assertSee('Selamat pagi Pak, mohon arahan perwalian KRS.');
 
     $this->actingAs($advisor)
