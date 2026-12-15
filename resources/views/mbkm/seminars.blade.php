@@ -61,7 +61,8 @@
                 { key: 'ex', title: 'Dosen Penguji', scoreLabel: 'Nilai Penguji (0–100)', scoreName: 'examiner_score', notesName: 'examiner_notes', canKey: 'canExaminer' }
             ],
             evalMeta: {
-                studentName: '', stage: 'uts', stageLabel: '', status: 'completed',
+                studentName: '', studentNpm: '', programLabel: '', partnerName: '', activityTitle: '', presentationUrl: '',
+                stage: 'uts', stageLabel: '', status: 'completed',
                 canP1: false, canP2: false, canExaminer: false,
                 p1Score: '', p2Score: '', exScore: '',
                 p1Mode: 'points', p1Points: [''], p1Text: '',
@@ -117,6 +118,11 @@
                 const ex = this.parseRevisionNotes(item.exNotes);
                 this.evalMeta = {
                     studentName: item.studentName,
+                    studentNpm: item.studentNpm || '-',
+                    programLabel: item.programLabel || '-',
+                    partnerName: item.partnerName || '-',
+                    activityTitle: item.activityTitle || '-',
+                    presentationUrl: item.presentationUrl || '',
                     stage: item.stage,
                     stageLabel: item.stageLabel,
                     status: item.status,
@@ -313,6 +319,11 @@
                                 $evalPayload = [
                                     'evalUrl' => route('mbkm.seminars.evaluate', $item),
                                     'studentName' => $sName,
+                                    'studentNpm' => $item->student?->identifier ?? '-',
+                                    'programLabel' => $reg?->program_label ?? '-',
+                                    'partnerName' => $reg?->partner_name ?? '-',
+                                    'activityTitle' => $reg?->activity_title ?? '-',
+                                    'presentationUrl' => $item->presentation_url ?? '',
                                     'stage' => $item->stage,
                                     'stageLabel' => $item->stage_label,
                                     'status' => $item->status,
@@ -557,6 +568,11 @@
                         $evalPayload = [
                             'evalUrl' => route('mbkm.seminars.evaluate', $item),
                             'studentName' => $sName,
+                            'studentNpm' => $item->student?->identifier ?? '-',
+                            'programLabel' => $reg?->program_label ?? '-',
+                            'partnerName' => $reg?->partner_name ?? '-',
+                            'activityTitle' => $reg?->activity_title ?? '-',
+                            'presentationUrl' => $item->presentation_url ?? '',
                             'stage' => $item->stage,
                             'stageLabel' => $item->stage_label,
                             'status' => $item->status,
@@ -941,11 +957,24 @@
 
                 <form method="POST" :action="evalActionUrl" class="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
                     @csrf
-                    <template x-if="evalMeta.stage === 'uts'">
-                        <div class="p-3 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/60 text-xs text-blue-800 dark:text-blue-200">
-                            Seminar UTS hanya mencatat masukan &amp; revisi kemajuan (per poin atau deskripsi). Penilaian angka dilakukan pada Seminar UAS.
+                    <div class="p-3.5 rounded-2xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 text-xs space-y-1.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="font-bold text-slate-800 dark:text-slate-100" x-text="evalMeta.studentName"></span>
+                                <span class="font-mono text-[10.5px] font-semibold px-1.5 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 tabular-nums" x-text="evalMeta.studentNpm"></span>
+                            </div>
+                            <template x-if="evalMeta.presentationUrl">
+                                <a :href="evalMeta.presentationUrl" target="_blank" rel="noopener noreferrer"
+                                   class="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400">
+                                    <span>Slide Presentasi &nearr;</span>
+                                </a>
+                            </template>
                         </div>
-                    </template>
+                        <p class="text-[11px] text-slate-600 dark:text-slate-300">
+                            <span x-text="evalMeta.programLabel"></span> &middot; <strong class="text-slate-700 dark:text-slate-200" x-text="evalMeta.partnerName"></strong>
+                        </p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400" x-text="evalMeta.activityTitle"></p>
+                    </div>
 
                     <template x-for="role in evalRoles" :key="role.key">
                         <template x-if="evalMeta[role.canKey]">
