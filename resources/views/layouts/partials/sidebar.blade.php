@@ -473,158 +473,6 @@
                     </nav>
                     @endif
 
-                    <!-- Sistem & Konfigurasi Section -->
-                    @if(Auth::user()->role === 'admin' || Auth::user()->role === 'kaprodi')
-                    <div class="sidebar-section-header px-4 pt-12 pb-4 border-t border-white/[0.05] mt-10">
-                        <p class="sidebar-section-title text-[11px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-[0.18em]">Sistem & Konfigurasi</p>
-                        <div class="sidebar-section-divider"></div>
-                    </div>
-                    <nav class="space-y-1 mb-10">
-                        <!-- Direct Link: Data Pengguna -->
-                        <a href="{{ route('users.index') }}" 
-                           data-tooltip="Data Pengguna" title="Data Pengguna"
-                           class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('users.*') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                            <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('users.*') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
-                            <span class="sidebar-text">Data Pengguna</span>
-                        </a>
-
-                        <!-- Dropdown 1: Pusat Informasi (Pengumuman & FAQ) -->
-                        @php $isInfoActive = request()->routeIs('announcements.*') || request()->routeIs('faqs.manage'); @endphp
-                        <div x-data="{ open: {{ $isInfoActive ? 'true' : 'false' }} }">
-                            <button type="button" @click="if (sidebarCollapsed) { sidebarCollapsed = false; } open = !open" 
-                                    data-tooltip="Pusat Informasi" title="Pusat Informasi"
-                                    class="sidebar-link group w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ $isInfoActive ? 'text-white bg-white/10 font-bold' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                <div class="flex items-center">
-                                    <svg class="w-5 h-5 mr-3 transition-colors {{ $isInfoActive ? 'text-orange-400' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"></path>
-                                    </svg>
-                                    <span class="sidebar-text">Pusat Informasi</span>
-                                </div>
-                                <svg class="sidebar-arrow w-4 h-4 transition-transform duration-200" :class="{ 'rotate-90': open }" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
-                            </button>
-                            <div x-show="open" x-cloak class="sidebar-dropdown-content pl-12 pr-2 py-1.5 space-y-1">
-                                <a href="{{ route('announcements.index') }}" 
-                                   class="flex items-center px-3 py-2 rounded-lg text-xs transition-all {{ request()->routeIs('announcements.*') ? 'text-orange-400 font-black bg-orange-500/10' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                    • Pengumuman
-                                </a>
-                                <a href="{{ route('faqs.manage') }}" 
-                                   class="flex items-center px-3 py-2 rounded-lg text-xs transition-all {{ request()->routeIs('faqs.manage') ? 'text-orange-400 font-black bg-orange-500/10' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                    • Kelola FAQ
-                                </a>
-                            </div>
-                        </div>
-
-                        <!-- Dropdown 2: Konfigurasi Sistem -->
-                        @php $isConfigActive = request()->routeIs('admin.academic-periods.*') || request()->routeIs('waves.*') || request()->routeIs('admin.letter-settings.*') || request()->routeIs('wa-templates.*') || request()->routeIs('wa-broadcasts.*'); @endphp
-                        <div x-data="{ open: {{ $isConfigActive ? 'true' : 'false' }} }">
-                            <button type="button" @click="if (sidebarCollapsed) { sidebarCollapsed = false; } open = !open" 
-                                    data-tooltip="Konfigurasi Sistem" title="Konfigurasi Sistem"
-                                    class="sidebar-link group w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ $isConfigActive ? 'text-white bg-white/10 font-bold' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                <div class="flex items-center">
-                                    <svg class="w-5 h-5 mr-3 transition-colors {{ $isConfigActive ? 'text-orange-400' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path></svg>
-                                    <span class="sidebar-text">Konfigurasi Sistem</span>
-                                </div>
-                                <svg class="sidebar-arrow w-4 h-4 transition-transform duration-200" :class="{ 'rotate-90': open }" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
-                            </button>
-                            <div x-show="open" x-cloak class="sidebar-dropdown-content pl-12 pr-2 py-1.5 space-y-1">
-                                <a href="{{ route('admin.academic-periods.index') }}" 
-                                   class="flex items-center px-3 py-2 rounded-lg text-xs transition-all {{ request()->routeIs('admin.academic-periods.*') ? 'text-orange-400 font-black bg-orange-500/10' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                    • Periode Akademik
-                                </a>
-                                <a href="{{ route('waves.index') }}" 
-                                   class="flex items-center px-3 py-2 rounded-lg text-xs transition-all {{ request()->routeIs('waves.*') ? 'text-orange-400 font-black bg-orange-500/10' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                    • Gelombang Pelaksanaan
-                                </a>
-                                <a href="{{ route('admin.letter-settings.index') }}" 
-                                   class="flex items-center px-3 py-2 rounded-lg text-xs transition-all {{ request()->routeIs('admin.letter-settings.*') ? 'text-orange-400 font-black bg-orange-500/10' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                    • Pengaturan Nomor Surat
-                                </a>
-                                <a href="{{ route('wa-templates.index') }}" 
-                                   class="flex items-center px-3 py-2 rounded-lg text-xs transition-all {{ request()->routeIs('wa-templates.*') ? 'text-orange-400 font-black bg-orange-500/10' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                    • Template WA
-                                </a>
-                                <a href="{{ route('wa-broadcasts.index') }}" 
-                                   class="flex items-center px-3 py-2 rounded-lg text-xs transition-all {{ request()->routeIs('wa-broadcasts.*') ? 'text-orange-400 font-black bg-orange-500/10' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                    • Broadcast WA
-                                </a>
-                            </div>
-                        </div>
-
-                        <!-- Dropdown 3: Pemeliharaan Sistem (Backup, Log, Bug, Cache) -->
-                        @php 
-                            $openBugCount = cache()->remember('sidebar_open_bug_count', 30, function() {
-                                try {
-                                    if (\Illuminate\Support\Facades\Schema::hasTable('bug_reports')) {
-                                        return \App\Models\BugReport::where('status', 'open')->count();
-                                    }
-                                } catch (\Throwable $e) {}
-                                return 0;
-                            });
-                            $isMaintenanceModeOn = \App\Models\Setting::getMaintenanceConfig()['enabled'] ?? false;
-                            $isMaintenanceActive = request()->routeIs('admin.maintenance.*') || request()->routeIs('admin.backups.*') || request()->routeIs('admin.logs*') || request()->routeIs('admin.bug-reports.*');
-                        @endphp
-                        <div x-data="{ open: {{ $isMaintenanceActive ? 'true' : 'false' }} }">
-                            <button type="button" @click="if (sidebarCollapsed) { sidebarCollapsed = false; } open = !open" 
-                                    data-tooltip="Pemeliharaan Sistem" title="Pemeliharaan Sistem"
-                                    class="sidebar-link group w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ $isMaintenanceActive ? 'text-white bg-white/10 font-bold' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                <div class="flex items-center">
-                                    <svg class="w-5 h-5 mr-3 transition-colors {{ $isMaintenanceActive ? 'text-orange-400' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"></path>
-                                    </svg>
-                                    <span class="sidebar-text">Pemeliharaan Sistem</span>
-                                </div>
-                                <div class="flex items-center gap-1.5">
-                                    @if($openBugCount > 0)
-                                        <span class="sidebar-badge px-1.5 py-0.5 rounded-full text-[11px] font-black bg-rose-500 text-white leading-none">
-                                            {{ $openBugCount }}
-                                        </span>
-                                    @endif
-                                    <svg class="sidebar-arrow w-4 h-4 transition-transform duration-200" :class="{ 'rotate-90': open }" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
-                                </div>
-                            </button>
-                            <div x-show="open" x-cloak class="sidebar-dropdown-content pl-12 pr-2 py-1.5 space-y-1">
-                                <a href="{{ route('admin.maintenance.index') }}" 
-                                   class="flex items-center justify-between px-3 py-2 rounded-lg text-xs transition-all {{ request()->routeIs('admin.maintenance.*') ? 'text-orange-400 font-black bg-orange-500/10' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                    <span>• Mode Pemeliharaan</span>
-                                    @if($isMaintenanceModeOn)
-                                        <span class="px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500 text-slate-950 leading-none">ON</span>
-                                    @endif
-                                </a>
-                                @if(Auth::user()->role === 'admin')
-                                <a href="{{ route('admin.backups.index') }}" 
-                                   class="flex items-center px-3 py-2 rounded-lg text-xs transition-all {{ request()->routeIs('admin.backups.*') ? 'text-orange-400 font-black bg-orange-500/10' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                    • Backup & Restore
-                                </a>
-                                @endif
-                                <a href="{{ route('admin.logs') }}" 
-                                   class="flex items-center px-3 py-2 rounded-lg text-xs transition-all {{ request()->routeIs('admin.logs*') ? 'text-orange-400 font-black bg-orange-500/10' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                    • Log Sistem
-                                </a>
-                                <a href="{{ route('admin.bug-reports.index') }}" 
-                                   class="flex items-center justify-between px-3 py-2 rounded-lg text-xs transition-all {{ request()->routeIs('admin.bug-reports.*') ? 'text-orange-400 font-black bg-orange-500/10' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                    <span>• Laporan Bug</span>
-                                    @if($openBugCount > 0)
-                                        <span class="px-1.5 py-0.5 rounded-full text-[11px] font-black bg-rose-500 text-white leading-none">
-                                            {{ $openBugCount }}
-                                        </span>
-                                    @endif
-                                </a>
-                                @if(Auth::user()->role === 'admin')
-                                <a href="{{ route('system.clear-cache', ['migrate' => 1]) }}" 
-                                   target="_blank"
-                                   data-confirm="Bersihkan cache sistem dan jalankan migrasi database sekarang?"
-                                   data-confirm-title="Bersihkan Cache &amp; Migrasi"
-                                   data-confirm-type="warning"
-                                   data-confirm-button="Ya, Jalankan"
-                                   class="flex items-center px-3 py-2 rounded-lg text-xs transition-all text-slate-500 dark:text-slate-400 hover:text-amber-400 hover:bg-white/5 font-medium">
-                                    • Bersihkan Cache
-                                </a>
-                                @endif
-                            </div>
-                        </div>
-                    </nav>
-                    @endif
-
                     <!-- Dosen Specific -->
                     @if(Auth::user()->role === 'dosen')
                     <div class="sidebar-section-header px-4 pt-12 pb-4 border-t border-white/[0.05] mt-10">
@@ -767,18 +615,6 @@
                                     <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('perwalian.neo-feeder.*') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
                                     <span class="sidebar-text">Integrasi Neo Feeder</span>
                                 </a>
-                                <a href="{{ route('admin.academic-periods.index') }}"
-                                   data-tooltip="Periode Akademik" title="Periode Akademik"
-                                   class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('admin.academic-periods.*') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                    <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('admin.academic-periods.*') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
-                                    <span class="sidebar-text">Periode Akademik</span>
-                                </a>
-                                <a href="{{ route('users.index') }}"
-                                   data-tooltip="Data Pengguna" title="Data Pengguna"
-                                   class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('users.*') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                    <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('users.*') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
-                                    <span class="sidebar-text">Data Pengguna</span>
-                                </a>
                             @endif
                         </nav>
                     @elseif($activeModule === 'mbkm')
@@ -833,18 +669,6 @@
                                    class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('mbkm.analytics.*') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
                                     <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('mbkm.analytics.*') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" /></svg>
                                     <span class="sidebar-text">Grafik Analitik MBKM</span>
-                                </a>
-                                <a href="{{ route('admin.academic-periods.index') }}"
-                                   data-tooltip="Periode Akademik" title="Periode Akademik"
-                                   class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('admin.academic-periods.*') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                    <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('admin.academic-periods.*') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
-                                    <span class="sidebar-text">Periode Akademik</span>
-                                </a>
-                                <a href="{{ route('users.index') }}"
-                                   data-tooltip="Data Pengguna" title="Data Pengguna"
-                                   class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('users.*') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                    <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('users.*') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
-                                    <span class="sidebar-text">Data Pengguna</span>
                                 </a>
                             @endif
                         </nav>

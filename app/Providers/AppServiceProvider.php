@@ -29,17 +29,12 @@ class AppServiceProvider extends ServiceProvider
 
         View::composer(['layouts.partials.sidebar', 'layouts.partials.topbar'], function ($view) {
             $request = request();
-            $sharedRoutes = [
-                'profile.*',
-                'chat.*',
-                'calendar.*',
-                'repositories.*',
-                'guidance-documents.*',
-                'faqs.*',
-                'notifications.*',
+            $systemRoutes = [
+                'system-management.*',
                 'admin.academic-periods.*',
                 'users.*',
                 'announcements.*',
+                'faqs.manage',
                 'waves.*',
                 'admin.letter-settings.*',
                 'wa-templates.*',
@@ -48,6 +43,16 @@ class AppServiceProvider extends ServiceProvider
                 'admin.backups.*',
                 'admin.logs*',
                 'admin.bug-reports.*',
+            ];
+
+            $sharedRoutes = [
+                'profile.*',
+                'chat.*',
+                'calendar.*',
+                'repositories.*',
+                'guidance-documents.*',
+                'faqs.index',
+                'notifications.*',
             ];
 
             $resolvedActiveModule = 'skripsi';
@@ -70,7 +75,7 @@ class AppServiceProvider extends ServiceProvider
                 if ($request->hasSession()) {
                     $request->session()->put('active_module', 'mbkm');
                 }
-            } elseif ($request->routeIs('system-management.*')) {
+            } elseif ($request->routeIs(...$systemRoutes)) {
                 $resolvedActiveModule = 'sistem';
                 if ($request->hasSession()) {
                     $request->session()->put('active_module', 'sistem');
