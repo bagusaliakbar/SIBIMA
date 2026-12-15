@@ -151,9 +151,10 @@ class MbkmSeminarController extends Controller
 
         $registrations = MbkmRegistration::whereIn('id', $validated['mbkm_registration_ids'])->get();
         $count = 0;
+        $waNotifier = app(\App\Services\MbkmWhatsAppNotifier::class);
 
         foreach ($registrations as $registration) {
-            MbkmSeminar::updateOrCreate(
+            $seminar = MbkmSeminar::updateOrCreate(
                 [
                     'mbkm_registration_id' => $registration->id,
                     'stage' => $validated['stage'],
@@ -169,6 +170,7 @@ class MbkmSeminarController extends Controller
                     'scheduled_by' => $user->id,
                 ]
             );
+            $waNotifier->seminarScheduled($seminar);
             $count++;
         }
 

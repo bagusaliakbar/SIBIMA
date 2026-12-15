@@ -665,4 +665,55 @@ class MbkmPhase2Controller extends Controller
 
         return $validated;
     }
+
+    public function remindOverdueLogbooks(Request $request, \App\Services\MbkmWhatsAppNotifier $notifier): RedirectResponse
+    {
+        $user = Auth::user();
+        if (! $user || ! in_array($user->role, ['admin', 'kaprodi'], true)) {
+            abort(403);
+        }
+
+        $days = max(1, (int) $request->input('days', 7));
+        $cutoff = \Carbon\Carbon::today()->subDays($days);
+
+        $activeRegs = \App\Models\MbkmRegistration::where('status', \App\Models\MbkmRegistration::STATUS_APPROVED)
+            ->with(['student'])
+            ->withMax('logbooks', 'log_date')
+            ->get();
+
+        $sent = 0;
+        foreach ($activeRegs as $reg) {
+            if ($reg->start_date && $reg->start_date->gt(\Carbon\Carbon::today())) {
+                continue;
+            }
+
+            $lastLogDate = $reg->logbooks_max_log_date
+                ? \Carbon\Carbon::parse($reg->logbooks_max_log_date)->startOfDay()
+                : null;
+
+            if ($lastLogDate) {
+                if ($lastLogDate->gt($cutoff)) {
+                    continue;
+                }
+                $daysSince = (int) $lastLogDate->diffInDays(\Carbon\Carbon::today());
+                $formattedLast = $lastLogDate->translatedFormat('d M Y');
+            } else {
+                $baseline = ($reg->start_date ?? $reg->created_at)?->copy()->startOfDay();
+                if (! $baseline || $baseline->gt($cutoff)) {
+                    continue;
+                }
+                $daysSince = (int) $baseline->diffInDays(\Carbon\Carbon::today());
+                $formattedLast = null;
+            }
+
+            if ($notifier->logbookOverdue($reg, $formattedLast, $daysSince)) {
+                $sent++;
+            }
+        }
+
+        return redirect()->route('mbkm.students.index')
+            ->with('success', $sent > 0
+                ? "Pengingat WhatsApp tunggakan logbook berhasil dikirim ke {$sent} mahasiswa MBKM."
+                : "Tidak ada mahasiswa MBKM aktif yang menunggak logbook lebih dari {$days} hari (atau nomor/gateway WA belum aktif).");
+    }
 }

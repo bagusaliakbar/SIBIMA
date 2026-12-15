@@ -1472,3 +1472,128 @@ test('kaprodi can download seminar import template and import seminar schedule e
 
     expect(\App\Models\MbkmSeminar::where('mbkm_registration_id', $reg->id)->count())->toBe(2);
 });
+
+test('mbkm whatsapp templates are seeded and notifications fire for status, supervisors, mentoring, seminars, and overdue logbooks', function () {
+    $period = AcademicPeriod::create([
+        'code' => '20261',
+        'name' => '2026/2027 Ganjil',
+        'academic_year' => '2026/2027',
+        'semester' => 'ganjil',
+        'start_date' => '2026-09-01',
+        'end_date' => '2027-01-31',
+        'is_active' => true,
+    ]);
+
+    $kaprodi = User::factory()->create(['role' => 'kaprodi', 'is_active' => true]);
+    $student = User::factory()->create(['role' => 'mahasiswa', 'is_active' => true, 'phone_number' => '081234560001']);
+    $compliantStudent = User::factory()->create(['role' => 'mahasiswa', 'is_active' => true, 'phone_number' => '081234560002']);
+    $sup1 = User::factory()->create(['role' => 'dosen', 'is_active' => true, 'phone_number' => '081234560011']);
+    $sup2 = User::factory()->create(['role' => 'mitra', 'is_active' => true, 'phone_number' => '081234560012']);
+    $examiner = User::factory()->create(['role' => 'dosen', 'is_active' => true, 'phone_number' => '081234560013']);
+
+    // 1. Visiting wa-templates.index seeds all 9 MBKM templates under category MBKM
+    $this->actingAs($kaprodi)
+        ->get(route('wa-templates.index', ['category' => 'MBKM']))
+        ->assertOk()
+        ->assertSee('MBKM (9)')
+        ->assertSee('mbkm_registration_approved')
+        ->assertSee('mbkm_logbook_overdue');
+
+    expect(\App\Models\WaTemplate::where('category', 'MBKM')->count())->toBe(9);
+
+    // Mock WhatsAppService::sendMessage to capture outgoing messages
+    $sent = [];
+    $waMock = \Mockery::mock(\App\Services\WhatsAppService::class);
+    $waMock->shouldReceive('sendMessage')
+        ->andReturnUsing(function ($to, $message) use (&$sent) {
+            $sent[] = ['to' => $to, 'message' => $message];
+            return true;
+        });
+    app()->instance(\App\Services\WhatsAppService::class, $waMock);
+
+    $reg = MbkmRegistration::create([
+        'academic_period_id' => $period->id,
+        'student_id' => $student->id,
+        'program_type' => 'magang',
+        'partner_name' => 'PT Telkom Indonesia',
+        'activity_title' => 'Magang Backend Engineer',
+        'start_date' => now()->subDays(20)->toDateString(),
+        'end_date' => now()->addDays(60)->toDateString(),
+        'status' => MbkmRegistration::STATUS_PENDING,
+    ]);
+
+    // 2. Review approval & supervisor assignment sends WA to student + P1 + P2
+    $this->actingAs($kaprodi)
+        ->post(route('mbkm.registrations.review', $reg), [
+            'status' => MbkmRegistration::STATUS_APPROVED,
+            'supervisor_id' => $sup1->id,
+            'supervisor2_id' => $sup2->id,
+            'review_notes' => 'Disetujui untuk pelaksanaan magang.',
+        ])
+        ->assertRedirect(route('mbkm.registrations.show', $reg));
+
+    expect(collect($sent)->pluck('to')->all())
+        ->toContain('081234560001', '081234560011', '081234560012');
+
+    // 3. Supervisor scheduling mentoring & Kaprodi scheduling seminar send WA
+    $sent = [];
+    $this->actingAs($sup1)
+        ->post(route('mbkm.mentoring.store'), [
+            'mbkm_registration_ids' => [$reg->id],
+            'session_date' => now()->addDay()->toDateString(),
+            'session_time' => '10:00',
+            'topic' => 'Evaluasi Progres Pekan 2',
+            'category' => 'progres_kegiatan',
+            'delivery_mode' => 'daring',
+            'location_or_link' => 'https://meet.google.com/abc-defg-hij',
+        ])
+        ->assertRedirect(route('mbkm.mentoring.index'));
+
+    $this->actingAs($kaprodi)
+        ->post(route('mbkm.seminars.store'), [
+            'mbkm_registration_ids' => [$reg->id],
+            'stage' => 'uts',
+            'seminar_date' => now()->addDay()->toDateString(),
+            'start_time' => '13:00',
+            'end_time' => '14:00',
+            'delivery_mode' => 'luring',
+            'room_or_link' => 'Ruang Sidang Fasilkom',
+            'examiner_id' => $examiner->id,
+        ])
+        ->assertRedirect(route('mbkm.seminars.index', ['stage' => 'uts']));
+
+    expect(collect($sent)->pluck('to')->all())
+        ->toContain('081234560001', '081234560011', '081234560012', '081234560013');
+
+    // 4. Compliant student with recent logbook is skipped; overdue student gets reminder
+    $compliantReg = MbkmRegistration::create([
+        'academic_period_id' => $period->id,
+        'student_id' => $compliantStudent->id,
+        'program_type' => 'magang',
+        'partner_name' => 'PT Pos Indonesia',
+        'activity_title' => 'Magang UI/UX',
+        'start_date' => now()->subDays(20)->toDateString(),
+        'end_date' => now()->addDays(60)->toDateString(),
+        'status' => MbkmRegistration::STATUS_APPROVED,
+    ]);
+    \App\Models\MbkmLogbook::create([
+        'mbkm_registration_id' => $compliantReg->id,
+        'student_id' => $compliantStudent->id,
+        'log_date' => now()->subDays(2)->toDateString(),
+        'hours' => 8,
+        'activity_summary' => 'Membuat wireframe halaman dashboard.',
+        'status' => \App\Models\MbkmLogbook::STATUS_PENDING,
+    ]);
+
+    $sent = [];
+    $this->artisan('app:send-mbkm-reminders', ['--logbook-days' => 7])
+        ->assertExitCode(0);
+
+    $overdueRecipients = collect($sent)
+        ->filter(fn ($item) => str_contains($item['message'], 'LOGBOOK MBKM'))
+        ->pluck('to')
+        ->all();
+
+    expect($overdueRecipients)->toContain('081234560001')
+        ->not->toContain('081234560002');
+});

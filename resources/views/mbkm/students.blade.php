@@ -96,6 +96,18 @@
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
                             <span>Import Excel (GForm)</span>
                         </button>
+                        <form method="POST" action="{{ route('mbkm.logbooks.remind-overdue') }}" class="inline">
+                            @csrf
+                            <button type="submit"
+                                    data-confirm="Kirim pengingat WhatsApp ke mahasiswa MBKM aktif yang belum mengisi logbook lebih dari 7 hari?"
+                                    data-confirm-title="Kirim Pengingat Logbook WA"
+                                    data-confirm-type="warning"
+                                    data-confirm-button="Ya, Kirim"
+                                    class="h-10 px-3.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 dark:text-emerald-300 dark:border-emerald-800/60 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" /></svg>
+                                <span>Pengingat Logbook WA</span>
+                            </button>
+                        </form>
                         <a href="{{ route('mbkm.export.excel', request()->query()) }}"
                            class="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5">
                             Export Excel

@@ -206,6 +206,8 @@ class MbkmMentoringController extends Controller
         $registrations = MbkmRegistration::whereIn('id', $validated['mbkm_registration_ids'])->get();
         $createdCount = 0;
 
+        $waNotifier = app(\App\Services\MbkmWhatsAppNotifier::class);
+
         foreach ($registrations as $registration) {
             if (! $this->canReviewSession($registration, $user)) {
                 abort(403, 'Anda tidak berhak menjadwalkan bimbingan untuk salah satu mahasiswa yang dipilih.');
@@ -221,7 +223,7 @@ class MbkmMentoringController extends Controller
                 ? ($registration->supervisor2_id ?? $registration->mitra_user_id ?? $user->id)
                 : ($registration->supervisor_id ?? $user->id);
 
-            MbkmMentoringSession::create([
+            $session = MbkmMentoringSession::create([
                 'mbkm_registration_id' => $registration->id,
                 'student_id' => $registration->student_id,
                 'supervisor_id' => $supervisorId,
@@ -235,6 +237,7 @@ class MbkmMentoringController extends Controller
                 'student_notes' => ($validated['student_notes'] ?? null) ?: null,
                 'status' => MbkmMentoringSession::STATUS_SCHEDULED,
             ]);
+            $waNotifier->mentoringScheduled($session);
             $createdCount++;
         }
 

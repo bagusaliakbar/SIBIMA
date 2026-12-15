@@ -36,7 +36,7 @@ class WaTemplateController extends Controller implements HasMiddleware
         }
 
         $templates = $query->orderBy('category')->orderBy('id')->get();
-        $categories = ['Bimbingan', 'Skripsi', 'Ujian', 'Yudisium', 'Pengingat', 'Ulang Tahun'];
+        $categories = ['Bimbingan', 'MBKM', 'Skripsi', 'Ujian', 'Yudisium', 'Pengingat', 'Ulang Tahun'];
         $isWhatsAppGloballyEnabled = Setting::isWhatsAppEnabled();
         $isCircuitTripped = Setting::isWhatsAppCircuitTripped();
         $circuitReason = Setting::getWhatsAppCircuitReason();
@@ -137,6 +137,15 @@ class WaTemplateController extends Controller implements HasMiddleware
             'dosen_penguji_belum_revisi',
             'mahasiswa_belum_balas_revisi',
             'all_mahasiswa_aktif',
+            'mbkm_registration_approved',
+            'mbkm_registration_revision',
+            'mbkm_registration_rejected',
+            'mbkm_supervisor_assigned',
+            'mbkm_mentoring_scheduled',
+            'mbkm_mentoring_reminder',
+            'mbkm_seminar_scheduled',
+            'mbkm_seminar_reminder',
+            'mbkm_logbook_overdue',
         ];
 
         $existingCount = WaTemplate::whereIn('code', $requiredCodes)->count();

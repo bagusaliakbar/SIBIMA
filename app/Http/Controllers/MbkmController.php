@@ -557,6 +557,10 @@ class MbkmController extends Controller
             $mitraUserId = $validated['mitra_user_id'];
         }
 
+        $oldStatus = $registration->status;
+        $oldSup1 = $registration->supervisor_id;
+        $oldSup2 = $registration->supervisor2_id;
+
         $registration->update([
             'status' => $validated['status'],
             'supervisor_id' => array_key_exists('supervisor_id', $validated) ? $validated['supervisor_id'] : $registration->supervisor_id,
@@ -567,6 +571,12 @@ class MbkmController extends Controller
             'reviewed_at' => now(),
             'completed_at' => $validated['status'] === MbkmRegistration::STATUS_COMPLETED ? ($registration->completed_at ?? now()) : $registration->completed_at,
         ]);
+
+        $waNotifier = app(\App\Services\MbkmWhatsAppNotifier::class);
+        if ($oldStatus !== $registration->status) {
+            $waNotifier->registrationStatus($registration);
+        }
+        $waNotifier->supervisorAssigned($registration, $oldSup1, $oldSup2);
 
         ActivityLog::log(
             'Verifikasi MBKM',
@@ -607,6 +617,8 @@ class MbkmController extends Controller
         $sup2User = $supervisor2Id ? User::find($supervisor2Id) : null;
         $mitraUserId = ($sup2User && $sup2User->role === 'mitra') ? $sup2User->id : null;
 
+        $oldSup1 = $registration->supervisor_id;
+        $oldSup2 = $registration->supervisor2_id;
         $statusChanged = $registration->status !== $validated['status'];
 
         $registration->update([
@@ -629,6 +641,12 @@ class MbkmController extends Controller
                 ? ($registration->completed_at ?? now())
                 : null,
         ]);
+
+        $waNotifier = app(\App\Services\MbkmWhatsAppNotifier::class);
+        if ($statusChanged) {
+            $waNotifier->registrationStatus($registration);
+        }
+        $waNotifier->supervisorAssigned($registration, $oldSup1, $oldSup2);
 
         ActivityLog::log(
             'Edit Data MBKM',
