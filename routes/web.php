@@ -461,6 +461,13 @@ Route::middleware('auth')->group(function () {
         // System Management Module Dashboard (Admin & Kaprodi)
         Route::get('/manajemen-sistem', [App\Http\Controllers\SystemManagementController::class, 'index'])->name('system-management.index');
 
+        // Executive Dashboard Module (Admin & Kaprodi)
+        Route::get('/eksekutif', [App\Http\Controllers\ExecutiveDashboardController::class, 'index'])->name('executive.index');
+        Route::get('/eksekutif/beban-dosen', [App\Http\Controllers\ExecutiveDashboardController::class, 'workload'])->name('executive.workload');
+        Route::get('/eksekutif/akreditasi', [App\Http\Controllers\ExecutiveDashboardController::class, 'accreditation'])->name('executive.accreditation');
+        Route::get('/eksekutif/export/pdf', [App\Http\Controllers\ExecutiveDashboardController::class, 'exportPdf'])->name('executive.export.pdf');
+        Route::get('/eksekutif/export/excel', [App\Http\Controllers\ExecutiveDashboardController::class, 'exportExcel'])->name('executive.export.excel');
+
         // System Maintenance Mode (Admin & Kaprodi)
         Route::get('/admin/maintenance', [App\Http\Controllers\MaintenanceModeController::class, 'index'])->name('admin.maintenance.index');
         Route::put('/admin/maintenance', [App\Http\Controllers\MaintenanceModeController::class, 'update'])->name('admin.maintenance.update');

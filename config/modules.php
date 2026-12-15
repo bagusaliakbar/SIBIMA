@@ -70,10 +70,10 @@ return [
             'short_name' => 'Eksekutif',
             'tagline' => 'Ringkasan Strategis Pimpinan & Akreditasi',
             'description' => 'Dashboard untuk pimpinan fakultas/prodi lintas modul Perwalian, MBKM, Tugas Akhir, dan Tracer Study untuk AMI & akreditasi.',
-            'route' => 'portal.index',
-            'badge' => 'Coming Soon',
+            'route' => 'executive.index',
+            'badge' => 'Aktif v1.0',
             'accent' => 'rose',
-            'is_available' => false,
+            'is_available' => true,
             'roles' => ['kaprodi', 'admin'],
         ],
         'sistem' => [

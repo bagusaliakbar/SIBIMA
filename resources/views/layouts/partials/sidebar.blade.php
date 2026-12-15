@@ -52,6 +52,7 @@
                         $isModuleHomeActive = match ($activeModule) {
                             'perwalian' => request()->routeIs('perwalian.index'),
                             'mbkm' => request()->routeIs('mbkm.index'),
+                            'executive' => request()->routeIs('executive.index'),
                             'sistem' => request()->routeIs('system-management.*'),
                             default => request()->routeIs('dashboard'),
                         };
@@ -671,6 +672,38 @@
                                     <span class="sidebar-text">Grafik Analitik MBKM</span>
                                 </a>
                             @endif
+                        </nav>
+                    @elseif($activeModule === 'executive' && in_array(Auth::user()->role, ['admin', 'kaprodi'], true))
+                        <div class="sidebar-section-header px-4 pt-12 pb-4 border-t border-white/[0.05] mt-10">
+                            <p class="sidebar-section-title text-[11px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-[0.18em]">Analisis Eksekutif</p>
+                            <div class="sidebar-section-divider hidden w-6 h-0.5 bg-white/10 rounded-full mx-auto my-2" title="Analisis Eksekutif"></div>
+                        </div>
+                        <nav class="space-y-1 mb-10">
+                            <a href="{{ route('executive.workload') }}"
+                               data-tooltip="Beban Kerja Dosen" title="Beban Kerja Dosen"
+                               class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('executive.workload') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
+                                <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('executive.workload') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                                <span class="sidebar-text">Beban Kerja Dosen</span>
+                            </a>
+                            <a href="{{ route('executive.accreditation') }}"
+                               data-tooltip="Laporan AMI & Akreditasi" title="Laporan AMI & Akreditasi"
+                               class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('executive.accreditation') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
+                                <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('executive.accreditation') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                                <span class="sidebar-text">Laporan AMI &amp; Akreditasi</span>
+                            </a>
+                            <a href="{{ route('executive.export.pdf', request()->query()) }}"
+                               target="_blank"
+                               data-tooltip="Export Laporan PDF" title="Export Laporan PDF"
+                               class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium">
+                                <svg class="w-5 h-5 mr-3 transition-colors text-slate-500 group-hover:text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
+                                <span class="sidebar-text">Export Laporan PDF</span>
+                            </a>
+                            <a href="{{ route('executive.export.excel', request()->query()) }}"
+                               data-tooltip="Export Rekap Excel" title="Export Rekap Excel"
+                               class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium">
+                                <svg class="w-5 h-5 mr-3 transition-colors text-slate-500 group-hover:text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                                <span class="sidebar-text">Export Rekap Excel</span>
+                            </a>
                         </nav>
                     @elseif($activeModule === 'sistem' && in_array(Auth::user()->role, ['admin', 'kaprodi'], true))
                         @php

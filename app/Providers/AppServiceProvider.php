@@ -75,6 +75,11 @@ class AppServiceProvider extends ServiceProvider
                 if ($request->hasSession()) {
                     $request->session()->put('active_module', 'mbkm');
                 }
+            } elseif ($request->routeIs('executive.*')) {
+                $resolvedActiveModule = 'executive';
+                if ($request->hasSession()) {
+                    $request->session()->put('active_module', 'executive');
+                }
             } elseif ($request->routeIs(...$systemRoutes)) {
                 $resolvedActiveModule = 'sistem';
                 if ($request->hasSession()) {
