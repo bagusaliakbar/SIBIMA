@@ -68,17 +68,19 @@ class MbkmMentoringController extends Controller
         $statsQuery = clone $baseQuery;
         $stats = [
             'total' => (clone $statsQuery)->count(),
+            'scheduled' => (clone $statsQuery)->where('status', MbkmMentoringSession::STATUS_SCHEDULED)->count(),
             'pending' => (clone $statsQuery)->where('status', MbkmMentoringSession::STATUS_PENDING)->count(),
             'approved' => (clone $statsQuery)->where('status', MbkmMentoringSession::STATUS_APPROVED)->count(),
             'revision' => (clone $statsQuery)->where('status', MbkmMentoringSession::STATUS_REVISION)->count(),
         ];
+        $stats['active'] = $stats['scheduled'] + $stats['pending'];
         $stats['history'] = $stats['approved'] + $stats['revision'];
 
         $listQuery = clone $baseQuery;
         if ($statusFilter !== 'all' && array_key_exists($statusFilter, MbkmMentoringSession::STATUSES)) {
             $listQuery->where('status', $statusFilter);
         } elseif ($activeTab === 'active') {
-            $listQuery->where('status', MbkmMentoringSession::STATUS_PENDING);
+            $listQuery->whereIn('status', [MbkmMentoringSession::STATUS_SCHEDULED, MbkmMentoringSession::STATUS_PENDING]);
         } elseif ($activeTab === 'history') {
             $listQuery->whereIn('status', [MbkmMentoringSession::STATUS_APPROVED, MbkmMentoringSession::STATUS_REVISION]);
         }
@@ -231,7 +233,7 @@ class MbkmMentoringController extends Controller
                 'delivery_mode' => $validated['delivery_mode'],
                 'location_or_link' => ($validated['location_or_link'] ?? null) ?: null,
                 'student_notes' => ($validated['student_notes'] ?? null) ?: null,
-                'status' => MbkmMentoringSession::STATUS_PENDING,
+                'status' => MbkmMentoringSession::STATUS_SCHEDULED,
             ]);
             $createdCount++;
         }

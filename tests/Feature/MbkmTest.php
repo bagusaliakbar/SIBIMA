@@ -1232,6 +1232,7 @@ test('mbkm mentoring workflow covers submission, review, role scoping, deletion,
 
     $scheduled = \App\Models\MbkmMentoringSession::where('topic', 'Monitoring Tengah Semester')->first();
     expect($scheduled)->not->toBeNull()
+        ->and($scheduled->status)->toBe(\App\Models\MbkmMentoringSession::STATUS_SCHEDULED)
         ->and($scheduled->session_time)->toBe('10:00')
         ->and($scheduled->location_or_link)->toBe('https://meet.google.com/abc-defg-hij');
 
@@ -1242,7 +1243,9 @@ test('mbkm mentoring workflow covers submission, review, role scoping, deletion,
         ])
         ->assertRedirect();
 
-    expect($scheduled->fresh()->student_notes)->toBe('Draft laporan sudah diunggah sebelum sesi dimulai.');
+    $scheduled->refresh();
+    expect($scheduled->student_notes)->toBe('Draft laporan sudah diunggah sebelum sesi dimulai.')
+        ->and($scheduled->status)->toBe(\App\Models\MbkmMentoringSession::STATUS_PENDING);
 
     $this->actingAs($kaprodi)
         ->delete(route('mbkm.mentoring.destroy', $session))

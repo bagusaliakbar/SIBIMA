@@ -10,11 +10,13 @@ class MbkmMentoringSession extends Model
 {
     use HasFactory;
 
+    public const STATUS_SCHEDULED = 'scheduled';
     public const STATUS_PENDING = 'pending';
     public const STATUS_APPROVED = 'approved';
     public const STATUS_REVISION = 'revision';
 
     public const STATUSES = [
+        self::STATUS_SCHEDULED => 'Terjadwal',
         self::STATUS_PENDING => 'Menunggu Review',
         self::STATUS_APPROVED => 'Disetujui',
         self::STATUS_REVISION => 'Perlu Revisi',
@@ -85,6 +87,7 @@ class MbkmMentoringSession extends Model
     public function getStatusBadgeAttribute(): array
     {
         return match ($this->status) {
+            self::STATUS_SCHEDULED => ['label' => self::STATUSES[self::STATUS_SCHEDULED], 'type' => 'blue'],
             self::STATUS_APPROVED => ['label' => self::STATUSES[self::STATUS_APPROVED], 'type' => 'emerald'],
             self::STATUS_REVISION => ['label' => self::STATUSES[self::STATUS_REVISION], 'type' => 'rose'],
             default => ['label' => self::STATUSES[self::STATUS_PENDING], 'type' => 'amber'],
