@@ -86,6 +86,10 @@ class MbkmMentoringSession extends Model
 
     public function getStatusBadgeAttribute(): array
     {
+        if ($this->status === self::STATUS_PENDING && trim((string) ($this->student_notes ?? '')) === '') {
+            return ['label' => self::STATUSES[self::STATUS_SCHEDULED], 'type' => 'blue'];
+        }
+
         return match ($this->status) {
             self::STATUS_SCHEDULED => ['label' => self::STATUSES[self::STATUS_SCHEDULED], 'type' => 'blue'],
             self::STATUS_APPROVED => ['label' => self::STATUSES[self::STATUS_APPROVED], 'type' => 'emerald'],

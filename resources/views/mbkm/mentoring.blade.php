@@ -294,7 +294,7 @@
                                     <button type="button"
                                             @click="openReview({{ \Illuminate\Support\Js::from($reviewPayload) }})"
                                             class="h-8 px-3 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-semibold cursor-pointer">
-                                        Review
+                                        Catat Arahan
                                     </button>
                                 @endif
 
@@ -465,7 +465,7 @@
                                             <button type="button"
                                                     @click="openReview({{ \Illuminate\Support\Js::from($reviewPayload) }})"
                                                     class="h-8 px-3 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-semibold cursor-pointer">
-                                                Review
+                                                Catat Arahan
                                             </button>
                                         @endif
 
@@ -730,7 +730,7 @@
             <div class="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden">
                 <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
                     <div>
-                        <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Review Bimbingan MBKM</h3>
+                        <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Catat Arahan Bimbingan MBKM</h3>
                         <p class="text-xs text-slate-500 dark:text-slate-400" x-text="reviewMeta.student + ' · ' + reviewMeta.slotLabel"></p>
                     </div>
                     <button type="button" @click="reviewModalOpen = false" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer">
@@ -746,7 +746,7 @@
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Keputusan Review</label>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Status Hasil Bimbingan</label>
                         <select name="status" x-model="reviewMeta.status" required class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
                             <option value="approved">Disetujui</option>
                             <option value="revision">Perlu Revisi</option>
@@ -761,7 +761,7 @@
 
                     <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2.5">
                         <button type="button" @click="reviewModalOpen = false" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer">Batal</button>
-                        <button type="submit" class="h-10 px-5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">Simpan Review</button>
+                        <button type="submit" class="h-10 px-5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">Simpan Arahan</button>
                     </div>
                 </form>
             </div>
