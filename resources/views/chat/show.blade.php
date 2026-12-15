@@ -148,17 +148,165 @@
                     @endforelse
                 </div>
 
+                @php
+                    $hasPerwalianLabel = str_contains($activeContactLabel, 'Perwalian');
+                    $hasMbkmLabel = str_contains($activeContactLabel, 'MBKM');
+                    $hasThesisLabel = str_contains($activeContactLabel, 'Tugas Akhir');
+
+                    $defaultTemplateTab = 'all';
+                    if ($hasPerwalianLabel && !$hasMbkmLabel && !$hasThesisLabel) {
+                        $defaultTemplateTab = 'perwalian';
+                    } elseif ($hasMbkmLabel && !$hasThesisLabel) {
+                        $defaultTemplateTab = 'mbkm';
+                    } elseif ($hasThesisLabel && !$hasPerwalianLabel && !$hasMbkmLabel) {
+                        $defaultTemplateTab = 'skripsi';
+                    }
+
+                    $isMahasiswaChat = auth()->user()->role === 'mahasiswa';
+                    $quickTemplates = $isMahasiswaChat ? [
+                        [
+                            'category' => 'perwalian',
+                            'badge' => 'Perwalian',
+                            'accent' => 'blue',
+                            'title' => 'Konsultasi Perwalian & KRS',
+                            'preview' => 'Yth. Bapak/Ibu, mohon izin berkonsultasi terkait rencana KRS...',
+                            'text' => 'Yth. Bapak/Ibu, mohon izin berkonsultasi terkait rencana KRS dan perkembangan studi semester ini.',
+                        ],
+                        [
+                            'category' => 'perwalian',
+                            'badge' => 'Perwalian',
+                            'accent' => 'blue',
+                            'title' => 'Konfirmasi Jadwal Perwalian',
+                            'preview' => 'Yth. Bapak/Ibu, saya telah mengisi catatan perwalian...',
+                            'text' => 'Yth. Bapak/Ibu, saya telah mengisi catatan perwalian di SIBIMA. Mohon berkenan meninjau dan menyetujui jadwal perwalian saya.',
+                        ],
+                        [
+                            'category' => 'mbkm',
+                            'badge' => 'MBKM',
+                            'accent' => 'emerald',
+                            'title' => 'Review Logbook MBKM',
+                            'preview' => 'Yth. Bapak/Ibu, saya telah memperbarui logbook kegiatan MBKM...',
+                            'text' => 'Yth. Bapak/Ibu, saya telah memperbarui logbook kegiatan MBKM minggu ini. Mohon berkenan memeriksa dan memvalidasinya.',
+                        ],
+                        [
+                            'category' => 'mbkm',
+                            'badge' => 'MBKM',
+                            'accent' => 'emerald',
+                            'title' => 'Bimbingan & Seminar MBKM',
+                            'preview' => 'Yth. Bapak/Ibu, mohon arahan terkait progres laporan akhir...',
+                            'text' => 'Yth. Bapak/Ibu, mohon arahan terkait progres kegiatan, persiapan seminar, dan laporan akhir MBKM saya.',
+                        ],
+                        [
+                            'category' => 'skripsi',
+                            'badge' => 'Tugas Akhir',
+                            'accent' => 'orange',
+                            'title' => 'Konfirmasi Bimbingan TA',
+                            'preview' => 'Yth. Bapak/Ibu, mohon izin mengonfirmasi permohonan bimbingan...',
+                            'text' => 'Yth. Bapak/Ibu, mohon izin mengonfirmasi permohonan bimbingan Tugas Akhir yang telah saya ajukan.',
+                        ],
+                        [
+                            'category' => 'skripsi',
+                            'badge' => 'Tugas Akhir',
+                            'accent' => 'orange',
+                            'title' => 'Update Revisi Tugas Akhir',
+                            'preview' => 'Yth. Bapak/Ibu, draf revisi Tugas Akhir telah saya perbarui...',
+                            'text' => 'Yth. Bapak/Ibu, draf revisi Tugas Akhir telah saya perbarui. Mohon berkenan meninjau kembali.',
+                        ],
+                        [
+                            'category' => 'umum',
+                            'badge' => 'Umum',
+                            'accent' => 'slate',
+                            'title' => 'Jadwal Tatap Muka',
+                            'preview' => 'Yth. Bapak/Ibu, apakah ada waktu luang minggu ini...',
+                            'text' => 'Yth. Bapak/Ibu, apakah ada waktu luang minggu ini untuk jadwal bimbingan tatap muka?',
+                        ],
+                        [
+                            'category' => 'umum',
+                            'badge' => 'Umum',
+                            'accent' => 'slate',
+                            'title' => 'Ucapan Terima Kasih',
+                            'preview' => 'Yth. Bapak/Ibu, terima kasih atas bimbingan dan arahan...',
+                            'text' => 'Yth. Bapak/Ibu, terima kasih atas bimbingan dan arahan yang telah diberikan.',
+                        ],
+                    ] : [
+                        [
+                            'category' => 'perwalian',
+                            'badge' => 'Perwalian',
+                            'accent' => 'blue',
+                            'title' => 'Persetujuan Perwalian & KRS',
+                            'preview' => 'Catatan perwalian dan rencana KRS Anda sudah saya tinjau...',
+                            'text' => 'Catatan perwalian dan rencana KRS Anda sudah saya tinjau. Silakan lanjutkan proses pengisian KRS sesuai arahan di Kartu Kendali.',
+                        ],
+                        [
+                            'category' => 'perwalian',
+                            'badge' => 'Perwalian',
+                            'accent' => 'blue',
+                            'title' => 'Undangan Jadwal Perwalian',
+                            'preview' => 'Silakan hadiri sesi perwalian akademik sesuai jadwal...',
+                            'text' => 'Silakan hadiri sesi perwalian akademik sesuai jadwal yang telah ditetapkan dan lakukan presensi PIN tepat waktu.',
+                        ],
+                        [
+                            'category' => 'mbkm',
+                            'badge' => 'MBKM',
+                            'accent' => 'emerald',
+                            'title' => 'Validasi Logbook MBKM',
+                            'preview' => 'Logbook kegiatan MBKM Anda sudah saya periksa...',
+                            'text' => 'Logbook kegiatan MBKM Anda sudah saya periksa. Silakan lengkapi dokumentasi kegiatan serta catatan harian secara berkala.',
+                        ],
+                        [
+                            'category' => 'mbkm',
+                            'badge' => 'MBKM',
+                            'accent' => 'emerald',
+                            'title' => 'Arahan Bimbingan & Seminar MBKM',
+                            'preview' => 'Silakan siapkan slide presentasi dan laporan kemajuan...',
+                            'text' => 'Silakan siapkan slide presentasi dan laporan kemajuan MBKM Anda untuk dibahas pada sesi bimbingan/seminar berikutnya.',
+                        ],
+                        [
+                            'category' => 'skripsi',
+                            'badge' => 'Tugas Akhir',
+                            'accent' => 'orange',
+                            'title' => 'Bimbingan TA Disetujui',
+                            'preview' => 'Baik, permohonan bimbingan Tugas Akhir disetujui...',
+                            'text' => 'Baik, permohonan bimbingan Tugas Akhir disetujui. Silakan siapkan draf dan bahan diskusi.',
+                        ],
+                        [
+                            'category' => 'skripsi',
+                            'badge' => 'Tugas Akhir',
+                            'accent' => 'orange',
+                            'title' => 'Cek Revisi & Lanjut Tahap',
+                            'preview' => 'Draf sudah saya periksa. Silakan cek catatan revisi...',
+                            'text' => 'Draf sudah saya periksa. Silakan cek catatan revisi lengkap yang telah saya tambahkan di Logbook untuk melanjutkan ke tahap berikutnya.',
+                        ],
+                        [
+                            'category' => 'umum',
+                            'badge' => 'Umum',
+                            'accent' => 'slate',
+                            'title' => 'Jadwal Tatap Muka',
+                            'preview' => 'Silakan temui saya di ruang dosen FASILKOM pada jam kerja...',
+                            'text' => 'Silakan temui saya di ruang dosen FASILKOM pada jam operasional kerja untuk konsultasi.',
+                        ],
+                        [
+                            'category' => 'umum',
+                            'badge' => 'Umum',
+                            'accent' => 'slate',
+                            'title' => 'Tindak Lanjut Arahan',
+                            'preview' => 'Progres sudah baik. Silakan tindak lanjuti arahan...',
+                            'text' => 'Progres sudah baik. Silakan tindak lanjuti arahan yang telah diberikan dan kabari jika ada kendala.',
+                        ],
+                    ];
+                @endphp
+
                 <!-- Chat Input Section with Expandable Quick Templates Drawer -->
-                <div class="bg-slate-50 dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 shrink-0" x-data="{ showTemplates: false }">
+                <div class="bg-slate-50 dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 shrink-0" x-data="{ showTemplates: false, templateTab: '{{ $defaultTemplateTab }}' }">
 
                     <!-- Expandable Quick Templates Drawer (Inline, Never Clipped) -->
                     <div x-show="showTemplates" 
                          x-cloak 
                          x-transition:enter="transition ease-out duration-200"
                          x-transition:enter-start="opacity-0 max-h-0"
-                         x-transition:enter-end="opacity-100 max-h-64"
+                         x-transition:enter-end="opacity-100 max-h-80"
                          x-transition:leave="transition ease-in duration-150"
-                         x-transition:leave-start="opacity-100 max-h-64"
+                         x-transition:leave-start="opacity-100 max-h-80"
                          x-transition:leave-end="opacity-0 max-h-0"
                          class="border-b border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 overflow-hidden">
                         
@@ -172,74 +320,68 @@
                             </button>
                         </div>
 
+                        <div class="px-3 pt-2.5 pb-1.5 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-1.5">
+                            @foreach([
+                                ['key' => 'all', 'label' => 'Semua'],
+                                ['key' => 'perwalian', 'label' => 'Perwalian'],
+                                ['key' => 'mbkm', 'label' => 'MBKM'],
+                                ['key' => 'skripsi', 'label' => 'Tugas Akhir'],
+                            ] as $tab)
+                                <button type="button"
+                                    @click="templateTab = '{{ $tab['key'] }}'"
+                                    :class="templateTab === '{{ $tab['key'] }}' ? 'bg-orange-600 text-white border-orange-600' : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'"
+                                    class="h-7 px-2.5 rounded-lg border text-[11px] font-semibold transition-colors cursor-pointer">
+                                    {{ $tab['label'] }}
+                                </button>
+                            @endforeach
+                        </div>
+
                         <div class="p-3 max-h-56 overflow-y-auto custom-scrollbar grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            @if(auth()->user()->role === 'mahasiswa')
-                                <button type="button" @click="useTemplate('Yth. Bapak/Ibu, mohon izin mengonfirmasi permohonan bimbingan skripsi yang telah saya ajukan.'); showTemplates = false" 
-                                    class="text-left p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 hover:bg-orange-50 dark:hover:bg-orange-950/40 border border-slate-200/70 dark:border-slate-700/60 hover:border-orange-200 dark:hover:border-orange-500/30 transition-all flex items-start gap-2.5 group">
-                                    <span class="w-7 h-7 rounded-lg bg-orange-50 dark:bg-orange-950/50 text-orange-600 dark:text-orange-400 flex items-center justify-center shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg></span>
-                                    <div class="min-w-0">
-                                        <p class="text-xs font-bold text-slate-800 dark:text-slate-200 group-hover:text-orange-600 dark:group-hover:text-orange-400">Konfirmasi Bimbingan</p>
-                                        <p class="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">Yth. Bapak/Ibu, mohon izin mengonfirmasi...</p>
+                            @foreach($quickTemplates as $tpl)
+                                @php
+                                    $tplAccent = match ($tpl['accent']) {
+                                        'blue' => [
+                                            'icon' => 'bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400',
+                                            'badge' => 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60',
+                                        ],
+                                        'emerald' => [
+                                            'icon' => 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400',
+                                            'badge' => 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
+                                        ],
+                                        'orange' => [
+                                            'icon' => 'bg-orange-50 dark:bg-orange-950/50 text-orange-600 dark:text-orange-400',
+                                            'badge' => 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800/60',
+                                        ],
+                                        default => [
+                                            'icon' => 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300',
+                                            'badge' => 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+                                        ],
+                                    };
+                                @endphp
+                                <button type="button"
+                                    x-show="templateTab === 'all' || templateTab === '{{ $tpl['category'] }}' || '{{ $tpl['category'] }}' === 'umum'"
+                                    @click="useTemplate({{ \Illuminate\Support\Js::from($tpl['text']) }}); showTemplates = false"
+                                    class="text-left p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 hover:bg-orange-50 dark:hover:bg-orange-950/40 border border-slate-200/70 dark:border-slate-700/60 hover:border-orange-200 dark:hover:border-orange-500/30 transition-all flex items-start gap-2.5 group cursor-pointer">
+                                    <span class="w-7 h-7 rounded-lg {{ $tplAccent['icon'] }} flex items-center justify-center shrink-0">
+                                        @if($tpl['category'] === 'perwalian')
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                        @elseif($tpl['category'] === 'mbkm')
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                                        @elseif($tpl['category'] === 'skripsi')
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                                        @else
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path></svg>
+                                        @endif
+                                    </span>
+                                    <div class="min-w-0 flex-1">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <p class="text-xs font-bold text-slate-800 dark:text-slate-200 group-hover:text-orange-600 dark:group-hover:text-orange-400 truncate">{{ $tpl['title'] }}</p>
+                                            <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold border shrink-0 {{ $tplAccent['badge'] }}">{{ $tpl['badge'] }}</span>
+                                        </div>
+                                        <p class="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">{{ $tpl['preview'] }}</p>
                                     </div>
                                 </button>
-                                <button type="button" @click="useTemplate('Yth. Bapak/Ibu, draf revisi skripsi telah saya perbarui. Mohon berkenan meninjau kembali.'); showTemplates = false" 
-                                    class="text-left p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 hover:bg-orange-50 dark:hover:bg-orange-950/40 border border-slate-200/70 dark:border-slate-700/60 hover:border-orange-200 dark:hover:border-orange-500/30 transition-all flex items-start gap-2.5 group">
-                                    <span class="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg></span>
-                                    <div class="min-w-0">
-                                        <p class="text-xs font-bold text-slate-800 dark:text-slate-200 group-hover:text-orange-600 dark:group-hover:text-orange-400">Update Revisi</p>
-                                        <p class="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">Yth. Bapak/Ibu, draf revisi skripsi telah...</p>
-                                    </div>
-                                </button>
-                                <button type="button" @click="useTemplate('Yth. Bapak/Ibu, apakah ada waktu luang minggu ini untuk jadwal bimbingan tatap muka?'); showTemplates = false" 
-                                    class="text-left p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 hover:bg-orange-50 dark:hover:bg-orange-950/40 border border-slate-200/70 dark:border-slate-700/60 hover:border-orange-200 dark:hover:border-orange-500/30 transition-all flex items-start gap-2.5 group">
-                                    <span class="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg></span>
-                                    <div class="min-w-0">
-                                        <p class="text-xs font-bold text-slate-800 dark:text-slate-200 group-hover:text-orange-600 dark:group-hover:text-orange-400">Jadwal Bimbingan</p>
-                                        <p class="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">Yth. Bapak/Ibu, apakah ada waktu luang...</p>
-                                    </div>
-                                </button>
-                                <button type="button" @click="useTemplate('Yth. Bapak/Ibu, terima kasih atas bimbingan dan arahan yang telah diberikan.'); showTemplates = false" 
-                                    class="text-left p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 hover:bg-orange-50 dark:hover:bg-orange-950/40 border border-slate-200/70 dark:border-slate-700/60 hover:border-orange-200 dark:hover:border-orange-500/30 transition-all flex items-start gap-2.5 group">
-                                    <span class="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg></span>
-                                    <div class="min-w-0">
-                                        <p class="text-xs font-bold text-slate-800 dark:text-slate-200 group-hover:text-orange-600 dark:group-hover:text-orange-400">Ucapan Terima Kasih</p>
-                                        <p class="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">Yth. Bapak/Ibu, terima kasih atas bimbingan...</p>
-                                    </div>
-                                </button>
-                            @else
-                                <button type="button" @click="useTemplate('Baik, permohonan bimbingan disetujui. Silakan siapkan draf dan bahan diskusi.'); showTemplates = false" 
-                                    class="text-left p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 hover:bg-orange-50 dark:hover:bg-orange-950/40 border border-slate-200/70 dark:border-slate-700/60 hover:border-orange-200 dark:hover:border-orange-500/30 transition-all flex items-start gap-2.5 group">
-                                    <span class="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg></span>
-                                    <div class="min-w-0">
-                                        <p class="text-xs font-bold text-slate-800 dark:text-slate-200 group-hover:text-orange-600 dark:group-hover:text-orange-400">Bimbingan Disetujui</p>
-                                        <p class="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">Baik, permohonan bimbingan disetujui...</p>
-                                    </div>
-                                </button>
-                                <button type="button" @click="useTemplate('Draf sudah saya periksa. Silakan cek catatan revisi lengkap yang telah saya tambahkan di Logbook.'); showTemplates = false" 
-                                    class="text-left p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 hover:bg-orange-50 dark:hover:bg-orange-950/40 border border-slate-200/70 dark:border-slate-700/60 hover:border-orange-200 dark:hover:border-orange-500/30 transition-all flex items-start gap-2.5 group">
-                                    <span class="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg></span>
-                                    <div class="min-w-0">
-                                        <p class="text-xs font-bold text-slate-800 dark:text-slate-200 group-hover:text-orange-600 dark:group-hover:text-orange-400">Cek Revisi Logbook</p>
-                                        <p class="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">Draf sudah saya periksa. Silakan cek...</p>
-                                    </div>
-                                </button>
-                                <button type="button" @click="useTemplate('Silakan temui saya di ruang dosen FASILKOM pada jam operasional kerja untuk konsultasi.'); showTemplates = false" 
-                                    class="text-left p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 hover:bg-orange-50 dark:hover:bg-orange-950/40 border border-slate-200/70 dark:border-slate-700/60 hover:border-orange-200 dark:hover:border-orange-500/30 transition-all flex items-start gap-2.5 group">
-                                    <span class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg></span>
-                                    <div class="min-w-0">
-                                        <p class="text-xs font-bold text-slate-800 dark:text-slate-200 group-hover:text-orange-600 dark:group-hover:text-orange-400">Jadwal Tatap Muka</p>
-                                        <p class="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">Silakan temui saya di ruang dosen FASILKOM...</p>
-                                    </div>
-                                </button>
-                                <button type="button" @click="useTemplate('Progres bimbingan bagus. Silakan lanjutkan pengerjaan ke bab berikutnya.'); showTemplates = false" 
-                                    class="text-left p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 hover:bg-orange-50 dark:hover:bg-orange-950/40 border border-slate-200/70 dark:border-slate-700/60 hover:border-orange-200 dark:hover:border-orange-500/30 transition-all flex items-start gap-2.5 group">
-                                    <span class="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5"></path></svg></span>
-                                    <div class="min-w-0">
-                                        <p class="text-xs font-bold text-slate-800 dark:text-slate-200 group-hover:text-orange-600 dark:group-hover:text-orange-400">Lanjutkan Bab</p>
-                                        <p class="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">Progres bimbingan bagus. Silakan lanjutkan...</p>
-                                    </div>
-                                </button>
-                            @endif
+                            @endforeach
                         </div>
                     </div>
 
