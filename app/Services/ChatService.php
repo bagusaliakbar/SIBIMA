@@ -2,13 +2,16 @@
 
 namespace App\Services;
 
-use App\Models\Message;
-use App\Models\User;
-use App\Models\Thesis;
+use App\Models\AcademicAdvisor;
 use App\Models\ActivityLog;
+use App\Models\MbkmRegistration;
+use App\Models\Message;
+use App\Models\Thesis;
+use App\Models\User;
 use App\Notifications\GeneralNotification;
 use App\Events\MessageSent;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class ChatService
@@ -23,18 +26,72 @@ class ChatService
 
         if ($user->role === 'mahasiswa') {
             $thesis = Thesis::where('student_id', $user->id)->first();
-            $dosenIds = $thesis ? array_filter([$thesis->pembimbing1_id, $thesis->pembimbing2_id]) : [];
-            $query->where(function($q) use ($dosenIds) {
-                $q->whereIn('id', $dosenIds)->orWhereIn('role', ['admin', 'kaprodi']);
+            $allowedIds = $thesis ? array_filter([$thesis->pembimbing1_id, $thesis->pembimbing2_id]) : [];
+
+            if (Schema::hasTable('academic_advisors')) {
+                $paIds = AcademicAdvisor::where('student_id', $user->id)
+                    ->pluck('advisor_id')
+                    ->all();
+                $allowedIds = array_merge($allowedIds, $paIds);
+            }
+
+            if (Schema::hasTable('mbkm_registrations')) {
+                $mbkmIds = MbkmRegistration::where('student_id', $user->id)
+                    ->get(['supervisor_id', 'supervisor2_id', 'mitra_user_id'])
+                    ->flatMap(fn ($reg) => [$reg->supervisor_id, $reg->supervisor2_id, $reg->mitra_user_id])
+                    ->all();
+                $allowedIds = array_merge($allowedIds, $mbkmIds);
+            }
+
+            $allowedIds = array_values(array_unique(array_filter($allowedIds)));
+            $query->where(function ($q) use ($allowedIds) {
+                $q->whereIn('id', $allowedIds)->orWhereIn('role', ['admin', 'kaprodi']);
             });
         } elseif ($user->role === 'dosen') {
-            $studentIds = Thesis::where(function($q) use ($user) {
+            $studentIds = Thesis::where(function ($q) use ($user) {
                     $q->where('pembimbing1_id', $user->id)
-                      ->orWhere('pembimbing2_id', $user->id);
+                        ->orWhere('pembimbing2_id', $user->id);
                 })
                 ->where('status', '!=', 'completed')
-                ->pluck('student_id');
-            $query->where(function($q) use ($studentIds) {
+                ->pluck('student_id')
+                ->all();
+
+            if (Schema::hasTable('academic_advisors')) {
+                $paStudentIds = AcademicAdvisor::where('advisor_id', $user->id)
+                    ->pluck('student_id')
+                    ->all();
+                $studentIds = array_merge($studentIds, $paStudentIds);
+            }
+
+            if (Schema::hasTable('mbkm_registrations')) {
+                $mbkmStudentIds = MbkmRegistration::where(function ($q) use ($user) {
+                        $q->where('supervisor_id', $user->id)
+                            ->orWhere('supervisor2_id', $user->id);
+                    })
+                    ->pluck('student_id')
+                    ->all();
+                $studentIds = array_merge($studentIds, $mbkmStudentIds);
+            }
+
+            $studentIds = array_values(array_unique(array_filter($studentIds)));
+            $query->where(function ($q) use ($studentIds) {
+                $q->whereIn('id', $studentIds)->orWhereIn('role', ['admin', 'kaprodi']);
+            });
+        } elseif ($user->role === 'mitra') {
+            $studentIds = [];
+            if (Schema::hasTable('mbkm_registrations')) {
+                $studentIds = MbkmRegistration::where(function ($q) use ($user) {
+                        $q->where('mitra_user_id', $user->id)
+                            ->orWhere('supervisor2_id', $user->id);
+                    })
+                    ->pluck('student_id')
+                    ->filter()
+                    ->unique()
+                    ->values()
+                    ->all();
+            }
+
+            $query->where(function ($q) use ($studentIds) {
                 $q->whereIn('id', $studentIds)->orWhereIn('role', ['admin', 'kaprodi']);
             });
         }

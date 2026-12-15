@@ -1132,3 +1132,41 @@ test('perwalian analytics page enforces kaprodi/admin role and filters metrics a
         ->assertOk()
         ->assertSee('3.60');
 });
+
+test('mahasiswa assigned to dosen pa can open chat and message dosen pa without thesis', function () {
+    $advisor = User::factory()->create(['role' => 'dosen', 'is_active' => true]);
+    $assignedStudent = User::factory()->create(['role' => 'mahasiswa', 'is_active' => true]);
+    $unassignedStudent = User::factory()->create(['role' => 'mahasiswa', 'is_active' => true]);
+
+    AcademicAdvisor::create([
+        'student_id' => $assignedStudent->id,
+        'advisor_id' => $advisor->id,
+        'assigned_at' => now(),
+    ]);
+
+    $this->actingAs($assignedStudent)
+        ->get(route('chat.show', $advisor))
+        ->assertOk()
+        ->assertSee($advisor->name);
+
+    $this->actingAs($assignedStudent)
+        ->post(route('chat.store', $advisor), [
+            'message' => 'Selamat pagi Pak, mohon arahan perwalian KRS.',
+        ])
+        ->assertRedirect(route('chat.show', $advisor->id));
+
+    $this->actingAs($advisor)
+        ->get(route('chat.show', $assignedStudent))
+        ->assertOk()
+        ->assertSee('Selamat pagi Pak, mohon arahan perwalian KRS.');
+
+    $this->actingAs($advisor)
+        ->post(route('chat.store', $assignedStudent), [
+            'message' => 'Silakan ajukan KRS terlebih dahulu.',
+        ])
+        ->assertRedirect(route('chat.show', $assignedStudent->id));
+
+    $this->actingAs($unassignedStudent)
+        ->get(route('chat.show', $advisor))
+        ->assertForbidden();
+});
