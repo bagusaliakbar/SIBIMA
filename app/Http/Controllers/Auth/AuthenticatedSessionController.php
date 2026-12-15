@@ -55,6 +55,11 @@ class AuthenticatedSessionController extends Controller
         
         ActivityLog::log('Login', 'User berhasil login ke sistem.', 'Auth');
 
+        $intendedPath = parse_url((string) $request->session()->get('url.intended', ''), PHP_URL_PATH);
+        if (in_array($intendedPath, ['/', '/dashboard'], true)) {
+            $request->session()->forget('url.intended');
+        }
+
         return redirect()->intended(route('portal.index', absolute: false));
     }
 

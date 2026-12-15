@@ -64,4 +64,41 @@ class AuthenticationTest extends TestCase
         $this->assertGuest();
         $response->assertRedirect('/');
     }
+
+    public function test_login_ignores_generic_dashboard_intended_url_and_redirects_to_portal(): void
+    {
+        $user = User::factory()->create(['identifier' => '1234567891']);
+
+        $response = $this->withSession(['url.intended' => 'http://sibima.test/dashboard'])
+            ->post('/login', [
+                'username' => '1234567891',
+                'password' => 'password',
+            ]);
+
+        $this->assertAuthenticated();
+        $response->assertRedirect(route('portal.index', absolute: false));
+    }
+
+    public function test_login_preserves_deep_link_intended_url(): void
+    {
+        $user = User::factory()->create(['identifier' => '1234567892']);
+
+        $response = $this->withSession(['url.intended' => 'http://sibima.test/mbkm/bimbingan'])
+            ->post('/login', [
+                'username' => '1234567892',
+                'password' => 'password',
+            ]);
+
+        $this->assertAuthenticated();
+        $response->assertRedirect('http://sibima.test/mbkm/bimbingan');
+    }
+
+    public function test_authenticated_user_visiting_login_redirects_to_portal(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->get('/login');
+
+        $response->assertRedirect(route('portal.index'));
+    }
 }

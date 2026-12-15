@@ -237,7 +237,12 @@ class GithubAuthController extends Controller
 
             ActivityLog::log('Login GitHub', "User masuk menggunakan akun GitHub ({$email}).", 'Auth');
 
-            return redirect()->intended(route('dashboard', absolute: false));
+            $intendedPath = parse_url((string) $request->session()->get('url.intended', ''), PHP_URL_PATH);
+            if (in_array($intendedPath, ['/', '/dashboard'], true)) {
+                $request->session()->forget('url.intended');
+            }
+
+            return redirect()->intended(route('portal.index', absolute: false));
         }
 
         // 3. Unregistered email: store verified GitHub identity briefly and auto-fill Register page

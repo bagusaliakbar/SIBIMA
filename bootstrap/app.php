@@ -40,6 +40,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 : array_values(array_filter(array_map('trim', explode(',', $trustedProxies))))
         );
 
+        $middleware->redirectUsersTo(fn () => route('portal.index'));
         $middleware->alias([
             'role' => \App\Http\Middleware\RoleMiddleware::class,
         ]);
@@ -58,7 +59,7 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             $isAuthenticated = Auth::check();
-            $fallbackUrl = $isAuthenticated ? route('dashboard') : route('login');
+            $fallbackUrl = $isAuthenticated ? route('portal.index') : route('login');
             $previousUrl = (string) url()->previous();
             $logoutUrl = route('logout');
             $prevParsed = parse_url($previousUrl);

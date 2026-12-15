@@ -3,7 +3,7 @@
   "short_name": "SIBIMA",
   "description": "Sistem Informasi Bimbingan Mahasiswa Fakultas Ilmu Komputer Universitas Subang",
   "id": "/?source=pwa",
-  "start_url": "/dashboard",
+  "start_url": "/portal",
   "scope": "/",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
@@ -71,10 +71,10 @@
   ],
   "shortcuts": [
     {
-      "name": "Dashboard SIBIMA",
-      "short_name": "Dashboard",
-      "description": "Buka Dashboard Utama SIBIMA",
-      "url": "/dashboard",
+      "name": "Portal Modul SIBIMA",
+      "short_name": "Portal",
+      "description": "Buka Portal Modul SIBIMA",
+      "url": "/portal",
       "icons": [{ "src": "/icons/icon-96x96.png", "sizes": "96x96" }]
     },
     {

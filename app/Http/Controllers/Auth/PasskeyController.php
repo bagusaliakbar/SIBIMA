@@ -313,7 +313,7 @@ class PasskeyController extends Controller
 
         return response()->json([
             'ok' => true,
-            'redirect' => route('dashboard', absolute: false),
+            'redirect' => route('portal.index', absolute: false),
         ]);
     }
 }
