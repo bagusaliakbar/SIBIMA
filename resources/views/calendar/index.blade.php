@@ -6,23 +6,42 @@
                     ['label' => 'Kalender Akademik', 'route' => null]
                 ]" />
                 <h2 class="font-black text-xl sm:text-2xl text-slate-800 dark:text-slate-100 leading-tight tracking-tight flex items-center">
-                    Kalender Akademik Skripsi
+                    Kalender Akademik Terpadu
                 </h2>
             </div>
             
-            <div class="flex items-center w-full md:w-auto">
-                <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-4 px-3 sm:px-4 py-2 bg-white dark:bg-slate-800 rounded-2xl shadow-xs border border-slate-100 dark:border-slate-700 text-[11px] font-bold w-full md:w-auto">
+            <div class="flex flex-col sm:flex-row sm:items-center gap-3 w-full md:w-auto">
+                <div class="flex flex-wrap items-center gap-1.5" id="calendar-module-filters">
+                    <button type="button" data-module="all" class="cal-filter-btn h-8 px-3 rounded-xl text-[11px] font-bold border transition-colors cursor-pointer bg-orange-600 text-white border-orange-600">Semua</button>
+                    <button type="button" data-module="perwalian" class="cal-filter-btn h-8 px-3 rounded-xl text-[11px] font-bold border transition-colors cursor-pointer bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50">Perwalian</button>
+                    <button type="button" data-module="mbkm" class="cal-filter-btn h-8 px-3 rounded-xl text-[11px] font-bold border transition-colors cursor-pointer bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50">MBKM</button>
+                    <button type="button" data-module="skripsi" class="cal-filter-btn h-8 px-3 rounded-xl text-[11px] font-bold border transition-colors cursor-pointer bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50">Tugas Akhir</button>
+                </div>
+
+                <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 bg-white dark:bg-slate-800 rounded-2xl shadow-xs border border-slate-100 dark:border-slate-700 text-[11px] font-bold w-full md:w-auto">
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-sky-500 shrink-0"></span>
+                        <span class="text-slate-600 dark:text-slate-300">Perwalian</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-teal-500 shrink-0"></span>
+                        <span class="text-slate-600 dark:text-slate-300">Bimbingan MBKM</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0"></span>
+                        <span class="text-slate-600 dark:text-slate-300">Seminar MBKM</span>
+                    </div>
                     <div class="flex items-center gap-1.5">
                         <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
                         <span class="text-slate-600 dark:text-slate-300">Gelombang</span>
                     </div>
                     <div class="flex items-center gap-1.5">
                         <span class="w-2.5 h-2.5 rounded-full bg-violet-500 shrink-0"></span>
-                        <span class="text-slate-600 dark:text-slate-300">Bimbingan</span>
+                        <span class="text-slate-600 dark:text-slate-300">Bimbingan TA</span>
                     </div>
                     <div class="flex items-center gap-1.5">
                         <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
-                        <span class="text-slate-600 dark:text-slate-300">Seminar</span>
+                        <span class="text-slate-600 dark:text-slate-300">Seminar UP</span>
                     </div>
                     <div class="flex items-center gap-1.5">
                         <span class="w-2.5 h-2.5 rounded-full bg-blue-500 shrink-0"></span>
@@ -366,6 +385,7 @@
                     .replace(/'/g, '&#039;');
             }
 
+            var activeModuleFilter = 'all';
             var calendarEl = document.getElementById('calendar');
             var isMobile = window.innerWidth < 640;
 
@@ -400,7 +420,19 @@
                     minute: '2-digit',
                     hour12: false
                 },
-                events: '{{ route("calendar.events") }}',
+                events: function(fetchInfo, successCallback, failureCallback) {
+                    const params = new URLSearchParams({
+                        start: fetchInfo.startStr,
+                        end: fetchInfo.endStr,
+                        module: activeModuleFilter
+                    });
+                    fetch('{{ route("calendar.events") }}?' + params.toString(), {
+                        headers: { 'Accept': 'application/json' }
+                    })
+                    .then(r => r.json())
+                    .then(data => successCallback(data))
+                    .catch(err => failureCallback(err));
+                },
                 eventDidMount: function(info) {
                     const props = info.event.extendedProps || {};
                     const safeBg = escapeHtml(info.event.backgroundColor);
@@ -452,13 +484,32 @@
                     });
                 },
                 eventClick: function(info) {
-                    const id = info.event.id;
-                    if (id.startsWith('seminar_')) {
-                        // window.location.href = '/seminar-schedules/' + id.replace('seminar_', '');
+                    const url = info.event.extendedProps?.url;
+                    if (url) {
+                        window.location.href = url;
                     }
                 }
             });
             calendar.render();
+
+            document.querySelectorAll('.cal-filter-btn').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    activeModuleFilter = this.getAttribute('data-module') || 'all';
+                    document.querySelectorAll('.cal-filter-btn').forEach(function(b) {
+                        const isActive = b === btn;
+                        b.classList.toggle('bg-orange-600', isActive);
+                        b.classList.toggle('text-white', isActive);
+                        b.classList.toggle('border-orange-600', isActive);
+                        b.classList.toggle('bg-white', !isActive);
+                        b.classList.toggle('dark:bg-slate-800', !isActive);
+                        b.classList.toggle('text-slate-600', !isActive);
+                        b.classList.toggle('dark:text-slate-300', !isActive);
+                        b.classList.toggle('border-slate-200', !isActive);
+                        b.classList.toggle('dark:border-slate-700', !isActive);
+                    });
+                    calendar.refetchEvents();
+                });
+            });
 
             // Responsive view switch on window resize
             window.addEventListener('resize', function() {
