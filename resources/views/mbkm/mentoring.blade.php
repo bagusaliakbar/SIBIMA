@@ -187,15 +187,23 @@
                         @endforeach
                     </select>
 
-                    <div class="relative flex-1 min-w-[200px] max-w-sm">
-                        <input type="text" name="search" value="{{ $search }}" placeholder="Cari topik, lokasi, atau nama mahasiswa..."
-                               class="w-full h-10 pl-3.5 pr-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100">
+                    <div class="relative flex-1 min-w-[220px] max-w-sm">
+                        <span class="pointer-events-none absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 dark:text-slate-500">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                        </span>
+                        <input type="text" name="search" value="{{ $search }}"
+                               @input.debounce.400ms="$el.form.submit()"
+                               placeholder="Cari topik, lokasi, atau nama mahasiswa..."
+                               class="w-full h-10 pl-9 pr-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 focus:border-orange-500 focus:ring-orange-500">
+                        @if($search !== '')
+                            <button type="button"
+                                    @click="$el.previousElementSibling.value = ''; $el.form.submit()"
+                                    aria-label="Hapus pencarian"
+                                    class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                            </button>
+                        @endif
                     </div>
-
-                    <button type="submit"
-                            class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer">
-                        Filter
-                    </button>
 
                     @if($search !== '' || $statusFilter !== 'all')
                         <a href="{{ route('mbkm.mentoring.index', ['tab' => $activeTab]) }}"

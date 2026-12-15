@@ -119,17 +119,29 @@
 
             <div class="px-5 py-3.5 sm:px-6 border-t border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40">
                 <form method="GET" action="{{ route('mbkm.partners.index') }}" class="flex flex-wrap items-center gap-2.5">
-                    <input type="text" name="search" value="{{ $filters['search'] }}" placeholder="Cari nama mitra, kota, nomor MoU..."
-                           class="w-full sm:w-64 h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3.5">
-                    <select name="category" class="w-full sm:w-56 h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3">
+                    <div class="relative w-full sm:w-64">
+                        <span class="pointer-events-none absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 dark:text-slate-500">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                        </span>
+                        <input type="text" name="search" value="{{ $filters['search'] }}"
+                               @input.debounce.400ms="$el.form.submit()"
+                               placeholder="Cari nama mitra, kota, nomor MoU..."
+                               class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs pl-9 pr-9 focus:border-orange-500 focus:ring-orange-500">
+                        @if($filters['search'] !== '')
+                            <button type="button"
+                                    @click="$el.previousElementSibling.value = ''; $el.form.submit()"
+                                    aria-label="Hapus pencarian"
+                                    class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                            </button>
+                        @endif
+                    </div>
+                    <select name="category" onchange="this.form.submit()" class="w-full sm:w-56 h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs pl-3.5 pr-9 focus:border-orange-500 focus:ring-orange-500">
                         <option value="">Semua Kategori</option>
                         @foreach($categories as $cat)
                             <option value="{{ $cat }}" @selected($filters['category'] === $cat)>{{ $cat }}</option>
                         @endforeach
                     </select>
-                    <button type="submit" class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold cursor-pointer">
-                        Terapkan
-                    </button>
                     @if($filters['search'] !== '' || $filters['category'] !== '')
                         <a href="{{ route('mbkm.partners.index') }}" class="h-10 px-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center">Reset</a>
                     @endif
