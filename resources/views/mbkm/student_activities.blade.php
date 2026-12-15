@@ -98,7 +98,7 @@
                         <input type="hidden" name="status" value="{{ $filters['status'] }}">
                     @endif
                     <select name="period_id" onchange="this.form.submit()"
-                            class="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 px-3 focus:border-orange-500 focus:ring-orange-500">
+                            class="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 pl-3.5 pr-9 min-w-[165px] focus:border-orange-500 focus:ring-orange-500">
                         <option value="">Semua Periode</option>
                         @foreach($periods as $p)
                             <option value="{{ $p->id }}" @selected($filters['period_id'] === (string) $p->id)>{{ $p->name }}</option>

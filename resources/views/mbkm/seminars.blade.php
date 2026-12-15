@@ -190,7 +190,7 @@
                     <input type="hidden" name="stage" value="{{ $activeStage }}">
 
                     <select name="period_id" onchange="this.form.submit()"
-                            class="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 px-3">
+                            class="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 pl-3.5 pr-9 min-w-[165px]">
                         <option value="all" @selected($selectedPeriodId === null)>Semua Periode</option>
                         @foreach($periods as $p)
                             <option value="{{ $p->id }}" @selected((int) $selectedPeriodId === (int) $p->id)>{{ $p->name }}</option>
@@ -198,7 +198,7 @@
                     </select>
 
                     <select name="status" onchange="this.form.submit()"
-                            class="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 px-3">
+                            class="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 pl-3.5 pr-9 min-w-[165px]">
                         <option value="all" @selected($statusFilter === 'all')>Semua Status</option>
                         @foreach(\App\Models\MbkmSeminar::STATUSES as $k => $lbl)
                             <option value="{{ $k }}" @selected($statusFilter === $k)>{{ $lbl }}</option>
