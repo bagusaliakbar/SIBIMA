@@ -393,9 +393,14 @@
                                 {{-- 2. Mahasiswa & Program --}}
                                 <td class="py-4 px-4 align-top">
                                     <div class="flex items-start gap-3">
-                                        <span class="w-9 h-9 rounded-xl bg-orange-50 dark:bg-orange-950/50 border border-orange-200/80 dark:border-orange-800/60 text-orange-700 dark:text-orange-300 text-xs font-extrabold flex items-center justify-center shrink-0">
-                                            {{ $sInitials ?: 'M' }}
-                                        </span>
+                                        @if($item->student && ($item->student->avatar || ($item->student->has_avatar ?? false)))
+                                            <img src="{{ $item->student->avatar_url }}" alt="{{ $sName }}" loading="lazy"
+                                                 class="w-9 h-9 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0 shadow-2xs">
+                                        @else
+                                            <span class="w-9 h-9 rounded-xl bg-orange-50 dark:bg-orange-950/50 border border-orange-200/80 dark:border-orange-800/60 text-orange-700 dark:text-orange-300 text-xs font-extrabold flex items-center justify-center shrink-0">
+                                                {{ $sInitials ?: 'M' }}
+                                            </span>
+                                        @endif
                                         <div class="min-w-0 space-y-1">
                                             <p class="font-bold text-slate-800 dark:text-slate-100 leading-snug">{{ $sName }}</p>
                                             <div class="flex flex-wrap items-center gap-1.5">
@@ -596,9 +601,14 @@
                     <article class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs overflow-hidden">
                         <div class="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800">
                             <div class="flex items-start gap-3.5 min-w-0">
-                                <span class="w-10 h-10 rounded-xl bg-orange-50 dark:bg-orange-950/50 border border-orange-200/80 dark:border-orange-800/60 text-orange-700 dark:text-orange-300 text-xs font-extrabold flex items-center justify-center shrink-0">
-                                    {{ $sInitials ?: 'M' }}
-                                </span>
+                                @if($item->student && ($item->student->avatar || ($item->student->has_avatar ?? false)))
+                                    <img src="{{ $item->student->avatar_url }}" alt="{{ $sName }}" loading="lazy"
+                                         class="w-10 h-10 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0 shadow-2xs">
+                                @else
+                                    <span class="w-10 h-10 rounded-xl bg-orange-50 dark:bg-orange-950/50 border border-orange-200/80 dark:border-orange-800/60 text-orange-700 dark:text-orange-300 text-xs font-extrabold flex items-center justify-center shrink-0">
+                                        {{ $sInitials ?: 'M' }}
+                                    </span>
+                                @endif
                                 <div class="min-w-0 space-y-1">
                                     <div class="flex flex-wrap items-center gap-2">
                                         <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase {{ $item->stage === 'uas' ? 'bg-orange-100 text-orange-800 dark:bg-orange-950/60 dark:text-orange-300' : 'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300' }}">

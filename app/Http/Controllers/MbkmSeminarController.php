@@ -42,7 +42,7 @@ class MbkmSeminarController extends Controller
                 'registration.supervisor:id,name',
                 'registration.supervisor2:id,name,role',
                 'registration.mitraUser:id,name',
-                'student:id,name,identifier,study_program,entry_year',
+                'student' => fn ($q) => $q->selectRaw("id, name, identifier, study_program, entry_year, CASE WHEN avatar IS NOT NULL AND avatar != '' THEN 1 ELSE 0 END as has_avatar"),
                 'examiner:id,name',
                 'scheduler:id,name',
             ]);

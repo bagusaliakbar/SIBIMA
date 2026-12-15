@@ -47,7 +47,7 @@ class MbkmController extends Controller
         $scopedQuery = MbkmRegistration::query()
             ->with([
                 'academicPeriod:id,name,code',
-                'student:id,name,identifier,study_program,entry_year',
+                'student' => fn ($q) => $q->selectRaw("id, name, identifier, study_program, entry_year, CASE WHEN avatar IS NOT NULL AND avatar != '' THEN 1 ELSE 0 END as has_avatar"),
                 'supervisor:id,name,identifier',
                 'supervisor2:id,name,identifier,role',
                 'mitraUser:id,name',
@@ -303,7 +303,7 @@ class MbkmController extends Controller
         $scopedQuery = MbkmRegistration::query()
             ->with([
                 'academicPeriod:id,name,code',
-                'student:id,name,identifier,study_program,entry_year',
+                'student' => fn ($q) => $q->selectRaw("id, name, identifier, study_program, entry_year, CASE WHEN avatar IS NOT NULL AND avatar != '' THEN 1 ELSE 0 END as has_avatar"),
                 'supervisor:id,name,identifier',
                 'supervisor2:id,name,identifier,role',
                 'mitraUser:id,name',
@@ -493,7 +493,7 @@ class MbkmController extends Controller
 
         $registration->load([
             'academicPeriod',
-            'student:id,name,identifier,study_program,entry_year,email,phone_number',
+            'student' => fn ($q) => $q->selectRaw("id, name, identifier, study_program, entry_year, email, phone_number, CASE WHEN avatar IS NOT NULL AND avatar != '' THEN 1 ELSE 0 END as has_avatar"),
             'supervisor:id,name,identifier',
             'supervisor2:id,name,identifier,role',
             'mitraUser:id,name,email',

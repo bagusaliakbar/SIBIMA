@@ -65,9 +65,14 @@
             {{-- Identity Header --}}
             <div class="px-5 py-4 sm:px-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div class="flex items-center gap-3.5 min-w-0">
-                    <span class="w-11 h-11 rounded-xl bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-800/60 text-orange-700 dark:text-orange-300 text-sm font-bold flex items-center justify-center shrink-0">
-                        {{ $studentInitials ?: 'M' }}
-                    </span>
+                    @if($registration->student && ($registration->student->avatar || ($registration->student->has_avatar ?? false)))
+                        <img src="{{ $registration->student->avatar_url }}" alt="{{ $studentName }}" loading="lazy"
+                             class="w-11 h-11 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0 shadow-2xs">
+                    @else
+                        <span class="w-11 h-11 rounded-xl bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-800/60 text-orange-700 dark:text-orange-300 text-sm font-bold flex items-center justify-center shrink-0">
+                            {{ $studentInitials ?: 'M' }}
+                        </span>
+                    @endif
                     <div class="min-w-0">
                         <div class="flex flex-wrap items-center gap-2">
                             <h2 class="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100 truncate">{{ $studentName }}</h2>

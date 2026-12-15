@@ -192,13 +192,29 @@
                             @endphp
                             <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors">
                                 @if($user->role !== 'mahasiswa')
+                                    @php
+                                        $stName = $reg->student?->name ?? 'Mahasiswa';
+                                        $stInitials = collect(explode(' ', trim($stName)))->filter()->take(2)->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))->implode('');
+                                    @endphp
                                     <td class="px-5 py-3.5 whitespace-nowrap">
-                                        <div class="font-bold text-slate-800 dark:text-slate-100">{{ $reg->student?->name ?? '-' }}</div>
-                                        <div class="text-[11px] font-mono text-slate-500 dark:text-slate-400">
-                                            {{ $reg->student?->identifier ?? '-' }}
-                                            @if($reg->student?->study_program)
-                                                &middot; {{ $reg->student->study_program }}
+                                        <div class="flex items-center gap-3">
+                                            @if($reg->student && ($reg->student->avatar || ($reg->student->has_avatar ?? false)))
+                                                <img src="{{ $reg->student->avatar_url }}" alt="{{ $stName }}" loading="lazy"
+                                                     class="w-9 h-9 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0 shadow-2xs">
+                                            @else
+                                                <span class="w-9 h-9 rounded-xl bg-orange-50 dark:bg-orange-950/50 border border-orange-200/80 dark:border-orange-800/60 text-orange-700 dark:text-orange-300 text-xs font-extrabold flex items-center justify-center shrink-0">
+                                                    {{ $stInitials ?: 'M' }}
+                                                </span>
                                             @endif
+                                            <div>
+                                                <div class="font-bold text-slate-800 dark:text-slate-100">{{ $stName }}</div>
+                                                <div class="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                                                    {{ $reg->student?->identifier ?? '-' }}
+                                                    @if($reg->student?->study_program)
+                                                        &middot; {{ $reg->student->study_program }}
+                                                    @endif
+                                                </div>
+                                            </div>
                                         </div>
                                     </td>
                                 @endif
