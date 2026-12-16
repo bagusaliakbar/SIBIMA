@@ -235,7 +235,7 @@
                     <section class="p-5 sm:p-6 space-y-4">
                         <div class="text-sm font-semibold text-slate-900 dark:text-slate-100">
                             <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 mr-1.5">2 · F504 / F502 / F505</span>
-                            Apakah Anda telah mendapatkan pekerjaan ≤ 6 bulan / termasuk bekerja sebelum lulus?
+                            <span x-text="String(f8) === '3' ? 'Apakah Anda memulai wiraswasta ≤ 6 bulan / termasuk berwiraswasta sebelum lulus?' : 'Apakah Anda telah mendapatkan pekerjaan ≤ 6 bulan / termasuk bekerja sebelum lulus?'">Apakah Anda telah mendapatkan pekerjaan ≤ 6 bulan / termasuk bekerja sebelum lulus?</span>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                             @foreach (\App\Models\TracerStudyResponse::F504_OPTIONS as $code => $label)
@@ -251,7 +251,8 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                                    <span class="font-bold text-orange-600 dark:text-orange-400">[F502]</span> Dalam berapa bulan Anda mendapatkan pekerjaan?
+                                    <span class="font-bold text-orange-600 dark:text-orange-400">[F502]</span>
+                                    <span x-text="String(f8) === '3' ? 'Dalam berapa bulan setelah lulus Anda memulai wiraswasta?' : 'Dalam berapa bulan Anda mendapatkan pekerjaan?'">Dalam berapa bulan Anda mendapatkan pekerjaan?</span>
                                 </label>
                                 <div class="relative">
                                     <input type="number" name="f502" min="0" max="120" value="{{ old('f502', $response->f502) }}" placeholder="0"
