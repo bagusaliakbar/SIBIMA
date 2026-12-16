@@ -153,13 +153,68 @@ class TracerStudyController extends Controller
             ? round($employerAll->avg(fn (EmployerSatisfactionSurvey $s) => $s->averageScore()), 2)
             : 0.0;
 
+        $approvedCount = $allResponses->where('status', 'approved')->count();
+        $workingRespondents = $allResponses->whereIn('f8', [1, 3]);
+        $underSixMonthsCount = $workingRespondents->filter(function (TracerStudyResponse $r) {
+            $extra = is_array($r->extra_answers) ? $r->extra_answers : [];
+
+            return (string) ($extra['f504'] ?? '') === '1' || ($r->f502 !== null && $r->f502 <= 6);
+        })->count();
+        $underSixMonthsRate = $workingRespondents->isNotEmpty()
+            ? round(($underSixMonthsCount / $workingRespondents->count()) * 100, 1)
+            : 0.0;
+
+        $salaryList = $allResponses->pluck('f505')->filter(fn ($v) => $v !== null && $v > 0);
+        $avgSalary = $salaryList->isNotEmpty() ? (int) round($salaryList->avg()) : 0;
+
+        $f14Filled = $allResponses->filter(fn (TracerStudyResponse $r) => $r->f14 !== null);
+        $f14RelevantCount = $f14Filled->filter(fn (TracerStudyResponse $r) => in_array((int) $r->f14, [1, 2], true))->count();
+        $f14RelevantRate = $f14Filled->isNotEmpty()
+            ? round(($f14RelevantCount / $f14Filled->count()) * 100, 1)
+            : 0.0;
+
         $kpis = [
             'total_respondents' => $totalRespondents,
+            'approved_count' => $approvedCount,
             'iku_absorption_rate' => $ikuAbsorptionRate,
             'avg_waiting_months' => $avgWaitingMonths,
+            'under_six_months_rate' => $underSixMonthsRate,
+            'avg_salary' => $avgSalary,
+            'f14_relevant_rate' => $f14RelevantRate,
             'employer_count' => $employerCount,
             'employer_avg_score' => $employerAvgScore,
         ];
+
+        $competencyShortLabels = [
+            'etika' => 'Etika',
+            'keahlian' => 'Keahlian Ilmu',
+            'bahasa_inggris' => 'B. Inggris',
+            'teknologi_informasi' => 'Tek. Informasi',
+            'komunikasi' => 'Komunikasi',
+            'kerja_sama' => 'Kerja Sama',
+            'pengembangan_diri' => 'Peng. Diri',
+        ];
+        $competencyChart = [
+            'labels' => [],
+            'lulus' => [],
+            'kerja' => [],
+        ];
+        foreach (TracerStudyResponse::F17_COMPETENCIES as $key => $meta) {
+            $competencyChart['labels'][] = $competencyShortLabels[$key] ?? $meta['label'];
+            $lulusScores = $allResponses->map(function (TracerStudyResponse $r) use ($key, $meta) {
+                $val = $r->competencies[$key] ?? ($r->extra_answers[$meta['lulus_code']] ?? null);
+
+                return is_numeric($val) ? (float) $val : null;
+            })->filter(fn ($v) => $v !== null);
+            $kerjaScores = $allResponses->map(function (TracerStudyResponse $r) use ($meta) {
+                $val = $r->extra_answers[$meta['kerja_code']] ?? null;
+
+                return is_numeric($val) ? (float) $val : null;
+            })->filter(fn ($v) => $v !== null);
+
+            $competencyChart['lulus'][] = $lulusScores->isNotEmpty() ? round($lulusScores->avg(), 2) : 0;
+            $competencyChart['kerja'][] = $kerjaScores->isNotEmpty() ? round($kerjaScores->avg(), 2) : 0;
+        }
 
         $f8Chart = [
             'labels' => array_values(TracerStudyResponse::F8_OPTIONS),
@@ -207,6 +262,7 @@ class TracerStudyController extends Controller
             'f8Chart',
             'f14Chart',
             'employerAspectChart',
+            'competencyChart',
             'surveyYears',
             'graduationYears',
             'studyPrograms',
