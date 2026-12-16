@@ -69,7 +69,7 @@ class PortalController extends Controller
                     'is_locked' => $isLocked,
                     'lock_title' => $isLocked ? 'Anda Belum Berstatus Alumni' : null,
                     'lock_message' => $isLocked
-                        ? 'Modul Pengelolaan Alumni hanya dapat diakses oleh mahasiswa yang telah dinyatakan lulus (Yudisium disetujui, Tugas Akhir selesai, status PDDIKTI Lulus, atau terdaftar dalam basis data alumni).'
+                        ? 'Modul Pengelolaan Alumni hanya dapat diakses setelah status kelulusan Anda terverifikasi di sistem.'
                         : null,
                     'status_text' => ! $isAvailable
                         ? 'Sedang dalam pengembangan'

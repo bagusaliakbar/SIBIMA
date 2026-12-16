@@ -94,7 +94,7 @@
         x-data="{
             lockedModalOpen: @json((bool) session('alumni_locked', false)),
             lockedTitle: 'Anda Belum Berstatus Alumni',
-            lockedMessage: 'Modul Pengelolaan Alumni hanya dapat diakses oleh mahasiswa yang telah dinyatakan lulus (Yudisium disetujui, Tugas Akhir selesai, status PDDIKTI Lulus, atau terdaftar dalam basis data alumni).'
+            lockedMessage: 'Modul Pengelolaan Alumni hanya dapat diakses setelah status kelulusan Anda terverifikasi di sistem.'
         }"
     >
         @if(session('info'))
@@ -333,6 +333,12 @@
         <div
             x-show="lockedModalOpen"
             x-cloak
+            x-transition:enter="transition ease-out duration-200"
+            x-transition:enter-start="opacity-0"
+            x-transition:enter-end="opacity-100"
+            x-transition:leave="transition ease-in duration-150"
+            x-transition:leave-start="opacity-100"
+            x-transition:leave-end="opacity-0"
             @keydown.escape.window="lockedModalOpen = false"
             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
             role="dialog"
@@ -341,43 +347,71 @@
         >
             <div
                 @click.away="lockedModalOpen = false"
-                class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden"
+                x-transition:enter="transition ease-out duration-200"
+                x-transition:enter-start="opacity-0 scale-95 translate-y-2"
+                x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+                x-transition:leave="transition ease-in duration-150"
+                x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+                x-transition:leave-end="opacity-0 scale-95 translate-y-2"
+                class="relative w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden"
             >
-                <div class="p-6 space-y-4">
-                    <div class="flex items-start gap-3.5">
-                        <div class="w-11 h-11 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+                <button
+                    type="button"
+                    @click="lockedModalOpen = false"
+                    aria-label="Tutup dialog"
+                    class="absolute top-4 right-4 w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                </button>
+
+                <div class="px-6 pt-7 pb-6 space-y-5">
+                    <div class="flex flex-col items-center text-center">
+                        <div class="w-14 h-14 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 ring-4 ring-amber-50/70 dark:ring-amber-950/30 text-amber-600 dark:text-amber-400 flex items-center justify-center mb-4">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
                         </div>
-                        <div class="min-w-0 flex-1">
-                            <h3 id="alumni-locked-modal-title" class="text-base font-bold text-slate-800 dark:text-slate-100" x-text="lockedTitle"></h3>
-                            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed" x-text="lockedMessage"></p>
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60 mb-2">
+                            Khusus Lulusan
+                        </span>
+                        <h3 id="alumni-locked-modal-title" class="text-lg font-bold text-slate-800 dark:text-slate-100 tracking-tight" x-text="lockedTitle"></h3>
+                        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed max-w-sm" x-text="lockedMessage"></p>
+                    </div>
+
+                    <div class="rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/80 p-4 space-y-3">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            Syarat Aktivasi Otomatis
+                        </p>
+                        <div class="space-y-2.5">
+                            <div class="flex items-start gap-2.5">
+                                <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                <div class="text-xs leading-relaxed">
+                                    <span class="font-semibold text-slate-700 dark:text-slate-200">Yudisium / SKL Disetujui</span>
+                                    <span class="text-slate-500 dark:text-slate-400"> &mdash; Pengajuan kelulusan telah diverifikasi prodi.</span>
+                                </div>
+                            </div>
+                            <div class="flex items-start gap-2.5">
+                                <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                <div class="text-xs leading-relaxed">
+                                    <span class="font-semibold text-slate-700 dark:text-slate-200">Tugas Akhir Selesai</span>
+                                    <span class="text-slate-500 dark:text-slate-400"> &mdash; Seluruh tahapan skripsi telah dinyatakan rampung.</span>
+                                </div>
+                            </div>
+                            <div class="flex items-start gap-2.5">
+                                <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                <div class="text-xs leading-relaxed">
+                                    <span class="font-semibold text-slate-700 dark:text-slate-200">Status PDDIKTI Lulus</span>
+                                    <span class="text-slate-500 dark:text-slate-400"> &mdash; Tercatat lulus di Neo Feeder atau terdaftar di data alumni.</span>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 space-y-1.5">
-                        <p class="font-semibold text-slate-700 dark:text-slate-200">Modul ini aktif otomatis apabila salah satu syarat terpenuhi:</p>
-                        <ul class="list-disc list-inside space-y-1">
-                            <li>Pengajuan Yudisium / SKL telah disetujui.</li>
-                            <li>Status Tugas Akhir telah selesai.</li>
-                            <li>Status PDDIKTI tercatat <strong>Lulus</strong> atau terdaftar di basis data alumni.</li>
-                        </ul>
-                    </div>
-                </div>
-
-                <div class="px-6 py-4 bg-slate-50/70 dark:bg-slate-800/40 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2.5">
                     <button
                         type="button"
                         @click="lockedModalOpen = false"
-                        class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer"
+                        class="w-full h-11 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-sm font-semibold shadow-sm transition-colors cursor-pointer"
                     >
-                        Mengerti
+                        Saya Mengerti
                     </button>
-                    <a
-                        href="{{ route('portal.switch', 'skripsi') }}"
-                        class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center"
-                    >
-                        Ke Modul Tugas Akhir
-                    </a>
                 </div>
             </div>
         </div>
