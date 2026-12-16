@@ -182,6 +182,18 @@ class SatisfactionSurveyQuestion extends Model
         }
 
         if ($category === 'alumni') {
+            foreach (SatisfactionSurvey::ASPECTS as $key => $text) {
+                self::create([
+                    'category' => 'alumni',
+                    'section_title' => 'KUALITAS LAYANAN MANAJEMEN FAKULTAS',
+                    'question_key' => $key,
+                    'question_text' => $text,
+                    'scale_options' => self::DEFAULT_SCALE_OPTIONS,
+                    'sort_order' => $order++,
+                    'is_active' => true,
+                ]);
+            }
+
             foreach (SatisfactionSurvey::ALUMNI_ITEMS as $key => $text) {
                 self::create([
                     'category' => 'alumni',

@@ -148,10 +148,16 @@ class TracerStudyTest extends TestCase
         $this->actingAs($alumni)
             ->get('/tracer-study/survei-kepuasan/alumni/isi')
             ->assertOk()
+            ->assertSee('KUALITAS LAYANAN MANAJEMEN FAKULTAS')
             ->assertSee('SEGI INPUT, PROSES, DAN HASIL/MANFAAT YANG DIDAPATKAN')
             ->assertSee('Input (SDM/ dana/ sarpras/ informasi)');
         $this->actingAs($alumni)->post('/tracer-study/survei-kepuasan/alumni', [
             'answers' => [
+                'score_reliability' => 4,
+                'score_responsiveness' => 4,
+                'score_assurance' => 3,
+                'score_empathy' => 4,
+                'score_tangibles' => 4,
                 'alumni_input' => 4,
                 'alumni_proses' => 3,
                 'alumni_hasil_manfaat' => 4,
