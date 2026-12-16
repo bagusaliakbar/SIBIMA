@@ -80,7 +80,7 @@
                                                 <div class="min-w-0 flex-1">
                                                     <div class="flex items-center justify-between gap-2">
                                                         <p class="text-xs font-bold leading-tight">{{ $mod['name'] }}</p>
-                                                        @if(in_array($mod['key'], ['alumni', 'tracer_study'], true) && $topbarUser && ! $topbarUser->isAlumniEligible())
+                                                        @if($mod['key'] === 'alumni' && $topbarUser && ! $topbarUser->isAlumniEligible())
                                                             <span class="px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60 text-[10px] font-semibold shrink-0">Khusus Lulusan</span>
                                                         @endif
                                                     </div>

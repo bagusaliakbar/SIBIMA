@@ -32,13 +32,11 @@ class TracerStudyTest extends TestCase
         $activeStudent = $this->createUser('mahasiswa');
         $this->actingAs($activeStudent)
             ->get('/portal/switch/tracer_study')
-            ->assertRedirect('/portal')
-            ->assertSessionHas('alumni_locked', true);
+            ->assertRedirect('/tracer-study/survei-pengguna');
 
         $this->actingAs($activeStudent)
-            ->get('/tracer-study')
-            ->assertRedirect('/portal')
-            ->assertSessionHas('alumni_locked', true);
+            ->get('/tracer-study/kuesioner')
+            ->assertRedirect('/tracer-study/survei-pengguna');
 
         $graduatedStudent = $this->createUser('mahasiswa', ['pddikti_status' => 'Lulus']);
         $this->actingAs($graduatedStudent)
@@ -60,7 +58,9 @@ class TracerStudyTest extends TestCase
         $this->actingAs($dosen)
             ->get('/tracer-study/survei-pengguna')
             ->assertOk()
-            ->assertSee('Survei Kepuasan')
+            ->assertSee('Survei Kepuasan Mahasiswa Terhadap Manajemen')
+            ->assertSee('Survei Kepuasan Dosen Terhadap Layanan Manajemen Fakultas')
+            ->assertSee('Survei Kepuasan Pengguna Lulusan Terhadap Manajemen Fakultas')
             ->assertDontSee('Rekap Tracer Study');
 
         foreach (['kaprodi', 'admin'] as $role) {
@@ -78,10 +78,50 @@ class TracerStudyTest extends TestCase
         $mitra = $this->createUser('mitra');
         $this->actingAs($mitra)
             ->get('/portal/switch/tracer_study')
-            ->assertForbidden();
-        $this->actingAs($mitra)
-            ->get('/tracer-study')
-            ->assertForbidden();
+            ->assertRedirect('/tracer-study/survei-pengguna');
+    }
+
+    public function test_role_based_satisfaction_survey_permissions_and_public_forms(): void
+    {
+        $scores = [
+            'score_reliability' => 4,
+            'score_responsiveness' => 4,
+            'score_assurance' => 3,
+            'score_empathy' => 4,
+            'score_tangibles' => 4,
+            'feedback' => 'Layanan baik.',
+        ];
+
+        $dosen = $this->createUser('dosen');
+        $this->actingAs($dosen)->post('/tracer-study/survei-kepuasan/dosen', $scores)->assertRedirect('/tracer-study/survei-pengguna');
+        $this->actingAs($dosen)->post('/tracer-study/survei-kepuasan/mahasiswa', $scores)->assertForbidden();
+        $this->actingAs($dosen)->post('/tracer-study/survei-kepuasan/mitra', $scores)->assertForbidden();
+        $this->actingAs($dosen)->post('/tracer-study/survei-kepuasan/alumni', $scores)->assertForbidden();
+
+        $activeStudent = $this->createUser('mahasiswa');
+        $this->actingAs($activeStudent)->post('/tracer-study/survei-kepuasan/mahasiswa', $scores)->assertRedirect('/tracer-study/survei-pengguna');
+        $this->actingAs($activeStudent)->post('/tracer-study/survei-kepuasan/dosen', $scores)->assertForbidden();
+        $this->actingAs($activeStudent)->post('/tracer-study/survei-kepuasan/alumni', $scores)->assertForbidden();
+
+        $alumni = $this->createUser('mahasiswa', ['pddikti_status' => 'Lulus']);
+        $this->actingAs($alumni)->post('/tracer-study/survei-kepuasan/alumni', $scores)->assertRedirect('/tracer-study/survei-pengguna');
+        $this->actingAs($alumni)->post('/tracer-study/survei-kepuasan/mahasiswa', $scores)->assertForbidden();
+        $this->actingAs($alumni)->post('/tracer-study/survei-kepuasan/dosen', $scores)->assertForbidden();
+
+        $mitra = $this->createUser('mitra');
+        $this->actingAs($mitra)->post('/tracer-study/survei-kepuasan/mitra', $scores)->assertRedirect('/tracer-study/survei-pengguna');
+        $this->actingAs($mitra)->post('/tracer-study/survei-kepuasan/dosen', $scores)->assertForbidden();
+
+        $this->get('/survei-kepuasan/tendik')->assertOk()->assertSee('Tenaga Pendidikan');
+        $this->post('/survei-kepuasan/tendik', array_merge($scores, [
+            'respondent_name' => 'Staf Akademik',
+            'respondent_unit' => 'BAAK Fasilkom',
+        ]))->assertRedirect('/survei-kepuasan/tendik');
+
+        $this->assertDatabaseHas('satisfaction_surveys', [
+            'category' => 'tendik',
+            'respondent_name' => 'Staf Akademik',
+        ]);
     }
 
     public function test_graduated_student_submits_questionnaire_and_syncs_alumni_profile(): void

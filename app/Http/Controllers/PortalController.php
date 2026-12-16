@@ -27,7 +27,7 @@ class PortalController extends Controller
         $lastModule = ($lastModuleKey
             && isset($configuredModules[$lastModuleKey])
             && ($configuredModules[$lastModuleKey]['is_available'] ?? false)
-            && (! in_array($lastModuleKey, ['alumni', 'tracer_study'], true) || $isAlumniEligible)
+            && ($lastModuleKey !== 'alumni' || $isAlumniEligible)
             && in_array($role, $configuredModules[$lastModuleKey]['roles'] ?? [], true))
             ? $configuredModules[$lastModuleKey]
             : null;
@@ -63,14 +63,14 @@ class PortalController extends Controller
                 };
 
                 $isAvailable = (bool) ($mod['is_available'] ?? false);
-                $isLocked = $isAvailable && in_array($mod['key'], ['alumni', 'tracer_study'], true) && ! $isAlumniEligible;
+                $isLocked = $isAvailable && $mod['key'] === 'alumni' && ! $isAlumniEligible;
 
                 return array_merge($mod, [
                     'is_available' => $isAvailable,
                     'is_locked' => $isLocked,
                     'lock_title' => $isLocked ? 'Anda Belum Berstatus Alumni' : null,
                     'lock_message' => $isLocked
-                        ? "Modul {$mod['name']} hanya dapat diakses setelah status kelulusan Anda terverifikasi di sistem."
+                        ? 'Modul Pengelolaan Alumni hanya dapat diakses setelah status kelulusan Anda terverifikasi di sistem.'
                         : null,
                     'status_text' => ! $isAvailable
                         ? 'Sedang dalam pengembangan'
@@ -108,17 +108,17 @@ class PortalController extends Controller
                 ->with('info', "Modul {$target['name']} segera hadir (Coming Soon).");
         }
 
-        if (in_array($module, ['alumni', 'tracer_study'], true) && ! $user->isAlumniEligible()) {
+        if ($module === 'alumni' && ! $user->isAlumniEligible()) {
             return redirect()->route('portal.index')
                 ->with('alumni_locked', true)
-                ->with('info', "Modul {$target['name']} hanya aktif bagi mahasiswa yang sudah dinyatakan lulus / menjadi alumni.");
+                ->with('info', 'Modul Pengelolaan Alumni hanya aktif bagi mahasiswa yang sudah dinyatakan lulus / menjadi alumni.');
         }
 
         $request->session()->put('active_module', $module);
         cookie()->queue('sibima_last_module', $module, 60 * 24 * 30);
 
         if ($module === 'tracer_study') {
-            if ($user->role === 'dosen') {
+            if (in_array($user->role, ['dosen', 'mitra'], true) || ($user->role === 'mahasiswa' && ! $user->isAlumniEligible())) {
                 return redirect()->route('tracer-study.employer-surveys');
             }
             if ($user->role === 'mahasiswa') {

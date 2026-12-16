@@ -19,6 +19,13 @@ Route::get('/survei-pengguna-lulusan', [App\Http\Controllers\TracerStudyControll
 Route::post('/survei-pengguna-lulusan', [App\Http\Controllers\TracerStudyController::class, 'submitPublicEmployerSurvey'])
     ->middleware('throttle:10,1')
     ->name('tracer-study.employer-survey.submit');
+Route::get('/survei-kepuasan/{category}', [App\Http\Controllers\TracerStudyController::class, 'publicCategorySurveyForm'])
+    ->whereIn('category', ['tendik', 'mitra'])
+    ->name('tracer-study.satisfaction.public');
+Route::post('/survei-kepuasan/{category}', [App\Http\Controllers\TracerStudyController::class, 'submitPublicCategorySurvey'])
+    ->whereIn('category', ['tendik', 'mitra'])
+    ->middleware('throttle:10,1')
+    ->name('tracer-study.satisfaction.public.submit');
 Route::get('/akses/{secret}', [App\Http\Controllers\MaintenanceModeController::class, 'bypass'])
     ->middleware('throttle:10,1')
     ->name('maintenance.bypass');
@@ -539,6 +546,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/tracer-study/kuesioner', [App\Http\Controllers\TracerStudyController::class, 'questionnaire'])->name('tracer-study.questionnaire');
     Route::post('/tracer-study/kuesioner', [App\Http\Controllers\TracerStudyController::class, 'submitQuestionnaire'])->name('tracer-study.questionnaire.submit');
     Route::get('/tracer-study/survei-pengguna', [App\Http\Controllers\TracerStudyController::class, 'employerSurveys'])->name('tracer-study.employer-surveys');
+    Route::post('/tracer-study/survei-kepuasan/{category}', [App\Http\Controllers\TracerStudyController::class, 'submitSatisfactionSurvey'])->name('tracer-study.satisfaction.submit');
     Route::delete('/tracer-study/survei-pengguna/{survey}', [App\Http\Controllers\TracerStudyController::class, 'destroyEmployerSurvey'])->name('tracer-study.employer-surveys.destroy');
     Route::post('/tracer-study/import', [App\Http\Controllers\TracerStudyController::class, 'importExcel'])->name('tracer-study.import');
     Route::get('/tracer-study/import-template', [App\Http\Controllers\TracerStudyController::class, 'downloadImportTemplate'])->name('tracer-study.import-template');

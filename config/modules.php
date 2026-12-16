@@ -62,7 +62,7 @@ return [
             'badge' => 'Aktif v1.0',
             'accent' => 'amber',
             'is_available' => true,
-            'roles' => ['mahasiswa', 'dosen', 'kaprodi', 'admin'],
+            'roles' => ['mahasiswa', 'dosen', 'kaprodi', 'admin', 'mitra'],
         ],
         'executive' => [
             'key' => 'executive',

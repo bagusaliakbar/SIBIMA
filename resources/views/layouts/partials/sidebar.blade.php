@@ -49,11 +49,13 @@
                         $activeModule = $resolvedActiveModule ?? 'skripsi';
                         $activeModuleConfig = config("modules.items.{$activeModule}") ?? config('modules.items.skripsi');
                         $moduleHomeRoute = $activeModuleConfig['route'] ?? 'dashboard';
+                        $sidebarUserRole = Auth::user()->role ?? 'mahasiswa';
+                        $isGraduatedStudent = ($sidebarUserRole === 'mahasiswa') && Auth::user()->isAlumniEligible();
                         if ($activeModule === 'tracer_study') {
-                            $moduleHomeRoute = match (Auth::user()->role ?? 'mahasiswa') {
-                                'dosen' => 'tracer-study.employer-surveys',
-                                'mahasiswa' => 'tracer-study.questionnaire',
-                                default => 'tracer-study.index',
+                            $moduleHomeRoute = match (true) {
+                                $isGraduatedStudent => 'tracer-study.questionnaire',
+                                in_array($sidebarUserRole, ['admin', 'kaprodi'], true) => 'tracer-study.index',
+                                default => 'tracer-study.employer-surveys',
                             };
                         }
                         $isModuleHomeActive = match ($activeModule) {
@@ -65,7 +67,7 @@
                             'sistem' => request()->routeIs('system-management.*'),
                             default => request()->routeIs('dashboard'),
                         };
-                        $hideGeneralMenu = $activeModule === 'tracer_study' && (Auth::user()->role ?? '') === 'dosen';
+                        $hideGeneralMenu = $activeModule === 'tracer_study' && (in_array($sidebarUserRole, ['dosen', 'mitra'], true) || ($sidebarUserRole === 'mahasiswa' && ! $isGraduatedStudent));
                     @endphp
 
                     @if(! $hideGeneralMenu)
@@ -768,14 +770,14 @@
                             <div class="sidebar-section-divider hidden w-6 h-0.5 bg-white/10 rounded-full mx-auto my-2" title="Tracer Study"></div>
                         </div>
                         <nav class="space-y-1 mb-10">
-                            @if($tracerRole === 'dosen')
+                            @if(in_array($tracerRole, ['dosen', 'mitra'], true) || ($tracerRole === 'mahasiswa' && ! $isGraduatedStudent))
                                 <a href="{{ route('tracer-study.employer-surveys') }}"
                                    data-tooltip="Survei Kepuasan" title="Survei Kepuasan"
                                    class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('tracer-study.employer-surveys') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
                                     <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('tracer-study.employer-surveys') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
                                     <span class="sidebar-text">Survei Kepuasan</span>
                                 </a>
-                            @elseif($tracerRole === 'mahasiswa')
+                            @elseif($isGraduatedStudent)
                                 <a href="{{ route('tracer-study.questionnaire') }}"
                                    data-tooltip="Tracer Study" title="Tracer Study"
                                    class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('tracer-study.questionnaire') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">

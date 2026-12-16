@@ -7,6 +7,7 @@ use App\Exports\TracerStudyKemdiktiExport;
 use App\Models\AlumniProfile;
 use App\Models\EmployerSatisfactionSurvey;
 use App\Models\Graduation;
+use App\Models\SatisfactionSurvey;
 use App\Models\TracerStudyResponse;
 use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -24,20 +25,24 @@ class TracerStudyController extends Controller
     private function ensureModuleAccess(): User
     {
         $user = Auth::user();
-        $allowedRoles = config('modules.items.tracer_study.roles', ['mahasiswa', 'dosen', 'kaprodi', 'admin']);
+        $allowedRoles = config('modules.items.tracer_study.roles', ['mahasiswa', 'dosen', 'kaprodi', 'admin', 'mitra']);
         if (! $user || ! in_array($user->role, $allowedRoles, true)) {
-            abort(403, 'Anda tidak memiliki akses ke modul Tracer Study.');
-        }
-
-        if ($user->role === 'mahasiswa' && ! $user->isAlumniEligible()) {
-            throw new HttpResponseException(
-                redirect()->route('portal.index')
-                    ->with('alumni_locked', true)
-                    ->with('info', 'Modul Tracer Study & Survei Kepuasan hanya aktif bagi mahasiswa yang sudah dinyatakan lulus / menjadi alumni.')
-            );
+            abort(403, 'Anda tidak memiliki akses ke modul Tracer Study & Survei Kepuasan.');
         }
 
         return $user;
+    }
+
+    private function canFillSatisfactionCategory(User $user, string $category): bool
+    {
+        return match ($category) {
+            'mahasiswa' => $user->role === 'mahasiswa' && ! $user->isAlumniEligible(),
+            'dosen' => $user->role === 'dosen',
+            'tendik' => in_array($user->role, ['tendik', 'staff'], true),
+            'mitra' => $user->role === 'mitra',
+            'alumni' => $user->role === 'mahasiswa' && $user->isAlumniEligible(),
+            default => false,
+        };
     }
 
     private function ensureManager(): User
@@ -86,7 +91,7 @@ class TracerStudyController extends Controller
     public function index(Request $request)
     {
         $user = $this->ensureModuleAccess();
-        if ($user->role === 'dosen') {
+        if (in_array($user->role, ['dosen', 'mitra'], true) || ($user->role === 'mahasiswa' && ! $user->isAlumniEligible())) {
             return redirect()->route('tracer-study.employer-surveys');
         }
         if ($user->role === 'mahasiswa') {
@@ -180,6 +185,10 @@ class TracerStudyController extends Controller
         if ($user->role !== 'mahasiswa') {
             abort(403, 'Pengisian kuesioner mandiri hanya untuk akun mahasiswa/alumni.');
         }
+        if (! $user->isAlumniEligible()) {
+            return redirect()->route('tracer-study.employer-surveys')
+                ->with('info', 'Kuesioner Tracer Study hanya dapat diisi setelah Anda dinyatakan lulus / menjadi alumni.');
+        }
 
         $currentYear = (int) date('Y');
         $nim = $user->identifier ?: ('USR-' . $user->id);
@@ -224,6 +233,9 @@ class TracerStudyController extends Controller
         $user = $this->ensureModuleAccess();
         if ($user->role !== 'mahasiswa') {
             abort(403, 'Pengisian kuesioner mandiri hanya untuk akun mahasiswa/alumni.');
+        }
+        if (! $user->isAlumniEligible()) {
+            abort(403, 'Kuesioner Tracer Study hanya dapat diisi oleh mahasiswa yang sudah lulus / alumni.');
         }
 
         $validated = $request->validate([
@@ -431,6 +443,49 @@ class TracerStudyController extends Controller
             ->withQueryString();
 
         $publicEmployerUrl = route('tracer-study.employer-survey.public');
+        $currentYear = (int) date('Y');
+        $allCategorySurveys = SatisfactionSurvey::all()->groupBy('category');
+        $userSubmittedCategories = SatisfactionSurvey::where('user_id', $user->id)
+            ->where('survey_year', $currentYear)
+            ->pluck('category')
+            ->all();
+
+        $surveyCards = [];
+        foreach (SatisfactionSurvey::CATEGORIES as $key => $meta) {
+            if ($key === 'pengguna_lulusan') {
+                $count = $totalSurveys;
+                $avgScore = $totalSurveys > 0
+                    ? round($all->avg(fn (EmployerSatisfactionSurvey $s) => $s->averageScore()), 2)
+                    : 0.0;
+                $publicUrl = $publicEmployerUrl;
+            } else {
+                $catCollection = $allCategorySurveys->get($key, collect());
+                $count = $catCollection->count();
+                $avgScore = $count > 0
+                    ? round($catCollection->avg(fn (SatisfactionSurvey $s) => $s->averageScore()), 2)
+                    : 0.0;
+                $publicUrl = in_array($key, ['tendik', 'mitra'], true)
+                    ? route('tracer-study.satisfaction.public', $key)
+                    : null;
+            }
+
+            $surveyCards[] = [
+                'key' => $key,
+                'number' => $meta['number'],
+                'title' => $meta['title'],
+                'target_label' => $meta['target_label'],
+                'description' => $meta['description'],
+                'count' => $count,
+                'avg_score' => $avgScore,
+                'can_fill' => $this->canFillSatisfactionCategory($user, $key),
+                'already_submitted' => in_array($key, $userSubmittedCategories, true),
+                'public_url' => $publicUrl,
+            ];
+        }
+
+        $categoryResponses = $canManage
+            ? SatisfactionSurvey::query()->latest('submitted_at')->latest('id')->limit(50)->get()
+            : collect();
 
         return view('tracer-study.employer_surveys', compact(
             'user',
@@ -438,8 +493,92 @@ class TracerStudyController extends Controller
             'totalSurveys',
             'lkpsTable',
             'surveys',
-            'publicEmployerUrl'
+            'publicEmployerUrl',
+            'surveyCards',
+            'categoryResponses'
         ));
+    }
+
+    public function submitSatisfactionSurvey(Request $request, string $category)
+    {
+        $user = $this->ensureModuleAccess();
+        if (! array_key_exists($category, SatisfactionSurvey::CATEGORIES) || $category === 'pengguna_lulusan') {
+            abort(404);
+        }
+
+        if (! $this->canFillSatisfactionCategory($user, $category)) {
+            abort(403, 'Anda tidak memiliki akses untuk mengisi kategori survei kepuasan ini.');
+        }
+
+        $validated = $request->validate([
+            'score_reliability' => ['required', 'integer', 'min:1', 'max:4'],
+            'score_responsiveness' => ['required', 'integer', 'min:1', 'max:4'],
+            'score_assurance' => ['required', 'integer', 'min:1', 'max:4'],
+            'score_empathy' => ['required', 'integer', 'min:1', 'max:4'],
+            'score_tangibles' => ['required', 'integer', 'min:1', 'max:4'],
+            'feedback' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $currentYear = (int) date('Y');
+        SatisfactionSurvey::updateOrCreate(
+            [
+                'category' => $category,
+                'survey_year' => $currentYear,
+                'user_id' => $user->id,
+            ],
+            array_merge($validated, [
+                'respondent_name' => $user->name,
+                'respondent_identifier' => $user->identifier,
+                'respondent_unit' => $user->study_program ?: 'Fasilkom UNSUB',
+                'submitted_at' => now(),
+            ])
+        );
+
+        $title = SatisfactionSurvey::CATEGORIES[$category]['title'];
+
+        return redirect()
+            ->route('tracer-study.employer-surveys')
+            ->with('success', "Terima kasih! Respon Anda untuk {$title} berhasil disimpan.");
+    }
+
+    public function publicCategorySurveyForm(string $category)
+    {
+        if (! in_array($category, ['tendik', 'mitra'], true)) {
+            abort(404);
+        }
+
+        $meta = SatisfactionSurvey::CATEGORIES[$category];
+
+        return view('tracer-study.public_category_form', compact('category', 'meta'));
+    }
+
+    public function submitPublicCategorySurvey(Request $request, string $category)
+    {
+        if (! in_array($category, ['tendik', 'mitra'], true)) {
+            abort(404);
+        }
+
+        $validated = $request->validate([
+            'respondent_name' => ['required', 'string', 'max:180'],
+            'respondent_identifier' => ['nullable', 'string', 'max:80'],
+            'respondent_unit' => ['required', 'string', 'max:150'],
+            'score_reliability' => ['required', 'integer', 'min:1', 'max:4'],
+            'score_responsiveness' => ['required', 'integer', 'min:1', 'max:4'],
+            'score_assurance' => ['required', 'integer', 'min:1', 'max:4'],
+            'score_empathy' => ['required', 'integer', 'min:1', 'max:4'],
+            'score_tangibles' => ['required', 'integer', 'min:1', 'max:4'],
+            'feedback' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        SatisfactionSurvey::create(array_merge($validated, [
+            'category' => $category,
+            'survey_year' => (int) date('Y'),
+            'submitted_at' => now(),
+        ]));
+
+        return redirect()
+            ->route('tracer-study.satisfaction.public', $category)
+            ->with('success', 'Terima kasih! Penilaian survei kepuasan Anda telah tersimpan.');
     }
 
     public function destroyEmployerSurvey(EmployerSatisfactionSurvey $survey)
