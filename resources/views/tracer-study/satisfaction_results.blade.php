@@ -33,7 +33,7 @@
                     </div>
                     <h1 class="text-base sm:text-xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">Hasil Survei Kepuasan</h1>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                        Rekapitulasi lengkap hasil survei kepuasan 6 pemangku kepentingan per semester, rincian indikator dosen, dan Tabel 8.e.2 LKPS.
+                        Rekapitulasi lengkap hasil survei kepuasan seluruh pemangku kepentingan per semester, rincian indikator dosen, dan Tabel 8.e.2 LKPS.
                     </p>
                 </div>
 
@@ -77,7 +77,7 @@
             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
                 <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Total Responden Survei</p>
                 <p class="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1">{{ number_format($totalAllRespondents) }}</p>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Gabungan 6 kategori survei</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Gabungan seluruh kategori survei</p>
             </div>
             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
                 <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Indeks Kepuasan Global</p>
@@ -85,7 +85,7 @@
                 <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Rata-rata seluruh pemangku kepentingan</p>
             </div>
             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-                <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Layanan Manajemen (Kat. 1&ndash;5)</p>
+                <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Layanan Manajemen &amp; Pendidikan</p>
                 <p class="text-2xl font-bold text-orange-600 dark:text-orange-400 mt-1">{{ number_format($categorySurveyCount) }}</p>
                 <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Mahasiswa, Dosen, Tendik, Mitra, Alumni</p>
             </div>
@@ -353,7 +353,7 @@
         @if($selectedCategory !== 'pengguna_lulusan')
             <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
                 <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800">
-                    <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Daftar Responden Survei Kepuasan Layanan Manajemen (Kategori 1&ndash;5)</h2>
+                    <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Daftar Responden Survei Kepuasan Layanan Manajemen &amp; Pendidikan</h2>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left border-collapse text-xs">

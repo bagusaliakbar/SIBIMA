@@ -39,7 +39,7 @@ class TracerStudyController extends Controller
     private function canFillSatisfactionCategory(User $user, string $category): bool
     {
         return match ($category) {
-            'mahasiswa' => $user->role === 'mahasiswa' && ! $user->isAlumniEligible(),
+            'mahasiswa', 'mahasiswa_pendidikan' => $user->role === 'mahasiswa' && ! $user->isAlumniEligible(),
             'dosen' => $user->role === 'dosen',
             'tendik' => in_array($user->role, ['tendik', 'staff'], true),
             'mitra' => $user->role === 'mitra',

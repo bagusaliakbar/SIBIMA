@@ -47,6 +47,12 @@ class SatisfactionSurvey extends Model
             'target_label' => 'Pengguna Lulusan',
             'description' => 'Penilaian instansi/perusahaan pengguna lulusan terhadap kualitas kompetensi alumni & koordinasi fakultas.',
         ],
+        'mahasiswa_pendidikan' => [
+            'number' => 7,
+            'title' => 'Survey Kepuasan Mahasiswa Terhadap Proses Pendidikan',
+            'target_label' => 'Mahasiswa Aktif',
+            'description' => 'Evaluasi kepuasan mahasiswa terhadap proses pendidikan dari aspek keandalan, daya tanggap, kepastian, empati, dan sarana prasarana (tangible).',
+        ],
     ];
 
     public const MAHASISWA_ITEMS = [
@@ -56,6 +62,39 @@ class SatisfactionSurvey extends Model
         'mhs_beasiswa' => 'Layanan beasiswa.',
         'mhs_kesehatan' => 'Layanan kesehatan.',
         'mhs_kewirausahaan' => 'Layanan kewirausahaan.',
+    ];
+
+    public const MAHASISWA_PENDIDIKAN_SECTIONS = [
+        [
+            'title' => 'I. Keandalan (Reliability)',
+            'items' => [
+                'pp_keandalan' => 'Kemampuan dosen, tendik (staf) dalam memberikan pelayanan.',
+            ],
+        ],
+        [
+            'title' => 'II. Daya Tanggap (Responsiveness)',
+            'items' => [
+                'pp_daya_tanggap' => 'Kemauan dari dosen, tendik (staf) dalam membantu mahasiswa memberikan layanan yang cepat.',
+            ],
+        ],
+        [
+            'title' => 'III. Kepastian (Assurance)',
+            'items' => [
+                'pp_kepastian' => 'Kemampuan dosen, tendik untuk meyakinkan mahasiswa bahwa pelayanan yang diberikan telah sesuai dengan ketentuan.',
+            ],
+        ],
+        [
+            'title' => 'IV. Empati (Empathy)',
+            'items' => [
+                'pp_empati' => 'Kesediaan/kepedulian dosen, tendik untuk memberi perhatian kepada mahasiswa.',
+            ],
+        ],
+        [
+            'title' => 'V. Tangible',
+            'items' => [
+                'pp_tangible' => 'Penilaian mahasiswa terhadap kecukupan, aksesibilitas, kualitas sarana dan prasarana.',
+            ],
+        ],
     ];
 
     public const ASPECTS = [

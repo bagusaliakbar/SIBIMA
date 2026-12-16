@@ -517,4 +517,47 @@ class TracerStudyTest extends TestCase
             ->assertSee('Sudah Mengisi (1)')
             ->assertSee('Belum Mengisi (0)');
     }
+
+    public function test_mahasiswa_can_fill_proses_pendidikan_survey_and_other_roles_forbidden(): void
+    {
+        $mahasiswa = $this->createUser('mahasiswa');
+        $dosen = $this->createUser('dosen');
+        $alumni = $this->createUser('mahasiswa', ['pddikti_status' => 'Lulus']);
+        $kaprodi = $this->createUser('kaprodi');
+
+        $this->actingAs($dosen)->get('/tracer-study/survei-kepuasan/mahasiswa_pendidikan/isi')->assertForbidden();
+        $this->actingAs($alumni)->get('/tracer-study/survei-kepuasan/mahasiswa_pendidikan/isi')->assertForbidden();
+
+        $this->actingAs($mahasiswa)
+            ->get('/tracer-study/survei-kepuasan/mahasiswa_pendidikan/isi')
+            ->assertOk()
+            ->assertSee('Survey Kepuasan Mahasiswa Terhadap Proses Pendidikan')
+            ->assertSee('I. Keandalan (Reliability)')
+            ->assertSee('Kemampuan dosen, tendik (staf) dalam memberikan pelayanan.');
+
+        $questions = SatisfactionSurveyQuestion::groupedActiveForCategory('mahasiswa_pendidikan')->flatten(1);
+        $answers = [];
+        foreach ($questions as $q) {
+            $answers[$q->question_key] = 4;
+        }
+
+        $this->actingAs($mahasiswa)
+            ->post('/tracer-study/survei-kepuasan/mahasiswa_pendidikan', [
+                'answers' => $answers,
+                'feedback' => 'Proses pembelajaran berjalan baik.',
+            ])
+            ->assertRedirect('/tracer-study/survei-pengguna');
+
+        $this->assertDatabaseHas('satisfaction_surveys', [
+            'category' => 'mahasiswa_pendidikan',
+            'user_id' => $mahasiswa->id,
+            'feedback' => 'Proses pembelajaran berjalan baik.',
+        ]);
+
+        $this->actingAs($kaprodi)
+            ->get('/tracer-study/kelola-survei?category=mahasiswa_pendidikan')
+            ->assertOk()
+            ->assertSee('7. Mahasiswa Aktif')
+            ->assertSee('Kemampuan dosen, tendik (staf) dalam memberikan pelayanan.');
+    }
 }
