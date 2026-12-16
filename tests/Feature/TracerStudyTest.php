@@ -433,7 +433,8 @@ class TracerStudyTest extends TestCase
             ->get('/tracer-study/survei-kepuasan/mahasiswa/isi')
             ->assertOk()
             ->assertSee('Kemudahan akses SIBIMA versi terbaru')
-            ->assertSee('Sangat Setuju (5)');
+            ->assertSee('Sangat Setuju')
+            ->assertSee('(5 Poin)');
 
         $allQuestions = SatisfactionSurveyQuestion::groupedActiveForCategory('mahasiswa')->flatten(1);
         $answers = [];
