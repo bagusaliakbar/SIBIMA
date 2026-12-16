@@ -4,7 +4,18 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Survei Kepuasan Pengguna Lulusan - Fasilkom UNSUB</title>
+    <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @if(config('services.turnstile.site_key'))
+        <script>
+            window.__sibimaTurnstileReady = false;
+            window.onSibimaTurnstileLoad = function () {
+                window.__sibimaTurnstileReady = true;
+                window.dispatchEvent(new CustomEvent('sibima:turnstile-ready'));
+            };
+        </script>
+        <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onSibimaTurnstileLoad" async defer></script>
+    @endif
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen py-8 px-4">
     <div class="max-w-3xl mx-auto space-y-6">
@@ -33,7 +44,14 @@
             </div>
         @endif
 
-        <form action="{{ route('tracer-study.employer-survey.submit') }}" method="POST" class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-6">
+        <form action="{{ route('tracer-study.employer-survey.submit') }}"
+              method="POST"
+              class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-6"
+              x-data="{
+                  turnstileReady: {{ config('services.turnstile.site_key') ? 'false' : 'true' }},
+                  turnstileStatus: '{{ config('services.turnstile.site_key') ? 'verifying' : 'verified' }}'
+              }"
+              @turnstile-change="turnstileReady = $event.detail.ready; turnstileStatus = $event.detail.status">
             @csrf
 
             <div class="space-y-3">
@@ -109,9 +127,14 @@
                 <textarea name="feedback" rows="3" class="w-full p-3 rounded-xl border border-slate-200 text-xs">{{ old('feedback') }}</textarea>
             </div>
 
+            <x-turnstile-widget action="public_employer_survey" />
+
             <div class="flex justify-end">
-                <button type="submit" class="h-11 px-6 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">
-                    Kirim Penilaian Pengguna Lulusan
+                <button type="submit"
+                        :disabled="!turnstileReady"
+                        :class="!turnstileReady ? 'opacity-60 cursor-not-allowed' : 'hover:bg-orange-700 cursor-pointer'"
+                        class="w-full sm:w-auto h-11 px-6 rounded-xl bg-orange-600 text-white text-xs font-semibold shadow-sm transition">
+                    <span x-text="!turnstileReady && turnstileStatus === 'verifying' ? 'Memverifikasi Keamanan...' : 'Kirim Penilaian Pengguna Lulusan'">Kirim Penilaian Pengguna Lulusan</span>
                 </button>
             </div>
         </form>

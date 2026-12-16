@@ -12,6 +12,7 @@ use App\Models\SatisfactionSurvey;
 use App\Models\SatisfactionSurveyQuestion;
 use App\Models\TracerStudyResponse;
 use App\Models\User;
+use App\Rules\Turnstile;
 use App\Services\WhatsAppService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
@@ -861,6 +862,16 @@ class TracerStudyController extends Controller
             ->with('success', "Terima kasih! Respon Anda untuk {$title} berhasil disimpan.");
     }
 
+    private function turnstileValidationRules(): array
+    {
+        $enforced = filled(config('services.turnstile.secret_key'))
+            && (! app()->environment('testing') || config('services.turnstile.enforce_in_testing'));
+
+        return $enforced
+            ? ['cf-turnstile-response' => ['required', new Turnstile()]]
+            : [];
+    }
+
     public function publicCategorySurveyForm(string $category)
     {
         if (! in_array($category, ['tendik', 'mitra'], true)) {
@@ -889,7 +900,7 @@ class TracerStudyController extends Controller
                 'respondent_unit' => ['required', 'string', 'max:150'],
                 'feedback' => ['nullable', 'string', 'max:2000'],
                 'answers' => ['required', 'array'],
-            ];
+            ] + $this->turnstileValidationRules();
 
             foreach ($activeQuestions as $question) {
                 $allowedScores = array_map(
@@ -933,7 +944,8 @@ class TracerStudyController extends Controller
                 'score_empathy' => ['required', 'integer', 'min:1', 'max:4'],
                 'score_tangibles' => ['required', 'integer', 'min:1', 'max:4'],
                 'feedback' => ['nullable', 'string', 'max:2000'],
-            ]);
+            ] + $this->turnstileValidationRules());
+            unset($payload['cf-turnstile-response']);
             $payload['faculty'] = 'Fakultas Ilmu Komputer';
         }
 
@@ -1039,7 +1051,8 @@ class TracerStudyController extends Controller
             'score_teamwork' => ['required', 'integer', 'min:1', 'max:4'],
             'score_development' => ['required', 'integer', 'min:1', 'max:4'],
             'feedback' => ['nullable', 'string', 'max:2000'],
-        ]);
+        ] + $this->turnstileValidationRules());
+        unset($validated['cf-turnstile-response']);
 
         $alumniProfileId = null;
         if (! empty($validated['alumni_nim'])) {

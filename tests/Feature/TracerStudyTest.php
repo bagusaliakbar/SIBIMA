@@ -11,6 +11,7 @@ use App\Models\TracerStudyResponse;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class TracerStudyTest extends TestCase
@@ -667,5 +668,75 @@ class TracerStudyTest extends TestCase
             ->assertOk()
             ->assertSee('Kesejahteraan Pegawai')
             ->assertSee('Kebijakan kepegawaian (SDM)');
+    }
+
+    public function test_public_survey_forms_enforce_cloudflare_turnstile_when_configured(): void
+    {
+        config()->set('services.turnstile.site_key', 'test-site-key');
+        config()->set('services.turnstile.secret_key', 'test-secret-key');
+        config()->set('services.turnstile.enforce_in_testing', true);
+
+        Http::fake([
+            'https://challenges.cloudflare.com/turnstile/v0/siteverify' => Http::response(['success' => true], 200),
+        ]);
+
+        $this->get('/survei-kepuasan/tendik')
+            ->assertOk()
+            ->assertSee('challenges.cloudflare.com/turnstile/v0/api.js');
+
+        $this->get('/survei-pengguna-lulusan')
+            ->assertOk()
+            ->assertSee('challenges.cloudflare.com/turnstile/v0/api.js');
+
+        $questions = SatisfactionSurveyQuestion::groupedActiveForCategory('tendik')->flatten(1);
+        $answers = [];
+        foreach ($questions as $q) {
+            $answers[$q->question_key] = 4;
+        }
+
+        // Missing Turnstile token -> rejected
+        $this->post('/survei-kepuasan/tendik', [
+            'respondent_name' => 'Staf Uji',
+            'respondent_unit' => 'BAAK',
+            'answers' => $answers,
+        ])->assertSessionHasErrors('cf-turnstile-response');
+
+        $employerPayload = [
+            'alumni_name' => 'Alumni Uji',
+            'respondent_name' => 'HRD Uji',
+            'respondent_position' => 'Manager',
+            'company_name' => 'PT Uji',
+            'score_ethics' => 4,
+            'score_expertise' => 4,
+            'score_english' => 4,
+            'score_it' => 4,
+            'score_communication' => 4,
+            'score_teamwork' => 4,
+            'score_development' => 4,
+        ];
+
+        $this->post('/survei-pengguna-lulusan', $employerPayload)
+            ->assertSessionHasErrors('cf-turnstile-response');
+
+        // Valid Turnstile token -> accepted
+        $this->post('/survei-kepuasan/tendik', [
+            'respondent_name' => 'Staf Uji',
+            'respondent_unit' => 'BAAK',
+            'answers' => $answers,
+            'cf-turnstile-response' => 'valid-token',
+        ])->assertRedirect('/survei-kepuasan/tendik');
+
+        $this->post('/survei-pengguna-lulusan', array_merge($employerPayload, [
+            'cf-turnstile-response' => 'valid-token',
+        ]))->assertRedirect('/survei-pengguna-lulusan');
+
+        $this->assertDatabaseHas('satisfaction_surveys', [
+            'category' => 'tendik',
+            'respondent_name' => 'Staf Uji',
+        ]);
+        $this->assertDatabaseHas('employer_satisfaction_surveys', [
+            'company_name' => 'PT Uji',
+            'alumni_name' => 'Alumni Uji',
+        ]);
     }
 }
