@@ -7,9 +7,9 @@
         $initialAnswers = [];
         foreach ($allQuestions as $qItem) {
             $val = $savedAnswers[$qItem->question_key] ?? ($existing?->{$qItem->question_key} ?? null);
-            if ($val !== null && (int) $val > 0) {
-                $initialAnswers[$qItem->question_key] = (string) (int) $val;
-            }
+            $initialAnswers[$qItem->question_key] = ($val !== null && (int) $val > 0)
+                ? (string) (int) $val
+                : '';
         }
         $totalQuestions = $allQuestions->count();
     @endphp
@@ -55,7 +55,7 @@
                 method="POST"
                 class="p-4 sm:p-6 space-y-5 sm:space-y-6"
                 x-data="{
-                    answers: @js($initialAnswers),
+                    answers: @js((object) $initialAnswers),
                     total: {{ $totalQuestions }},
                     answeredCount() {
                         return Object.values(this.answers).filter(v => v !== null && v !== '' && Number(v) > 0).length;
