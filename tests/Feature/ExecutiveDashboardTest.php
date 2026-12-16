@@ -2,10 +2,13 @@
 
 use App\Models\AcademicPeriod;
 use App\Models\AdvisingSession;
+use App\Models\MbkmCourseConversion;
 use App\Models\MbkmPartner;
 use App\Models\MbkmRegistration;
+use App\Models\SatisfactionSurvey;
 use App\Models\StudentAcademicSnapshot;
 use App\Models\Thesis;
+use App\Models\TracerStudyResponse;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -52,7 +55,7 @@ test('admin and kaprodi can access executive dashboard, workload, accreditation,
         'synced_at' => now(),
     ]);
 
-    MbkmRegistration::create([
+    $reg = MbkmRegistration::create([
         'academic_period_id' => $period->id,
         'student_id' => $student->id,
         'supervisor_id' => $dosen->id,
@@ -62,6 +65,41 @@ test('admin and kaprodi can access executive dashboard, workload, accreditation,
         'start_date' => now()->subDays(10)->toDateString(),
         'end_date' => now()->addDays(60)->toDateString(),
         'status' => MbkmRegistration::STATUS_APPROVED,
+    ]);
+
+    MbkmCourseConversion::create([
+        'mbkm_registration_id' => $reg->id,
+        'course_code' => 'SI401',
+        'course_name' => 'Praktik Kerja Lapangan',
+        'sks' => 20,
+    ]);
+
+    TracerStudyResponse::create([
+        'user_id' => $student->id,
+        'academic_period_id' => $period->id,
+        'survey_year' => 2026,
+        'nim' => $student->identifier,
+        'name' => $student->name,
+        'study_program' => 'Sistem Informasi',
+        'graduation_year' => 2026,
+        'f8' => 1,
+        'f502' => 2,
+        'f505' => 5500000,
+        'f14' => 1,
+        'status' => 'approved',
+    ]);
+
+    SatisfactionSurvey::create([
+        'academic_period_id' => $period->id,
+        'survey_year' => 2026,
+        'user_id' => $dosen->id,
+        'category' => 'dosen',
+        'respondent_name' => $dosen->name,
+        'score_reliability' => 4,
+        'score_responsiveness' => 4,
+        'score_assurance' => 4,
+        'score_empathy' => 4,
+        'score_tangibles' => 4,
     ]);
 
     MbkmPartner::create([
@@ -107,6 +145,11 @@ test('admin and kaprodi can access executive dashboard, workload, accreditation,
             ->get(route('executive.accreditation'))
             ->assertOk()
             ->assertSee('Laporan AMI &amp; Akreditasi (LKPS)', false)
+            ->assertSee('Export Paket Excel LKPS (5 Sheet)')
+            ->assertSee('Partisipasi &amp; Konversi SKS MBKM', false)
+            ->assertSee('Capaian Tracer Study &amp; IKU 1', false)
+            ->assertSee('Indeks Kepuasan Stakeholder (8 Kategori Standar Akreditasi)')
+            ->assertSee('20')
             ->assertSee('PT Mitra Contoh');
 
         $this->actingAs($manager)

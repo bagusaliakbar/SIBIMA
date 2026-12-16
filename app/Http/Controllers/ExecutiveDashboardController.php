@@ -59,8 +59,8 @@ class ExecutiveDashboardController extends Controller
         $data = $this->analytics->build($this->extractFilters($request));
 
         return Excel::download(
-            new ExecutiveAccreditationExport($data['cohortTable']),
-            'rekap-eksekutif-ami-lkps.xlsx'
+            new ExecutiveAccreditationExport($data),
+            'paket-akreditasi-lkps-sibima.xlsx'
         );
     }
 }

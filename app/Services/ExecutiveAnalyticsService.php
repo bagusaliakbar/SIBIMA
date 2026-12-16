@@ -5,11 +5,15 @@ namespace App\Services;
 use App\Models\AcademicAdvisor;
 use App\Models\AcademicPeriod;
 use App\Models\AdvisingSession;
+use App\Models\EmployerSatisfactionSurvey;
 use App\Models\Graduation;
+use App\Models\MbkmCourseConversion;
 use App\Models\MbkmPartner;
 use App\Models\MbkmRegistration;
+use App\Models\SatisfactionSurvey;
 use App\Models\StudentAcademicSnapshot;
 use App\Models\Thesis;
+use App\Models\TracerStudyResponse;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Schema;
@@ -123,19 +127,22 @@ class ExecutiveAnalyticsService
             }
         }
 
-        // 3. Tugas Akhir / Skripsi & Kelulusan
+        // 3. Tugas Akhir / Skripsi, Kelulusan & Masa Studi
         $theses = collect();
         if (Schema::hasTable('theses') && ! empty($studentIds)) {
             $theses = Thesis::whereIn('student_id', $studentIds)
                 ->get(['id', 'student_id', 'status', 'pembimbing1_id', 'pembimbing2_id']);
         }
+        $graduationRecords = collect();
         $graduatedIds = [];
         if (Schema::hasTable('graduations') && ! empty($studentIds)) {
-            $graduatedIds = Graduation::whereIn('student_id', $studentIds)
+            $graduationRecords = Graduation::whereIn('student_id', $studentIds)
                 ->where('status', 'approved')
-                ->distinct()
-                ->pluck('student_id')
-                ->all();
+                ->orderByDesc('graduation_date')
+                ->get(['student_id', 'graduation_date'])
+                ->unique('student_id')
+                ->keyBy('student_id');
+            $graduatedIds = $graduationRecords->keys()->all();
         }
         $thesisGraduated = count(array_unique(array_merge(
             $graduatedIds,
@@ -146,6 +153,23 @@ class ExecutiveAnalyticsService
         $advisingDone = count($advisingDoneIds);
         $advisingRate = $totalStudents > 0 ? round(($advisingDone / $totalStudents) * 100, 1) : 0.0;
         $graduationRate = $totalStudents > 0 ? round(($thesisGraduated / $totalStudents) * 100, 1) : 0.0;
+
+        $studyDurationByStudent = collect();
+        foreach ($students as $stu) {
+            $grad = $graduationRecords->get($stu->id);
+            if ($grad && $grad->graduation_date && is_numeric($stu->entry_year)) {
+                $start = Carbon::create((int) $stu->entry_year, 9, 1);
+                $months = max(12, $start->diffInMonths($grad->graduation_date, false));
+                $studyDurationByStudent->put($stu->id, round($months / 12, 2));
+            }
+        }
+        $avgStudyYears = $studyDurationByStudent->isNotEmpty()
+            ? round((float) $studyDurationByStudent->avg(), 2)
+            : 0.0;
+        $onTimeGraduated = $studyDurationByStudent->filter(fn ($y) => $y <= 4.0)->count();
+        $onTimeRate = $studyDurationByStudent->isNotEmpty()
+            ? round(($onTimeGraduated / $studyDurationByStudent->count()) * 100, 1)
+            : 0.0;
 
         // 4. Lecturer Workload Matrix (PA + MBKM P1/P2 + Thesis P1/P2)
         $lecturers = Schema::hasTable('users')
@@ -206,7 +230,7 @@ class ExecutiveAnalyticsService
         $graduatedSet = array_flip($graduatedIds);
         $cohortTable = $students->groupBy(fn ($s) => $s->entry_year ?: 'Lainnya')
             ->sortKeysDesc()
-            ->map(function ($group, $year) use ($advisingDoneSet, $mbkmRegs, $theses, $graduatedSet, $snapshotsByStudent) {
+            ->map(function ($group, $year) use ($advisingDoneSet, $mbkmRegs, $theses, $graduatedSet, $snapshotsByStudent, $studyDurationByStudent) {
                 $ids = $group->pluck('id')->all();
                 $total = count($ids);
                 $adv = collect($ids)->filter(fn ($id) => isset($advisingDoneSet[$id]))->count();
@@ -214,6 +238,7 @@ class ExecutiveAnalyticsService
                 $thActive = $theses->whereIn('student_id', $ids)->where('status', 'active')->count();
                 $grad = collect($ids)->filter(fn ($id) => isset($graduatedSet[$id]) || $theses->where('student_id', $id)->where('status', 'completed')->isNotEmpty())->count();
                 $cohortIpks = collect($ids)->map(fn ($id) => $snapshotsByStudent->get($id)?->ipk)->filter(fn ($v) => $v !== null && (float) $v > 0);
+                $cohortStudy = collect($ids)->map(fn ($id) => $studyDurationByStudent->get($id))->filter(fn ($v) => $v !== null);
 
                 return [
                     'entry_year' => (string) $year,
@@ -224,11 +249,131 @@ class ExecutiveAnalyticsService
                     'graduated_count' => $grad,
                     'graduation_rate' => $total > 0 ? round(($grad / $total) * 100, 1) : 0.0,
                     'avg_ipk' => $cohortIpks->isNotEmpty() ? round((float) $cohortIpks->avg(), 2) : 0.0,
+                    'avg_study_years' => $cohortStudy->isNotEmpty() ? round((float) $cohortStudy->avg(), 2) : 0.0,
                 ];
             })->values();
 
-        // 6. Charts Payload
+        // 5b. MBKM & Konversi SKS Summary
         $programNames = collect(config('modules.mbkm_programs', []))->pluck('name', 'code');
+        $sksByReg = collect();
+        if (Schema::hasTable('mbkm_course_conversions') && $mbkmRegs->isNotEmpty()) {
+            $sksByReg = MbkmCourseConversion::whereIn('mbkm_registration_id', $mbkmRegs->pluck('id')->all())
+                ->selectRaw('mbkm_registration_id, SUM(sks) as total_sks')
+                ->groupBy('mbkm_registration_id')
+                ->pluck('total_sks', 'mbkm_registration_id');
+        }
+        $mbkmTotalSks = (int) $sksByReg->sum();
+        $mbkmSummary = $mbkmRegs->groupBy('program_type')->map(function ($regs, $type) use ($programNames, $sksByReg) {
+            $scores = $regs->pluck('final_score')->filter(fn ($v) => $v !== null);
+            $sksSum = $regs->sum(fn ($r) => (int) ($sksByReg[$r->id] ?? 0));
+
+            return [
+                'program_type' => (string) $type,
+                'program_name' => $programNames[$type] ?? strtoupper((string) $type),
+                'active_count' => $regs->where('status', MbkmRegistration::STATUS_APPROVED)->count(),
+                'completed_count' => $regs->where('status', MbkmRegistration::STATUS_COMPLETED)->count(),
+                'total_sks' => $sksSum,
+                'avg_score' => $scores->isNotEmpty() ? round((float) $scores->avg(), 2) : 0.0,
+            ];
+        })->values();
+
+        // 5c. Tracer Study & IKU 1 Summary
+        $tracerResponses = collect();
+        if (Schema::hasTable('tracer_study_responses')) {
+            $tracerResponses = TracerStudyResponse::query()
+                ->when($selectedPeriod, fn ($q) => $q->where('academic_period_id', $selectedPeriod->id))
+                ->when($studyProgram !== '', fn ($q) => $q->where('study_program', $studyProgram))
+                ->get(['id', 'f8', 'f502', 'f505', 'f14', 'extra_answers']);
+        }
+        $tracerTotal = $tracerResponses->count();
+        $tracerAbsorbed = $tracerResponses->whereIn('f8', [1, 3, 4])->count();
+        $tracerIkuRate = $tracerTotal > 0 ? round(($tracerAbsorbed / $tracerTotal) * 100, 1) : 0.0;
+        $tracerWaitingList = $tracerResponses->pluck('f502')->filter(fn ($v) => $v !== null);
+        $tracerAvgWaiting = $tracerWaitingList->isNotEmpty() ? round((float) $tracerWaitingList->avg(), 1) : 0.0;
+        $tracerWorking = $tracerResponses->whereIn('f8', [1, 3]);
+        $tracerUnder6 = $tracerWorking->filter(function ($r) {
+            $extra = is_array($r->extra_answers) ? $r->extra_answers : [];
+
+            return (string) ($extra['f504'] ?? '') === '1' || ($r->f502 !== null && $r->f502 <= 6);
+        })->count();
+        $tracerUnder6Rate = $tracerWorking->isNotEmpty() ? round(($tracerUnder6 / $tracerWorking->count()) * 100, 1) : 0.0;
+        $tracerSalaries = $tracerResponses->pluck('f505')->filter(fn ($v) => $v !== null && $v > 0);
+        $tracerAvgSalary = $tracerSalaries->isNotEmpty() ? (int) round((float) $tracerSalaries->avg()) : 0;
+        $tracerF14Filled = $tracerResponses->filter(fn ($r) => $r->f14 !== null);
+        $tracerF14Relevant = $tracerF14Filled->filter(fn ($r) => in_array((int) $r->f14, [1, 2], true))->count();
+        $tracerF14Rate = $tracerF14Filled->isNotEmpty() ? round(($tracerF14Relevant / $tracerF14Filled->count()) * 100, 1) : 0.0;
+
+        $f8Breakdown = collect(TracerStudyResponse::F8_OPTIONS)->map(function ($label, $code) use ($tracerResponses, $tracerTotal) {
+            $cnt = $tracerResponses->where('f8', $code)->count();
+
+            return [
+                'code' => $code,
+                'label' => $label,
+                'count' => $cnt,
+                'percentage' => $tracerTotal > 0 ? round(($cnt / $tracerTotal) * 100, 1) : 0.0,
+            ];
+        })->values();
+
+        $tracerSummary = [
+            'total_respondents' => $tracerTotal,
+            'iku_absorbed' => $tracerAbsorbed,
+            'iku_absorption_rate' => $tracerIkuRate,
+            'avg_waiting_months' => $tracerAvgWaiting,
+            'under_six_months_rate' => $tracerUnder6Rate,
+            'avg_salary' => $tracerAvgSalary,
+            'f14_relevant_rate' => $tracerF14Rate,
+            'f8_breakdown' => $f8Breakdown,
+        ];
+
+        // 5d. Indeks Kepuasan Stakeholder (8 Kategori)
+        $satRows = Schema::hasTable('satisfaction_surveys')
+            ? SatisfactionSurvey::query()
+                ->when($selectedPeriod, fn ($q) => $q->where('academic_period_id', $selectedPeriod->id))
+                ->get()
+            : collect();
+        $empRows = Schema::hasTable('employer_satisfaction_surveys')
+            ? EmployerSatisfactionSurvey::query()
+                ->when($selectedPeriod, fn ($q) => $q->where('academic_period_id', $selectedPeriod->id))
+                ->get()
+            : collect();
+
+        $satisfactionSummary = collect(SatisfactionSurvey::CATEGORIES)->map(function (array $meta, string $category) use ($satRows, $empRows) {
+            if ($category === 'pengguna_lulusan_kompetensi') {
+                $cnt = $empRows->count();
+                $avg = $cnt > 0 ? round((float) $empRows->avg(fn (EmployerSatisfactionSurvey $e) => $e->averageScore()), 2) : 0.0;
+            } else {
+                $items = $satRows->where('category', $category);
+                $cnt = $items->count();
+                $avg = $cnt > 0 ? round((float) $items->avg(fn (SatisfactionSurvey $s) => $s->averageScore()), 2) : 0.0;
+            }
+
+            $predicate = match (true) {
+                $cnt === 0 => 'Belum Ada Data',
+                $avg >= 3.5 => 'Sangat Baik',
+                $avg >= 3.0 => 'Baik',
+                $avg >= 2.0 => 'Cukup',
+                default => 'Kurang',
+            };
+
+            return [
+                'category' => $category,
+                'title' => $meta['title'],
+                'short_label' => $meta['short_label'],
+                'target_label' => $meta['target_label'],
+                'count' => $cnt,
+                'avg_score' => $avg,
+                'percentage' => $cnt > 0 ? round(($avg / 4) * 100, 1) : 0.0,
+                'predicate' => $predicate,
+            ];
+        })->values();
+
+        $satTotalRespondents = (int) $satisfactionSummary->sum('count');
+        $satWithData = $satisfactionSummary->filter(fn ($row) => $row['count'] > 0);
+        $satOverallAvg = $satWithData->isNotEmpty()
+            ? round((float) $satWithData->avg('avg_score'), 2)
+            : 0.0;
+
+        // 6. Charts Payload
         $mbkmGrouped = $mbkmRegs->groupBy('program_type')->map->count();
 
         $charts = [
@@ -287,11 +432,22 @@ class ExecutiveAnalyticsService
                 'thesis_active' => $thesisActive,
                 'thesis_graduated' => $thesisGraduated,
                 'graduation_rate' => $graduationRate,
+                'avg_study_years' => $avgStudyYears,
+                'on_time_rate' => $onTimeRate,
+                'mbkm_total_sks' => $mbkmTotalSks,
+                'tracer_respondents' => $tracerTotal,
+                'tracer_iku_rate' => $tracerIkuRate,
+                'tracer_avg_waiting' => $tracerAvgWaiting,
+                'satisfaction_respondents' => $satTotalRespondents,
+                'satisfaction_avg_score' => $satOverallAvg,
             ],
             'charts' => $charts,
             'alerts' => $alerts,
             'workload' => $workload,
             'cohortTable' => $cohortTable,
+            'mbkmSummary' => $mbkmSummary,
+            'tracerSummary' => $tracerSummary,
+            'satisfactionSummary' => $satisfactionSummary,
             'mouHealth' => $mouHealth,
         ];
     }
