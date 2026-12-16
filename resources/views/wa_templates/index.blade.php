@@ -143,7 +143,7 @@
 
                 <form method="POST" action="{{ route('wa-templates.birthday-scope') }}" class="flex flex-wrap items-center gap-2.5 shrink-0">
                     @csrf
-                    <select name="scope" class="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
+                    <select name="scope" class="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 pl-3.5 pr-9">
                         <option value="all_active" @selected(($birthdayStudentScope ?? 'all_active') === 'all_active')>Semua Mahasiswa Aktif (Global)</option>
                         <option value="thesis_only" @selected(($birthdayStudentScope ?? 'all_active') === 'thesis_only')>Hanya Mahasiswa Skripsi Aktif</option>
                     </select>

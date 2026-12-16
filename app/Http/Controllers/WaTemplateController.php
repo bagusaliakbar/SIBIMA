@@ -175,11 +175,21 @@ class WaTemplateController extends Controller implements HasMiddleware
             }
         }
 
-        // Ensure any birthday templates with legacy/different category are updated to 'Ulang Tahun'
+        // Ensure any birthday templates with legacy/different category or old student title are synced
         try {
             WaTemplate::whereIn('code', ['birthday_student', 'birthday_lecturer'])
                 ->where('category', '!=', 'Ulang Tahun')
                 ->update(['category' => 'Ulang Tahun']);
+
+            $birthdayStudentTpl = WaTemplate::where('code', 'birthday_student')->first();
+            if ($birthdayStudentTpl && (
+                $birthdayStudentTpl->name !== 'Ucapan Selamat Ulang Tahun (ke Mahasiswa)'
+                || ! array_key_exists('prodi', $birthdayStudentTpl->available_variables ?? [])
+            )) {
+                $seeder = new \Database\Seeders\WaTemplateSeeder();
+                $seeder->run();
+                WaTemplate::clearCache('birthday_student');
+            }
         } catch (\Throwable $e) {
             // Ignore
         }
