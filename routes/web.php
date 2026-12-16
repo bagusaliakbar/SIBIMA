@@ -513,6 +513,22 @@ Route::middleware('auth')->group(function () {
     Route::get('/advisor-decrees/{advisorDecree}', [App\Http\Controllers\AdvisorDecreeController::class, 'show'])->name('advisor-decrees.show');
     Route::get('/advisor-decrees/{advisorDecree}/pdf', [App\Http\Controllers\AdvisorDecreeController::class, 'pdf'])->name('advisor-decrees.pdf');
     Route::delete('/advisor-decrees/{advisorDecree}', [App\Http\Controllers\AdvisorDecreeController::class, 'destroy'])->name('advisor-decrees.destroy');
+
+    // Modul Pengelolaan Alumni (Fase 1)
+    Route::get('/alumni', [App\Http\Controllers\AlumniController::class, 'index'])->name('alumni.index');
+    Route::get('/alumni/my-profile', [App\Http\Controllers\AlumniController::class, 'myProfile'])->name('alumni.my-profile');
+    Route::post('/alumni/my-profile', [App\Http\Controllers\AlumniController::class, 'updateMyProfile'])->name('alumni.my-profile.update');
+    Route::post('/alumni/careers', [App\Http\Controllers\AlumniController::class, 'storeCareer'])->name('alumni.careers.store');
+    Route::delete('/alumni/careers/{career}', [App\Http\Controllers\AlumniController::class, 'destroyCareer'])->name('alumni.careers.destroy');
+    Route::get('/alumni/analytics', [App\Http\Controllers\AlumniController::class, 'analytics'])->name('alumni.analytics');
+    Route::post('/alumni/sync-graduates', [App\Http\Controllers\AlumniController::class, 'syncGraduates'])->name('alumni.sync-graduates');
+    Route::get('/alumni/import-template', [App\Http\Controllers\AlumniController::class, 'downloadImportTemplate'])->name('alumni.import-template');
+    Route::post('/alumni/import', [App\Http\Controllers\AlumniController::class, 'importExcel'])->name('alumni.import');
+    Route::get('/alumni/export/excel', [App\Http\Controllers\AlumniController::class, 'exportExcel'])->name('alumni.export-excel');
+    Route::get('/alumni/export/pdf', [App\Http\Controllers\AlumniController::class, 'exportPdf'])->name('alumni.export-pdf');
+    Route::post('/alumni', [App\Http\Controllers\AlumniController::class, 'store'])->name('alumni.store');
+    Route::put('/alumni/{alumni}', [App\Http\Controllers\AlumniController::class, 'update'])->name('alumni.update');
+    Route::delete('/alumni/{alumni}', [App\Http\Controllers\AlumniController::class, 'destroy'])->name('alumni.destroy');
 });
 
 // Clear Cache & Migrate Endpoint (Restricted to Admin direct navigation or valid DEPLOY_SECRET_KEY via X-Deploy-Key header / query)

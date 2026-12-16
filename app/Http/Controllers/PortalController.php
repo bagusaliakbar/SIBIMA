@@ -54,6 +54,7 @@ class PortalController extends Controller
                     'executive' => $activePeriod
                         ? 'Periode: ' . $activePeriod->name
                         : 'Ringkasan Lintas Modul',
+                    'alumni' => 'Direktori & Pelacakan Karier Lulusan',
                     'sistem' => 'Panel Pengaturan & Pemeliharaan',
                     default => '',
                 };
