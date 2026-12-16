@@ -557,7 +557,7 @@ class TracerStudyTest extends TestCase
         $this->actingAs($kaprodi)
             ->get('/tracer-study/kelola-survei?category=mahasiswa_pendidikan')
             ->assertOk()
-            ->assertSee('7. Mahasiswa Aktif')
+            ->assertSee('Mahasiswa — Proses Pendidikan')
             ->assertSee('Kemampuan dosen, tendik (staf) dalam memberikan pelayanan.');
     }
 
