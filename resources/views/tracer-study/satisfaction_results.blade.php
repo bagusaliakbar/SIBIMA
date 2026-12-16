@@ -1,0 +1,334 @@
+<x-app-layout>
+    @section('title', 'Hasil Survei Kepuasan')
+
+    <div class="space-y-6" x-data="{ copiedKey: '', copyLink(key, url) { navigator.clipboard.writeText(url); this.copiedKey = key; setTimeout(() => this.copiedKey = '', 2000); } }">
+        @if(session('success'))
+            <div class="rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 px-4 py-3 text-sm text-emerald-800 dark:text-emerald-200 flex items-center gap-2.5">
+                <svg class="w-5 h-5 shrink-0 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <span>{{ session('success') }}</span>
+            </div>
+        @endif
+
+        {{-- 2-Tier Header & Filter Toolbar --}}
+        <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+            <div class="px-5 py-5 sm:px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div>
+                    <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">
+                            <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                            Evaluasi &amp; Akreditasi SPMI
+                        </span>
+                        @if($activePeriod)
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60">
+                                Periode Aktif: {{ $activePeriod->name }}
+                            </span>
+                        @endif
+                    </div>
+                    <h1 class="text-base sm:text-xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">Hasil Survei Kepuasan</h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                        Rekapitulasi lengkap hasil survei kepuasan 6 pemangku kepentingan per semester, rincian indikator dosen, dan Tabel 8.e.2 LKPS.
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    @foreach($surveyCards as $card)
+                        @if($card['public_url'])
+                            <button type="button"
+                                    @click="copyLink('{{ $card['key'] }}', '{{ $card['public_url'] }}')"
+                                    class="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
+                                <svg class="w-3.5 h-3.5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                                <span x-text="copiedKey === '{{ $card['key'] }}' ? 'Tersalin!' : 'Link {{ $card['target_label'] }}'"></span>
+                            </button>
+                        @endif
+                    @endforeach
+                </div>
+            </div>
+
+            <div class="px-5 py-3.5 sm:px-6 border-t border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex flex-wrap items-center justify-between gap-3">
+                <form method="GET" action="{{ route('tracer-study.employer-surveys') }}" class="flex flex-wrap items-center gap-2.5">
+                    @if($periods->isNotEmpty())
+                        <select name="academic_period_id" onchange="this.form.submit()" class="h-10 pl-3.5 pr-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                            <option value="all" @selected($selectedPeriodId === null)>Semua Periode</option>
+                            @foreach($periods as $period)
+                                <option value="{{ $period->id }}" @selected((int) $selectedPeriodId === (int) $period->id)>{{ $period->name }}</option>
+                            @endforeach
+                        </select>
+                    @endif
+
+                    <select name="category" onchange="this.form.submit()" class="h-10 pl-3.5 pr-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                        <option value="all" @selected($selectedCategory === 'all')>Semua Kategori Survei</option>
+                        @foreach($surveyCards as $card)
+                            <option value="{{ $card['key'] }}" @selected($selectedCategory === $card['key'])>{{ $card['number'] }}. {{ $card['target_label'] }}</option>
+                        @endforeach
+                    </select>
+                </form>
+            </div>
+        </section>
+
+        {{-- 4 KPI Cards --}}
+        <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Total Responden Survei</p>
+                <p class="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1">{{ number_format($totalAllRespondents) }}</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Gabungan 6 kategori survei</p>
+            </div>
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Indeks Kepuasan Global</p>
+                <p class="text-2xl font-bold text-emerald-700 dark:text-emerald-400 mt-1">{{ number_format($globalAvgScore, 2) }} <span class="text-sm font-semibold">/ 4.00</span></p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Rata-rata seluruh pemangku kepentingan</p>
+            </div>
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Layanan Manajemen (Kat. 1&ndash;5)</p>
+                <p class="text-2xl font-bold text-orange-600 dark:text-orange-400 mt-1">{{ number_format($categorySurveyCount) }}</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Mahasiswa, Dosen, Tendik, Mitra, Alumni</p>
+            </div>
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Pengguna Lulusan (Kat. 6)</p>
+                <p class="text-2xl font-bold text-indigo-700 dark:text-indigo-400 mt-1">{{ number_format($totalSurveys) }}</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Penilaian Tabel 8.e.2 LKPS</p>
+            </div>
+        </section>
+
+        {{-- 6 Category Summary + Chart --}}
+        <section class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+            <div class="xl:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                @foreach($surveyCards as $card)
+                    @php $pctWidth = min(100, round(($card['avg_score'] / 4) * 100)); @endphp
+                    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col justify-between gap-3">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="flex items-start gap-3">
+                                <span class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs flex items-center justify-center shrink-0">
+                                    {{ $card['number'] }}
+                                </span>
+                                <div>
+                                    <p class="text-xs font-bold text-slate-800 dark:text-slate-100 leading-snug">{{ $card['title'] }}</p>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{{ number_format($card['count']) }} responden</p>
+                                </div>
+                            </div>
+                            <span class="text-sm font-bold text-orange-600 dark:text-orange-400 shrink-0">{{ number_format($card['avg_score'], 2) }}</span>
+                        </div>
+                        <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                            <div class="h-full rounded-full bg-orange-600" style="width: {{ $pctWidth }}%"></div>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col">
+                <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100 mb-3">Perbandingan Indeks Kepuasan (1&ndash;4)</h2>
+                <div class="flex-1 min-h-[240px]">
+                    <canvas id="satisfactionComparisonChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        {{-- Rincian Hasil Survei Kepuasan Dosen (20 Indikator) --}}
+        @if($selectedCategory === 'all' || $selectedCategory === 'dosen')
+            <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Rincian Hasil Survei Kepuasan Dosen (20 Indikator)</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Rekap dari {{ number_format($dosenCount) }} respon dosen berdasarkan 3 aspek tata pamong &amp; manajemen.</p>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                <th class="px-5 py-3">Aspek / Indikator Penilaian</th>
+                                <th class="px-3 py-3 text-center">Sangat Puas</th>
+                                <th class="px-3 py-3 text-center">Puas</th>
+                                <th class="px-3 py-3 text-center">Cukup Puas</th>
+                                <th class="px-3 py-3 text-center">Kurang Puas</th>
+                                <th class="px-4 py-3 text-center">Rata-rata</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                            @foreach($dosenBreakdown as $section)
+                                <tr class="bg-slate-50/60 dark:bg-slate-800/40">
+                                    <td colspan="6" class="px-5 py-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                                        {{ $section['title'] }}
+                                    </td>
+                                </tr>
+                                @foreach($section['rows'] as $row)
+                                    <tr>
+                                        <td class="px-5 py-3 text-slate-700 dark:text-slate-200">{{ $row['label'] }}</td>
+                                        <td class="px-3 py-3 text-center text-emerald-700 dark:text-emerald-400 font-semibold">{{ $row['pct_4'] }}%</td>
+                                        <td class="px-3 py-3 text-center text-blue-700 dark:text-blue-400 font-semibold">{{ $row['pct_3'] }}%</td>
+                                        <td class="px-3 py-3 text-center text-amber-700 dark:text-amber-400">{{ $row['pct_2'] }}%</td>
+                                        <td class="px-3 py-3 text-center text-rose-700 dark:text-rose-400">{{ $row['pct_1'] }}%</td>
+                                        <td class="px-4 py-3 text-center font-bold text-slate-800 dark:text-slate-100">{{ number_format($row['avg'], 2) }}</td>
+                                    </tr>
+                                @endforeach
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        @endif
+
+        {{-- Tabel 8.e.2 LKPS (Kategori 6) --}}
+        @if($selectedCategory === 'all' || $selectedCategory === 'pengguna_lulusan')
+            <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800">
+                    <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Rekapitulasi Kepuasan Pengguna Lulusan (Tabel 8.e.2 LKPS)</h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Total {{ number_format($totalSurveys) }} penilaian dari perusahaan/instansi pengguna lulusan.</p>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                <th class="px-5 py-3">Aspek Penilaian Kemampuan</th>
+                                <th class="px-4 py-3 text-center">Sangat Baik (%)</th>
+                                <th class="px-4 py-3 text-center">Baik (%)</th>
+                                <th class="px-4 py-3 text-center">Cukup (%)</th>
+                                <th class="px-4 py-3 text-center">Kurang (%)</th>
+                                <th class="px-4 py-3 text-center">Rata-rata (1-4)</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                            @foreach($lkpsTable as $row)
+                                <tr>
+                                    <td class="px-5 py-3 font-semibold text-slate-800 dark:text-slate-100">{{ $row['label'] }}</td>
+                                    <td class="px-4 py-3 text-center text-emerald-700 dark:text-emerald-400 font-semibold">{{ $row['pct_4'] }}%</td>
+                                    <td class="px-4 py-3 text-center text-blue-700 dark:text-blue-400 font-semibold">{{ $row['pct_3'] }}%</td>
+                                    <td class="px-4 py-3 text-center text-amber-700 dark:text-amber-400">{{ $row['pct_2'] }}%</td>
+                                    <td class="px-4 py-3 text-center text-rose-700 dark:text-rose-400">{{ $row['pct_1'] }}%</td>
+                                    <td class="px-4 py-3 text-center font-bold text-slate-800 dark:text-slate-100">{{ number_format($row['avg'], 2) }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800">
+                    <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Daftar Penilaian Pengguna Lulusan (Kategori 6)</h2>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                <th class="px-5 py-3">Perusahaan / Penilai</th>
+                                <th class="px-5 py-3">Alumni yang Dinilai</th>
+                                <th class="px-5 py-3 text-center">Skor Rata-rata</th>
+                                <th class="px-5 py-3">Masukan / Saran</th>
+                                <th class="px-5 py-3 text-right">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                            @forelse($surveys as $survey)
+                                <tr>
+                                    <td class="px-5 py-3.5">
+                                        <div class="font-bold text-slate-800 dark:text-slate-100">{{ $survey->company_name }}</div>
+                                        <div class="text-slate-500 dark:text-slate-400">{{ $survey->respondent_name }} ({{ $survey->respondent_position }})</div>
+                                    </td>
+                                    <td class="px-5 py-3.5">
+                                        <div class="font-semibold text-slate-800 dark:text-slate-200">{{ $survey->alumni_name }}</div>
+                                        <div class="text-slate-500 dark:text-slate-400">{{ $survey->study_program ?? '-' }} @if($survey->graduation_year) &middot; {{ $survey->graduation_year }} @endif</div>
+                                    </td>
+                                    <td class="px-5 py-3.5 text-center font-bold text-indigo-700 dark:text-indigo-400">
+                                        {{ number_format($survey->averageScore(), 2) }} / 4.00
+                                    </td>
+                                    <td class="px-5 py-3.5 text-slate-600 dark:text-slate-300">{{ $survey->feedback ?: '-' }}</td>
+                                    <td class="px-5 py-3.5 text-right">
+                                        <form action="{{ route('tracer-study.employer-surveys.destroy', $survey) }}" method="POST" onsubmit="return confirm('Hapus penilaian ini?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="h-8 px-3 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60 font-semibold cursor-pointer">Hapus</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="5" class="px-5 py-8 text-center text-slate-500 dark:text-slate-400">Belum ada penilaian pengguna lulusan yang masuk.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+                @if($surveys->hasPages())
+                    <div class="px-5 py-4 border-t border-slate-100 dark:border-slate-800">{{ $surveys->links() }}</div>
+                @endif
+            </section>
+        @endif
+
+        {{-- Daftar Responden Survei Kategori 1-5 --}}
+        @if($selectedCategory !== 'pengguna_lulusan')
+            <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800">
+                    <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Daftar Responden Survei Kepuasan Layanan Manajemen (Kategori 1&ndash;5)</h2>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                <th class="px-5 py-3">Kategori</th>
+                                <th class="px-5 py-3">Responden</th>
+                                <th class="px-5 py-3">Periode</th>
+                                <th class="px-5 py-3 text-center">Skor Rata-rata</th>
+                                <th class="px-5 py-3">Masukan / Saran</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                            @forelse($categoryResponses as $resp)
+                                <tr>
+                                    <td class="px-5 py-3 font-semibold text-slate-800 dark:text-slate-100">
+                                        {{ \App\Models\SatisfactionSurvey::CATEGORIES[$resp->category]['target_label'] ?? $resp->category }}
+                                    </td>
+                                    <td class="px-5 py-3">
+                                        <div class="font-semibold text-slate-800 dark:text-slate-200">{{ $resp->respondent_name }}</div>
+                                        <div class="text-slate-500 dark:text-slate-400">{{ $resp->respondent_unit ?? '-' }}</div>
+                                    </td>
+                                    <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $resp->academicPeriod?->name ?? $resp->survey_year }}</td>
+                                    <td class="px-5 py-3 text-center font-bold text-orange-600 dark:text-orange-400">{{ number_format($resp->averageScore(), 2) }} / 4.00</td>
+                                    <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $resp->feedback ?: '-' }}</td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="5" class="px-5 py-8 text-center text-slate-500 dark:text-slate-400">Belum ada respon survei kepuasan layanan manajemen.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        @endif
+    </div>
+
+    @push('scripts')
+        <script src="{{ asset('assets/vendor/chartjs/chart.umd.min.js') }}"></script>
+        <script>
+            document.addEventListener('DOMContentLoaded', () => {
+                if (typeof Chart === 'undefined') return;
+                const isDark = document.documentElement.classList.contains('dark');
+                const tickColor = isDark ? '#94a3b8' : '#475569';
+                const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(15, 23, 42, 0.08)';
+
+                new Chart(document.getElementById('satisfactionComparisonChart'), {
+                    type: 'bar',
+                    data: {
+                        labels: @json($categoryChart['labels']),
+                        datasets: [{
+                            label: 'Indeks Kepuasan',
+                            data: @json($categoryChart['values']),
+                            backgroundColor: '#ea580c',
+                            borderRadius: 6
+                        }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: { min: 0, max: 4, ticks: { color: tickColor }, grid: { color: gridColor } },
+                            y: { ticks: { color: tickColor, font: { size: 10 } }, grid: { display: false } }
+                        }
+                    }
+                });
+            });
+        </script>
+    @endpush
+</x-app-layout>

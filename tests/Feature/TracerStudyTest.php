@@ -129,6 +129,14 @@ class TracerStudyTest extends TestCase
             'respondent_unit' => 'Program Studi Sistem Informasi',
         ]);
 
+        $admin = $this->createUser('admin');
+        $this->actingAs($admin)
+            ->get('/tracer-study/survei-pengguna')
+            ->assertOk()
+            ->assertSee('Hasil Survei Kepuasan')
+            ->assertSee('Rincian Hasil Survei Kepuasan Dosen (20 Indikator)')
+            ->assertSee('Pelayanan tata pamong sangat baik.');
+
         $activeStudent = $this->createUser('mahasiswa');
         $this->actingAs($activeStudent)->post('/tracer-study/survei-kepuasan/mahasiswa', $scores)->assertRedirect('/tracer-study/survei-pengguna');
         $this->actingAs($activeStudent)->post('/tracer-study/survei-kepuasan/dosen', $scores)->assertForbidden();
@@ -299,6 +307,7 @@ class TracerStudyTest extends TestCase
         $this->actingAs($kaprodi)
             ->get('/tracer-study/survei-pengguna')
             ->assertOk()
+            ->assertSee('Hasil Survei Kepuasan')
             ->assertSee('PT Maju Bersama')
             ->assertSee('Tabel 8.e.2 LKPS');
     }

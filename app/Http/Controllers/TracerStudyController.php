@@ -545,14 +545,94 @@ class TracerStudyController extends Controller
             ];
         }
 
-        $categoryResponses = $canManage
-            ? SatisfactionSurvey::query()
+        if ($canManage) {
+            $selectedCategory = (string) $request->query('category', 'all');
+            if ($selectedCategory !== 'all' && ! array_key_exists($selectedCategory, SatisfactionSurvey::CATEGORIES)) {
+                $selectedCategory = 'all';
+            }
+
+            $categorySurveyCount = $allCategorySurveys->flatten(1)->count();
+            $totalAllRespondents = $categorySurveyCount + $totalSurveys;
+
+            $allScores = collect();
+            foreach ($allCategorySurveys->flatten(1) as $item) {
+                $allScores->push($item->averageScore());
+            }
+            foreach ($all as $item) {
+                $allScores->push($item->averageScore());
+            }
+            $globalAvgScore = $allScores->isNotEmpty() ? round((float) $allScores->avg(), 2) : 0.0;
+
+            $categoryChart = [
+                'labels' => array_map(fn ($c) => $c['target_label'], $surveyCards),
+                'values' => array_map(fn ($c) => $c['avg_score'], $surveyCards),
+            ];
+
+            $dosenSurveys = $allCategorySurveys->get('dosen', collect());
+            $dosenCount = $dosenSurveys->count();
+            $dosenBreakdown = [];
+            foreach (SatisfactionSurvey::DOSEN_SECTIONS as $section) {
+                $rows = [];
+                foreach ($section['items'] as $itemKey => $itemLabel) {
+                    $counts = [4 => 0, 3 => 0, 2 => 0, 1 => 0];
+                    $sum = 0;
+                    $answered = 0;
+                    foreach ($dosenSurveys as $ds) {
+                        $val = (int) ($ds->answers[$itemKey] ?? 0);
+                        if (isset($counts[$val])) {
+                            $counts[$val]++;
+                            $sum += $val;
+                            $answered++;
+                        }
+                    }
+                    $rows[] = [
+                        'label' => $itemLabel,
+                        'count' => $answered,
+                        'avg' => $answered > 0 ? round($sum / $answered, 2) : 0.0,
+                        'pct_4' => $answered > 0 ? round(($counts[4] / $answered) * 100, 1) : 0.0,
+                        'pct_3' => $answered > 0 ? round(($counts[3] / $answered) * 100, 1) : 0.0,
+                        'pct_2' => $answered > 0 ? round(($counts[2] / $answered) * 100, 1) : 0.0,
+                        'pct_1' => $answered > 0 ? round(($counts[1] / $answered) * 100, 1) : 0.0,
+                    ];
+                }
+                $dosenBreakdown[] = [
+                    'title' => $section['title'],
+                    'rows' => $rows,
+                ];
+            }
+
+            $categoryResponses = SatisfactionSurvey::query()
+                ->with('academicPeriod')
                 ->when($selectedPeriodId !== null, fn ($q) => $q->where('academic_period_id', $selectedPeriodId))
+                ->when($selectedCategory !== 'all' && $selectedCategory !== 'pengguna_lulusan', fn ($q) => $q->where('category', $selectedCategory))
                 ->latest('submitted_at')
                 ->latest('id')
-                ->limit(50)
-                ->get()
-            : collect();
+                ->limit(100)
+                ->get();
+
+            return view('tracer-study.satisfaction_results', compact(
+                'user',
+                'canManage',
+                'totalSurveys',
+                'categorySurveyCount',
+                'totalAllRespondents',
+                'globalAvgScore',
+                'categoryChart',
+                'dosenCount',
+                'dosenBreakdown',
+                'lkpsTable',
+                'surveys',
+                'publicEmployerUrl',
+                'surveyCards',
+                'categoryResponses',
+                'selectedCategory',
+                'activePeriod',
+                'periods',
+                'selectedPeriodId'
+            ));
+        }
+
+        $categoryResponses = collect();
 
         return view('tracer-study.employer_surveys', compact(
             'user',
