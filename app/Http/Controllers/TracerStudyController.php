@@ -569,7 +569,7 @@ class TracerStudyController extends Controller
         ));
     }
 
-    public function submitSatisfactionSurvey(Request $request, string $category)
+    public function satisfactionForm(string $category)
     {
         $user = $this->ensureModuleAccess();
         if (! array_key_exists($category, SatisfactionSurvey::CATEGORIES) || $category === 'pengguna_lulusan') {
@@ -580,14 +580,32 @@ class TracerStudyController extends Controller
             abort(403, 'Anda tidak memiliki akses untuk mengisi kategori survei kepuasan ini.');
         }
 
-        $validated = $request->validate([
-            'score_reliability' => ['required', 'integer', 'min:1', 'max:4'],
-            'score_responsiveness' => ['required', 'integer', 'min:1', 'max:4'],
-            'score_assurance' => ['required', 'integer', 'min:1', 'max:4'],
-            'score_empathy' => ['required', 'integer', 'min:1', 'max:4'],
-            'score_tangibles' => ['required', 'integer', 'min:1', 'max:4'],
-            'feedback' => ['nullable', 'string', 'max:2000'],
-        ]);
+        $meta = SatisfactionSurvey::CATEGORIES[$category];
+        $activePeriod = AcademicPeriod::active();
+        $currentYear = (int) date('Y');
+
+        $existing = SatisfactionSurvey::where('category', $category)
+            ->where('user_id', $user->id)
+            ->when(
+                $activePeriod,
+                fn ($q) => $q->where('academic_period_id', $activePeriod->id),
+                fn ($q) => $q->where('survey_year', $currentYear)
+            )
+            ->first();
+
+        return view('tracer-study.satisfaction_form', compact('user', 'category', 'meta', 'activePeriod', 'existing'));
+    }
+
+    public function submitSatisfactionSurvey(Request $request, string $category)
+    {
+        $user = $this->ensureModuleAccess();
+        if (! array_key_exists($category, SatisfactionSurvey::CATEGORIES) || $category === 'pengguna_lulusan') {
+            abort(404);
+        }
+
+        if (! $this->canFillSatisfactionCategory($user, $category)) {
+            abort(403, 'Anda tidak memiliki akses untuk mengisi kategori survei kepuasan ini.');
+        }
 
         $currentYear = (int) date('Y');
         $activePeriod = AcademicPeriod::active();
@@ -603,17 +621,75 @@ class TracerStudyController extends Controller
                 'user_id' => $user->id,
             ];
 
-        SatisfactionSurvey::updateOrCreate(
-            $keys,
-            array_merge($validated, [
+        if ($category === 'dosen') {
+            $rules = [
+                'respondent_name' => ['required', 'string', 'max:180'],
+                'faculty' => ['required', 'string', 'max:120'],
+                'respondent_unit' => ['required', 'string', 'max:150'],
+                'feedback' => ['nullable', 'string', 'max:2000'],
+                'answers' => ['required', 'array'],
+            ];
+
+            foreach (SatisfactionSurvey::DOSEN_SECTIONS as $section) {
+                foreach (array_keys($section['items']) as $itemKey) {
+                    $rules["answers.{$itemKey}"] = ['required', 'integer', 'min:1', 'max:4'];
+                }
+            }
+
+            $validated = $request->validate($rules);
+            $answers = array_map('intval', $validated['answers']);
+
+            $tpKeys = array_keys(SatisfactionSurvey::DOSEN_SECTIONS[0]['items']);
+            $tdKeys = array_keys(SatisfactionSurvey::DOSEN_SECTIONS[1]['items']);
+            $sdmKeys = array_keys(SatisfactionSurvey::DOSEN_SECTIONS[2]['items']);
+
+            $avgOf = static function (array $subsetKeys) use ($answers): int {
+                $vals = array_map(fn ($k) => $answers[$k] ?? 4, $subsetKeys);
+
+                return max(1, min(4, (int) round(array_sum($vals) / count($vals))));
+            };
+
+            $tpAvg = $avgOf($tpKeys);
+            $tdAvg = $avgOf($tdKeys);
+            $sdmAvg = $avgOf($sdmKeys);
+
+            $payload = [
+                'survey_year' => $currentYear,
+                'academic_period_id' => $activePeriod?->id,
+                'respondent_name' => $validated['respondent_name'],
+                'respondent_identifier' => $user->identifier,
+                'faculty' => $validated['faculty'],
+                'respondent_unit' => $validated['respondent_unit'],
+                'score_reliability' => $tpAvg,
+                'score_responsiveness' => $tdAvg,
+                'score_assurance' => $tpAvg,
+                'score_empathy' => $tdAvg,
+                'score_tangibles' => $sdmAvg,
+                'answers' => $answers,
+                'feedback' => $validated['feedback'] ?? null,
+                'submitted_at' => now(),
+            ];
+        } else {
+            $validated = $request->validate([
+                'score_reliability' => ['required', 'integer', 'min:1', 'max:4'],
+                'score_responsiveness' => ['required', 'integer', 'min:1', 'max:4'],
+                'score_assurance' => ['required', 'integer', 'min:1', 'max:4'],
+                'score_empathy' => ['required', 'integer', 'min:1', 'max:4'],
+                'score_tangibles' => ['required', 'integer', 'min:1', 'max:4'],
+                'feedback' => ['nullable', 'string', 'max:2000'],
+            ]);
+
+            $payload = array_merge($validated, [
                 'survey_year' => $currentYear,
                 'academic_period_id' => $activePeriod?->id,
                 'respondent_name' => $user->name,
                 'respondent_identifier' => $user->identifier,
                 'respondent_unit' => $user->study_program ?: 'Fasilkom UNSUB',
                 'submitted_at' => now(),
-            ])
-        );
+            ]);
+        }
+
+        SatisfactionSurvey::updateOrCreate($keys, $payload);
 
         $title = SatisfactionSurvey::CATEGORIES[$category]['title'];
 

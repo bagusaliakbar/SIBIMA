@@ -64,6 +64,44 @@ class SatisfactionSurvey extends Model
         1 => 'Kurang Puas',
     ];
 
+    public const DOSEN_SECTIONS = [
+        [
+            'title' => 'SEGI TATA PAMONG, TATA KELOLA, DAN KEPEMIMPINAN',
+            'items' => [
+                'tp_kredibilitas' => 'Kredibilitas — dapat dipercaya, amanah, profesional, dan menjunjung tinggi aturan & etika',
+                'tp_transparansi' => 'Transparansi — terbuka dalam mengelola perguruan tinggi',
+                'tp_responsibilitas' => 'Responsibilitas — bertanggung jawab atas kinerjanya',
+                'tp_akuntabilitas' => 'Akuntabilitas — manajemen mempertanggungjawabkan kinerjanya kepada para pemangku kepentingan',
+                'tp_fairness' => 'Fairness — adil dalam setiap keputusan yang dibuatnya',
+                'tp_perencanaan' => 'Perencanaan — menetapkan tujuan, strategi, dan anggaran untuk perguruan tinggi di tahun mendatang',
+                'tp_implementasi' => 'Implementasi — rencana strategis dan rencana operasional dilaksanakan setiap tahun',
+                'tp_pengendalian' => 'Pengendalian — implementasi rencana dievaluasi sehingga tujuan tercapai, strategi efektif, dan anggaran terserap',
+                'tp_gaya_memimpin' => 'Gaya memimpinnya',
+                'tp_gaya_komunikasi' => 'Gaya komunikasinya',
+                'tp_gaya_interaksi' => 'Gaya interaksinya',
+            ],
+        ],
+        [
+            'title' => 'SEGI DUKUNGANNYA PADA KEGIATAN TRI-DHARMA PT',
+            'items' => [
+                'td_pendidikan' => 'Dharma Pendidikan (Pengajaran)',
+                'td_penelitian' => 'Dharma Penelitian',
+                'td_pengabdian' => 'Dharma Pengabdian kepada Masyarakat',
+            ],
+        ],
+        [
+            'title' => 'SEGI KEBIJAKAN SDM, KETERSEDIAAN SARANA-PRASARANA (TERMASUK IT), KEBIJAKAN KEUANGAN, DAN KESEJAHTERAAN PEGAWAI',
+            'items' => [
+                'sdm_kebijakan' => 'Kebijakan kepegawaian (SDM)',
+                'sdm_kecukupan_sarpras' => 'Kecukupan sarana-prasarana',
+                'sdm_akses_sarpras' => 'Kemudahan akses sarana-prasarana',
+                'sdm_kualitas_sarpras' => 'Kualitas sarana-prasarana',
+                'sdm_keuangan' => 'Kebijakan Keuangan',
+                'sdm_kesejahteraan' => 'Kesejahteraan Pegawai',
+            ],
+        ],
+    ];
+
     protected $fillable = [
         'category',
         'survey_year',
@@ -71,12 +109,14 @@ class SatisfactionSurvey extends Model
         'user_id',
         'respondent_name',
         'respondent_identifier',
+        'faculty',
         'respondent_unit',
         'score_reliability',
         'score_responsiveness',
         'score_assurance',
         'score_empathy',
         'score_tangibles',
+        'answers',
         'feedback',
         'submitted_at',
     ];
@@ -88,6 +128,7 @@ class SatisfactionSurvey extends Model
         'score_assurance' => 'integer',
         'score_empathy' => 'integer',
         'score_tangibles' => 'integer',
+        'answers' => 'array',
         'submitted_at' => 'datetime',
     ];
 
@@ -103,6 +144,12 @@ class SatisfactionSurvey extends Model
 
     public function averageScore(): float
     {
+        if (is_array($this->answers) && count($this->answers) > 0) {
+            $values = array_map('intval', array_values($this->answers));
+
+            return round(array_sum($values) / count($values), 2);
+        }
+
         $scores = array_map(fn ($col) => (int) $this->{$col}, array_keys(self::ASPECTS));
 
         return round(array_sum($scores) / count($scores), 2);

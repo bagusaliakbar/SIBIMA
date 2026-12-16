@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AcademicPeriod;
 use App\Models\AlumniProfile;
 use App\Models\EmployerSatisfactionSurvey;
+use App\Models\SatisfactionSurvey;
 use App\Models\TracerStudyResponse;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -82,6 +83,24 @@ class TracerStudyTest extends TestCase
             ->assertRedirect('/tracer-study/survei-pengguna');
     }
 
+    private function dosenSurveyPayload(array $overrides = []): array
+    {
+        $answers = [];
+        foreach (SatisfactionSurvey::DOSEN_SECTIONS as $section) {
+            foreach (array_keys($section['items']) as $key) {
+                $answers[$key] = 4;
+            }
+        }
+
+        return array_merge([
+            'respondent_name' => 'Dosen Penguji',
+            'faculty' => 'Fakultas Ilmu Komputer',
+            'respondent_unit' => 'Sistem Informasi',
+            'answers' => $answers,
+            'feedback' => 'Pelayanan tata pamong sangat baik.',
+        ], $overrides);
+    }
+
     public function test_role_based_satisfaction_survey_permissions_and_public_forms(): void
     {
         $scores = [
@@ -94,10 +113,23 @@ class TracerStudyTest extends TestCase
         ];
 
         $dosen = $this->createUser('dosen');
-        $this->actingAs($dosen)->post('/tracer-study/survei-kepuasan/dosen', $scores)->assertRedirect('/tracer-study/survei-pengguna');
+        $this->actingAs($dosen)
+            ->get('/tracer-study/survei-kepuasan/dosen/isi')
+            ->assertOk()
+            ->assertSee('SEGI TATA PAMONG, TATA KELOLA, DAN KEPEMIMPINAN')
+            ->assertSee('Dharma Pendidikan (Pengajaran)');
+        $this->actingAs($dosen)->get('/tracer-study/survei-kepuasan/mahasiswa/isi')->assertForbidden();
+        $this->actingAs($dosen)->post('/tracer-study/survei-kepuasan/dosen', $this->dosenSurveyPayload())->assertRedirect('/tracer-study/survei-pengguna');
         $this->actingAs($dosen)->post('/tracer-study/survei-kepuasan/mahasiswa', $scores)->assertForbidden();
         $this->actingAs($dosen)->post('/tracer-study/survei-kepuasan/mitra', $scores)->assertForbidden();
         $this->actingAs($dosen)->post('/tracer-study/survei-kepuasan/alumni', $scores)->assertForbidden();
+
+        $this->assertDatabaseHas('satisfaction_surveys', [
+            'category' => 'dosen',
+            'user_id' => $dosen->id,
+            'faculty' => 'Fakultas Ilmu Komputer',
+            'respondent_unit' => 'Sistem Informasi',
+        ]);
 
         $activeStudent = $this->createUser('mahasiswa');
         $this->actingAs($activeStudent)->post('/tracer-study/survei-kepuasan/mahasiswa', $scores)->assertRedirect('/tracer-study/survei-pengguna');
@@ -309,7 +341,7 @@ class TracerStudyTest extends TestCase
             'score_tangibles' => 4,
         ];
 
-        $this->actingAs($dosen)->post('/tracer-study/survei-kepuasan/dosen', $scores)->assertRedirect();
+        $this->actingAs($dosen)->post('/tracer-study/survei-kepuasan/dosen', $this->dosenSurveyPayload())->assertRedirect();
         $this->actingAs($alumni)->post('/tracer-study/kuesioner', [
             'survey_year' => 2026,
             'name' => $alumni->name,
@@ -321,7 +353,7 @@ class TracerStudyTest extends TestCase
         $ganjil->update(['is_active' => false]);
         $genap->update(['is_active' => true]);
 
-        $this->actingAs($dosen)->post('/tracer-study/survei-kepuasan/dosen', $scores)->assertRedirect();
+        $this->actingAs($dosen)->post('/tracer-study/survei-kepuasan/dosen', $this->dosenSurveyPayload())->assertRedirect();
         $this->actingAs($alumni)->post('/tracer-study/kuesioner', [
             'survey_year' => 2026,
             'name' => $alumni->name,

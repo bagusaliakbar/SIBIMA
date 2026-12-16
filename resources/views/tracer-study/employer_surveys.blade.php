@@ -4,17 +4,7 @@
     <div
         class="space-y-6"
         x-data="{
-            surveyModalOpen: false,
-            activeCategory: '',
-            activeTitle: '',
-            activeAction: '',
             copiedKey: '',
-            openSurveyModal(card) {
-                this.activeCategory = card.key;
-                this.activeTitle = card.title;
-                this.activeAction = '{{ url('/tracer-study/survei-kepuasan') }}/' + card.key;
-                this.surveyModalOpen = true;
-            },
             copyLink(key, url) {
                 navigator.clipboard.writeText(url);
                 this.copiedKey = key;
@@ -123,14 +113,13 @@
 
                         <div class="flex flex-wrap items-center gap-2">
                             @if($card['can_fill'])
-                                <button
-                                    type="button"
-                                    @click='openSurveyModal(@json($card))'
-                                    class="w-full h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                                <a
+                                    href="{{ route('tracer-study.satisfaction.form', $card['key']) }}"
+                                    class="w-full h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center justify-center gap-1.5"
                                 >
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                                     <span>{{ $card['already_submitted'] ? 'Perbarui Jawaban Survei' : 'Isi Survei Sekarang' }}</span>
-                                </button>
+                                </a>
                             @elseif($canManage && $card['public_url'])
                                 <button
                                     type="button"
@@ -275,53 +264,5 @@
                 @endif
             </section>
         @endif
-
-        {{-- Modal Pengisian Survei Kepuasan --}}
-        <div
-            x-show="surveyModalOpen"
-            x-cloak
-            @keydown.escape.window="surveyModalOpen = false"
-            class="fixed inset-0 !mt-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
-            role="dialog"
-            aria-modal="true"
-        >
-            <div @click.away="surveyModalOpen = false" class="w-full max-w-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
-                <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
-                    <div>
-                        <p class="text-[11px] font-bold uppercase tracking-wider text-orange-600 dark:text-orange-400">
-                            Formulir Survei Kepuasan @if($activePeriod) &middot; {{ $activePeriod->name }} @endif
-                        </p>
-                        <h3 class="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100 mt-0.5" x-text="activeTitle"></h3>
-                    </div>
-                    <button type="button" @click="surveyModalOpen = false" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer">&times;</button>
-                </div>
-
-                <form :action="activeAction" method="POST" class="p-6 overflow-y-auto space-y-4">
-                    @csrf
-                    <div class="space-y-3">
-                        @foreach(\App\Models\SatisfactionSurvey::ASPECTS as $col => $label)
-                            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                                <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">{{ $label }} *</span>
-                                <select name="{{ $col }}" required class="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-slate-700 dark:text-slate-200 shrink-0">
-                                    @foreach(\App\Models\SatisfactionSurvey::RATING_LABELS as $score => $ratingLabel)
-                                        <option value="{{ $score }}" @selected($score === 4)>{{ $score }} - {{ $ratingLabel }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                        @endforeach
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Saran / Masukan Perbaikan Layanan</label>
-                        <textarea name="feedback" rows="3" placeholder="Tuliskan masukan Anda untuk peningkatan layanan manajemen fakultas..." class="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-slate-800 dark:text-slate-100"></textarea>
-                    </div>
-
-                    <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-2">
-                        <button type="button" @click="surveyModalOpen = false" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer">Batal</button>
-                        <button type="submit" class="h-10 px-5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold cursor-pointer">Kirim Penilaian</button>
-                    </div>
-                </form>
-            </div>
-        </div>
     </div>
 </x-app-layout>

@@ -546,6 +546,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/tracer-study/kuesioner', [App\Http\Controllers\TracerStudyController::class, 'questionnaire'])->name('tracer-study.questionnaire');
     Route::post('/tracer-study/kuesioner', [App\Http\Controllers\TracerStudyController::class, 'submitQuestionnaire'])->name('tracer-study.questionnaire.submit');
     Route::get('/tracer-study/survei-pengguna', [App\Http\Controllers\TracerStudyController::class, 'employerSurveys'])->name('tracer-study.employer-surveys');
+    Route::get('/tracer-study/survei-kepuasan/{category}/isi', [App\Http\Controllers\TracerStudyController::class, 'satisfactionForm'])->name('tracer-study.satisfaction.form');
     Route::post('/tracer-study/survei-kepuasan/{category}', [App\Http\Controllers\TracerStudyController::class, 'submitSatisfactionSurvey'])->name('tracer-study.satisfaction.submit');
     Route::delete('/tracer-study/survei-pengguna/{survey}', [App\Http\Controllers\TracerStudyController::class, 'destroyEmployerSurvey'])->name('tracer-study.employer-surveys.destroy');
     Route::post('/tracer-study/import', [App\Http\Controllers\TracerStudyController::class, 'importExcel'])->name('tracer-study.import');
