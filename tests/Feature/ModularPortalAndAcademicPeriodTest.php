@@ -30,7 +30,7 @@ test('mahasiswa sees perwalian active and mbkm coming soon non-clickable card wh
     $portalResponse->assertSee('Pengelolaan Alumni');
     $portalResponse->assertSee('Tracer Study &amp; Survei Kepuasan', false);
     $portalResponse->assertDontSee('Dashboard Eksekutif');
-    $portalResponse->assertSee('Coming Soon');
+    $portalResponse->assertSee('Khusus Lulusan');
 
     $kaprodi = User::factory()->create(['role' => 'kaprodi', 'is_active' => true]);
     $this->actingAs($kaprodi)

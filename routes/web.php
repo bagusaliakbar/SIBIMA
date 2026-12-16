@@ -15,6 +15,10 @@ Route::middleware('throttle:30,1')->group(function () {
     Route::get('/verify/perwalian/{token}', [App\Http\Controllers\PerwalianController::class, 'verifyCard'])->name('perwalian.verify');
 });
 Route::get('/faq', [App\Http\Controllers\FaqController::class, 'index'])->name('faqs.index');
+Route::get('/survei-pengguna-lulusan', [App\Http\Controllers\TracerStudyController::class, 'publicEmployerSurveyForm'])->name('tracer-study.employer-survey.public');
+Route::post('/survei-pengguna-lulusan', [App\Http\Controllers\TracerStudyController::class, 'submitPublicEmployerSurvey'])
+    ->middleware('throttle:10,1')
+    ->name('tracer-study.employer-survey.submit');
 Route::get('/akses/{secret}', [App\Http\Controllers\MaintenanceModeController::class, 'bypass'])
     ->middleware('throttle:10,1')
     ->name('maintenance.bypass');
@@ -529,6 +533,19 @@ Route::middleware('auth')->group(function () {
     Route::post('/alumni', [App\Http\Controllers\AlumniController::class, 'store'])->name('alumni.store');
     Route::put('/alumni/{alumni}', [App\Http\Controllers\AlumniController::class, 'update'])->name('alumni.update');
     Route::delete('/alumni/{alumni}', [App\Http\Controllers\AlumniController::class, 'destroy'])->name('alumni.destroy');
+
+    // Modul Tracer Study & Survei Kepuasan Pengguna
+    Route::get('/tracer-study', [App\Http\Controllers\TracerStudyController::class, 'index'])->name('tracer-study.index');
+    Route::get('/tracer-study/kuesioner', [App\Http\Controllers\TracerStudyController::class, 'questionnaire'])->name('tracer-study.questionnaire');
+    Route::post('/tracer-study/kuesioner', [App\Http\Controllers\TracerStudyController::class, 'submitQuestionnaire'])->name('tracer-study.questionnaire.submit');
+    Route::get('/tracer-study/survei-pengguna', [App\Http\Controllers\TracerStudyController::class, 'employerSurveys'])->name('tracer-study.employer-surveys');
+    Route::delete('/tracer-study/survei-pengguna/{survey}', [App\Http\Controllers\TracerStudyController::class, 'destroyEmployerSurvey'])->name('tracer-study.employer-surveys.destroy');
+    Route::post('/tracer-study/import', [App\Http\Controllers\TracerStudyController::class, 'importExcel'])->name('tracer-study.import');
+    Route::get('/tracer-study/import-template', [App\Http\Controllers\TracerStudyController::class, 'downloadImportTemplate'])->name('tracer-study.import-template');
+    Route::get('/tracer-study/export/excel', [App\Http\Controllers\TracerStudyController::class, 'exportExcel'])->name('tracer-study.export-excel');
+    Route::get('/tracer-study/export/pdf', [App\Http\Controllers\TracerStudyController::class, 'exportPdf'])->name('tracer-study.export-pdf');
+    Route::post('/tracer-study/{response}/verify', [App\Http\Controllers\TracerStudyController::class, 'verify'])->name('tracer-study.verify');
+    Route::delete('/tracer-study/{response}', [App\Http\Controllers\TracerStudyController::class, 'destroy'])->name('tracer-study.destroy');
 });
 
 // Clear Cache & Migrate Endpoint (Restricted to Admin direct navigation or valid DEPLOY_SECRET_KEY via X-Deploy-Key header / query)

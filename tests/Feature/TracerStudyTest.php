@@ -1,0 +1,216 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\AlumniProfile;
+use App\Models\EmployerSatisfactionSurvey;
+use App\Models\TracerStudyResponse;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Tests\TestCase;
+
+class TracerStudyTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function createUser(string $role, array $overrides = []): User
+    {
+        return User::factory()->create(array_merge([
+            'name' => ucfirst($role) . ' Test',
+            'identifier' => strtoupper($role) . '-' . uniqid(),
+            'email' => $role . '-' . uniqid() . '@example.com',
+            'role' => $role,
+            'is_active' => true,
+            'study_program' => 'Sistem Informasi',
+            'entry_year' => 2020,
+        ], $overrides));
+    }
+
+    public function test_tracer_study_access_control_and_graduation_gating(): void
+    {
+        $activeStudent = $this->createUser('mahasiswa');
+        $this->actingAs($activeStudent)
+            ->get('/portal/switch/tracer_study')
+            ->assertRedirect('/portal')
+            ->assertSessionHas('alumni_locked', true);
+
+        $this->actingAs($activeStudent)
+            ->get('/tracer-study')
+            ->assertRedirect('/portal')
+            ->assertSessionHas('alumni_locked', true);
+
+        $graduatedStudent = $this->createUser('mahasiswa', ['pddikti_status' => 'Lulus']);
+        $this->actingAs($graduatedStudent)
+            ->get('/portal/switch/tracer_study')
+            ->assertRedirect('/tracer-study');
+
+        $this->actingAs($graduatedStudent)
+            ->get('/tracer-study')
+            ->assertOk()
+            ->assertSee('Rekapitulasi Tracer Study');
+
+        foreach (['dosen', 'kaprodi', 'admin'] as $role) {
+            $user = $this->createUser($role);
+            $this->actingAs($user)
+                ->get('/tracer-study')
+                ->assertOk();
+        }
+
+        $mitra = $this->createUser('mitra');
+        $this->actingAs($mitra)
+            ->get('/portal/switch/tracer_study')
+            ->assertForbidden();
+        $this->actingAs($mitra)
+            ->get('/tracer-study')
+            ->assertForbidden();
+    }
+
+    public function test_graduated_student_submits_questionnaire_and_syncs_alumni_profile(): void
+    {
+        $student = $this->createUser('mahasiswa', [
+            'name' => 'Alumni Tracer',
+            'identifier' => 'D1A200201',
+            'pddikti_status' => 'Lulus',
+        ]);
+
+        $this->actingAs($student)
+            ->get('/tracer-study/kuesioner')
+            ->assertOk()
+            ->assertSee('Kuesioner Tracer Study');
+
+        $this->actingAs($student)
+            ->post('/tracer-study/kuesioner', [
+                'survey_year' => 2026,
+                'name' => 'Alumni Tracer',
+                'study_program' => 'Sistem Informasi',
+                'graduation_year' => 2026,
+                'email' => 'tracer@example.com',
+                'phone_number' => '081234567890',
+                'f8' => 1,
+                'f502' => 2,
+                'f505' => 7000000,
+                'f5a1' => 'Jawa Barat',
+                'f5a2' => 'Bandung',
+                'f1101' => 3,
+                'company_name' => 'PT Digital Nusantara',
+                'job_title' => 'Product Engineer',
+                'f14' => 1,
+                'f15' => 2,
+                'competencies' => [
+                    'etika' => 5,
+                    'keahlian' => 4,
+                ],
+            ])
+            ->assertRedirect('/tracer-study/kuesioner');
+
+        $this->assertDatabaseHas('tracer_study_responses', [
+            'nim' => 'D1A200201',
+            'survey_year' => 2026,
+            'f8' => 1,
+            'f502' => 2,
+            'company_name' => 'PT Digital Nusantara',
+        ]);
+
+        $this->assertDatabaseHas('alumni_profiles', [
+            'nim' => 'D1A200201',
+            'employment_status' => 'working',
+            'company_name' => 'PT Digital Nusantara',
+            'field_relevance' => 'tinggi',
+            'waiting_period_months' => 2,
+        ]);
+    }
+
+    public function test_manager_can_verify_import_kemdikti_csv_and_export_excel_pdf(): void
+    {
+        $admin = $this->createUser('admin');
+
+        $this->actingAs($admin)
+            ->get('/tracer-study/import-template')
+            ->assertOk();
+
+        $csv = implode("\n", [
+            'tahun_survei,nimhsmsmh,nmmhsmsmh,prodi,tahun_lulus,emailmsmh,telpomsmh,f8,f502,f505,f5a1,f5a2,f1101,perusahaan,jabatan,f14,f15',
+            '2026,D1A190301,Citra Alumni,Teknik Informatika,2024,citra@example.com,081111222333,3,1,9000000,Jawa Barat,Subang,4,CV Kreasi Mandiri,CEO,1,2',
+        ]);
+
+        $file = UploadedFile::fake()->createWithContent('kemdikti_tracer.csv', $csv);
+
+        $this->actingAs($admin)
+            ->post('/tracer-study/import', ['file' => $file])
+            ->assertRedirect('/tracer-study');
+
+        $this->assertDatabaseHas('tracer_study_responses', [
+            'nim' => 'D1A190301',
+            'f8' => 3,
+            'status' => 'approved',
+        ]);
+        $this->assertDatabaseHas('alumni_profiles', [
+            'nim' => 'D1A190301',
+            'employment_status' => 'entrepreneur',
+        ]);
+
+        // Test manual verify flow
+        $pending = TracerStudyResponse::create([
+            'survey_year' => 2026,
+            'nim' => 'D1A190302',
+            'name' => 'Pending Alumni',
+            'f8' => 1,
+            'status' => 'submitted',
+        ]);
+
+        $this->actingAs($admin)
+            ->post('/tracer-study/' . $pending->id . '/verify')
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('tracer_study_responses', [
+            'id' => $pending->id,
+            'status' => 'approved',
+        ]);
+
+        $this->actingAs($admin)->get('/tracer-study/export/excel')->assertOk();
+        $this->actingAs($admin)->get('/tracer-study/export/pdf')->assertOk();
+    }
+
+    public function test_public_employer_satisfaction_survey_submission_and_lkps_view(): void
+    {
+        AlumniProfile::create([
+            'nim' => 'D1A200401',
+            'name' => 'Alumni Dinilai',
+        ]);
+
+        $this->get('/survei-pengguna-lulusan')
+            ->assertOk()
+            ->assertSee('Survei Kepuasan Pengguna Lulusan');
+
+        $this->post('/survei-pengguna-lulusan', [
+            'alumni_name' => 'Alumni Dinilai',
+            'alumni_nim' => 'D1A200401',
+            'study_program' => 'Sistem Informasi',
+            'graduation_year' => 2024,
+            'respondent_name' => 'Pak HRD',
+            'respondent_position' => 'Engineering Manager',
+            'company_name' => 'PT Maju Bersama',
+            'score_ethics' => 4,
+            'score_expertise' => 4,
+            'score_english' => 3,
+            'score_it' => 4,
+            'score_communication' => 4,
+            'score_teamwork' => 4,
+            'score_development' => 3,
+            'feedback' => 'Sangat baik dalam pengembangan sistem.',
+        ])->assertRedirect('/survei-pengguna-lulusan');
+
+        $this->assertDatabaseHas('employer_satisfaction_surveys', [
+            'alumni_nim' => 'D1A200401',
+            'company_name' => 'PT Maju Bersama',
+        ]);
+
+        $kaprodi = $this->createUser('kaprodi');
+        $this->actingAs($kaprodi)
+            ->get('/tracer-study/survei-pengguna')
+            ->assertOk()
+            ->assertSee('PT Maju Bersama')
+            ->assertSee('Tabel 8.e.2 LKPS');
+    }
+}

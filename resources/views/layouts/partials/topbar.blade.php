@@ -51,7 +51,7 @@
                                 @keydown.escape.window="modOpen = false"
                                 class="h-10 px-3.5 rounded-xl flex items-center gap-2 bg-slate-50 hover:bg-slate-100 dark:bg-slate-900/70 dark:hover:bg-slate-700/70 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
                             >
-                                <span class="w-2 h-2 rounded-full {{ $topbarActiveModuleKey === 'perwalian' ? 'bg-blue-500' : ($topbarActiveModuleKey === 'mbkm' ? 'bg-emerald-500' : ($topbarActiveModuleKey === 'executive' ? 'bg-rose-500' : ($topbarActiveModuleKey === 'alumni' ? 'bg-indigo-500' : ($topbarActiveModuleKey === 'sistem' ? 'bg-slate-600 dark:bg-slate-400' : 'bg-orange-500')))) }}"></span>
+                                <span class="w-2 h-2 rounded-full {{ $topbarActiveModuleKey === 'perwalian' ? 'bg-blue-500' : ($topbarActiveModuleKey === 'mbkm' ? 'bg-emerald-500' : ($topbarActiveModuleKey === 'executive' ? 'bg-rose-500' : ($topbarActiveModuleKey === 'alumni' ? 'bg-indigo-500' : ($topbarActiveModuleKey === 'tracer_study' ? 'bg-amber-500' : ($topbarActiveModuleKey === 'sistem' ? 'bg-slate-600 dark:bg-slate-400' : 'bg-orange-500'))))) }}"></span>
                                 <span>{{ $topbarCurrentModule['short_name'] }}</span>
                                 <svg class="w-3.5 h-3.5 text-slate-400 transition-transform" :class="{ 'rotate-180': modOpen }" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
@@ -76,11 +76,11 @@
                                                 href="{{ route('portal.switch', $mod['key']) }}"
                                                 class="flex items-start gap-2.5 px-3 py-2 rounded-xl transition-colors {{ $topbarActiveModuleKey === $mod['key'] ? 'bg-orange-50 dark:bg-orange-950/40 text-orange-900 dark:text-orange-100' : 'hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200' }}"
                                             >
-                                                <span class="w-2 h-2 rounded-full mt-1.5 shrink-0 {{ $mod['accent'] === 'blue' ? 'bg-blue-500' : ($mod['accent'] === 'emerald' ? 'bg-emerald-500' : ($mod['accent'] === 'rose' ? 'bg-rose-500' : ($mod['accent'] === 'indigo' ? 'bg-indigo-500' : ($mod['accent'] === 'slate' ? 'bg-slate-600 dark:bg-slate-400' : 'bg-orange-500')))) }}"></span>
+                                                <span class="w-2 h-2 rounded-full mt-1.5 shrink-0 {{ $mod['accent'] === 'blue' ? 'bg-blue-500' : ($mod['accent'] === 'emerald' ? 'bg-emerald-500' : ($mod['accent'] === 'rose' ? 'bg-rose-500' : ($mod['accent'] === 'indigo' ? 'bg-indigo-500' : ($mod['accent'] === 'amber' ? 'bg-amber-500' : ($mod['accent'] === 'slate' ? 'bg-slate-600 dark:bg-slate-400' : 'bg-orange-500'))))) }}"></span>
                                                 <div class="min-w-0 flex-1">
                                                     <div class="flex items-center justify-between gap-2">
                                                         <p class="text-xs font-bold leading-tight">{{ $mod['name'] }}</p>
-                                                        @if($mod['key'] === 'alumni' && $topbarUser && ! $topbarUser->isAlumniEligible())
+                                                        @if(in_array($mod['key'], ['alumni', 'tracer_study'], true) && $topbarUser && ! $topbarUser->isAlumniEligible())
                                                             <span class="px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60 text-[10px] font-semibold shrink-0">Khusus Lulusan</span>
                                                         @endif
                                                     </div>

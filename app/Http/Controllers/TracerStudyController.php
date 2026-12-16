@@ -1,0 +1,523 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Exports\TracerStudyImportTemplateExport;
+use App\Exports\TracerStudyKemdiktiExport;
+use App\Models\AlumniProfile;
+use App\Models\EmployerSatisfactionSurvey;
+use App\Models\Graduation;
+use App\Models\TracerStudyResponse;
+use App\Models\User;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Exceptions\HttpResponseException;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Maatwebsite\Excel\Facades\Excel;
+
+class TracerStudyController extends Controller
+{
+    private function ensureModuleAccess(): User
+    {
+        $user = Auth::user();
+        $allowedRoles = config('modules.items.tracer_study.roles', ['mahasiswa', 'dosen', 'kaprodi', 'admin']);
+        if (! $user || ! in_array($user->role, $allowedRoles, true)) {
+            abort(403, 'Anda tidak memiliki akses ke modul Tracer Study.');
+        }
+
+        if ($user->role === 'mahasiswa' && ! $user->isAlumniEligible()) {
+            throw new HttpResponseException(
+                redirect()->route('portal.index')
+                    ->with('alumni_locked', true)
+                    ->with('info', 'Modul Tracer Study & Survei Kepuasan hanya aktif bagi mahasiswa yang sudah dinyatakan lulus / menjadi alumni.')
+            );
+        }
+
+        return $user;
+    }
+
+    private function ensureManager(): User
+    {
+        $user = $this->ensureModuleAccess();
+        if (! in_array($user->role, ['admin', 'kaprodi'], true)) {
+            abort(403, 'Hanya Admin atau Kaprodi yang dapat melakukan tindakan ini.');
+        }
+
+        return $user;
+    }
+
+    private function buildFilteredQuery(Request $request): Builder
+    {
+        $query = TracerStudyResponse::query()->with(['alumniProfile', 'verifier']);
+
+        if ($search = trim((string) $request->query('q', ''))) {
+            $like = '%' . $search . '%';
+            $query->where(function (Builder $sub) use ($like) {
+                $sub->where('nim', 'like', $like)
+                    ->orWhere('name', 'like', $like)
+                    ->orWhere('company_name', 'like', $like)
+                    ->orWhere('f5a2', 'like', $like);
+            });
+        }
+
+        if ($surveyYear = $request->query('survey_year')) {
+            $query->where('survey_year', (int) $surveyYear);
+        }
+
+        if ($gradYear = $request->query('graduation_year')) {
+            $query->where('graduation_year', (int) $gradYear);
+        }
+
+        if ($prodi = trim((string) $request->query('study_program', ''))) {
+            $query->where('study_program', $prodi);
+        }
+
+        if ($f8 = $request->query('f8')) {
+            $query->where('f8', (int) $f8);
+        }
+
+        return $query->orderByDesc('survey_year')->orderByDesc('updated_at');
+    }
+
+    public function index(Request $request)
+    {
+        $user = $this->ensureModuleAccess();
+        $canManage = in_array($user->role, ['admin', 'kaprodi'], true);
+
+        $filteredQuery = $this->buildFilteredQuery($request);
+        $allResponses = (clone $filteredQuery)->get();
+        $responses = $filteredQuery->paginate(15)->withQueryString();
+
+        $totalRespondents = $allResponses->count();
+        $ikuAbsorbed = $allResponses->whereIn('f8', [1, 3, 4])->count();
+        $ikuAbsorptionRate = $totalRespondents > 0 ? round(($ikuAbsorbed / $totalRespondents) * 100, 1) : 0.0;
+
+        $waitingList = $allResponses->pluck('f502')->filter(fn ($v) => $v !== null);
+        $avgWaitingMonths = $waitingList->isNotEmpty() ? round($waitingList->avg(), 1) : 0.0;
+
+        $employerAll = EmployerSatisfactionSurvey::all();
+        $employerCount = $employerAll->count();
+        $employerAvgScore = $employerCount > 0
+            ? round($employerAll->avg(fn (EmployerSatisfactionSurvey $s) => $s->averageScore()), 2)
+            : 0.0;
+
+        $kpis = [
+            'total_respondents' => $totalRespondents,
+            'iku_absorption_rate' => $ikuAbsorptionRate,
+            'avg_waiting_months' => $avgWaitingMonths,
+            'employer_count' => $employerCount,
+            'employer_avg_score' => $employerAvgScore,
+        ];
+
+        $f8Chart = [
+            'labels' => array_values(TracerStudyResponse::F8_OPTIONS),
+            'values' => array_map(
+                fn ($code) => $allResponses->where('f8', $code)->count(),
+                array_keys(TracerStudyResponse::F8_OPTIONS)
+            ),
+        ];
+
+        $f14Chart = [
+            'labels' => array_values(TracerStudyResponse::F14_OPTIONS),
+            'values' => array_map(
+                fn ($code) => $allResponses->where('f14', $code)->count(),
+                array_keys(TracerStudyResponse::F14_OPTIONS)
+            ),
+        ];
+
+        $employerAspectChart = [
+            'labels' => array_values(EmployerSatisfactionSurvey::ASPECTS),
+            'values' => array_map(
+                fn ($col) => $employerCount > 0 ? round((float) $employerAll->avg($col), 2) : 0,
+                array_keys(EmployerSatisfactionSurvey::ASPECTS)
+            ),
+        ];
+
+        $surveyYears = TracerStudyResponse::query()->distinct()->orderByDesc('survey_year')->pluck('survey_year');
+        $graduationYears = TracerStudyResponse::query()->whereNotNull('graduation_year')->distinct()->orderByDesc('graduation_year')->pluck('graduation_year');
+        $studyPrograms = TracerStudyResponse::query()->whereNotNull('study_program')->where('study_program', '!=', '')->distinct()->orderBy('study_program')->pluck('study_program');
+
+        $myResponse = null;
+        if ($user->role === 'mahasiswa') {
+            $myResponse = TracerStudyResponse::where('user_id', $user->id)
+                ->when($user->identifier, fn ($q) => $q->orWhere('nim', $user->identifier))
+                ->latest('survey_year')
+                ->first();
+        }
+
+        $publicEmployerUrl = route('tracer-study.employer-survey.public');
+
+        return view('tracer-study.index', compact(
+            'user',
+            'canManage',
+            'responses',
+            'kpis',
+            'f8Chart',
+            'f14Chart',
+            'employerAspectChart',
+            'surveyYears',
+            'graduationYears',
+            'studyPrograms',
+            'myResponse',
+            'publicEmployerUrl'
+        ));
+    }
+
+    public function questionnaire()
+    {
+        $user = $this->ensureModuleAccess();
+        if ($user->role !== 'mahasiswa') {
+            abort(403, 'Pengisian kuesioner mandiri hanya untuk akun mahasiswa/alumni.');
+        }
+
+        $currentYear = (int) date('Y');
+        $nim = $user->identifier ?: ('USR-' . $user->id);
+
+        $response = TracerStudyResponse::where('survey_year', $currentYear)
+            ->where(function ($q) use ($user, $nim) {
+                $q->where('user_id', $user->id)->orWhere('nim', $nim);
+            })
+            ->first();
+
+        if (! $response) {
+            $profile = AlumniProfile::where('user_id', $user->id)
+                ->orWhere('nim', $nim)
+                ->first();
+            $graduation = Graduation::where('student_id', $user->id)
+                ->where('status', 'approved')
+                ->latest('graduation_date')
+                ->first();
+
+            $response = new TracerStudyResponse([
+                'survey_year' => $currentYear,
+                'nim' => $profile?->nim ?: $nim,
+                'name' => $profile?->name ?: $user->name,
+                'study_program' => $profile?->study_program ?: $user->study_program,
+                'graduation_year' => $profile?->graduation_year ?: $graduation?->graduation_date?->year,
+                'email' => $profile?->email ?: $user->email,
+                'phone_number' => $profile?->phone_number ?: $user->phone_number,
+                'f8' => 1,
+                'f502' => $profile?->waiting_period_months,
+                'f5a2' => $profile?->current_city,
+                'company_name' => $profile?->company_name,
+                'job_title' => $profile?->job_title,
+                'competencies' => [],
+            ]);
+        }
+
+        return view('tracer-study.questionnaire', compact('user', 'response'));
+    }
+
+    public function submitQuestionnaire(Request $request)
+    {
+        $user = $this->ensureModuleAccess();
+        if ($user->role !== 'mahasiswa') {
+            abort(403, 'Pengisian kuesioner mandiri hanya untuk akun mahasiswa/alumni.');
+        }
+
+        $validated = $request->validate([
+            'survey_year' => ['required', 'integer', 'min:2015', 'max:2100'],
+            'name' => ['required', 'string', 'max:180'],
+            'study_program' => ['nullable', 'string', 'max:120'],
+            'graduation_year' => ['nullable', 'integer', 'min:1990', 'max:2100'],
+            'email' => ['nullable', 'email', 'max:180'],
+            'phone_number' => ['nullable', 'string', 'max:40'],
+            'f8' => ['required', Rule::in(array_keys(TracerStudyResponse::F8_OPTIONS))],
+            'f502' => ['nullable', 'integer', 'min:0', 'max:120'],
+            'f505' => ['nullable', 'integer', 'min:0'],
+            'f5a1' => ['nullable', 'string', 'max:120'],
+            'f5a2' => ['nullable', 'string', 'max:120'],
+            'f1101' => ['nullable', Rule::in(array_keys(TracerStudyResponse::F1101_OPTIONS))],
+            'company_name' => ['nullable', 'string', 'max:180'],
+            'job_title' => ['nullable', 'string', 'max:150'],
+            'f14' => ['nullable', Rule::in(array_keys(TracerStudyResponse::F14_OPTIONS))],
+            'f15' => ['nullable', Rule::in(array_keys(TracerStudyResponse::F15_OPTIONS))],
+            'competencies' => ['nullable', 'array'],
+            'competencies.*' => ['nullable', 'integer', 'min:1', 'max:5'],
+            'suggestions' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $nim = $user->identifier ?: ('USR-' . $user->id);
+
+        $response = DB::transaction(function () use ($validated, $user, $nim) {
+            $record = TracerStudyResponse::updateOrCreate(
+                [
+                    'nim' => $nim,
+                    'survey_year' => (int) $validated['survey_year'],
+                ],
+                array_merge($validated, [
+                    'user_id' => $user->id,
+                    'status' => 'submitted',
+                    'source' => 'web',
+                ])
+            );
+
+            $record->syncToAlumniProfile($user->id);
+
+            return $record;
+        });
+
+        return redirect()
+            ->route('tracer-study.questionnaire')
+            ->with('success', "Kuesioner Tracer Study tahun {$response->survey_year} berhasil disimpan dan disinkronkan ke profil alumni.");
+    }
+
+    public function verify(TracerStudyResponse $response)
+    {
+        $manager = $this->ensureManager();
+        $response->update([
+            'status' => 'approved',
+            'verified_by' => $manager->id,
+            'verified_at' => now(),
+        ]);
+
+        return back()->with('success', "Data Tracer Study {$response->name} telah disetujui.");
+    }
+
+    public function destroy(TracerStudyResponse $response)
+    {
+        $this->ensureManager();
+        $response->delete();
+
+        return back()->with('success', 'Respon Tracer Study berhasil dihapus.');
+    }
+
+    public function downloadImportTemplate()
+    {
+        $this->ensureManager();
+
+        return Excel::download(new TracerStudyImportTemplateExport(), 'template_tracer_study_kemdiktisaintek.xlsx');
+    }
+
+    public function importExcel(Request $request)
+    {
+        $manager = $this->ensureManager();
+
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:5120'],
+        ]);
+
+        $sheets = Excel::toArray(new class {}, $request->file('file'));
+        $rows = $sheets[0] ?? [];
+
+        if (count($rows) < 2) {
+            return back()->with('error', 'File import kosong atau tidak memiliki baris data.');
+        }
+
+        $headers = array_map(
+            fn ($h) => Str::of((string) $h)->trim()->lower()->replace([' ', '-', '/'], '_')->toString(),
+            $rows[0]
+        );
+
+        $imported = 0;
+        $updated = 0;
+
+        DB::transaction(function () use ($rows, $headers, $manager, &$imported, &$updated) {
+            foreach (array_slice($rows, 1) as $row) {
+                if (count(array_filter($row, fn ($v) => trim((string) $v) !== '')) === 0) {
+                    continue;
+                }
+
+                $assoc = [];
+                foreach ($headers as $idx => $key) {
+                    if ($key !== '') {
+                        $assoc[$key] = isset($row[$idx]) ? trim((string) $row[$idx]) : null;
+                    }
+                }
+
+                $nim = $assoc['nimhsmsmh'] ?? ($assoc['nim'] ?? null);
+                $name = $assoc['nmmhsmsmh'] ?? ($assoc['nama'] ?? ($assoc['name'] ?? null));
+                if (! $nim || ! $name) {
+                    continue;
+                }
+
+                $surveyYear = is_numeric($assoc['tahun_survei'] ?? null) ? (int) $assoc['tahun_survei'] : (int) date('Y');
+                $f8 = is_numeric($assoc['f8'] ?? null) ? (int) $assoc['f8'] : 1;
+                if (! array_key_exists($f8, TracerStudyResponse::F8_OPTIONS)) {
+                    $f8 = 1;
+                }
+
+                $linkedUserId = User::where('identifier', $nim)->value('id');
+
+                $payload = [
+                    'user_id' => $linkedUserId,
+                    'name' => $name,
+                    'study_program' => $assoc['prodi'] ?? ($assoc['program_studi'] ?? ($assoc['kdpstmsmh'] ?? null)),
+                    'graduation_year' => is_numeric($assoc['tahun_lulus'] ?? null) ? (int) $assoc['tahun_lulus'] : null,
+                    'email' => $assoc['emailmsmh'] ?? ($assoc['email'] ?? null),
+                    'phone_number' => $assoc['telpomsmh'] ?? ($assoc['no_hp'] ?? null),
+                    'f8' => $f8,
+                    'f502' => is_numeric($assoc['f502'] ?? null) ? (int) $assoc['f502'] : null,
+                    'f505' => is_numeric($assoc['f505'] ?? null) ? (int) $assoc['f505'] : null,
+                    'f5a1' => $assoc['f5a1'] ?? null,
+                    'f5a2' => $assoc['f5a2'] ?? null,
+                    'f1101' => is_numeric($assoc['f1101'] ?? null) ? (int) $assoc['f1101'] : null,
+                    'company_name' => $assoc['perusahaan'] ?? ($assoc['company_name'] ?? null),
+                    'job_title' => $assoc['jabatan'] ?? ($assoc['job_title'] ?? null),
+                    'f14' => is_numeric($assoc['f14'] ?? null) ? (int) $assoc['f14'] : null,
+                    'f15' => is_numeric($assoc['f15'] ?? null) ? (int) $assoc['f15'] : null,
+                    'status' => 'approved',
+                    'source' => 'import',
+                    'verified_by' => $manager->id,
+                    'verified_at' => now(),
+                ];
+
+                $existing = TracerStudyResponse::where('nim', $nim)
+                    ->where('survey_year', $surveyYear)
+                    ->first();
+
+                if ($existing) {
+                    $existing->update($payload);
+                    $existing->syncToAlumniProfile($manager->id);
+                    $updated++;
+                } else {
+                    $created = TracerStudyResponse::create(array_merge([
+                        'nim' => $nim,
+                        'survey_year' => $surveyYear,
+                    ], $payload));
+                    $created->syncToAlumniProfile($manager->id);
+                    $imported++;
+                }
+            }
+        });
+
+        return redirect()
+            ->route('tracer-study.index')
+            ->with('success', "Import Tracer Study selesai: {$imported} data baru, {$updated} data diperbarui.");
+    }
+
+    public function employerSurveys(Request $request)
+    {
+        $user = $this->ensureModuleAccess();
+        $canManage = in_array($user->role, ['admin', 'kaprodi'], true);
+
+        $all = EmployerSatisfactionSurvey::all();
+        $totalSurveys = $all->count();
+
+        $lkpsTable = [];
+        foreach (EmployerSatisfactionSurvey::ASPECTS as $col => $label) {
+            $counts = [4 => 0, 3 => 0, 2 => 0, 1 => 0];
+            foreach ($all as $item) {
+                $score = (int) $item->{$col};
+                if (isset($counts[$score])) {
+                    $counts[$score]++;
+                }
+            }
+            $lkpsTable[] = [
+                'label' => $label,
+                'avg' => $totalSurveys > 0 ? round((float) $all->avg($col), 2) : 0.0,
+                'pct_4' => $totalSurveys > 0 ? round(($counts[4] / $totalSurveys) * 100, 1) : 0.0,
+                'pct_3' => $totalSurveys > 0 ? round(($counts[3] / $totalSurveys) * 100, 1) : 0.0,
+                'pct_2' => $totalSurveys > 0 ? round(($counts[2] / $totalSurveys) * 100, 1) : 0.0,
+                'pct_1' => $totalSurveys > 0 ? round(($counts[1] / $totalSurveys) * 100, 1) : 0.0,
+            ];
+        }
+
+        $surveys = EmployerSatisfactionSurvey::query()
+            ->latest('submitted_at')
+            ->latest('id')
+            ->paginate(15)
+            ->withQueryString();
+
+        $publicEmployerUrl = route('tracer-study.employer-survey.public');
+
+        return view('tracer-study.employer_surveys', compact(
+            'user',
+            'canManage',
+            'totalSurveys',
+            'lkpsTable',
+            'surveys',
+            'publicEmployerUrl'
+        ));
+    }
+
+    public function destroyEmployerSurvey(EmployerSatisfactionSurvey $survey)
+    {
+        $this->ensureManager();
+        $survey->delete();
+
+        return back()->with('success', 'Respon survei kepuasan pengguna berhasil dihapus.');
+    }
+
+    public function publicEmployerSurveyForm()
+    {
+        return view('tracer-study.public_employer_form');
+    }
+
+    public function submitPublicEmployerSurvey(Request $request)
+    {
+        $validated = $request->validate([
+            'alumni_name' => ['required', 'string', 'max:180'],
+            'alumni_nim' => ['nullable', 'string', 'max:40'],
+            'study_program' => ['nullable', 'string', 'max:120'],
+            'graduation_year' => ['nullable', 'integer', 'min:1990', 'max:2100'],
+            'respondent_name' => ['required', 'string', 'max:180'],
+            'respondent_position' => ['required', 'string', 'max:150'],
+            'company_name' => ['required', 'string', 'max:180'],
+            'company_sector' => ['nullable', 'string', 'max:120'],
+            'respondent_email' => ['nullable', 'email', 'max:180'],
+            'respondent_phone' => ['nullable', 'string', 'max:40'],
+            'score_ethics' => ['required', 'integer', 'min:1', 'max:4'],
+            'score_expertise' => ['required', 'integer', 'min:1', 'max:4'],
+            'score_english' => ['required', 'integer', 'min:1', 'max:4'],
+            'score_it' => ['required', 'integer', 'min:1', 'max:4'],
+            'score_communication' => ['required', 'integer', 'min:1', 'max:4'],
+            'score_teamwork' => ['required', 'integer', 'min:1', 'max:4'],
+            'score_development' => ['required', 'integer', 'min:1', 'max:4'],
+            'feedback' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $alumniProfileId = null;
+        if (! empty($validated['alumni_nim'])) {
+            $alumniProfileId = AlumniProfile::where('nim', $validated['alumni_nim'])->value('id');
+        }
+
+        EmployerSatisfactionSurvey::create(array_merge($validated, [
+            'token' => Str::random(40),
+            'alumni_profile_id' => $alumniProfileId,
+            'submitted_at' => now(),
+        ]));
+
+        return redirect()
+            ->route('tracer-study.employer-survey.public')
+            ->with('success', 'Terima kasih! Penilaian kepuasan pengguna lulusan Anda telah tersimpan untuk peningkatan mutu Fasilkom UNSUB.');
+    }
+
+    public function exportExcel(Request $request)
+    {
+        $this->ensureManager();
+        $responses = $this->buildFilteredQuery($request)->get();
+
+        return Excel::download(
+            new TracerStudyKemdiktiExport($responses),
+            'tracer-study-kemdiktisaintek-' . now()->format('Ymd-His') . '.xlsx'
+        );
+    }
+
+    public function exportPdf(Request $request)
+    {
+        $this->ensureManager();
+        $responses = $this->buildFilteredQuery($request)->get();
+        $generatedAt = now();
+
+        $total = $responses->count();
+        $absorbed = $responses->whereIn('f8', [1, 3, 4])->count();
+        $absorptionRate = $total > 0 ? round(($absorbed / $total) * 100, 1) : 0.0;
+        $waitingList = $responses->pluck('f502')->filter(fn ($v) => $v !== null);
+        $avgWaiting = $waitingList->isNotEmpty() ? round($waitingList->avg(), 1) : 0.0;
+
+        $pdf = Pdf::loadView('tracer-study.pdf', compact(
+            'responses',
+            'generatedAt',
+            'total',
+            'absorptionRate',
+            'avgWaiting'
+        ))->setPaper('a4', 'landscape');
+
+        return $pdf->download('laporan-tracer-study-sibima-' . now()->format('Ymd-His') . '.pdf');
+    }
+}

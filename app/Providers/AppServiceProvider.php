@@ -85,6 +85,11 @@ class AppServiceProvider extends ServiceProvider
                 if ($request->hasSession()) {
                     $request->session()->put('active_module', 'alumni');
                 }
+            } elseif ($request->routeIs('tracer-study.*')) {
+                $resolvedActiveModule = 'tracer_study';
+                if ($request->hasSession()) {
+                    $request->session()->put('active_module', 'tracer_study');
+                }
             } elseif ($request->routeIs(...$systemRoutes)) {
                 $resolvedActiveModule = 'sistem';
                 if ($request->hasSession()) {
