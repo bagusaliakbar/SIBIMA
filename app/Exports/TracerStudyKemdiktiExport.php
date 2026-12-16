@@ -41,6 +41,21 @@ class TracerStudyKemdiktiExport implements FromCollection, WithHeadings, WithMap
             'f14',
             'f15',
             'status',
+            'nik',
+            'npwp',
+            'f504',
+            'f5c',
+            'f5d',
+            'f18a',
+            'f18b',
+            'f18c',
+            'f18d',
+            'f1201',
+            'f301',
+            'f6',
+            'f7',
+            'f7a',
+            'f1001',
         ];
     }
 
@@ -49,6 +64,8 @@ class TracerStudyKemdiktiExport implements FromCollection, WithHeadings, WithMap
      */
     public function map($row): array
     {
+        $extra = is_array($row->extra_answers) ? $row->extra_answers : [];
+
         return [
             $row->survey_year,
             $row->nim,
@@ -68,6 +85,21 @@ class TracerStudyKemdiktiExport implements FromCollection, WithHeadings, WithMap
             $row->f14 ?? '',
             $row->f15 ?? '',
             $row->status,
+            $row->nik ?? '',
+            $row->npwp ?? '',
+            $extra['f504'] ?? '',
+            $extra['f5c'] ?? '',
+            $extra['f5d'] ?? '',
+            $extra['f18a'] ?? '',
+            $extra['f18b'] ?? '',
+            $extra['f18c'] ?? '',
+            $extra['f18d'] ?? '',
+            $extra['f1201'] ?? '',
+            $extra['f301'] ?? '',
+            $extra['f6'] ?? '',
+            $extra['f7'] ?? '',
+            $extra['f7a'] ?? '',
+            $extra['f1001'] ?? '',
         ];
     }
 }

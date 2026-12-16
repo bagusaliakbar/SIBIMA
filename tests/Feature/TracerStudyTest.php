@@ -176,11 +176,17 @@ class TracerStudyTest extends TestCase
         $this->actingAs($student)
             ->get('/tracer-study/kuesioner')
             ->assertOk()
-            ->assertSee('Kuesioner Tracer Study');
+            ->assertSee('Kuesioner Tracer Study')
+            ->assertSee('Standar Nasional Kemdiktisaintek')
+            ->assertSee('F1201')
+            ->assertSee('F21–F27')
+            ->assertSee('F301');
 
         $this->actingAs($student)
             ->post('/tracer-study/kuesioner', [
                 'survey_year' => 2026,
+                'nik' => '3213010101010001',
+                'npwp' => '123456789012345',
                 'name' => 'Alumni Tracer',
                 'study_program' => 'Sistem Informasi',
                 'graduation_year' => 2026,
@@ -200,16 +206,38 @@ class TracerStudyTest extends TestCase
                     'etika' => 5,
                     'keahlian' => 4,
                 ],
+                'extra_answers' => [
+                    'f504' => '1',
+                    'f5d' => '2',
+                    'f1201' => '1',
+                    'f1762' => '5',
+                    'f21' => '4',
+                    'f301' => '1',
+                    'f302' => '3',
+                    'f404' => '1',
+                    'f6' => '10',
+                    'f7' => '4',
+                    'f7a' => '2',
+                    'f1001' => '1',
+                ],
             ])
             ->assertRedirect('/tracer-study/kuesioner');
 
         $this->assertDatabaseHas('tracer_study_responses', [
             'nim' => 'D1A200201',
+            'nik' => '3213010101010001',
+            'npwp' => '123456789012345',
             'survey_year' => 2026,
             'f8' => 1,
             'f502' => 2,
             'company_name' => 'PT Digital Nusantara',
         ]);
+
+        $saved = TracerStudyResponse::where('nim', 'D1A200201')->firstOrFail();
+        $this->assertSame('1', (string) ($saved->extra_answers['f504'] ?? ''));
+        $this->assertSame(5, $saved->extra_answers['f1761'] ?? null);
+        $this->assertSame('5', (string) ($saved->extra_answers['f1762'] ?? ''));
+        $this->assertSame('10', (string) ($saved->extra_answers['f6'] ?? ''));
 
         $this->assertDatabaseHas('alumni_profiles', [
             'nim' => 'D1A200201',

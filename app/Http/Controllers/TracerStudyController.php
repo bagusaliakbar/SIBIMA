@@ -257,7 +257,7 @@ class TracerStudyController extends Controller
                 'survey_year' => $currentYear,
                 'nim' => $profile?->nim ?: $nim,
                 'name' => $profile?->name ?: $user->name,
-                'study_program' => $profile?->study_program ?: $user->study_program,
+                'study_program' => $profile?->study_program ?: ($user->study_program ?: 'Sistem Informasi'),
                 'graduation_year' => $profile?->graduation_year ?: $graduation?->graduation_date?->year,
                 'email' => $profile?->email ?: $user->email,
                 'phone_number' => $profile?->phone_number ?: $user->phone_number,
@@ -267,6 +267,7 @@ class TracerStudyController extends Controller
                 'company_name' => $profile?->company_name,
                 'job_title' => $profile?->job_title,
                 'competencies' => [],
+                'extra_answers' => [],
             ]);
         }
 
@@ -285,11 +286,13 @@ class TracerStudyController extends Controller
 
         $validated = $request->validate([
             'survey_year' => ['required', 'integer', 'min:2015', 'max:2100'],
+            'nik' => ['nullable', 'string', 'max:20'],
             'name' => ['required', 'string', 'max:180'],
             'study_program' => ['nullable', 'string', 'max:120'],
             'graduation_year' => ['nullable', 'integer', 'min:1990', 'max:2100'],
             'email' => ['nullable', 'email', 'max:180'],
             'phone_number' => ['nullable', 'string', 'max:40'],
+            'npwp' => ['nullable', 'string', 'max:30'],
             'f8' => ['required', Rule::in(array_keys(TracerStudyResponse::F8_OPTIONS))],
             'f502' => ['nullable', 'integer', 'min:0', 'max:120'],
             'f505' => ['nullable', 'integer', 'min:0'],
@@ -302,8 +305,39 @@ class TracerStudyController extends Controller
             'f15' => ['nullable', Rule::in(array_keys(TracerStudyResponse::F15_OPTIONS))],
             'competencies' => ['nullable', 'array'],
             'competencies.*' => ['nullable', 'integer', 'min:1', 'max:5'],
+            'extra_answers' => ['nullable', 'array'],
             'suggestions' => ['nullable', 'string', 'max:2000'],
         ]);
+
+        $competencies = $validated['competencies'] ?? [];
+        $extraAnswers = [];
+        foreach (($validated['extra_answers'] ?? []) as $code => $value) {
+            $cleanCode = preg_replace('/[^a-zA-Z0-9_]/', '', (string) $code);
+            if ($cleanCode === '') {
+                continue;
+            }
+            if (is_array($value)) {
+                $filtered = array_values(array_filter($value, fn ($v) => $v !== null && $v !== ''));
+                if ($filtered !== []) {
+                    $extraAnswers[$cleanCode] = $filtered;
+                }
+            } elseif ($value !== null && $value !== '') {
+                $extraAnswers[$cleanCode] = is_string($value) ? trim($value) : $value;
+            }
+        }
+
+        // Sinkronisasi dua arah antara competencies[key] dan extra_answers[f1761..f1773]
+        foreach (TracerStudyResponse::F17_COMPETENCIES as $key => $meta) {
+            $lulusCode = $meta['lulus_code'];
+            if (isset($competencies[$key]) && is_numeric($competencies[$key])) {
+                $extraAnswers[$lulusCode] = (int) $competencies[$key];
+            } elseif (isset($extraAnswers[$lulusCode]) && is_numeric($extraAnswers[$lulusCode])) {
+                $competencies[$key] = (int) $extraAnswers[$lulusCode];
+            }
+        }
+
+        $validated['competencies'] = $competencies;
+        $validated['extra_answers'] = $extraAnswers;
 
         $nim = $user->identifier ?: ('USR-' . $user->id);
         $activePeriod = AcademicPeriod::active();
