@@ -44,7 +44,7 @@ class SatisfactionSurvey extends Model
             'short_label' => 'Lulusan / Alumni',
             'title' => 'Survei Kepuasan Lulusan Terhadap Manajemen Fakultas',
             'target_label' => 'Alumni / Lulusan',
-            'description' => 'Evaluasi kepuasan lulusan terhadap layanan karier, legalisir, dan jejaring alumni oleh manajemen fakultas.',
+            'description' => 'Evaluasi kepuasan lulusan terhadap manajemen fakultas dari segi input (SDM/dana/sarpras/informasi), proses, dan hasil/manfaat yang didapatkan.',
         ],
         'pengguna_lulusan' => [
             'number' => 6,
@@ -85,6 +85,12 @@ class SatisfactionSurvey extends Model
         'mitra_input' => 'Input (SDM / dana / sarpras / informasi)',
         'mitra_proses' => 'Proses',
         'mitra_hasil_manfaat' => 'Hasil / Manfaat',
+    ];
+
+    public const ALUMNI_ITEMS = [
+        'alumni_input' => 'Input (SDM/ dana/ sarpras/ informasi)',
+        'alumni_proses' => 'Proses',
+        'alumni_hasil_manfaat' => 'Hasil/Manfaat',
     ];
 
     public const MAHASISWA_ITEMS = [

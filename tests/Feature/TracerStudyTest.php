@@ -145,7 +145,19 @@ class TracerStudyTest extends TestCase
         $this->actingAs($activeStudent)->post('/tracer-study/survei-kepuasan/alumni', $scores)->assertForbidden();
 
         $alumni = $this->createUser('mahasiswa', ['pddikti_status' => 'Lulus']);
-        $this->actingAs($alumni)->post('/tracer-study/survei-kepuasan/alumni', $scores)->assertRedirect('/tracer-study/survei-pengguna');
+        $this->actingAs($alumni)
+            ->get('/tracer-study/survei-kepuasan/alumni/isi')
+            ->assertOk()
+            ->assertSee('SEGI INPUT, PROSES, DAN HASIL/MANFAAT YANG DIDAPATKAN')
+            ->assertSee('Input (SDM/ dana/ sarpras/ informasi)');
+        $this->actingAs($alumni)->post('/tracer-study/survei-kepuasan/alumni', [
+            'answers' => [
+                'alumni_input' => 4,
+                'alumni_proses' => 3,
+                'alumni_hasil_manfaat' => 4,
+            ],
+            'feedback' => 'Layanan alumni sangat membantu.',
+        ])->assertRedirect('/tracer-study/survei-pengguna');
         $this->actingAs($alumni)->post('/tracer-study/survei-kepuasan/mahasiswa', $scores)->assertForbidden();
         $this->actingAs($alumni)->post('/tracer-study/survei-kepuasan/dosen', $scores)->assertForbidden();
 
