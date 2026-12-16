@@ -1,7 +1,75 @@
 <x-app-layout>
     @section('title', 'Manajemen Sistem')
 
-    <div class="space-y-6">
+    <div
+        class="space-y-6"
+        x-data="{
+            snapshot: @js($onlineSnapshot),
+            roleFilter: 'all',
+            search: '',
+            autoRefresh: true,
+            loading: false,
+            timer: null,
+            init() {
+                this.startPolling();
+            },
+            destroy() {
+                if (this.timer) clearInterval(this.timer);
+            },
+            startPolling() {
+                if (this.timer) clearInterval(this.timer);
+                this.timer = setInterval(() => {
+                    if (this.autoRefresh && !document.hidden) {
+                        this.refresh(true);
+                    }
+                }, 15000);
+            },
+            async refresh(silent = false) {
+                if (this.loading) return;
+                if (!silent) this.loading = true;
+                try {
+                    const res = await fetch(@js(route('system-management.online-users')), {
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-SIBIMA-Passive': '1'
+                        }
+                    });
+                    if (res.ok) {
+                        this.snapshot = await res.json();
+                    }
+                } catch (e) {
+                    // Keep existing snapshot on transient network error
+                } finally {
+                    this.loading = false;
+                }
+            },
+            filteredUsers() {
+                const q = this.search.trim().toLowerCase();
+                return (this.snapshot.users || []).filter((u) => {
+                    if (this.roleFilter !== 'all' && u.role !== this.roleFilter) return false;
+                    if (!q) return true;
+                    return (u.name || '').toLowerCase().includes(q)
+                        || (u.identifier || '').toLowerCase().includes(q)
+                        || (u.email || '').toLowerCase().includes(q);
+                });
+            },
+            rolePct(role) {
+                const total = Number(this.snapshot.total || 0);
+                if (!total) return 0;
+                const count = Number((this.snapshot.by_role || {})[role] || 0);
+                return Math.round((count / total) * 1000) / 10;
+            },
+            roleBadgeClass(role) {
+                return {
+                    mahasiswa: 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60',
+                    dosen: 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
+                    mitra: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
+                    kaprodi: 'bg-orange-50 text-orange-800 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800/60',
+                    admin: 'bg-slate-100 text-slate-800 border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700',
+                }[role] || 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
+            }
+        }"
+    >
         {{-- Header Card --}}
         <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div class="space-y-1.5">
@@ -24,6 +92,13 @@
                             Sistem Berjalan Normal
                         </span>
                     @endif
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60">
+                        <span class="relative flex h-2 w-2">
+                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                            <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                        </span>
+                        <span x-text="(snapshot.total ?? 0) + ' Pengguna Online'"></span>
+                    </span>
                 </div>
                 <h1 class="text-xl sm:text-2xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">
                     Manajemen Sistem
@@ -101,6 +176,159 @@
                 <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">
                     {{ $announcementCount }} Pengumuman &middot; {{ $faqCount }} FAQ terdaftar
                 </p>
+            </div>
+        </section>
+
+        {{-- Live Online Users Monitor --}}
+        <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+            {{-- Header Tier --}}
+            <div class="px-5 py-4 sm:px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800">
+                <div class="flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 flex items-center justify-center shrink-0 mt-0.5">
+                        <span class="relative flex h-3 w-3">
+                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                            <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+                        </span>
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">Pengguna Sedang Online</h2>
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60 tabular-nums"
+                                  x-text="(snapshot.total ?? 0) + ' Aktif'"></span>
+                        </div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                            Pemantauan sesi aktif secara langsung (jendela aktivitas 3 menit terakhir, sinkronisasi otomatis setiap 15 detik).
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <span class="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl text-[11px] font-medium bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 tabular-nums">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <span>Diperbarui <span class="font-semibold text-slate-700 dark:text-slate-200" x-text="snapshot.updated_at || '-'"></span></span>
+                    </span>
+
+                    <button type="button" @click="autoRefresh = !autoRefresh"
+                            :class="autoRefresh ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : 'bg-white text-slate-600 border-slate-200 dark:bg-slate-900 dark:text-slate-400 dark:border-slate-700'"
+                            class="h-9 px-3 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+                        <span class="w-2 h-2 rounded-full" :class="autoRefresh ? 'bg-emerald-500' : 'bg-slate-400'"></span>
+                        <span>Auto 15d</span>
+                    </button>
+
+                    <button type="button" @click="refresh(false)"
+                            class="h-9 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+                        <svg class="w-3.5 h-3.5" :class="loading ? 'animate-spin text-orange-600' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                        <span>Refresh</span>
+                    </button>
+                </div>
+            </div>
+
+            {{-- Role Distribution Bar & Filter Toolbar --}}
+            <div class="px-5 py-4 sm:px-6 bg-slate-50/60 dark:bg-slate-800/40 border-b border-slate-100 dark:border-slate-800 space-y-3.5">
+                {{-- Multi-segment Role Proportion Bar --}}
+                <div x-show="(snapshot.total ?? 0) > 0" class="space-y-1.5">
+                    <div class="h-2 w-full rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden flex">
+                        <div class="bg-blue-500 transition-all duration-500" :style="'width: ' + rolePct('mahasiswa') + '%'" title="Mahasiswa"></div>
+                        <div class="bg-emerald-500 transition-all duration-500" :style="'width: ' + rolePct('dosen') + '%'" title="Dosen"></div>
+                        <div class="bg-amber-500 transition-all duration-500" :style="'width: ' + rolePct('mitra') + '%'" title="Mitra"></div>
+                        <div class="bg-orange-500 transition-all duration-500" :style="'width: ' + rolePct('kaprodi') + '%'" title="Kaprodi"></div>
+                        <div class="bg-slate-600 dark:bg-slate-400 transition-all duration-500" :style="'width: ' + rolePct('admin') + '%'" title="Admin"></div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button type="button" @click="roleFilter = 'all'"
+                                :class="roleFilter === 'all' ? 'bg-orange-600 text-white border-orange-600 shadow-sm' : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 dark:border-slate-700'"
+                                class="h-8 px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+                            <span>Semua</span>
+                            <span class="px-1.5 py-0.2 rounded-full text-[10px] tabular-nums" :class="roleFilter === 'all' ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'" x-text="snapshot.total ?? 0"></span>
+                        </button>
+
+                        @foreach(['mahasiswa' => ['label' => 'Mahasiswa', 'dot' => 'bg-blue-500'], 'dosen' => ['label' => 'Dosen', 'dot' => 'bg-emerald-500'], 'mitra' => ['label' => 'Mitra', 'dot' => 'bg-amber-500'], 'kaprodi' => ['label' => 'Kaprodi', 'dot' => 'bg-orange-500'], 'admin' => ['label' => 'Admin', 'dot' => 'bg-slate-600 dark:bg-slate-400']] as $roleKey => $meta)
+                            <button type="button" @click="roleFilter = '{{ $roleKey }}'"
+                                    :class="roleFilter === '{{ $roleKey }}' ? 'bg-orange-600 text-white border-orange-600 shadow-sm' : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 dark:border-slate-700'"
+                                    class="h-8 px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+                                <span class="w-2 h-2 rounded-full {{ $meta['dot'] }}" :class="roleFilter === '{{ $roleKey }}' ? 'bg-white' : ''"></span>
+                                <span>{{ $meta['label'] }}</span>
+                                <span class="px-1.5 py-0.2 rounded-full text-[10px] tabular-nums" :class="roleFilter === '{{ $roleKey }}' ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'" x-text="(snapshot.by_role || {})['{{ $roleKey }}'] ?? 0"></span>
+                            </button>
+                        @endforeach
+                    </div>
+
+                    <div class="relative w-full lg:w-72">
+                        <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                        <input type="text" x-model="search" placeholder="Cari nama, NIM/NIDN, atau email..."
+                               class="h-10 w-full pl-9 pr-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 focus:border-orange-500 focus:ring-orange-500 box-border">
+                    </div>
+                </div>
+            </div>
+
+            {{-- Online Users Cards Grid --}}
+            <div class="p-5 sm:p-6">
+                <template x-if="filteredUsers().length > 0">
+                    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+                        <template x-for="item in filteredUsers()" :key="item.id">
+                            <div class="group rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-orange-300 dark:hover:border-orange-700 p-4 transition-all flex flex-col justify-between gap-3 shadow-sm">
+                                <div class="flex items-start gap-3">
+                                    {{-- Avatar + Live Presence Dot --}}
+                                    <div class="relative shrink-0">
+                                        <template x-if="item.avatar_url">
+                                            <img :src="item.avatar_url" :alt="item.name"
+                                                 class="w-11 h-11 rounded-full object-cover border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
+                                        </template>
+                                        <template x-if="!item.avatar_url">
+                                            <div class="w-11 h-11 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-xs font-bold text-slate-700 dark:text-slate-200"
+                                                 x-text="item.initials"></div>
+                                        </template>
+                                        <span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900" title="Online"></span>
+                                    </div>
+
+                                    <div class="min-w-0 flex-1">
+                                        <div class="flex items-center gap-1.5 flex-wrap">
+                                            <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100 truncate" x-text="item.name"></h3>
+                                            <span x-show="item.is_self" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-orange-50 text-orange-700 border border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800/60">Anda</span>
+                                        </div>
+                                        <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border"
+                                                  :class="roleBadgeClass(item.role)"
+                                                  x-text="item.role_label"></span>
+                                            <span x-show="item.identifier" class="text-[11px] font-mono text-slate-500 dark:text-slate-400" x-text="item.identifier"></span>
+                                        </div>
+                                        <p x-show="item.email" class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-1" x-text="item.email"></p>
+                                    </div>
+                                </div>
+
+                                <div class="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-[11px]">
+                                    <span class="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-semibold">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                        <span x-text="item.last_active_label"></span>
+                                    </span>
+                                    <div class="flex items-center gap-2.5">
+                                        <span class="text-slate-400 dark:text-slate-500 hidden sm:inline" x-show="item.last_login_label !== '-'">
+                                            Login: <span x-text="item.last_login_label"></span>
+                                        </span>
+                                        <a :href="item.manage_url"
+                                           class="inline-flex items-center gap-1 font-semibold text-orange-600 hover:text-orange-700 dark:text-orange-400 dark:hover:text-orange-300">
+                                            <span>Kelola</span>
+                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+
+                <template x-if="filteredUsers().length === 0">
+                    <div class="py-10 text-center space-y-2">
+                        <div class="w-11 h-11 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                        </div>
+                        <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">Tidak ada pengguna online yang sesuai</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Coba ubah filter role atau kata kunci pencarian Anda.</p>
+                    </div>
+                </template>
             </div>
         </section>
 

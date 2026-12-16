@@ -473,6 +473,7 @@ Route::middleware('auth')->group(function () {
 
         // System Management Module Dashboard (Admin & Kaprodi)
         Route::get('/manajemen-sistem', [App\Http\Controllers\SystemManagementController::class, 'index'])->name('system-management.index');
+        Route::get('/manajemen-sistem/online-users', [App\Http\Controllers\SystemManagementController::class, 'onlineUsers'])->name('system-management.online-users');
 
         // Executive Dashboard Module (Admin & Kaprodi)
         Route::get('/eksekutif', [App\Http\Controllers\ExecutiveDashboardController::class, 'index'])->name('executive.index');
