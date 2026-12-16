@@ -93,9 +93,6 @@ class TracerStudyTest extends TestCase
         }
 
         return array_merge([
-            'respondent_name' => 'Dosen Penguji',
-            'faculty' => 'Fakultas Ilmu Komputer',
-            'respondent_unit' => 'Sistem Informasi',
             'answers' => $answers,
             'feedback' => 'Pelayanan tata pamong sangat baik.',
         ], $overrides);
@@ -127,8 +124,9 @@ class TracerStudyTest extends TestCase
         $this->assertDatabaseHas('satisfaction_surveys', [
             'category' => 'dosen',
             'user_id' => $dosen->id,
+            'respondent_name' => $dosen->name,
             'faculty' => 'Fakultas Ilmu Komputer',
-            'respondent_unit' => 'Sistem Informasi',
+            'respondent_unit' => 'Program Studi Sistem Informasi',
         ]);
 
         $activeStudent = $this->createUser('mahasiswa');

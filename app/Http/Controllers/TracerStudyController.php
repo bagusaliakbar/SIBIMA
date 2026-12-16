@@ -623,9 +623,6 @@ class TracerStudyController extends Controller
 
         if ($category === 'dosen') {
             $rules = [
-                'respondent_name' => ['required', 'string', 'max:180'],
-                'faculty' => ['required', 'string', 'max:120'],
-                'respondent_unit' => ['required', 'string', 'max:150'],
                 'feedback' => ['nullable', 'string', 'max:2000'],
                 'answers' => ['required', 'array'],
             ];
@@ -656,10 +653,10 @@ class TracerStudyController extends Controller
             $payload = [
                 'survey_year' => $currentYear,
                 'academic_period_id' => $activePeriod?->id,
-                'respondent_name' => $validated['respondent_name'],
+                'respondent_name' => $user->name,
                 'respondent_identifier' => $user->identifier,
-                'faculty' => $validated['faculty'],
-                'respondent_unit' => $validated['respondent_unit'],
+                'faculty' => 'Fakultas Ilmu Komputer',
+                'respondent_unit' => 'Program Studi Sistem Informasi',
                 'score_reliability' => $tpAvg,
                 'score_responsiveness' => $tdAvg,
                 'score_assurance' => $tpAvg,

@@ -39,61 +39,23 @@
 
                 @if($category === 'dosen')
                     @php
-                        $faculties = [
-                            'Fakultas Ilmu Komputer',
-                            'Fakultas Ilmu Administrasi',
-                            'Fakultas Teknik',
-                            'Fakultas Hukum',
-                            'Fakultas Ilmu Komunikasi',
-                            'Fakultas Agrobisnis dan Rekayasa Pertanian',
-                            'Fakultas Keguruan dan Ilmu Pendidikan',
-                            'Pascasarjana (S2)',
-                        ];
-                        $programs = [
-                            'Sistem Informasi',
-                            'Teknik Informatika',
-                            'Ilmu Administrasi (S2)',
-                            'Administrasi Bisnis',
-                            'Administrasi Publik',
-                            'Administrasi Keuangan (D3)',
-                            'Arsitektur',
-                            'Teknik Elektro',
-                            'Teknik Mesin',
-                            'Teknik Sipil',
-                            'Ilmu Hukum',
-                            'Ilmu Komunikasi',
-                            'Agribisnis',
-                            'Agroteknologi',
-                            'Pendidikan Bahasa Inggris',
-                            'PJKR',
-                            'Pendidikan Matematika',
-                        ];
                         $savedAnswers = old('answers', $existing?->answers ?? []);
                     @endphp
 
-                    {{-- Identitas Dosen --}}
-                    <div class="p-4 rounded-2xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 space-y-4">
-                        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Identitas Responden</h2>
+                    {{-- Identitas Dosen (Otomatis dari Akun) --}}
+                    <div class="p-4 rounded-2xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80">
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                             <div>
-                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Nama Lengkap *</label>
-                                <input type="text" name="respondent_name" value="{{ old('respondent_name', $existing?->respondent_name ?: $user->name) }}" required class="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-slate-800 dark:text-slate-100">
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Nama Lengkap</p>
+                                <p class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 mt-1">{{ $user->name }}</p>
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Fakultas *</label>
-                                <select name="faculty" required class="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-slate-800 dark:text-slate-100">
-                                    @foreach($faculties as $fac)
-                                        <option value="{{ $fac }}" @selected(old('faculty', $existing?->faculty ?: 'Fakultas Ilmu Komputer') === $fac)>{{ $fac }}</option>
-                                    @endforeach
-                                </select>
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Fakultas</p>
+                                <p class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 mt-1">Fakultas Ilmu Komputer</p>
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Prodi *</label>
-                                <select name="respondent_unit" required class="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-slate-800 dark:text-slate-100">
-                                    @foreach($programs as $prodi)
-                                        <option value="{{ $prodi }}" @selected(old('respondent_unit', $existing?->respondent_unit ?: ($user->study_program ?: 'Sistem Informasi')) === $prodi)>{{ $prodi }}</option>
-                                    @endforeach
-                                </select>
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Program Studi</p>
+                                <p class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 mt-1">Program Studi Sistem Informasi</p>
                             </div>
                         </div>
                     </div>
