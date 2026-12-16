@@ -44,9 +44,7 @@ class SatisfactionSurveyQuestion extends Model
     {
         $options = $this->scale_options;
         if (! is_array($options) || count($options) === 0) {
-            return $this->category === 'pengguna_lulusan'
-                ? self::EMPLOYER_SCALE_OPTIONS
-                : self::DEFAULT_SCALE_OPTIONS;
+            return self::DEFAULT_SCALE_OPTIONS;
         }
 
         usort($options, fn (array $a, array $b) => ((int) ($b['score'] ?? 0)) <=> ((int) ($a['score'] ?? 0)));
@@ -132,16 +130,18 @@ class SatisfactionSurveyQuestion extends Model
         }
 
         if ($category === 'pengguna_lulusan') {
-            foreach (EmployerSatisfactionSurvey::ASPECTS as $key => $text) {
-                self::create([
-                    'category' => 'pengguna_lulusan',
-                    'section_title' => 'ASPEK KEMAMPUAN LULUSAN (STANDAR AKREDITASI)',
-                    'question_key' => $key,
-                    'question_text' => $text,
-                    'scale_options' => self::EMPLOYER_SCALE_OPTIONS,
-                    'sort_order' => $order++,
-                    'is_active' => true,
-                ]);
+            foreach (SatisfactionSurvey::PENGGUNA_LULUSAN_SECTIONS as $section) {
+                foreach ($section['items'] as $key => $text) {
+                    self::create([
+                        'category' => 'pengguna_lulusan',
+                        'section_title' => $section['title'],
+                        'question_key' => $key,
+                        'question_text' => $text,
+                        'scale_options' => self::DEFAULT_SCALE_OPTIONS,
+                        'sort_order' => $order++,
+                        'is_active' => true,
+                    ]);
+                }
             }
 
             return;

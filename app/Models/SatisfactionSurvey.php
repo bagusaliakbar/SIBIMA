@@ -101,6 +101,29 @@ class SatisfactionSurvey extends Model
         ],
     ];
 
+    public const PENGGUNA_LULUSAN_SECTIONS = [
+        [
+            'title' => 'SEGI INPUT, PROSES, DAN HASIL/MANFAAT',
+            'items' => [
+                'pl_input' => 'Input (SDM / dana / sarpras / informasi)',
+                'pl_proses' => 'Proses',
+                'pl_hasil_manfaat' => 'Hasil / Manfaat',
+            ],
+        ],
+        [
+            'title' => 'SEGI TATA PAMONG DAN TATA KELOLA FAKULTAS',
+            'items' => [
+                'pl_kredibilitas' => 'Kredibilitas (Kedapatdipercayaan)',
+                'pl_transparansi' => 'Transparansi (Keterbukaan)',
+                'pl_akuntabilitas' => 'Akuntabilitas (Bertanggung Jawab atas Segala Keputusan yang dibuatnya)',
+                'pl_responsibilitas' => 'Responsibilitas (Patuh Aturan, Etika, dan Melindungi hak-hak Mahasiswa)',
+                'pl_adil' => 'Adil (Memperlakukan secara adil dan sepantasnya terhadap seluruh pemangku kepentingan internal dan eksternal)',
+                'pl_kualitas_mutu' => 'Berorientasi pada Kualitas / Mutu',
+                'pl_efisiensi_efektivitas' => 'Efisiensi dan Efektivitas',
+            ],
+        ],
+    ];
+
     public const MAHASISWA_PENDIDIKAN_SECTIONS = [
         [
             'title' => 'I. Keandalan (Reliability)',

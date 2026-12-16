@@ -739,4 +739,43 @@ class TracerStudyTest extends TestCase
             'alumni_name' => 'Alumni Uji',
         ]);
     }
+
+    public function test_public_pengguna_lulusan_survey_uses_dynamic_10_questions_and_saves_answers(): void
+    {
+        $kaprodi = $this->createUser('kaprodi');
+
+        $this->get('/survei-pengguna-lulusan')
+            ->assertOk()
+            ->assertSee('SEGI INPUT, PROSES, DAN HASIL/MANFAAT')
+            ->assertSee('Input (SDM / dana / sarpras / informasi)')
+            ->assertSee('Efisiensi dan Efektivitas');
+
+        $questions = SatisfactionSurveyQuestion::groupedActiveForCategory('pengguna_lulusan')->flatten(1);
+        $this->assertCount(10, $questions);
+
+        $answers = [];
+        foreach ($questions as $q) {
+            $answers[$q->question_key] = 4;
+        }
+
+        $this->post('/survei-pengguna-lulusan', [
+            'respondent_name' => 'Budi Santoso',
+            'respondent_position' => 'IT Director',
+            'company_name' => 'PT Nusantara Digital',
+            'answers' => $answers,
+            'feedback' => 'Tata kelola fakultas sangat baik.',
+        ])->assertRedirect('/survei-pengguna-lulusan');
+
+        $this->assertDatabaseHas('employer_satisfaction_surveys', [
+            'respondent_name' => 'Budi Santoso',
+            'company_name' => 'PT Nusantara Digital',
+            'feedback' => 'Tata kelola fakultas sangat baik.',
+        ]);
+
+        $this->actingAs($kaprodi)
+            ->get('/tracer-study/kelola-survei?category=pengguna_lulusan')
+            ->assertOk()
+            ->assertSee('Input (SDM / dana / sarpras / informasi)')
+            ->assertSee('Efisiensi dan Efektivitas');
+    }
 }

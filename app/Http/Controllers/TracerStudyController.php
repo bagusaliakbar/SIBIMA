@@ -1027,39 +1027,101 @@ class TracerStudyController extends Controller
 
     public function publicEmployerSurveyForm()
     {
-        return view('tracer-study.public_employer_form');
+        $activePeriod = AcademicPeriod::active();
+        $questionSections = SatisfactionSurveyQuestion::groupedActiveForCategory('pengguna_lulusan');
+
+        return view('tracer-study.public_employer_form', compact('activePeriod', 'questionSections'));
     }
 
     public function submitPublicEmployerSurvey(Request $request)
     {
-        $validated = $request->validate([
-            'alumni_name' => ['required', 'string', 'max:180'],
-            'alumni_nim' => ['nullable', 'string', 'max:40'],
-            'study_program' => ['nullable', 'string', 'max:120'],
-            'graduation_year' => ['nullable', 'integer', 'min:1990', 'max:2100'],
-            'respondent_name' => ['required', 'string', 'max:180'],
-            'respondent_position' => ['required', 'string', 'max:150'],
-            'company_name' => ['required', 'string', 'max:180'],
-            'company_sector' => ['nullable', 'string', 'max:120'],
-            'respondent_email' => ['nullable', 'email', 'max:180'],
-            'respondent_phone' => ['nullable', 'string', 'max:40'],
-            'score_ethics' => ['required', 'integer', 'min:1', 'max:4'],
-            'score_expertise' => ['required', 'integer', 'min:1', 'max:4'],
-            'score_english' => ['required', 'integer', 'min:1', 'max:4'],
-            'score_it' => ['required', 'integer', 'min:1', 'max:4'],
-            'score_communication' => ['required', 'integer', 'min:1', 'max:4'],
-            'score_teamwork' => ['required', 'integer', 'min:1', 'max:4'],
-            'score_development' => ['required', 'integer', 'min:1', 'max:4'],
-            'feedback' => ['nullable', 'string', 'max:2000'],
-        ] + $this->turnstileValidationRules());
-        unset($validated['cf-turnstile-response']);
+        $activeQuestions = SatisfactionSurveyQuestion::groupedActiveForCategory('pengguna_lulusan')->flatten(1);
 
-        $alumniProfileId = null;
-        if (! empty($validated['alumni_nim'])) {
-            $alumniProfileId = AlumniProfile::where('nim', $validated['alumni_nim'])->value('id');
+        if ($request->has('answers')) {
+            $rules = [
+                'alumni_name' => ['nullable', 'string', 'max:180'],
+                'alumni_nim' => ['nullable', 'string', 'max:40'],
+                'study_program' => ['nullable', 'string', 'max:120'],
+                'graduation_year' => ['nullable', 'integer', 'min:1990', 'max:2100'],
+                'respondent_name' => ['required', 'string', 'max:180'],
+                'respondent_position' => ['required', 'string', 'max:150'],
+                'company_name' => ['required', 'string', 'max:180'],
+                'company_sector' => ['nullable', 'string', 'max:120'],
+                'respondent_email' => ['nullable', 'email', 'max:180'],
+                'respondent_phone' => ['nullable', 'string', 'max:40'],
+                'feedback' => ['nullable', 'string', 'max:2000'],
+                'answers' => ['required', 'array'],
+            ] + $this->turnstileValidationRules();
+
+            foreach ($activeQuestions as $question) {
+                $allowedScores = array_map(
+                    fn (array $opt) => (int) ($opt['score'] ?? 0),
+                    $question->effectiveScaleOptions()
+                );
+                $rules["answers.{$question->question_key}"] = ['required', 'integer', Rule::in($allowedScores)];
+            }
+
+            $validated = $request->validate($rules);
+            $answers = [];
+            foreach ($activeQuestions as $question) {
+                $answers[$question->question_key] = (int) $validated['answers'][$question->question_key];
+            }
+
+            $avgInt = count($answers) > 0
+                ? max(1, min(4, (int) round(array_sum($answers) / count($answers))))
+                : 4;
+
+            $payload = [
+                'alumni_name' => ! empty($validated['alumni_name']) ? $validated['alumni_name'] : '-',
+                'alumni_nim' => $validated['alumni_nim'] ?? null,
+                'study_program' => ! empty($validated['study_program']) ? $validated['study_program'] : 'Program Studi Sistem Informasi',
+                'graduation_year' => $validated['graduation_year'] ?? null,
+                'respondent_name' => $validated['respondent_name'],
+                'respondent_position' => $validated['respondent_position'],
+                'company_name' => $validated['company_name'],
+                'company_sector' => $validated['company_sector'] ?? null,
+                'respondent_email' => $validated['respondent_email'] ?? null,
+                'respondent_phone' => $validated['respondent_phone'] ?? null,
+                'score_ethics' => $avgInt,
+                'score_expertise' => $avgInt,
+                'score_english' => $avgInt,
+                'score_it' => $avgInt,
+                'score_communication' => $avgInt,
+                'score_teamwork' => $avgInt,
+                'score_development' => $avgInt,
+                'answers' => $answers,
+                'feedback' => $validated['feedback'] ?? null,
+            ];
+        } else {
+            $payload = $request->validate([
+                'alumni_name' => ['required', 'string', 'max:180'],
+                'alumni_nim' => ['nullable', 'string', 'max:40'],
+                'study_program' => ['nullable', 'string', 'max:120'],
+                'graduation_year' => ['nullable', 'integer', 'min:1990', 'max:2100'],
+                'respondent_name' => ['required', 'string', 'max:180'],
+                'respondent_position' => ['required', 'string', 'max:150'],
+                'company_name' => ['required', 'string', 'max:180'],
+                'company_sector' => ['nullable', 'string', 'max:120'],
+                'respondent_email' => ['nullable', 'email', 'max:180'],
+                'respondent_phone' => ['nullable', 'string', 'max:40'],
+                'score_ethics' => ['required', 'integer', 'min:1', 'max:4'],
+                'score_expertise' => ['required', 'integer', 'min:1', 'max:4'],
+                'score_english' => ['required', 'integer', 'min:1', 'max:4'],
+                'score_it' => ['required', 'integer', 'min:1', 'max:4'],
+                'score_communication' => ['required', 'integer', 'min:1', 'max:4'],
+                'score_teamwork' => ['required', 'integer', 'min:1', 'max:4'],
+                'score_development' => ['required', 'integer', 'min:1', 'max:4'],
+                'feedback' => ['nullable', 'string', 'max:2000'],
+            ] + $this->turnstileValidationRules());
+            unset($payload['cf-turnstile-response']);
         }
 
-        EmployerSatisfactionSurvey::create(array_merge($validated, [
+        $alumniProfileId = null;
+        if (! empty($payload['alumni_nim'])) {
+            $alumniProfileId = AlumniProfile::where('nim', $payload['alumni_nim'])->value('id');
+        }
+
+        EmployerSatisfactionSurvey::create(array_merge($payload, [
             'token' => Str::random(40),
             'academic_period_id' => AcademicPeriod::active()?->id,
             'alumni_profile_id' => $alumniProfileId,

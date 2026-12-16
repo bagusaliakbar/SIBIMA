@@ -48,6 +48,7 @@ class EmployerSatisfactionSurvey extends Model
         'score_communication',
         'score_teamwork',
         'score_development',
+        'answers',
         'feedback',
         'submitted_at',
     ];
@@ -61,6 +62,7 @@ class EmployerSatisfactionSurvey extends Model
         'score_communication' => 'integer',
         'score_teamwork' => 'integer',
         'score_development' => 'integer',
+        'answers' => 'array',
         'submitted_at' => 'datetime',
     ];
 
@@ -76,6 +78,12 @@ class EmployerSatisfactionSurvey extends Model
 
     public function averageScore(): float
     {
+        if (is_array($this->answers) && count($this->answers) > 0) {
+            $scores = array_map('intval', array_values($this->answers));
+
+            return round(array_sum($scores) / count($scores), 2);
+        }
+
         $scores = array_map(fn ($col) => (int) $this->{$col}, array_keys(self::ASPECTS));
 
         return round(array_sum($scores) / count($scores), 2);
