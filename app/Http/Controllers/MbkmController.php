@@ -1123,6 +1123,158 @@ class MbkmController extends Controller
         return false;
     }
 
+    public function logbooks(Request $request): View
+    {
+        $user = Auth::user();
+        if (! $user || ! in_array($user->role, ['admin', 'kaprodi'], true)) {
+            abort(403, 'Hanya Admin atau Kaprodi yang dapat memonitoring Logbook MBKM.');
+        }
+
+        $request->session()->put('active_module', 'mbkm');
+
+        $periods = AcademicPeriod::orderByDesc('is_active')->orderByDesc('start_date')->get();
+        $activePeriod = AcademicPeriod::active() ?? $periods->first();
+
+        $requestedPeriod = $request->query('academic_period_id');
+        if ($requestedPeriod === 'all') {
+            $selectedPeriodId = null;
+        } elseif ($requestedPeriod !== null && $requestedPeriod !== '' && is_numeric($requestedPeriod)) {
+            $selectedPeriodId = (int) $requestedPeriod;
+        } else {
+            $selectedPeriodId = $activePeriod?->id;
+        }
+
+        $registrations = MbkmRegistration::query()
+            ->with([
+                'academicPeriod:id,name,code',
+                'student' => fn ($q) => $q->selectRaw("id, name, identifier, study_program, CASE WHEN avatar IS NOT NULL AND avatar != '' THEN 1 ELSE 0 END as has_avatar"),
+                'supervisor:id,name',
+                'supervisor2:id,name,role',
+                'mitraUser:id,name',
+                'logbooks:id,mbkm_registration_id,log_date,hours,status',
+            ])
+            ->whereIn('status', [MbkmRegistration::STATUS_APPROVED, MbkmRegistration::STATUS_COMPLETED])
+            ->when($selectedPeriodId !== null, fn ($q) => $q->where('academic_period_id', $selectedPeriodId))
+            ->orderByDesc('created_at')
+            ->get();
+
+        $now = now();
+        $studentSummaries = $registrations->map(function (MbkmRegistration $reg) use ($now) {
+            $logs = $reg->logbooks;
+            $lastDate = $logs->max('log_date');
+            $daysSince = $lastDate ? (int) $lastDate->diffInDays($now) : null;
+            $isOverdue = $reg->status === MbkmRegistration::STATUS_APPROVED
+                && ($lastDate === null || $daysSince >= 7);
+
+            return [
+                'registration' => $reg,
+                'total_logs' => $logs->count(),
+                'approved_logs' => $logs->where('status', MbkmLogbook::STATUS_APPROVED)->count(),
+                'pending_logs' => $logs->where('status', MbkmLogbook::STATUS_PENDING)->count(),
+                'revision_logs' => $logs->where('status', MbkmLogbook::STATUS_REVISION)->count(),
+                'total_hours' => round((float) $logs->sum('hours'), 1),
+                'last_log_date' => $lastDate,
+                'days_since_last_log' => $daysSince,
+                'is_overdue' => $isOverdue,
+            ];
+        })->sortBy(function (array $row) {
+            return [
+                $row['is_overdue'] ? 0 : 1,
+                $row['days_since_last_log'] === null ? -9999 : -$row['days_since_last_log'],
+                $row['registration']->student?->name ?? '',
+            ];
+        })->values();
+
+        $allRegLogs = $registrations->flatMap->logbooks;
+        $totalLogbooks = $allRegLogs->count();
+        $approvedCount = $allRegLogs->where('status', MbkmLogbook::STATUS_APPROVED)->count();
+
+        $kpis = [
+            'total_logbooks' => $totalLogbooks,
+            'total_hours' => round((float) $allRegLogs->sum('hours'), 1),
+            'approved_count' => $approvedCount,
+            'approved_rate' => $totalLogbooks > 0 ? round(($approvedCount / $totalLogbooks) * 100, 1) : 0.0,
+            'pending_count' => $allRegLogs->where('status', MbkmLogbook::STATUS_PENDING)->count(),
+            'revision_count' => $allRegLogs->where('status', MbkmLogbook::STATUS_REVISION)->count(),
+            'overdue_students_count' => $studentSummaries->where('is_overdue', true)->count(),
+            'active_students_count' => $studentSummaries->count(),
+        ];
+
+        $search = trim((string) $request->query('q', ''));
+        $statusFilter = trim((string) $request->query('status', ''));
+        $registrationFilter = $request->query('registration_id');
+        $dateFrom = trim((string) $request->query('date_from', ''));
+        $dateTo = trim((string) $request->query('date_to', ''));
+
+        $logbookQuery = MbkmLogbook::query()
+            ->with([
+                'registration.academicPeriod:id,name,code',
+                'registration.student' => fn ($q) => $q->selectRaw("id, name, identifier, study_program, CASE WHEN avatar IS NOT NULL AND avatar != '' THEN 1 ELSE 0 END as has_avatar"),
+                'registration.supervisor:id,name',
+                'registration.supervisor2:id,name,role',
+                'registration.mitraUser:id,name',
+                'student:id,name,identifier',
+            ])
+            ->whereHas('registration', function ($q) use ($selectedPeriodId) {
+                $q->whereIn('status', [MbkmRegistration::STATUS_APPROVED, MbkmRegistration::STATUS_COMPLETED]);
+                if ($selectedPeriodId !== null) {
+                    $q->where('academic_period_id', $selectedPeriodId);
+                }
+            });
+
+        if ($search !== '') {
+            $like = '%' . $search . '%';
+            $logbookQuery->where(function ($q) use ($like) {
+                $q->where('activity_summary', 'like', $like)
+                    ->orWhere('output_notes', 'like', $like)
+                    ->orWhereHas('registration', function ($regQ) use ($like) {
+                        $regQ->where('partner_name', 'like', $like)
+                            ->orWhere('activity_title', 'like', $like)
+                            ->orWhereHas('student', function ($stuQ) use ($like) {
+                                $stuQ->where('name', 'like', $like)
+                                    ->orWhere('identifier', 'like', $like);
+                            });
+                    });
+            });
+        }
+
+        if (in_array($statusFilter, [MbkmLogbook::STATUS_PENDING, MbkmLogbook::STATUS_APPROVED, MbkmLogbook::STATUS_REVISION], true)) {
+            $logbookQuery->where('status', $statusFilter);
+        }
+
+        if ($registrationFilter !== null && $registrationFilter !== '' && is_numeric($registrationFilter)) {
+            $logbookQuery->where('mbkm_registration_id', (int) $registrationFilter);
+        }
+
+        if ($dateFrom !== '') {
+            $logbookQuery->whereDate('log_date', '>=', $dateFrom);
+        }
+        if ($dateTo !== '') {
+            $logbookQuery->whereDate('log_date', '<=', $dateTo);
+        }
+
+        $logbooks = $logbookQuery
+            ->orderByDesc('log_date')
+            ->orderByDesc('id')
+            ->paginate(20)
+            ->withQueryString();
+
+        $hasEntryFilters = $search !== '' || $statusFilter !== '' || ($registrationFilter !== null && $registrationFilter !== '') || $dateFrom !== '' || $dateTo !== '';
+        $defaultTab = $request->query('tab') === 'entries' || $hasEntryFilters ? 'entries' : 'summary';
+
+        return view('mbkm.logbooks', compact(
+            'user',
+            'periods',
+            'activePeriod',
+            'selectedPeriodId',
+            'registrations',
+            'studentSummaries',
+            'kpis',
+            'logbooks',
+            'defaultTab'
+        ));
+    }
+
     private function findActiveSemesterRegistration(int $studentId, ?int $periodId): ?MbkmRegistration
     {
         if ($periodId === null) {

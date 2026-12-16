@@ -87,6 +87,9 @@ Route::middleware('auth')->group(function () {
     Route::put('/mbkm/registrations/{registration}', [App\Http\Controllers\MbkmController::class, 'update'])->name('mbkm.registrations.update');
     Route::post('/mbkm/registrations/{registration}/review', [App\Http\Controllers\MbkmController::class, 'review'])->name('mbkm.registrations.review');
     Route::post('/mbkm/registrations/{registration}/logbooks', [App\Http\Controllers\MbkmController::class, 'storeLogbook'])->name('mbkm.logbooks.store');
+    Route::get('/mbkm/logbooks', [App\Http\Controllers\MbkmController::class, 'logbooks'])
+        ->middleware('role:admin,kaprodi')
+        ->name('mbkm.logbooks.index');
     Route::get('/mbkm/logbooks/import-template', [App\Http\Controllers\MbkmPhase2Controller::class, 'downloadLogbookImportTemplate'])->name('mbkm.logbooks.import-template');
     Route::post('/mbkm/registrations/{registration}/logbooks/import', [App\Http\Controllers\MbkmPhase2Controller::class, 'importLogbooks'])->name('mbkm.logbooks.import');
     Route::delete('/mbkm/registrations/{registration}/logbooks', [App\Http\Controllers\MbkmPhase2Controller::class, 'clearLogbooks'])->name('mbkm.logbooks.clear');

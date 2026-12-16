@@ -1720,3 +1720,68 @@ test('mahasiswa can edit mbkm logbook needing revision while preserving approved
         ->and($logbook->supervisor2_status)->toBe(MbkmLogbook::STATUS_PENDING)
         ->and($logbook->status)->toBe(MbkmLogbook::STATUS_PENDING);
 });
+
+test('admin and kaprodi can monitor all mbkm student logbooks while non managers are forbidden', function () {
+    $period = AcademicPeriod::create([
+        'code' => '20261',
+        'name' => '2026/2027 Ganjil',
+        'academic_year' => '2026/2027',
+        'semester' => 'ganjil',
+        'start_date' => '2026-09-01',
+        'end_date' => '2027-01-31',
+        'is_active' => true,
+    ]);
+
+    $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+    $kaprodi = User::factory()->create(['role' => 'kaprodi', 'is_active' => true]);
+    $dosen = User::factory()->create(['role' => 'dosen', 'is_active' => true]);
+    $mitra = User::factory()->create(['role' => 'mitra', 'is_active' => true]);
+    $student = User::factory()->create([
+        'name' => 'Rina Mahasiswa',
+        'identifier' => 'D1A239901',
+        'role' => 'mahasiswa',
+        'is_active' => true,
+    ]);
+
+    $reg = MbkmRegistration::create([
+        'academic_period_id' => $period->id,
+        'student_id' => $student->id,
+        'supervisor_id' => $dosen->id,
+        'program_type' => 'magang',
+        'partner_name' => 'PT Monitor Mandiri',
+        'activity_title' => 'Quality Assurance Intern',
+        'start_date' => '2026-09-01',
+        'end_date' => '2026-12-31',
+        'status' => MbkmRegistration::STATUS_APPROVED,
+    ]);
+
+    MbkmLogbook::create([
+        'mbkm_registration_id' => $reg->id,
+        'student_id' => $student->id,
+        'log_date' => now()->subDays(2)->toDateString(),
+        'start_time' => '08:00',
+        'end_time' => '16:00',
+        'week_number' => 1,
+        'hours' => 8,
+        'activity_summary' => 'Melakukan pengujian API modul pembayaran',
+        'status' => MbkmLogbook::STATUS_APPROVED,
+        'supervisor1_status' => MbkmLogbook::STATUS_APPROVED,
+    ]);
+
+    $this->actingAs($student)->get(route('mbkm.logbooks.index'))->assertForbidden();
+    $this->actingAs($dosen)->get(route('mbkm.logbooks.index'))->assertForbidden();
+    $this->actingAs($mitra)->get(route('mbkm.logbooks.index'))->assertForbidden();
+
+    $this->actingAs($kaprodi)
+        ->get(route('mbkm.logbooks.index'))
+        ->assertOk()
+        ->assertSee('Monitoring Logbook MBKM')
+        ->assertSee('Rina Mahasiswa')
+        ->assertSee('PT Monitor Mandiri')
+        ->assertSee('Melakukan pengujian API modul pembayaran');
+
+    $this->actingAs($admin)
+        ->get(route('mbkm.logbooks.index', ['status' => 'approved', 'tab' => 'entries']))
+        ->assertOk()
+        ->assertSee('Melakukan pengujian API modul pembayaran');
+});
