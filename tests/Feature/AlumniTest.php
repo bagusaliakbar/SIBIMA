@@ -30,7 +30,34 @@ class AlumniTest extends TestCase
 
     public function test_alumni_module_accessible_for_allowed_roles_and_blocked_for_mitra(): void
     {
-        foreach (['mahasiswa', 'dosen', 'kaprodi', 'admin'] as $role) {
+        $activeStudent = $this->createUser('mahasiswa');
+        $this->actingAs($activeStudent)
+            ->get('/portal')
+            ->assertOk()
+            ->assertSee('Khusus Lulusan')
+            ->assertSee('Anda Belum Berstatus Alumni');
+
+        $this->actingAs($activeStudent)
+            ->get('/portal/switch/alumni')
+            ->assertRedirect('/portal')
+            ->assertSessionHas('alumni_locked', true);
+
+        $this->actingAs($activeStudent)
+            ->get('/alumni')
+            ->assertRedirect('/portal')
+            ->assertSessionHas('alumni_locked', true);
+
+        $graduatedStudent = $this->createUser('mahasiswa', ['pddikti_status' => 'Lulus']);
+        $this->actingAs($graduatedStudent)
+            ->get('/portal/switch/alumni')
+            ->assertRedirect('/alumni');
+
+        $this->actingAs($graduatedStudent)
+            ->get('/alumni')
+            ->assertOk()
+            ->assertSee('Direktori');
+
+        foreach (['dosen', 'kaprodi', 'admin'] as $role) {
             $user = $this->createUser($role);
             $this->actingAs($user)
                 ->get('/portal/switch/alumni')
@@ -175,10 +202,12 @@ class AlumniTest extends TestCase
         $student = $this->createUser('mahasiswa', [
             'name' => 'Budi Alumni',
             'identifier' => 'D1A210005',
+            'pddikti_status' => 'Lulus',
         ]);
         $otherStudent = $this->createUser('mahasiswa', [
             'name' => 'Mahasiswa Lain',
             'identifier' => 'D1A220009',
+            'pddikti_status' => 'Lulus',
         ]);
         $admin = $this->createUser('admin');
 

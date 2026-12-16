@@ -29,6 +29,14 @@ class AlumniController extends Controller
             abort(403, 'Anda tidak memiliki akses ke modul Pengelolaan Alumni.');
         }
 
+        if ($user->role === 'mahasiswa' && ! $user->isAlumniEligible()) {
+            throw new \Illuminate\Http\Exceptions\HttpResponseException(
+                redirect()->route('portal.index')
+                    ->with('alumni_locked', true)
+                    ->with('info', 'Modul Pengelolaan Alumni hanya aktif bagi mahasiswa yang sudah dinyatakan lulus / menjadi alumni.')
+            );
+        }
+
         return $user;
     }
 

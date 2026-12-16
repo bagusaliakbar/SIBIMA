@@ -89,7 +89,14 @@
     </header>
 
     {{-- Main Portal Content --}}
-    <main class="flex-1 w-full px-4 sm:px-8 lg:px-12 py-8 sm:py-10 space-y-6">
+    <main
+        class="flex-1 w-full px-4 sm:px-8 lg:px-12 py-8 sm:py-10 space-y-6"
+        x-data="{
+            lockedModalOpen: @json((bool) session('alumni_locked', false)),
+            lockedTitle: 'Anda Belum Berstatus Alumni',
+            lockedMessage: 'Modul Pengelolaan Alumni hanya dapat diakses oleh mahasiswa yang telah dinyatakan lulus (Yudisium disetujui, Tugas Akhir selesai, status PDDIKTI Lulus, atau terdaftar dalam basis data alumni).'
+        }"
+    >
         @if(session('info'))
             <div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 flex items-center gap-3">
                 <span class="w-8 h-8 rounded-full bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
@@ -182,7 +189,7 @@
                     };
                 @endphp
 
-                @if($isAvailable)
+                @if($isAvailable && !($mod['is_locked'] ?? false))
                 <a
                     href="{{ $mod['switch_url'] }}"
                     class="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 {{ $accentClasses['hover'] }} rounded-2xl p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-6"
@@ -233,6 +240,42 @@
                         </span>
                     </div>
                 </a>
+                @elseif($isAvailable && ($mod['is_locked'] ?? false))
+                <button
+                    type="button"
+                    @click="lockedTitle = @js($mod['lock_title'] ?? 'Anda Belum Berstatus Alumni'); lockedMessage = @js($mod['lock_message'] ?? 'Modul Pengelolaan Alumni hanya aktif bagi mahasiswa yang sudah lulus.'); lockedModalOpen = true"
+                    class="text-left group bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 hover:border-amber-300 dark:hover:border-amber-700 rounded-2xl p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-6 cursor-pointer"
+                >
+                    <div class="space-y-4 w-full">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="w-12 h-12 rounded-2xl border {{ $accentClasses['icon_bg'] }} opacity-80 flex items-center justify-center shrink-0">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
+                            </div>
+
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">
+                                Khusus Lulusan
+                            </span>
+                        </div>
+
+                        <div>
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">{{ $mod['tagline'] }}</p>
+                            <h2 class="text-lg font-bold text-slate-700 dark:text-slate-200 mt-1 group-hover:text-amber-700 dark:group-hover:text-amber-300 transition-colors">
+                                {{ $mod['name'] }}
+                            </h2>
+                            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed mt-2">
+                                {{ $mod['description'] }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="w-full pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+                        <span class="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">{{ $mod['status_text'] }}</span>
+                        <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300 shrink-0">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+                            <span>Terkunci</span>
+                        </span>
+                    </div>
+                </button>
                 @else
                 <div
                     aria-disabled="true"
@@ -285,6 +328,59 @@
                 @endif
             @endforeach
         </section>
+
+        {{-- Modal Informasi Modul Khusus Lulusan / Alumni --}}
+        <div
+            x-show="lockedModalOpen"
+            x-cloak
+            @keydown.escape.window="lockedModalOpen = false"
+            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="alumni-locked-modal-title"
+        >
+            <div
+                @click.away="lockedModalOpen = false"
+                class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden"
+            >
+                <div class="p-6 space-y-4">
+                    <div class="flex items-start gap-3.5">
+                        <div class="w-11 h-11 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <h3 id="alumni-locked-modal-title" class="text-base font-bold text-slate-800 dark:text-slate-100" x-text="lockedTitle"></h3>
+                            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed" x-text="lockedMessage"></p>
+                        </div>
+                    </div>
+
+                    <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 space-y-1.5">
+                        <p class="font-semibold text-slate-700 dark:text-slate-200">Modul ini aktif otomatis apabila salah satu syarat terpenuhi:</p>
+                        <ul class="list-disc list-inside space-y-1">
+                            <li>Pengajuan Yudisium / SKL telah disetujui.</li>
+                            <li>Status Tugas Akhir telah selesai.</li>
+                            <li>Status PDDIKTI tercatat <strong>Lulus</strong> atau terdaftar di basis data alumni.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="px-6 py-4 bg-slate-50/70 dark:bg-slate-800/40 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2.5">
+                    <button
+                        type="button"
+                        @click="lockedModalOpen = false"
+                        class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer"
+                    >
+                        Mengerti
+                    </button>
+                    <a
+                        href="{{ route('portal.switch', 'skripsi') }}"
+                        class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center"
+                    >
+                        Ke Modul Tugas Akhir
+                    </a>
+                </div>
+            </div>
+        </div>
     </main>
     <x-toast />
 </body>

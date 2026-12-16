@@ -21,11 +21,13 @@ class PortalController extends Controller
 
         $configuredModules = config('modules.items', []);
         $role = $user->role ?? 'mahasiswa';
+        $isAlumniEligible = $user->isAlumniEligible();
 
         $lastModuleKey = session('active_module') ?? $request->cookie('sibima_last_module');
         $lastModule = ($lastModuleKey
             && isset($configuredModules[$lastModuleKey])
             && ($configuredModules[$lastModuleKey]['is_available'] ?? false)
+            && ($lastModuleKey !== 'alumni' || $isAlumniEligible)
             && in_array($role, $configuredModules[$lastModuleKey]['roles'] ?? [], true))
             ? $configuredModules[$lastModuleKey]
             : null;
@@ -46,7 +48,7 @@ class PortalController extends Controller
 
         $modules = collect($configuredModules)
             ->filter(fn (array $mod) => in_array($role, $mod['roles'] ?? [], true))
-            ->map(function (array $mod) use ($activePeriod, $role, $thesisSummary, $activeThesisCount, $lastModuleKey) {
+            ->map(function (array $mod) use ($activePeriod, $role, $thesisSummary, $activeThesisCount, $lastModuleKey, $isAlumniEligible) {
                 $statusText = match ($mod['key']) {
                     'skripsi', 'perwalian', 'mbkm' => $activePeriod
                         ? 'Periode: ' . $activePeriod->name
@@ -60,12 +62,20 @@ class PortalController extends Controller
                 };
 
                 $isAvailable = (bool) ($mod['is_available'] ?? false);
+                $isLocked = $isAvailable && $mod['key'] === 'alumni' && ! $isAlumniEligible;
 
                 return array_merge($mod, [
                     'is_available' => $isAvailable,
-                    'status_text' => $isAvailable ? $statusText : 'Sedang dalam pengembangan',
-                    'is_last' => $isAvailable && $lastModuleKey === $mod['key'],
-                    'switch_url' => $isAvailable ? route('portal.switch', $mod['key']) : null,
+                    'is_locked' => $isLocked,
+                    'lock_title' => $isLocked ? 'Anda Belum Berstatus Alumni' : null,
+                    'lock_message' => $isLocked
+                        ? 'Modul Pengelolaan Alumni hanya dapat diakses oleh mahasiswa yang telah dinyatakan lulus (Yudisium disetujui, Tugas Akhir selesai, status PDDIKTI Lulus, atau terdaftar dalam basis data alumni).'
+                        : null,
+                    'status_text' => ! $isAvailable
+                        ? 'Sedang dalam pengembangan'
+                        : ($isLocked ? 'Khusus Lulusan / Alumni' : $statusText),
+                    'is_last' => $isAvailable && ! $isLocked && $lastModuleKey === $mod['key'],
+                    'switch_url' => ($isAvailable && ! $isLocked) ? route('portal.switch', $mod['key']) : null,
                 ]);
             })
             ->values()
@@ -95,6 +105,12 @@ class PortalController extends Controller
         if (! ($target['is_available'] ?? false)) {
             return redirect()->route('portal.index')
                 ->with('info', "Modul {$target['name']} segera hadir (Coming Soon).");
+        }
+
+        if ($module === 'alumni' && ! $user->isAlumniEligible()) {
+            return redirect()->route('portal.index')
+                ->with('alumni_locked', true)
+                ->with('info', 'Modul Pengelolaan Alumni hanya aktif bagi mahasiswa yang sudah dinyatakan lulus / menjadi alumni.');
         }
 
         $request->session()->put('active_module', $module);

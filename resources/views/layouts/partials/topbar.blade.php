@@ -77,8 +77,13 @@
                                                 class="flex items-start gap-2.5 px-3 py-2 rounded-xl transition-colors {{ $topbarActiveModuleKey === $mod['key'] ? 'bg-orange-50 dark:bg-orange-950/40 text-orange-900 dark:text-orange-100' : 'hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200' }}"
                                             >
                                                 <span class="w-2 h-2 rounded-full mt-1.5 shrink-0 {{ $mod['accent'] === 'blue' ? 'bg-blue-500' : ($mod['accent'] === 'emerald' ? 'bg-emerald-500' : ($mod['accent'] === 'rose' ? 'bg-rose-500' : ($mod['accent'] === 'indigo' ? 'bg-indigo-500' : ($mod['accent'] === 'slate' ? 'bg-slate-600 dark:bg-slate-400' : 'bg-orange-500')))) }}"></span>
-                                                <div class="min-w-0">
-                                                    <p class="text-xs font-bold leading-tight">{{ $mod['name'] }}</p>
+                                                <div class="min-w-0 flex-1">
+                                                    <div class="flex items-center justify-between gap-2">
+                                                        <p class="text-xs font-bold leading-tight">{{ $mod['name'] }}</p>
+                                                        @if($mod['key'] === 'alumni' && $topbarUser && ! $topbarUser->isAlumniEligible())
+                                                            <span class="px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60 text-[10px] font-semibold shrink-0">Khusus Lulusan</span>
+                                                        @endif
+                                                    </div>
                                                     <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">{{ $mod['tagline'] }}</p>
                                                 </div>
                                             </a>

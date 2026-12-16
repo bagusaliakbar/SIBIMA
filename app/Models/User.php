@@ -502,5 +502,31 @@ class User extends Authenticatable
             'type' => $type,
         ];
     }
+
+    /**
+     * Determine whether the user is eligible to access the Pengelolaan Alumni module.
+     */
+    public function isAlumniEligible(): bool
+    {
+        if ($this->role !== 'mahasiswa') {
+            return true;
+        }
+
+        if (str_contains(mb_strtolower((string) ($this->pddikti_status ?? '')), 'lulus')) {
+            return true;
+        }
+
+        if (Graduation::where('student_id', $this->id)->where('status', 'approved')->exists()) {
+            return true;
+        }
+
+        if (Thesis::where('student_id', $this->id)->where('status', 'completed')->exists()) {
+            return true;
+        }
+
+        return AlumniProfile::where('user_id', $this->id)
+            ->when($this->identifier, fn ($q) => $q->orWhere('nim', $this->identifier))
+            ->exists();
+    }
 }
 
