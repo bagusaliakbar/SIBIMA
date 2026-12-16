@@ -425,7 +425,25 @@
                 </div>
                 <div class="divide-y divide-slate-100 dark:divide-slate-800">
                     @forelse($registration->logbooks as $log)
-                        <div class="px-5 py-4 sm:px-6 space-y-2.5 hover:bg-slate-50/40 dark:hover:bg-slate-800/20 transition-colors">
+                        @php
+                            $canStudentEditLogbook = $user->role === 'mahasiswa'
+                                && (int) $log->student_id === (int) $user->id
+                                && $log->status !== \App\Models\MbkmLogbook::STATUS_APPROVED;
+                        @endphp
+                        <div class="px-5 py-4 sm:px-6 space-y-2.5 hover:bg-slate-50/40 dark:hover:bg-slate-800/20 transition-colors"
+                             x-data="{
+                                 editing: false,
+                                 startTime: @js($log->start_time ?? '08:00'),
+                                 endTime: @js($log->end_time ?? '16:00'),
+                                 duration: @js(number_format((float) $log->hours, 2, '.', '')),
+                                 calcDuration() {
+                                     if (!this.startTime || !this.endTime) return;
+                                     const [sh, sm] = this.startTime.split(':').map(Number);
+                                     const [eh, em] = this.endTime.split(':').map(Number);
+                                     const diff = (eh * 60 + em) - (sh * 60 + sm);
+                                     this.duration = diff > 0 ? (diff / 60).toFixed(2) : '0.00';
+                                 }
+                             }">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <div class="flex flex-wrap items-center gap-2 text-xs">
                                     <span class="font-bold text-slate-800 dark:text-slate-100">{{ $log->log_date->format('d M Y') }}</span>
@@ -441,6 +459,13 @@
                                     <x-status-badge
                                         :type="$log->status === 'approved' ? 'emerald' : ($log->status === 'revision' ? 'rose' : 'amber')"
                                         :label="$log->status === 'approved' ? 'Disetujui' : ($log->status === 'revision' ? 'Perlu Perbaikan' : 'Menunggu Validasi')" />
+                                    @if($canStudentEditLogbook)
+                                        <button type="button"
+                                                @click="editing = !editing"
+                                                class="h-7 px-2.5 rounded-lg text-[11px] font-semibold cursor-pointer {{ $log->status === \App\Models\MbkmLogbook::STATUS_REVISION ? 'bg-orange-600 hover:bg-orange-700 text-white shadow-xs' : 'bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700' }}">
+                                            <span x-text="editing ? 'Tutup' : '{{ $log->status === \App\Models\MbkmLogbook::STATUS_REVISION ? 'Perbaiki' : 'Edit' }}'">{{ $log->status === \App\Models\MbkmLogbook::STATUS_REVISION ? 'Perbaiki' : 'Edit' }}</span>
+                                        </button>
+                                    @endif
                                     @if($isManager)
                                         <form action="{{ route('mbkm.logbooks.destroy', $log) }}" method="POST"
                                               onsubmit="return confirm('Hapus catatan logbook tanggal {{ $log->log_date->format('d M Y') }}?');">
@@ -536,6 +561,57 @@
                                     <button type="submit" name="status" value="revision" class="h-9 px-3 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer">
                                         Revisi
                                     </button>
+                                </form>
+                            @endif
+
+                            @if($canStudentEditLogbook)
+                                <form x-show="editing"
+                                      x-cloak
+                                      action="{{ route('mbkm.logbooks.update', $log) }}"
+                                      method="POST"
+                                      class="mt-2 p-4 rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3">
+                                    @csrf
+                                    @method('PUT')
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                                        <div>
+                                            <label class="block text-[11px] font-semibold text-slate-700 dark:text-slate-200 mb-1">Tanggal *</label>
+                                            <input type="date" name="log_date" value="{{ $log->log_date->format('Y-m-d') }}" required class="w-full h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-2.5">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[11px] font-semibold text-slate-700 dark:text-slate-200 mb-1">Jam Mulai</label>
+                                            <input type="time" name="start_time" x-model="startTime" @input="calcDuration()" @change="calcDuration()" class="w-full h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-2.5">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[11px] font-semibold text-slate-700 dark:text-slate-200 mb-1">Jam Selesai</label>
+                                            <input type="time" name="end_time" x-model="endTime" @input="calcDuration()" @change="calcDuration()" class="w-full h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-2.5">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[11px] font-semibold text-slate-700 dark:text-slate-200 mb-1">Durasi Jam</label>
+                                            <input type="number" name="hours" x-model="duration" step="0.01" min="0.25" max="24" readonly class="w-full h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-slate-100 px-2.5 tabular-nums">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[11px] font-semibold text-slate-700 dark:text-slate-200 mb-1">Minggu Ke-</label>
+                                            <input type="number" name="week_number" value="{{ $log->week_number }}" min="1" max="52" class="w-full h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-2.5">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-700 dark:text-slate-200 mb-1">Penjelasan Kegiatan *</label>
+                                        <textarea name="activity_summary" rows="2" required class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 p-2.5">{{ $log->activity_summary }}</textarea>
+                                    </div>
+                                    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                                        <div class="flex-1">
+                                            <label class="block text-[11px] font-semibold text-slate-700 dark:text-slate-200 mb-1">Link Bukti / Output Google Drive (Opsional)</label>
+                                            <input type="url" name="attachment_url" value="{{ preg_match('#^https?://#i', (string) $log->attachment_path) ? $log->attachment_path : '' }}" placeholder="https://drive.google.com/..." class="w-full h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
+                                        </div>
+                                        <div class="flex items-center justify-end gap-2 shrink-0">
+                                            <button type="button" @click="editing = false" class="h-9 px-3.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer">
+                                                Batal
+                                            </button>
+                                            <button type="submit" class="h-9 px-4 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-xs cursor-pointer">
+                                                Simpan Perbaikan
+                                            </button>
+                                        </div>
+                                    </div>
                                 </form>
                             @endif
                         </div>

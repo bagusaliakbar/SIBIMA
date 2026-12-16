@@ -1610,3 +1610,100 @@ test('mbkm whatsapp templates are seeded and notifications fire for status, supe
     expect($overdueRecipients)->toContain('081234560001')
         ->not->toContain('081234560002');
 });
+
+test('mahasiswa can edit mbkm logbook needing revision while preserving approved supervisor slot', function () {
+    $period = AcademicPeriod::create([
+        'code' => '20261',
+        'name' => '2026/2027 Ganjil',
+        'academic_year' => '2026/2027',
+        'semester' => 'ganjil',
+        'start_date' => '2026-09-01',
+        'end_date' => '2027-01-31',
+        'is_active' => true,
+    ]);
+
+    $student = User::factory()->create(['role' => 'mahasiswa', 'is_active' => true]);
+    $sup1 = User::factory()->create(['role' => 'dosen', 'is_active' => true]);
+    $sup2 = User::factory()->create(['role' => 'mitra', 'is_active' => true]);
+
+    $reg = MbkmRegistration::create([
+        'academic_period_id' => $period->id,
+        'student_id' => $student->id,
+        'supervisor_id' => $sup1->id,
+        'supervisor2_id' => $sup2->id,
+        'mitra_user_id' => $sup2->id,
+        'program_type' => 'magang',
+        'partner_name' => 'KPU Kabupaten Subang',
+        'activity_title' => 'Administrasi Arsip',
+        'start_date' => '2026-09-01',
+        'end_date' => '2026-12-31',
+        'status' => MbkmRegistration::STATUS_APPROVED,
+    ]);
+
+    $logbook = MbkmLogbook::create([
+        'mbkm_registration_id' => $reg->id,
+        'student_id' => $student->id,
+        'log_date' => '2026-12-15',
+        'start_time' => '08:00',
+        'end_time' => '15:00',
+        'week_number' => 14,
+        'hours' => 7.0,
+        'activity_summary' => 'Scan arsip surat masuk',
+        'status' => MbkmLogbook::STATUS_PENDING,
+    ]);
+
+    // P1 approves, P2 requests revision
+    $this->actingAs($sup1)
+        ->post(route('mbkm.logbooks.review', $logbook), ['status' => MbkmLogbook::STATUS_APPROVED])
+        ->assertRedirect();
+
+    $this->actingAs($sup2)
+        ->post(route('mbkm.logbooks.review', $logbook), [
+            'status' => MbkmLogbook::STATUS_REVISION,
+            'reviewer_notes' => 'tambahkan keterangan',
+        ])
+        ->assertRedirect();
+
+    expect($logbook->fresh()->status)->toBe(MbkmLogbook::STATUS_REVISION);
+
+    // Student sees Perbaiki button and edits the logbook
+    $this->actingAs($student)
+        ->get(route('mbkm.registrations.show', $reg))
+        ->assertOk()
+        ->assertSee('Perbaiki');
+
+    $this->actingAs($student)
+        ->put(route('mbkm.logbooks.update', $logbook), [
+            'log_date' => '2026-12-15',
+            'start_time' => '08:00',
+            'end_time' => '16:00',
+            'week_number' => 14,
+            'activity_summary' => 'Scan arsip surat masuk dan pengelompokan map berkas',
+        ])
+        ->assertRedirect(route('mbkm.registrations.show', $reg));
+
+    $logbook->refresh();
+    expect($logbook->activity_summary)->toBe('Scan arsip surat masuk dan pengelompokan map berkas')
+        ->and($logbook->hours)->toBe(8.0)
+        ->and($logbook->supervisor1_status)->toBe(MbkmLogbook::STATUS_APPROVED)
+        ->and($logbook->supervisor2_status)->toBe(MbkmLogbook::STATUS_PENDING)
+        ->and($logbook->status)->toBe(MbkmLogbook::STATUS_PENDING);
+
+    // P2 approves after revision -> fully approved; student can no longer edit
+    $this->actingAs($sup2)
+        ->post(route('mbkm.logbooks.review', $logbook), ['status' => MbkmLogbook::STATUS_APPROVED])
+        ->assertRedirect();
+
+    expect($logbook->fresh()->status)->toBe(MbkmLogbook::STATUS_APPROVED);
+
+    $this->actingAs($student)
+        ->put(route('mbkm.logbooks.update', $logbook), [
+            'log_date' => '2026-12-15',
+            'start_time' => '08:00',
+            'end_time' => '15:00',
+            'activity_summary' => 'Coba ubah setelah disetujui',
+        ])
+        ->assertSessionHas('error');
+
+    expect($logbook->fresh()->activity_summary)->toBe('Scan arsip surat masuk dan pengelompokan map berkas');
+});

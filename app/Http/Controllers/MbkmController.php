@@ -725,6 +725,70 @@ class MbkmController extends Controller
             ->with('success', 'Catatan logbook kegiatan berhasil ditambahkan.');
     }
 
+    public function updateLogbook(Request $request, MbkmLogbook $logbook): RedirectResponse
+    {
+        $user = Auth::user();
+        $registration = $logbook->registration;
+
+        if ($user->role !== 'mahasiswa' || (int) $logbook->student_id !== (int) $user->id) {
+            abort(403);
+        }
+
+        if ($logbook->status === MbkmLogbook::STATUS_APPROVED) {
+            return redirect()->route('mbkm.registrations.show', $registration)
+                ->with('error', 'Logbook yang sudah disetujui lengkap tidak dapat diubah.');
+        }
+
+        $validated = $request->validate([
+            'log_date' => ['required', 'date'],
+            'start_time' => ['nullable', 'date_format:H:i'],
+            'end_time' => ['nullable', 'date_format:H:i', 'after:start_time'],
+            'week_number' => ['nullable', 'integer', 'min:1', 'max:52'],
+            'hours' => ['required_without_all:start_time,end_time', 'nullable', 'numeric', 'min:0.25', 'max:24'],
+            'activity_summary' => ['required', 'string', 'min:5', 'max:3000'],
+            'attachment_url' => ['nullable', 'url', 'max:255'],
+        ]);
+
+        $hours = $validated['hours'] ?? $logbook->hours;
+        if (! empty($validated['start_time']) && ! empty($validated['end_time'])) {
+            [$sh, $sm] = array_map('intval', explode(':', $validated['start_time']));
+            [$eh, $em] = array_map('intval', explode(':', $validated['end_time']));
+            $hours = round((($eh * 60 + $em) - ($sh * 60 + $sm)) / 60, 2);
+        }
+
+        $weekNumber = $validated['week_number'] ?? $logbook->week_number;
+        if ($weekNumber === null && $registration->start_date) {
+            $days = (int) $registration->start_date->copy()->startOfDay()->diffInDays(\Carbon\Carbon::parse($validated['log_date'])->startOfDay(), false);
+            $weekNumber = $days < 0 ? 1 : min(52, (int) floor($days / 7) + 1);
+        }
+
+        $attachmentUrl = isset($validated['attachment_url']) ? trim((string) $validated['attachment_url']) : '';
+        $attachmentPath = $attachmentUrl !== '' && preg_match('#^https?://#i', $attachmentUrl)
+            ? $attachmentUrl
+            : ($request->has('attachment_url') && $attachmentUrl === '' ? null : $logbook->attachment_path);
+
+        $logbook->log_date = $validated['log_date'];
+        $logbook->start_time = $validated['start_time'] ?? null;
+        $logbook->end_time = $validated['end_time'] ?? null;
+        $logbook->week_number = $weekNumber;
+        $logbook->hours = $hours;
+        $logbook->activity_summary = trim($validated['activity_summary']);
+        $logbook->attachment_path = $attachmentPath;
+
+        if ($logbook->supervisor1_status === MbkmLogbook::STATUS_REVISION) {
+            $logbook->supervisor1_status = MbkmLogbook::STATUS_PENDING;
+        }
+        if ($logbook->supervisor2_status === MbkmLogbook::STATUS_REVISION) {
+            $logbook->supervisor2_status = MbkmLogbook::STATUS_PENDING;
+        }
+
+        $logbook->syncAggregateStatus($registration);
+        $logbook->save();
+
+        return redirect()->route('mbkm.registrations.show', $registration)
+            ->with('success', 'Perbaikan logbook berhasil disimpan dan dikirim ulang untuk validasi pembimbing.');
+    }
+
     public function reviewLogbook(Request $request, MbkmLogbook $logbook): RedirectResponse
     {
         $user = Auth::user();
