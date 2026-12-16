@@ -73,6 +73,14 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                    <form action="{{ route('tracer-study.manage-surveys.toggle-reminder') }}" method="POST" class="inline">
+                        @csrf
+                        <button type="submit"
+                                class="h-10 px-4 rounded-xl border text-xs font-semibold inline-flex items-center gap-2 cursor-pointer {{ $reminderEnabled ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700' }}">
+                            <span class="w-2 h-2 rounded-full {{ $reminderEnabled ? 'bg-emerald-500' : 'bg-slate-400' }}"></span>
+                            <span>Himbauan Login Dosen: {{ $reminderEnabled ? 'Aktif' : 'Nonaktif' }}</span>
+                        </button>
+                    </form>
                     <button type="button" @click="bulkScaleModalOpen = true"
                             class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
                         <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>

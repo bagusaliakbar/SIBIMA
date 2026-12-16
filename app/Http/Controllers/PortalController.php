@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\AcademicPeriod;
+use App\Models\SatisfactionSurvey;
+use App\Models\Setting;
 use App\Models\Thesis;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -81,11 +83,38 @@ class PortalController extends Controller
             ->values()
             ->all();
 
+        $showDosenSurveyReminder = false;
+        if ($role === 'dosen') {
+            $reminderEnabled = true;
+            try {
+                $reminderEnabled = (string) Setting::get('dosen_survey_reminder_enabled', '1') === '1';
+            } catch (\Throwable $e) {
+                $reminderEnabled = true;
+            }
+
+            if ($reminderEnabled) {
+                try {
+                    $alreadySubmitted = SatisfactionSurvey::where('category', 'dosen')
+                        ->where('user_id', $user->id)
+                        ->when(
+                            $activePeriod,
+                            fn ($q) => $q->where('academic_period_id', $activePeriod->id),
+                            fn ($q) => $q->where('survey_year', (int) date('Y'))
+                        )
+                        ->exists();
+                    $showDosenSurveyReminder = ! $alreadySubmitted;
+                } catch (\Throwable $e) {
+                    $showDosenSurveyReminder = false;
+                }
+            }
+        }
+
         return view('portal.index', compact(
             'user',
             'activePeriod',
             'lastModule',
-            'modules'
+            'modules',
+            'showDosenSurveyReminder'
         ));
     }
 

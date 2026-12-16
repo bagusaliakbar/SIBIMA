@@ -549,6 +549,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/tracer-study/kelola-survei', [App\Http\Controllers\SatisfactionSurveyQuestionController::class, 'index'])->name('tracer-study.manage-surveys.index');
     Route::post('/tracer-study/kelola-survei', [App\Http\Controllers\SatisfactionSurveyQuestionController::class, 'store'])->name('tracer-study.manage-surveys.store');
     Route::post('/tracer-study/kelola-survei/scale', [App\Http\Controllers\SatisfactionSurveyQuestionController::class, 'bulkUpdateScale'])->name('tracer-study.manage-surveys.bulk-scale');
+    Route::post('/tracer-study/kelola-survei/toggle-reminder', [App\Http\Controllers\SatisfactionSurveyQuestionController::class, 'toggleReminder'])->name('tracer-study.manage-surveys.toggle-reminder');
+    Route::post('/tracer-study/survei-pengguna/remind/{dosen}', [App\Http\Controllers\TracerStudyController::class, 'remindDosenSurvey'])->name('tracer-study.remind-dosen');
     Route::put('/tracer-study/kelola-survei/{question}', [App\Http\Controllers\SatisfactionSurveyQuestionController::class, 'update'])->name('tracer-study.manage-surveys.update');
     Route::patch('/tracer-study/kelola-survei/{question}/toggle', [App\Http\Controllers\SatisfactionSurveyQuestionController::class, 'toggle'])->name('tracer-study.manage-surveys.toggle');
     Route::delete('/tracer-study/kelola-survei/{question}', [App\Http\Controllers\SatisfactionSurveyQuestionController::class, 'destroy'])->name('tracer-study.manage-surveys.destroy');

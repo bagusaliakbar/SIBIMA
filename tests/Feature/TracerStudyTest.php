@@ -455,4 +455,65 @@ class TracerStudyTest extends TestCase
             'feedback' => 'Pertanyaan dinamis berfungsi baik.',
         ]);
     }
+
+    public function test_dosen_survey_reminder_on_portal_and_participation_monitoring(): void
+    {
+        AcademicPeriod::create([
+            'code' => '20261',
+            'name' => '2026/2027 Ganjil',
+            'academic_year' => '2026/2027',
+            'semester' => 'ganjil',
+            'start_date' => '2026-09-01',
+            'end_date' => '2027-01-31',
+            'is_active' => true,
+        ]);
+
+        $dosen = $this->createUser('dosen', ['name' => 'Dosen Partisipan']);
+        $kaprodi = $this->createUser('kaprodi');
+
+        // Dosen sees reminder banner on portal before filling
+        $this->actingAs($dosen)
+            ->get('/portal')
+            ->assertOk()
+            ->assertSee('Himbauan Pengisian Survei Kepuasan Dosen');
+
+        // Kaprodi turns reminder OFF -> hidden on portal
+        $this->actingAs($kaprodi)
+            ->post('/tracer-study/kelola-survei/toggle-reminder')
+            ->assertRedirect();
+
+        $this->actingAs($dosen)
+            ->get('/portal')
+            ->assertOk()
+            ->assertDontSee('Himbauan Pengisian Survei Kepuasan Dosen');
+
+        // Kaprodi turns reminder back ON -> visible again
+        $this->actingAs($kaprodi)
+            ->post('/tracer-study/kelola-survei/toggle-reminder')
+            ->assertRedirect();
+
+        // Kaprodi sees Dosen as Belum Mengisi on Hasil Survei Kepuasan
+        $this->actingAs($kaprodi)
+            ->get('/tracer-study/survei-pengguna')
+            ->assertOk()
+            ->assertSee('Monitoring Partisipasi Survei Kepuasan Dosen')
+            ->assertSee('Dosen Partisipan')
+            ->assertSee('Belum Mengisi (1)');
+
+        // Dosen submits survey -> reminder disappears and status becomes Sudah Mengisi
+        $this->actingAs($dosen)
+            ->post('/tracer-study/survei-kepuasan/dosen', $this->dosenSurveyPayload())
+            ->assertRedirect('/tracer-study/survei-pengguna');
+
+        $this->actingAs($dosen)
+            ->get('/portal')
+            ->assertOk()
+            ->assertDontSee('Himbauan Pengisian Survei Kepuasan Dosen');
+
+        $this->actingAs($kaprodi)
+            ->get('/tracer-study/survei-pengguna')
+            ->assertOk()
+            ->assertSee('Sudah Mengisi (1)')
+            ->assertSee('Belum Mengisi (0)');
+    }
 }

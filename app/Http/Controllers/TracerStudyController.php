@@ -12,6 +12,7 @@ use App\Models\SatisfactionSurvey;
 use App\Models\SatisfactionSurveyQuestion;
 use App\Models\TracerStudyResponse;
 use App\Models\User;
+use App\Services\WhatsAppService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -620,6 +621,38 @@ class TracerStudyController extends Controller
                 ->limit(100)
                 ->get();
 
+            $dosenSubmittedByUser = $allCategorySurveys->get('dosen', collect())->keyBy('user_id');
+            $allDosen = User::where('role', 'dosen')
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name', 'identifier', 'phone_number']);
+
+            $dosenItems = [];
+            $dosenSubmittedCount = 0;
+            foreach ($allDosen as $d) {
+                $submission = $dosenSubmittedByUser->get($d->id);
+                $isSubmitted = $submission !== null;
+                if ($isSubmitted) {
+                    $dosenSubmittedCount++;
+                }
+                $dosenItems[] = [
+                    'id' => $d->id,
+                    'name' => $d->name,
+                    'identifier' => $d->identifier ?: '-',
+                    'has_phone' => ! empty($d->phone_number),
+                    'submitted' => $isSubmitted,
+                    'submitted_at' => $submission?->submitted_at?->translatedFormat('d M Y H:i'),
+                ];
+            }
+            $dosenTotal = $allDosen->count();
+            $dosenParticipation = [
+                'total' => $dosenTotal,
+                'submitted_count' => $dosenSubmittedCount,
+                'pending_count' => max(0, $dosenTotal - $dosenSubmittedCount),
+                'rate' => $dosenTotal > 0 ? round(($dosenSubmittedCount / $dosenTotal) * 100, 1) : 0.0,
+                'items' => $dosenItems,
+            ];
+
             return view('tracer-study.satisfaction_results', compact(
                 'user',
                 'canManage',
@@ -630,6 +663,7 @@ class TracerStudyController extends Controller
                 'categoryChart',
                 'dosenCount',
                 'dosenBreakdown',
+                'dosenParticipation',
                 'lkpsTable',
                 'surveys',
                 'publicEmployerUrl',
@@ -834,6 +868,34 @@ class TracerStudyController extends Controller
         $survey->delete();
 
         return back()->with('success', 'Respon survei kepuasan pengguna berhasil dihapus.');
+    }
+
+    public function remindDosenSurvey(User $dosen, WhatsAppService $wa)
+    {
+        $this->ensureManager();
+        if ($dosen->role !== 'dosen') {
+            abort(404);
+        }
+
+        if (empty($dosen->phone_number)) {
+            return back()->with('error', "Nomor WhatsApp {$dosen->name} belum terdaftar.");
+        }
+
+        $activePeriod = AcademicPeriod::active();
+        $periodLabel = $activePeriod ? "periode *{$activePeriod->name}*" : 'semester ini';
+        $surveyUrl = route('tracer-study.satisfaction.form', 'dosen');
+
+        $message = "Yth. Bapak/Ibu {$dosen->name},\n\n"
+            . "Mohon kesediaan Bapak/Ibu untuk mengisi *Survei Kepuasan Dosen Terhadap Layanan Manajemen Fakultas* untuk {$periodLabel} melalui SIBIMA:\n"
+            . "{$surveyUrl}\n\n"
+            . "Terima kasih atas partisipasi Bapak/Ibu.";
+
+        $sent = $wa->sendMessage($dosen->phone_number, $message);
+        if (! $sent) {
+            return back()->with('error', "Gagal mengirim pengingat WhatsApp ke {$dosen->name}. Pastikan gateway WA aktif.");
+        }
+
+        return back()->with('success', "Pengingat WhatsApp berhasil dikirim ke {$dosen->name}.");
     }
 
     public function publicEmployerSurveyForm()

@@ -9,6 +9,13 @@
             </div>
         @endif
 
+        @if(session('error'))
+            <div class="rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 px-4 py-3 text-sm text-rose-800 dark:text-rose-200 flex items-center gap-2.5">
+                <svg class="w-5 h-5 shrink-0 text-rose-600 dark:text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <span>{{ session('error') }}</span>
+            </div>
+        @endif
+
         {{-- 2-Tier Header & Filter Toolbar --}}
         <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
             <div class="px-5 py-5 sm:px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -121,6 +128,94 @@
                 </div>
             </div>
         </section>
+
+        {{-- Monitoring Partisipasi Dosen (Sudah vs Belum Mengisi) --}}
+        @if($selectedCategory === 'all' || $selectedCategory === 'dosen')
+            <section x-data="{ filter: 'all' }" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Monitoring Partisipasi Survei Kepuasan Dosen</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                            <strong>{{ $dosenParticipation['submitted_count'] }}</strong> dari <strong>{{ $dosenParticipation['total'] }}</strong> dosen sudah mengisi ({{ $dosenParticipation['rate'] }}%) &middot;
+                            <span class="text-amber-700 dark:text-amber-300 font-semibold">{{ $dosenParticipation['pending_count'] }} belum mengisi</span>
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                        <button type="button" @click="filter = 'all'" :class="filter === 'all' ? 'bg-orange-600 text-white' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'" class="h-8 px-3 rounded-lg text-xs font-semibold cursor-pointer">
+                            Semua ({{ $dosenParticipation['total'] }})
+                        </button>
+                        <button type="button" @click="filter = 'pending'" :class="filter === 'pending' ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'" class="h-8 px-3 rounded-lg text-xs font-semibold cursor-pointer">
+                            Belum Mengisi ({{ $dosenParticipation['pending_count'] }})
+                        </button>
+                        <button type="button" @click="filter = 'submitted'" :class="filter === 'submitted' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'" class="h-8 px-3 rounded-lg text-xs font-semibold cursor-pointer">
+                            Sudah Mengisi ({{ $dosenParticipation['submitted_count'] }})
+                        </button>
+                    </div>
+                </div>
+
+                <div class="px-5 pt-3">
+                    <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                        <div class="h-full rounded-full bg-emerald-500 transition-all" style="width: {{ min(100, $dosenParticipation['rate']) }}%"></div>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto mt-3">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-slate-50/80 dark:bg-slate-800/60 border-y border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                <th class="px-5 py-3">Nama Dosen</th>
+                                <th class="px-4 py-3">NIDN / NIP</th>
+                                <th class="px-4 py-3">Status Pengisian</th>
+                                <th class="px-5 py-3 text-right">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                            @forelse($dosenParticipation['items'] as $dItem)
+                                <tr x-show="filter === 'all' || (filter === 'submitted' && {{ $dItem['submitted'] ? 'true' : 'false' }}) || (filter === 'pending' && {{ $dItem['submitted'] ? 'false' : 'true' }})"
+                                    class="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
+                                    <td class="px-5 py-3 font-semibold text-slate-800 dark:text-slate-100">{{ $dItem['name'] }}</td>
+                                    <td class="px-4 py-3 font-mono text-slate-500 dark:text-slate-400">{{ $dItem['identifier'] }}</td>
+                                    <td class="px-4 py-3">
+                                        @if($dItem['submitted'])
+                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60">
+                                                Sudah Mengisi
+                                            </span>
+                                            @if($dItem['submitted_at'])
+                                                <span class="text-[11px] text-slate-400 ml-1">{{ $dItem['submitted_at'] }}</span>
+                                            @endif
+                                        @else
+                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">
+                                                Belum Mengisi
+                                            </span>
+                                        @endif
+                                    </td>
+                                    <td class="px-5 py-3 text-right">
+                                        @if(! $dItem['submitted'])
+                                            @if($dItem['has_phone'])
+                                                <form action="{{ route('tracer-study.remind-dosen', $dItem['id']) }}" method="POST" class="inline">
+                                                    @csrf
+                                                    <button type="submit" class="h-8 px-3 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60 text-xs font-semibold cursor-pointer">
+                                                        Ingatkan via WA
+                                                    </button>
+                                                </form>
+                                            @else
+                                                <span class="text-[11px] text-slate-400">No. WA belum ada</span>
+                                            @endif
+                                        @else
+                                            <span class="text-[11px] text-slate-400">&mdash;</span>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="4" class="px-5 py-8 text-center text-slate-500 dark:text-slate-400">Belum ada akun dosen aktif.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        @endif
 
         {{-- Rincian Hasil Survei Kepuasan Dosen (20 Indikator) --}}
         @if($selectedCategory === 'all' || $selectedCategory === 'dosen')

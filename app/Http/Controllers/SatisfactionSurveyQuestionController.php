@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\SatisfactionSurvey;
 use App\Models\SatisfactionSurveyQuestion;
+use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -89,6 +90,8 @@ class SatisfactionSurveyQuestionController extends Controller
                 ? SatisfactionSurveyQuestion::EMPLOYER_SCALE_OPTIONS
                 : SatisfactionSurveyQuestion::DEFAULT_SCALE_OPTIONS);
 
+        $reminderEnabled = (string) Setting::get('dosen_survey_reminder_enabled', '1') === '1';
+
         return view('tracer-study.manage_surveys', compact(
             'categories',
             'selectedCategory',
@@ -96,8 +99,21 @@ class SatisfactionSurveyQuestionController extends Controller
             'sections',
             'existingSectionTitles',
             'categoryCounts',
-            'defaultScale'
+            'defaultScale',
+            'reminderEnabled'
         ));
+    }
+
+    public function toggleReminder(Request $request)
+    {
+        $this->ensureManager();
+        $current = (string) Setting::get('dosen_survey_reminder_enabled', '1') === '1';
+        $next = ! $current;
+        Setting::set('dosen_survey_reminder_enabled', $next ? '1' : '0', 'boolean');
+
+        $statusLabel = $next ? 'diaktifkan' : 'dinonaktifkan';
+
+        return back()->with('success', "Himbauan pengisian survei kepuasan saat dosen login berhasil {$statusLabel}.");
     }
 
     public function store(Request $request)
