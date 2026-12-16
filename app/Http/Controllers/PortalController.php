@@ -149,6 +149,13 @@ class PortalController extends Controller
             }
         }
 
+        $whatsappMaintenance = false;
+        try {
+            $whatsappMaintenance = ! Setting::isWhatsAppEnabled() || Setting::isWhatsAppCircuitTripped();
+        } catch (\Throwable $e) {
+            $whatsappMaintenance = false;
+        }
+
         return view('portal.index', compact(
             'user',
             'activePeriod',
@@ -156,7 +163,8 @@ class PortalController extends Controller
             'modules',
             'showDosenSurveyReminder',
             'showMahasiswaSurveyReminder',
-            'pendingMahasiswaSurveys'
+            'pendingMahasiswaSurveys',
+            'whatsappMaintenance'
         ));
     }
 

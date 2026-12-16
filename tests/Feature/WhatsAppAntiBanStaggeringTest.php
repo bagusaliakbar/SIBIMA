@@ -172,4 +172,36 @@ class WhatsAppAntiBanStaggeringTest extends TestCase
 
         $this->assertCount(3, Http::recorded());
     }
+
+    public function test_portal_displays_whatsapp_maintenance_alert_when_disabled_or_circuit_tripped(): void
+    {
+        $user = User::factory()->create(['role' => 'mahasiswa', 'is_active' => true]);
+
+        // 1. WA enabled & healthy -> no maintenance alert
+        Setting::setWhatsAppEnabled(true);
+        Setting::resetWhatsAppCircuit();
+
+        $this->actingAs($user)
+            ->get('/portal')
+            ->assertOk()
+            ->assertDontSee('Layanan Notifikasi WhatsApp Sedang Maintenance');
+
+        // 2. WA globally disabled -> maintenance alert shown
+        Setting::setWhatsAppEnabled(false);
+
+        $this->actingAs($user)
+            ->get('/portal')
+            ->assertOk()
+            ->assertSee('Layanan Notifikasi WhatsApp Sedang Maintenance')
+            ->assertSee('Seluruh notifikasi WhatsApp SIBIMA sedang dimatikan sementara');
+
+        // 3. WA enabled but circuit breaker tripped -> maintenance alert shown
+        Setting::setWhatsAppEnabled(true);
+        Cache::put('wa_circuit_breaker_tripped', true, now()->addMinutes(30));
+
+        $this->actingAs($user)
+            ->get('/portal')
+            ->assertOk()
+            ->assertSee('Layanan Notifikasi WhatsApp Sedang Maintenance');
+    }
 }

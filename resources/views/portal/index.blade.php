@@ -117,6 +117,34 @@
             }
         }"
     >
+        @if($whatsappMaintenance ?? false)
+            <div role="alert" class="p-4 sm:p-5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-sm">
+                <div class="flex items-start gap-3">
+                    <span class="w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-900/60 text-rose-700 dark:text-rose-300 flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+                    </span>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2 mb-1">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-rose-100 text-rose-800 border border-rose-200 dark:bg-rose-900/60 dark:text-rose-200 dark:border-rose-800/80">
+                                Pengumuman
+                            </span>
+                            <span class="text-[11px] font-semibold text-rose-700 dark:text-rose-300">Maintenance Layanan</span>
+                        </div>
+                        <p class="text-sm font-bold text-rose-950 dark:text-rose-100">Layanan Notifikasi WhatsApp Sedang Maintenance</p>
+                        <p class="text-xs text-rose-800 dark:text-rose-200 mt-0.5 leading-relaxed">
+                            Seluruh notifikasi WhatsApp SIBIMA sedang dimatikan sementara selama proses pemeliharaan berlangsung. Silakan pantau pembaruan informasi secara berkala langsung melalui dashboard atau ikon lonceng notifikasi di aplikasi.
+                        </p>
+                    </div>
+                </div>
+                <div class="shrink-0">
+                    <span class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-rose-200 dark:border-rose-800/60 text-xs font-semibold text-rose-800 dark:text-rose-200">
+                        <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                        Status WA: Nonaktif Sementara
+                    </span>
+                </div>
+            </div>
+        @endif
+
         @if($showMahasiswaSurveyReminder ?? false)
             <div class="p-4 sm:p-5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-sm">
                 <div class="flex items-start gap-3">
