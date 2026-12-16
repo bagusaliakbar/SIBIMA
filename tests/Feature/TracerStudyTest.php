@@ -61,9 +61,9 @@ class TracerStudyTest extends TestCase
         $this->actingAs($dosen)
             ->get('/tracer-study/survei-pengguna')
             ->assertOk()
-            ->assertSee('Survei Kepuasan Mahasiswa Terhadap Manajemen dari Segi Layanan Kemahasiswaan')
             ->assertSee('Survei Kepuasan Dosen Terhadap Layanan Manajemen Fakultas')
-            ->assertSee('Survei Kepuasan Pengguna Lulusan Terhadap Manajemen Fakultas')
+            ->assertDontSee('Survei Kepuasan Pengguna Lulusan Terhadap Manajemen Fakultas')
+            ->assertDontSee('Survei Kepuasan Mahasiswa Terhadap Manajemen dari Segi Layanan Kemahasiswaan')
             ->assertDontSee('Rekap Tracer Study');
 
         foreach (['kaprodi', 'admin'] as $role) {

@@ -73,9 +73,20 @@
             </div>
         </section>
 
-        {{-- 6 Survey Cards Grid --}}
-        <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-            @foreach($surveyCards as $card)
+        {{-- Role-Filtered Survey Cards Grid --}}
+        @php
+            $visibleSurveyCards = $canManage
+                ? collect($surveyCards)
+                : collect($surveyCards)->filter(fn ($c) => ! empty($c['can_fill']))->values();
+            $gridCols = match ($visibleSurveyCards->count()) {
+                1 => 'grid-cols-1 max-w-2xl',
+                2 => 'grid-cols-1 md:grid-cols-2',
+                default => 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3',
+            };
+        @endphp
+
+        <section class="grid {{ $gridCols }} gap-5">
+            @forelse($visibleSurveyCards as $card)
                 <article class="bg-white dark:bg-slate-900 border {{ $card['can_fill'] ? 'border-orange-300 dark:border-orange-700 ring-1 ring-orange-500/10' : 'border-slate-200 dark:border-slate-800' }} rounded-2xl p-5 shadow-sm flex flex-col justify-between gap-5">
                     <div class="space-y-3.5">
                         <div class="flex items-start justify-between gap-3">
@@ -138,7 +149,11 @@
                         </div>
                     </div>
                 </article>
-            @endforeach
+            @empty
+                <div class="col-span-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center text-xs text-slate-500 dark:text-slate-400">
+                    Tidak ada instrumen survei kepuasan yang tersedia untuk peran akun Anda saat ini.
+                </div>
+            @endforelse
         </section>
 
         {{-- Admin / Kaprodi LKPS & Responses Tables --}}
