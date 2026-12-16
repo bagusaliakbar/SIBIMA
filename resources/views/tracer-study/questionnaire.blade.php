@@ -1,4 +1,5 @@
 <x-app-layout>
+    @section('title', 'Kuesioner Tracer Study')
     @php
         $extra = old('extra_answers', is_array($response->extra_answers ?? null) ? $response->extra_answers : []);
         $competencyValues = old('competencies', is_array($response->competencies ?? null) ? $response->competencies : []);
@@ -13,7 +14,7 @@
     @endphp
 
     <div
-        class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6"
+        class="w-full space-y-6"
         x-data="{
             f8: @js($initialF8),
             f1201: @js($initialF1201),
@@ -216,7 +217,7 @@
                         <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-orange-50 text-orange-700 dark:bg-orange-950/50 dark:text-orange-300 mr-1.5">1 · F8</span>
                         Jelaskan status Anda saat ini? <span class="text-rose-500">*</span>
                     </label>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-2.5">
                         @foreach (\App\Models\TracerStudyResponse::F8_OPTIONS as $code => $label)
                             <label
                                 :class="String(f8) === '{{ $code }}' ? 'border-orange-500 bg-orange-50/70 dark:bg-orange-950/30 ring-1 ring-orange-500' : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/60'"
@@ -487,7 +488,12 @@
                         </p>
                     </div>
 
-                    <div class="rounded-xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
+                    <div class="rounded-xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
+                        <div class="hidden lg:grid lg:grid-cols-12 gap-4 px-4 py-2.5 bg-slate-50/70 dark:bg-slate-800/50 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            <div class="lg:col-span-4">Aspek Kompetensi</div>
+                            <div class="lg:col-span-4">(A) Dikuasai Saat Lulus</div>
+                            <div class="lg:col-span-4">(B) Diperlukan dalam Pekerjaan</div>
+                        </div>
                         @foreach (\App\Models\TracerStudyResponse::F17_COMPETENCIES as $key => $meta)
                             @php
                                 $lulusVal = (string) ($competencyValues[$key] ?? ($extra[$meta['lulus_code']] ?? ''));
@@ -502,7 +508,7 @@
                                 </div>
 
                                 <div class="lg:col-span-4">
-                                    <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1.5">
+                                    <div class="lg:hidden text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1.5">
                                         (A) Dikuasai Saat Lulus ({{ strtoupper($meta['lulus_code']) }})
                                     </div>
                                     <div class="grid grid-cols-5 gap-1.5">
@@ -520,7 +526,7 @@
                                 </div>
 
                                 <div class="lg:col-span-4">
-                                    <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1.5">
+                                    <div class="lg:hidden text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1.5">
                                         (B) Diperlukan dalam Pekerjaan ({{ strtoupper($meta['kerja_code']) }})
                                     </div>
                                     <div class="grid grid-cols-5 gap-1.5">
@@ -553,12 +559,12 @@
                     <div class="rounded-xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
                         @foreach (\App\Models\TracerStudyResponse::F2_LEARNING_METHODS as $code => $label)
                             @php $methodVal = (string) ($extra[$code] ?? ''); @endphp
-                            <div class="p-4 space-y-2.5">
-                                <div class="flex items-center gap-2">
+                            <div class="p-4 grid grid-cols-1 lg:grid-cols-12 items-center gap-3">
+                                <div class="lg:col-span-4 flex items-center gap-2">
                                     <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 uppercase">{{ $code }}</span>
                                     <span class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ $label }}</span>
                                 </div>
-                                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                                <div class="lg:col-span-8 grid grid-cols-2 sm:grid-cols-5 gap-2">
                                     @foreach (\App\Models\TracerStudyResponse::F2_SCALE_OPTIONS as $score => $scaleLabel)
                                         <label class="cursor-pointer">
                                             <input type="radio" name="extra_answers[{{ $code }}]" value="{{ $score }}"
@@ -610,7 +616,7 @@
                         <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 mr-1.5">15 · F401–F415</span>
                         Bagaimana Anda mencari pekerjaan tersebut? <span class="text-xs font-normal text-slate-400">Jawaban bisa lebih dari satu.</span>
                     </label>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2">
                         @foreach (\App\Models\TracerStudyResponse::F4_JOB_SEARCH_METHODS as $code => $label)
                             <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer transition">
                                 <input type="checkbox" name="extra_answers[{{ $code }}]" value="1"
@@ -633,8 +639,8 @@
                 {{-- 16, 17, 18. [F6, F7, F7a] --}}
                 <section id="pertanyaan-16" class="p-5 sm:p-6 space-y-4">
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-800 dark:text-slate-100 mb-1.5">
+                        <div class="flex flex-col justify-between gap-2">
+                            <label class="block text-xs font-semibold text-slate-800 dark:text-slate-100">
                                 <span class="font-bold text-orange-600 dark:text-orange-400">16 · [F6]</span> Berapa perusahaan/instansi/institusi yang sudah Anda lamar (lewat surat atau e-mail) sebelum Anda memeroleh pekerjaan pertama?
                             </label>
                             <div class="relative">
@@ -643,8 +649,8 @@
                                 <span class="absolute inset-y-0 right-3 flex items-center text-xs font-medium text-slate-400">Perusahaan</span>
                             </div>
                         </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-800 dark:text-slate-100 mb-1.5">
+                        <div class="flex flex-col justify-between gap-2">
+                            <label class="block text-xs font-semibold text-slate-800 dark:text-slate-100">
                                 <span class="font-bold text-orange-600 dark:text-orange-400">17 · [F7]</span> Berapa banyak perusahaan/instansi/institusi yang merespons lamaran Anda?
                             </label>
                             <div class="relative">
@@ -653,8 +659,8 @@
                                 <span class="absolute inset-y-0 right-3 flex items-center text-xs font-medium text-slate-400">Perusahaan</span>
                             </div>
                         </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-800 dark:text-slate-100 mb-1.5">
+                        <div class="flex flex-col justify-between gap-2">
+                            <label class="block text-xs font-semibold text-slate-800 dark:text-slate-100">
                                 <span class="font-bold text-orange-600 dark:text-orange-400">18 · [F7a]</span> Berapa banyak perusahaan/instansi/institusi yang mengundang Anda untuk wawancara?
                             </label>
                             <div class="relative">
@@ -722,7 +728,7 @@
                         <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 mr-1.5">21 · F1601–F1613</span>
                         Jika menurut Anda pekerjaan Anda saat ini tidak sesuai dengan pendidikan Anda, mengapa Anda mengambilnya? <span class="text-xs font-normal text-slate-400">Jawaban bisa lebih dari satu.</span>
                     </label>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2">
                         @foreach (\App\Models\TracerStudyResponse::F16_MISMATCH_REASONS as $code => $label)
                             <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer transition">
                                 <input type="checkbox" name="extra_answers[{{ $code }}]" value="1"
