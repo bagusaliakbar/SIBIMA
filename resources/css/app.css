@@ -531,6 +531,13 @@ select:-webkit-autofill:active {
     }
 }
 
+/* Prevent Tailwind space-y-* utilities from pushing fixed full-screen modals/overlays down */
+[class*="space-y-"] > .fixed.inset-0,
+[class*="space-y-"] > [role="dialog"].fixed {
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+}
+
 
 
 
