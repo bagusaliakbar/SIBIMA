@@ -97,17 +97,52 @@
             lockedMessage: 'Modul Pengelolaan Alumni hanya dapat diakses setelah status kelulusan Anda terverifikasi di sistem.',
             dosenSurveyModalOpen: false,
             dosenReminderKey: 'sibima_dosen_survey_dismissed_' + @js($activePeriod?->id ?? date('Y')),
+            mahasiswaSurveyModalOpen: false,
+            mahasiswaReminderKey: 'sibima_mahasiswa_survey_dismissed_' + @js($activePeriod?->id ?? date('Y')),
             init() {
                 if (@json($showDosenSurveyReminder ?? false) && !sessionStorage.getItem(this.dosenReminderKey)) {
                     this.dosenSurveyModalOpen = true;
+                }
+                if (@json($showMahasiswaSurveyReminder ?? false) && !sessionStorage.getItem(this.mahasiswaReminderKey)) {
+                    this.mahasiswaSurveyModalOpen = true;
                 }
             },
             dismissDosenSurvey() {
                 sessionStorage.setItem(this.dosenReminderKey, '1');
                 this.dosenSurveyModalOpen = false;
+            },
+            dismissMahasiswaSurvey() {
+                sessionStorage.setItem(this.mahasiswaReminderKey, '1');
+                this.mahasiswaSurveyModalOpen = false;
             }
         }"
     >
+        @if($showMahasiswaSurveyReminder ?? false)
+            <div class="p-4 sm:p-5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-sm">
+                <div class="flex items-start gap-3">
+                    <span class="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                    </span>
+                    <div>
+                        <p class="text-sm font-bold text-amber-950 dark:text-amber-100">Himbauan Pengisian Survei Kepuasan Mahasiswa</p>
+                        <p class="text-xs text-amber-800 dark:text-amber-200 mt-0.5 leading-relaxed">
+                            Anda masih memiliki {{ count($pendingMahasiswaSurveys ?? []) }} survei kepuasan yang belum diisi
+                            @if($activePeriod) pada periode <strong>{{ $activePeriod->name }}</strong> @endif:
+                            <span class="font-semibold">{{ collect($pendingMahasiswaSurveys ?? [])->pluck('title')->implode(', ') }}</span>.
+                        </p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    @foreach($pendingMahasiswaSurveys ?? [] as $pendingSurvey)
+                        <a href="{{ $pendingSurvey['url'] }}"
+                           class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+                            <span>Isi {{ $pendingSurvey['key'] === 'mahasiswa' ? 'Layanan Kemahasiswaan' : 'Proses Pendidikan' }}</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+        @endif
         @if($showDosenSurveyReminder ?? false)
             <div class="p-4 sm:p-5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
                 <div class="flex items-start gap-3">
@@ -485,6 +520,45 @@
                             Nanti Saja
                         </button>
                         <a href="{{ route('tracer-study.satisfaction.form', 'dosen') }}" class="flex-1 h-11 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center justify-center">
+                            Isi Survei Sekarang
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- Modal Himbauan Survei Kepuasan Mahasiswa (1x per sesi login) --}}
+        <div
+            x-show="mahasiswaSurveyModalOpen"
+            x-cloak
+            @keydown.escape.window="dismissMahasiswaSurvey()"
+            class="fixed inset-0 !mt-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="mahasiswa-survey-reminder-title"
+        >
+            <div @click.away="dismissMahasiswaSurvey()" class="relative w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
+                <button type="button" @click="dismissMahasiswaSurvey()" aria-label="Tutup himbauan" class="absolute top-4 right-4 w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+                <div class="px-6 pt-7 pb-6 text-center space-y-4">
+                    <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 ring-4 ring-amber-50/70 dark:ring-amber-950/30 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                    </div>
+                    <div>
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60 mb-2">
+                            {{ $activePeriod ? 'Periode: ' . $activePeriod->name : 'Survei Kepuasan Mahasiswa' }}
+                        </span>
+                        <h3 id="mahasiswa-survey-reminder-title" class="text-lg font-bold text-slate-800 dark:text-slate-100">Himbauan Survei Kepuasan Mahasiswa</h3>
+                        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
+                            Anda memiliki {{ count($pendingMahasiswaSurveys ?? []) }} survei kepuasan yang belum diisi pada semester ini. Partisipasi Anda sangat berarti untuk peningkatan layanan fakultas.
+                        </p>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-2.5 pt-2">
+                        <button type="button" @click="dismissMahasiswaSurvey()" class="flex-1 h-11 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer">
+                            Nanti Saja
+                        </button>
+                        <a href="{{ $pendingMahasiswaSurveys[0]['url'] ?? route('tracer-study.employer-surveys') }}" class="flex-1 h-11 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center justify-center">
                             Isi Survei Sekarang
                         </a>
                     </div>

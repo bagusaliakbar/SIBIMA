@@ -78,7 +78,15 @@
                         <button type="submit"
                                 class="h-10 px-4 rounded-xl border text-xs font-semibold inline-flex items-center gap-2 cursor-pointer {{ $reminderEnabled ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700' }}">
                             <span class="w-2 h-2 rounded-full {{ $reminderEnabled ? 'bg-emerald-500' : 'bg-slate-400' }}"></span>
-                            <span>Himbauan Login Dosen: {{ $reminderEnabled ? 'Aktif' : 'Nonaktif' }}</span>
+                            <span>Himbauan Dosen: {{ $reminderEnabled ? 'Aktif' : 'Nonaktif' }}</span>
+                        </button>
+                    </form>
+                    <form action="{{ route('tracer-study.manage-surveys.toggle-mahasiswa-reminder') }}" method="POST" class="inline">
+                        @csrf
+                        <button type="submit"
+                                class="h-10 px-4 rounded-xl border text-xs font-semibold inline-flex items-center gap-2 cursor-pointer {{ $mahasiswaReminderEnabled ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700' }}">
+                            <span class="w-2 h-2 rounded-full {{ $mahasiswaReminderEnabled ? 'bg-emerald-500' : 'bg-slate-400' }}"></span>
+                            <span>Himbauan Mahasiswa: {{ $mahasiswaReminderEnabled ? 'Aktif' : 'Nonaktif' }}</span>
                         </button>
                     </form>
                     <button type="button" @click="bulkScaleModalOpen = true"

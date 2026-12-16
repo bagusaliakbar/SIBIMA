@@ -217,6 +217,108 @@
             </section>
         @endif
 
+        {{-- Monitoring Partisipasi Mahasiswa (Sudah vs Belum Mengisi) --}}
+        @if(in_array($selectedCategory, ['all', 'mahasiswa', 'mahasiswa_pendidikan'], true))
+            <section x-data="{ filter: 'all', search: '' }" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Monitoring Partisipasi Survei Kepuasan Mahasiswa</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                            <strong>{{ $mahasiswaParticipation['submitted_count'] }}</strong> dari <strong>{{ $mahasiswaParticipation['total'] }}</strong> mahasiswa aktif sudah melengkapi kedua survei ({{ $mahasiswaParticipation['rate'] }}%) &middot;
+                            <span class="text-amber-700 dark:text-amber-300 font-semibold">{{ $mahasiswaParticipation['pending_count'] }} belum lengkap</span>
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <input type="text" x-model="search" placeholder="Cari nama / NIM..." class="h-8 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-slate-700 dark:text-slate-200">
+                        <button type="button" @click="filter = 'all'" :class="filter === 'all' ? 'bg-orange-600 text-white' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'" class="h-8 px-3 rounded-lg text-xs font-semibold cursor-pointer">
+                            Semua ({{ $mahasiswaParticipation['total'] }})
+                        </button>
+                        <button type="button" @click="filter = 'pending'" :class="filter === 'pending' ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'" class="h-8 px-3 rounded-lg text-xs font-semibold cursor-pointer">
+                            Belum Mengisi ({{ $mahasiswaParticipation['pending_count'] }})
+                        </button>
+                        <button type="button" @click="filter = 'submitted'" :class="filter === 'submitted' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'" class="h-8 px-3 rounded-lg text-xs font-semibold cursor-pointer">
+                            Sudah Mengisi ({{ $mahasiswaParticipation['submitted_count'] }})
+                        </button>
+                    </div>
+                </div>
+
+                <div class="px-5 pt-3">
+                    <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                        <div class="h-full rounded-full bg-emerald-500 transition-all" style="width: {{ min(100, $mahasiswaParticipation['rate']) }}%"></div>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto mt-3 max-h-[420px]">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-slate-50/80 dark:bg-slate-800/60 border-y border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                <th class="px-5 py-3">Mahasiswa</th>
+                                <th class="px-4 py-3 text-center">Layanan Kemahasiswaan</th>
+                                <th class="px-4 py-3 text-center">Proses Pendidikan</th>
+                                <th class="px-4 py-3">Status</th>
+                                <th class="px-5 py-3 text-right">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                            @forelse($mahasiswaParticipation['items'] as $mItem)
+                                @php $searchHaystack = strtolower($mItem['name'] . ' ' . $mItem['identifier'] . ' ' . ($mItem['entry_year'] ?? '')); @endphp
+                                <tr x-show="(filter === 'all' || (filter === 'submitted' && {{ $mItem['completed'] ? 'true' : 'false' }}) || (filter === 'pending' && {{ $mItem['completed'] ? 'false' : 'true' }})) && (!search || @js($searchHaystack).includes(search.toLowerCase()))"
+                                    class="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
+                                    <td class="px-5 py-3">
+                                        <div class="font-semibold text-slate-800 dark:text-slate-100">{{ $mItem['name'] }}</div>
+                                        <div class="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                                            {{ $mItem['identifier'] }} @if($mItem['entry_year']) &middot; Angkatan {{ $mItem['entry_year'] }} @endif
+                                        </div>
+                                    </td>
+                                    <td class="px-4 py-3 text-center">
+                                        @if($mItem['has_kemahasiswaan'])
+                                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60">Sudah</span>
+                                        @else
+                                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">Belum</span>
+                                        @endif
+                                    </td>
+                                    <td class="px-4 py-3 text-center">
+                                        @if($mItem['has_pendidikan'])
+                                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60">Sudah</span>
+                                        @else
+                                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">Belum</span>
+                                        @endif
+                                    </td>
+                                    <td class="px-4 py-3">
+                                        @if($mItem['completed'])
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60">Sudah Mengisi</span>
+                                        @else
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">Belum Mengisi</span>
+                                        @endif
+                                    </td>
+                                    <td class="px-5 py-3 text-right">
+                                        @if(! $mItem['completed'])
+                                            @if($mItem['has_phone'])
+                                                <form action="{{ route('tracer-study.remind-mahasiswa', $mItem['id']) }}" method="POST" class="inline">
+                                                    @csrf
+                                                    <button type="submit" class="h-8 px-3 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60 text-xs font-semibold cursor-pointer">
+                                                        Ingatkan via WA
+                                                    </button>
+                                                </form>
+                                            @else
+                                                <span class="text-[11px] text-slate-400">No. WA belum ada</span>
+                                            @endif
+                                        @else
+                                            <span class="text-[11px] text-slate-400">&mdash;</span>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="5" class="px-5 py-8 text-center text-slate-500 dark:text-slate-400">Belum ada akun mahasiswa aktif.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        @endif
+
         {{-- Rincian Hasil Survei Kepuasan Dosen (20 Indikator) --}}
         @if($selectedCategory === 'all' || $selectedCategory === 'dosen')
             <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">

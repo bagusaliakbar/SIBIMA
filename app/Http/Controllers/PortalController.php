@@ -109,12 +109,54 @@ class PortalController extends Controller
             }
         }
 
+        $showMahasiswaSurveyReminder = false;
+        $pendingMahasiswaSurveys = [];
+        if ($role === 'mahasiswa' && ! $isAlumniEligible) {
+            $mhsReminderEnabled = true;
+            try {
+                $mhsReminderEnabled = (string) Setting::get('mahasiswa_survey_reminder_enabled', '1') === '1';
+            } catch (\Throwable $e) {
+                $mhsReminderEnabled = true;
+            }
+
+            if ($mhsReminderEnabled) {
+                try {
+                    $submittedCats = SatisfactionSurvey::whereIn('category', ['mahasiswa', 'mahasiswa_pendidikan'])
+                        ->where('user_id', $user->id)
+                        ->when(
+                            $activePeriod,
+                            fn ($q) => $q->where('academic_period_id', $activePeriod->id),
+                            fn ($q) => $q->where('survey_year', (int) date('Y'))
+                        )
+                        ->pluck('category')
+                        ->all();
+
+                    foreach (['mahasiswa', 'mahasiswa_pendidikan'] as $catKey) {
+                        if (! in_array($catKey, $submittedCats, true)) {
+                            $pendingMahasiswaSurveys[] = [
+                                'key' => $catKey,
+                                'title' => SatisfactionSurvey::CATEGORIES[$catKey]['title'],
+                                'url' => route('tracer-study.satisfaction.form', $catKey),
+                            ];
+                        }
+                    }
+
+                    $showMahasiswaSurveyReminder = count($pendingMahasiswaSurveys) > 0;
+                } catch (\Throwable $e) {
+                    $showMahasiswaSurveyReminder = false;
+                    $pendingMahasiswaSurveys = [];
+                }
+            }
+        }
+
         return view('portal.index', compact(
             'user',
             'activePeriod',
             'lastModule',
             'modules',
-            'showDosenSurveyReminder'
+            'showDosenSurveyReminder',
+            'showMahasiswaSurveyReminder',
+            'pendingMahasiswaSurveys'
         ));
     }
 

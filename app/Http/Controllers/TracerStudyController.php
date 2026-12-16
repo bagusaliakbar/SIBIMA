@@ -653,6 +653,43 @@ class TracerStudyController extends Controller
                 'items' => $dosenItems,
             ];
 
+            $mhsKemahasiswaanByUser = $allCategorySurveys->get('mahasiswa', collect())->keyBy('user_id');
+            $mhsPendidikanByUser = $allCategorySurveys->get('mahasiswa_pendidikan', collect())->keyBy('user_id');
+            $allMahasiswa = User::where('role', 'mahasiswa')
+                ->where('is_active', true)
+                ->whereRaw("LOWER(COALESCE(pddikti_status, '')) NOT LIKE ?", ['%lulus%'])
+                ->orderBy('name')
+                ->get(['id', 'name', 'identifier', 'entry_year', 'phone_number']);
+
+            $mhsItems = [];
+            $mhsSubmittedCount = 0;
+            foreach ($allMahasiswa as $m) {
+                $hasKem = $mhsKemahasiswaanByUser->has($m->id);
+                $hasPend = $mhsPendidikanByUser->has($m->id);
+                $completed = $hasKem && $hasPend;
+                if ($completed) {
+                    $mhsSubmittedCount++;
+                }
+                $mhsItems[] = [
+                    'id' => $m->id,
+                    'name' => $m->name,
+                    'identifier' => $m->identifier ?: '-',
+                    'entry_year' => $m->entry_year,
+                    'has_phone' => ! empty($m->phone_number),
+                    'has_kemahasiswaan' => $hasKem,
+                    'has_pendidikan' => $hasPend,
+                    'completed' => $completed,
+                ];
+            }
+            $mhsTotal = $allMahasiswa->count();
+            $mahasiswaParticipation = [
+                'total' => $mhsTotal,
+                'submitted_count' => $mhsSubmittedCount,
+                'pending_count' => max(0, $mhsTotal - $mhsSubmittedCount),
+                'rate' => $mhsTotal > 0 ? round(($mhsSubmittedCount / $mhsTotal) * 100, 1) : 0.0,
+                'items' => $mhsItems,
+            ];
+
             return view('tracer-study.satisfaction_results', compact(
                 'user',
                 'canManage',
@@ -664,6 +701,7 @@ class TracerStudyController extends Controller
                 'dosenCount',
                 'dosenBreakdown',
                 'dosenParticipation',
+                'mahasiswaParticipation',
                 'lkpsTable',
                 'surveys',
                 'publicEmployerUrl',
@@ -896,6 +934,34 @@ class TracerStudyController extends Controller
         }
 
         return back()->with('success', "Pengingat WhatsApp berhasil dikirim ke {$dosen->name}.");
+    }
+
+    public function remindMahasiswaSurvey(User $mahasiswa, WhatsAppService $wa)
+    {
+        $this->ensureManager();
+        if ($mahasiswa->role !== 'mahasiswa') {
+            abort(404);
+        }
+
+        if (empty($mahasiswa->phone_number)) {
+            return back()->with('error', "Nomor WhatsApp {$mahasiswa->name} belum terdaftar.");
+        }
+
+        $activePeriod = AcademicPeriod::active();
+        $periodLabel = $activePeriod ? "periode *{$activePeriod->name}*" : 'semester ini';
+        $surveyUrl = route('tracer-study.employer-surveys');
+
+        $message = "Halo {$mahasiswa->name},\n\n"
+            . "Mohon kesediaannya untuk melengkapi *Survei Kepuasan Mahasiswa* (Layanan Kemahasiswaan & Proses Pendidikan) untuk {$periodLabel} melalui SIBIMA:\n"
+            . "{$surveyUrl}\n\n"
+            . "Terima kasih atas partisipasinya.";
+
+        $sent = $wa->sendMessage($mahasiswa->phone_number, $message);
+        if (! $sent) {
+            return back()->with('error', "Gagal mengirim pengingat WhatsApp ke {$mahasiswa->name}. Pastikan gateway WA aktif.");
+        }
+
+        return back()->with('success', "Pengingat WhatsApp berhasil dikirim ke {$mahasiswa->name}.");
     }
 
     public function publicEmployerSurveyForm()

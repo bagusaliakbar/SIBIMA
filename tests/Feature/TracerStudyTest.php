@@ -560,4 +560,72 @@ class TracerStudyTest extends TestCase
             ->assertSee('7. Mahasiswa Aktif')
             ->assertSee('Kemampuan dosen, tendik (staf) dalam memberikan pelayanan.');
     }
+
+    public function test_mahasiswa_survey_reminder_on_portal_and_participation_monitoring(): void
+    {
+        AcademicPeriod::create([
+            'code' => '20261',
+            'name' => '2026/2027 Ganjil',
+            'academic_year' => '2026/2027',
+            'semester' => 'ganjil',
+            'start_date' => '2026-09-01',
+            'end_date' => '2027-01-31',
+            'is_active' => true,
+        ]);
+
+        $mahasiswa = $this->createUser('mahasiswa', ['name' => 'Mahasiswa Partisipan']);
+        $kaprodi = $this->createUser('kaprodi');
+
+        // Active student sees reminder banner on portal
+        $this->actingAs($mahasiswa)
+            ->get('/portal')
+            ->assertOk()
+            ->assertSee('Himbauan Pengisian Survei Kepuasan Mahasiswa');
+
+        // Kaprodi toggles mahasiswa reminder OFF -> hidden on portal
+        $this->actingAs($kaprodi)
+            ->post('/tracer-study/kelola-survei/toggle-mahasiswa-reminder')
+            ->assertRedirect();
+
+        $this->actingAs($mahasiswa)
+            ->get('/portal')
+            ->assertOk()
+            ->assertDontSee('Himbauan Pengisian Survei Kepuasan Mahasiswa');
+
+        // Toggle back ON -> visible again
+        $this->actingAs($kaprodi)
+            ->post('/tracer-study/kelola-survei/toggle-mahasiswa-reminder')
+            ->assertRedirect();
+
+        // Kaprodi sees student as Belum Mengisi on Hasil Survei Kepuasan
+        $this->actingAs($kaprodi)
+            ->get('/tracer-study/survei-pengguna')
+            ->assertOk()
+            ->assertSee('Monitoring Partisipasi Survei Kepuasan Mahasiswa')
+            ->assertSee('Mahasiswa Partisipan')
+            ->assertSee('Belum Mengisi (1)');
+
+        // Student submits BOTH surveys -> reminder disappears and status becomes Sudah Mengisi
+        foreach (['mahasiswa', 'mahasiswa_pendidikan'] as $cat) {
+            $questions = SatisfactionSurveyQuestion::groupedActiveForCategory($cat)->flatten(1);
+            $answers = [];
+            foreach ($questions as $q) {
+                $answers[$q->question_key] = 4;
+            }
+            $this->actingAs($mahasiswa)
+                ->post('/tracer-study/survei-kepuasan/' . $cat, ['answers' => $answers])
+                ->assertRedirect('/tracer-study/survei-pengguna');
+        }
+
+        $this->actingAs($mahasiswa)
+            ->get('/portal')
+            ->assertOk()
+            ->assertDontSee('Himbauan Pengisian Survei Kepuasan Mahasiswa');
+
+        $this->actingAs($kaprodi)
+            ->get('/tracer-study/survei-pengguna?category=mahasiswa')
+            ->assertOk()
+            ->assertSee('Sudah Mengisi (1)')
+            ->assertSee('Belum Mengisi (0)');
+    }
 }

@@ -91,6 +91,7 @@ class SatisfactionSurveyQuestionController extends Controller
                 : SatisfactionSurveyQuestion::DEFAULT_SCALE_OPTIONS);
 
         $reminderEnabled = (string) Setting::get('dosen_survey_reminder_enabled', '1') === '1';
+        $mahasiswaReminderEnabled = (string) Setting::get('mahasiswa_survey_reminder_enabled', '1') === '1';
 
         return view('tracer-study.manage_surveys', compact(
             'categories',
@@ -100,7 +101,8 @@ class SatisfactionSurveyQuestionController extends Controller
             'existingSectionTitles',
             'categoryCounts',
             'defaultScale',
-            'reminderEnabled'
+            'reminderEnabled',
+            'mahasiswaReminderEnabled'
         ));
     }
 
@@ -114,6 +116,18 @@ class SatisfactionSurveyQuestionController extends Controller
         $statusLabel = $next ? 'diaktifkan' : 'dinonaktifkan';
 
         return back()->with('success', "Himbauan pengisian survei kepuasan saat dosen login berhasil {$statusLabel}.");
+    }
+
+    public function toggleMahasiswaReminder(Request $request)
+    {
+        $this->ensureManager();
+        $current = (string) Setting::get('mahasiswa_survey_reminder_enabled', '1') === '1';
+        $next = ! $current;
+        Setting::set('mahasiswa_survey_reminder_enabled', $next ? '1' : '0', 'boolean');
+
+        $statusLabel = $next ? 'diaktifkan' : 'dinonaktifkan';
+
+        return back()->with('success', "Himbauan pengisian survei kepuasan saat mahasiswa login berhasil {$statusLabel}.");
     }
 
     public function store(Request $request)
