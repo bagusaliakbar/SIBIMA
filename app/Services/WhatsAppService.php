@@ -11,13 +11,14 @@ class WhatsAppService
 {
     /**
      * Send a WhatsApp message using a gateway (e.g., Fonnte)
-     * 
+     *
      * @param string $to Recipient phone number (e.g. 08123456789 or 628123456789)
      * @param string $message The message content
      * @param string|int|null $customDelay Optional custom delay in seconds for staggered sending
+     * @param bool $isBulk Whether this message is part of a bulk/mass reminder batch
      * @return bool
      */
-    public function sendMessage($to, $message, $customDelay = null)
+    public function sendMessage($to, $message, $customDelay = null, bool $isBulk = false)
     {
         // 1. Check if WhatsApp is enabled globally
         if (! Setting::isWhatsAppEnabled()) {
@@ -42,28 +43,53 @@ class WhatsAppService
 
         // Apply Anti-Spam decorator: spintax parsing and unique fingerprint
         $decoratedMessage = $this->applyAntiSpamDecorators($message);
-        
-        // Use sequential staggered delay if customDelay not explicitly specified
-        $delay = $customDelay !== null ? (string) $customDelay : (string) $this->calculateStaggeredDelay();
+
+        if ($customDelay !== null) {
+            $delaySec = max(0, (int) $customDelay);
+            $scheduleTimestamp = $delaySec > 0 ? now()->timestamp + $delaySec : 0;
+        } else {
+            $slot = $isBulk
+                ? $this->reserveNextDispatchSlot(30, 55)
+                : $this->reserveNextDispatchSlot(15, 30);
+            $scheduleTimestamp = $slot['schedule'];
+        }
+
         $typing = (bool) config('services.whatsapp.typing', true);
+
+        $payload = [
+            'target' => $this->formatPhoneNumber($to),
+            'message' => $decoratedMessage,
+            'delay' => '2-5',
+            'typing' => $typing,
+            'countryCode' => '62', // Default Indonesia
+        ];
+
+        if ($scheduleTimestamp > 0) {
+            $payload['schedule'] = $scheduleTimestamp;
+        }
 
         try {
             $response = Http::withHeaders([
                 'Authorization' => $token
-            ])->timeout(20)->post($baseUrl, [
-                'target' => $this->formatPhoneNumber($to),
-                'message' => $decoratedMessage,
-                'delay' => (string) $delay,
-                'typing' => $typing,
-                'countryCode' => '62', // Default Indonesia
-            ]);
+            ])->timeout(20)->post($baseUrl, $payload);
 
+            if ($isBulk && ! app()->runningUnitTests()) {
+                usleep(350_000);
+            }
+
+            $body = $response->body();
             if ($response->successful()) {
+                $json = $response->json();
+                if (is_array($json) && array_key_exists('status', $json) && $json['status'] === false) {
+                    Log::error('WhatsApp Service Rejected by Fonnte: ' . $body);
+                    $this->checkAndTripCircuitBreaker($response->status(), $body);
+                    return false;
+                }
+
                 $this->recordSentMessage();
                 return true;
             }
 
-            $body = $response->body();
             Log::error('WhatsApp Service Error: ' . $body);
             $this->checkAndTripCircuitBreaker($response->status(), $body);
             return false;
@@ -74,25 +100,56 @@ class WhatsAppService
     }
 
     /**
-     * Calculate an intelligent staggered delay between consecutive messages
-     * to eliminate burst traffic and comply with WhatsApp anti-spam policies.
+     * Reserve a sequential staggered Unix timestamp slot for Fonnte's `schedule` parameter
+     * so single-target requests do not fire simultaneously in a burst.
+     *
+     * @return array{schedule: int, delay: int}
      */
-    protected function calculateStaggeredDelay(): int
+    protected function reserveNextDispatchSlot(int $minInterval = 18, int $maxInterval = 35): array
     {
         try {
             $now = now()->timestamp;
-            
-            return Cache::lock('wa_dispatch_queue_lock', 5)->block(3, function () use ($now) {
-                $lastScheduled = (int) Cache::get('wa_next_dispatch_timestamp', $now);
-                $interval = rand(12, 24);
+
+            return Cache::lock('wa_dispatch_queue_lock', 5)->block(3, function () use ($now, $minInterval, $maxInterval) {
+                $lastScheduled = (int) Cache::get('wa_next_dispatch_timestamp', 0);
+                $batchCount = $lastScheduled < ($now - 7200)
+                    ? 0
+                    : (int) Cache::get('wa_dispatch_batch_counter', 0);
+
+                $interval = rand($minInterval, $maxInterval);
+                $batchCount++;
+
+                // Add a 3-5 minute cooling-off pause every 15 consecutive messages
+                if ($batchCount > 0 && $batchCount % 15 === 0) {
+                    $interval += rand(180, 300);
+                }
+
                 $targetTimestamp = max($now, $lastScheduled) + $interval;
-                Cache::put('wa_next_dispatch_timestamp', $targetTimestamp, now()->addHours(2));
-                
-                return max(5, $targetTimestamp - $now);
+
+                Cache::put('wa_next_dispatch_timestamp', $targetTimestamp, now()->addHours(4));
+                Cache::put('wa_dispatch_batch_counter', $batchCount, now()->addHours(4));
+
+                return [
+                    'schedule' => $targetTimestamp,
+                    'delay' => max(5, $targetTimestamp - $now),
+                ];
             });
         } catch (\Throwable $e) {
-            return rand(8, 20);
+            $fallback = rand($minInterval, $maxInterval);
+
+            return [
+                'schedule' => now()->timestamp + $fallback,
+                'delay' => $fallback,
+            ];
         }
+    }
+
+    /**
+     * Backward-compatible wrapper returning relative delay in seconds.
+     */
+    protected function calculateStaggeredDelay(): int
+    {
+        return $this->reserveNextDispatchSlot(15, 30)['delay'];
     }
 
     /**

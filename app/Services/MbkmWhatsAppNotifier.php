@@ -7,6 +7,7 @@ use App\Models\MbkmRegistration;
 use App\Models\MbkmSeminar;
 use App\Models\User;
 use App\Models\WaTemplate;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -19,7 +20,7 @@ class MbkmWhatsAppNotifier
     {
     }
 
-    public function send(?User $user, string $code, array $data): bool
+    public function send(?User $user, string $code, array $data, bool $isBulk = false): bool
     {
         if (! $user || empty($user->phone_number)) {
             return false;
@@ -31,7 +32,7 @@ class MbkmWhatsAppNotifier
                 return false;
             }
 
-            return (bool) $this->wa->sendMessage($user->phone_number, $message);
+            return (bool) $this->wa->sendMessage($user->phone_number, $message, null, $isBulk);
         } catch (\Throwable $e) {
             Log::warning("MBKM WA [{$code}] gagal: " . $e->getMessage());
 
@@ -172,17 +173,32 @@ class MbkmWhatsAppNotifier
         }
     }
 
-    public function logbookOverdue(MbkmRegistration $reg, ?string $lastDate, int $days): bool
+    public function isLogbookRecentlyReminded(MbkmRegistration $reg): bool
     {
+        return Cache::has("mbkm_logbook_reminded_{$reg->id}");
+    }
+
+    public function logbookOverdue(MbkmRegistration $reg, ?string $lastDate, int $days, bool $isBulk = true): bool
+    {
+        if ($this->isLogbookRecentlyReminded($reg)) {
+            return false;
+        }
+
         $reg->loadMissing('student');
 
-        return $this->send($reg->student, 'mbkm_logbook_overdue', [
+        $sent = $this->send($reg->student, 'mbkm_logbook_overdue', [
             'nama_mahasiswa' => $reg->student?->name,
             'judul_kegiatan' => $reg->activity_title,
             'mitra' => $reg->partner_name,
             'logbook_terakhir' => $lastDate ?: 'Belum pernah mengisi',
             'jumlah_hari' => $days,
             'link_mbkm' => route('mbkm.registrations.show', $reg),
-        ]);
+        ], $isBulk);
+
+        if ($sent) {
+            Cache::put("mbkm_logbook_reminded_{$reg->id}", now()->toDateTimeString(), now()->addDays(3));
+        }
+
+        return $sent;
     }
 }

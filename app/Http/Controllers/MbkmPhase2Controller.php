@@ -673,7 +673,20 @@ class MbkmPhase2Controller extends Controller
             abort(403);
         }
 
+        if (! \App\Models\Setting::isWhatsAppEnabled()) {
+            return redirect()->route('mbkm.students.index')
+                ->with('error', 'Notifikasi WhatsApp sedang dinonaktifkan oleh Admin.');
+        }
+
+        if (\App\Models\Setting::isWhatsAppCircuitTripped()) {
+            $reason = \App\Models\Setting::getWhatsAppCircuitReason() ?? 'Gateway WhatsApp dijeda sementara untuk mencegah pemblokiran.';
+
+            return redirect()->route('mbkm.students.index')
+                ->with('error', "Pengiriman pengingat dijeda otomatis: {$reason}");
+        }
+
         $days = max(1, (int) $request->input('days', 7));
+        $maxBatch = max(1, min(50, (int) $request->input('limit', 30)));
         $cutoff = \Carbon\Carbon::today()->subDays($days);
 
         $activeRegs = \App\Models\MbkmRegistration::where('status', \App\Models\MbkmRegistration::STATUS_APPROVED)
@@ -682,7 +695,16 @@ class MbkmPhase2Controller extends Controller
             ->get();
 
         $sent = 0;
+        $skippedCooldown = 0;
+        $deferredLimit = 0;
+        $circuitTrippedMidRun = false;
+
         foreach ($activeRegs as $reg) {
+            if (\App\Models\Setting::isWhatsAppCircuitTripped()) {
+                $circuitTrippedMidRun = true;
+                break;
+            }
+
             if ($reg->start_date && $reg->start_date->gt(\Carbon\Carbon::today())) {
                 continue;
             }
@@ -706,14 +728,49 @@ class MbkmPhase2Controller extends Controller
                 $formattedLast = null;
             }
 
-            if ($notifier->logbookOverdue($reg, $formattedLast, $daysSince)) {
+            if ($notifier->isLogbookRecentlyReminded($reg)) {
+                $skippedCooldown++;
+                continue;
+            }
+
+            if ($sent >= $maxBatch) {
+                $deferredLimit++;
+                continue;
+            }
+
+            if ($notifier->logbookOverdue($reg, $formattedLast, $daysSince, true)) {
                 $sent++;
             }
         }
 
+        if ($circuitTrippedMidRun && $sent === 0) {
+            return redirect()->route('mbkm.students.index')
+                ->with('error', 'Pengiriman dihentikan otomatis karena gateway WhatsApp mendeteksi batasan/gangguan.');
+        }
+
+        if ($sent > 0) {
+            $notes = [];
+            if ($skippedCooldown > 0) {
+                $notes[] = "{$skippedCooldown} dilewati (jeda 3 hari)";
+            }
+            if ($deferredLimit > 0) {
+                $notes[] = "{$deferredLimit} ditunda ke batch berikutnya (batas {$maxBatch}/klik)";
+            }
+            if ($circuitTrippedMidRun) {
+                $notes[] = 'sisanya dijeda otomatis karena peringatan gateway';
+            }
+            $suffix = $notes !== [] ? ' (' . implode(', ', $notes) . ').' : '.';
+
+            return redirect()->route('mbkm.students.index')
+                ->with('success', "Pengingat WhatsApp tunggakan logbook dijadwalkan bertahap dengan jeda acak 30–55 detik ke {$sent} mahasiswa MBKM{$suffix}");
+        }
+
+        if ($skippedCooldown > 0) {
+            return redirect()->route('mbkm.students.index')
+                ->with('success', "Seluruh mahasiswa yang menunggak ({$skippedCooldown} mahasiswa) sudah menerima pengingat dalam 3 hari terakhir (jeda anti-spam aktif).");
+        }
+
         return redirect()->route('mbkm.students.index')
-            ->with('success', $sent > 0
-                ? "Pengingat WhatsApp tunggakan logbook berhasil dikirim ke {$sent} mahasiswa MBKM."
-                : "Tidak ada mahasiswa MBKM aktif yang menunggak logbook lebih dari {$days} hari (atau nomor/gateway WA belum aktif).");
+            ->with('success', "Tidak ada mahasiswa MBKM aktif yang menunggak logbook lebih dari {$days} hari (atau nomor/gateway WA belum aktif).");
     }
 }

@@ -66,8 +66,8 @@ class FonnteChannel
         // Apply Anti-Spam decorator: spintax parsing and unique fingerprint
         $decoratedMessage = $this->applyAntiSpamDecorators($message);
 
-        // Calculate intelligent sequential staggered delay to prevent burst bans
-        $delay = $this->calculateStaggeredDelay();
+        // Calculate intelligent sequential staggered schedule timestamp to prevent burst bans
+        $slot = $this->reserveNextDispatchSlot();
         $typing = (bool) config('services.whatsapp.typing', true);
 
         try {
@@ -76,13 +76,16 @@ class FonnteChannel
             ])->timeout(20)->post($baseUrl, [
                 'target' => $target,
                 'message' => $decoratedMessage,
-                'delay' => (string) $delay,
+                'schedule' => $slot['schedule'],
+                'delay' => '2-5',
                 'typing' => $typing,
                 'countryCode' => '62',
             ]);
 
-            if (! $response->successful()) {
-                $body = $response->body();
+            $body = $response->body();
+            $json = $response->successful() ? $response->json() : null;
+
+            if (! $response->successful() || (is_array($json) && array_key_exists('status', $json) && $json['status'] === false)) {
                 Log::error('Fonnte API Error: ' . $body);
                 $this->checkAndTripCircuitBreaker($response->status(), $body);
             } else {
@@ -94,34 +97,55 @@ class FonnteChannel
     }
 
     /**
-     * Calculate an intelligent staggered delay between consecutive messages
-     * to eliminate burst traffic and comply with WhatsApp anti-spam policies.
+     * Reserve a sequential staggered Unix timestamp slot for Fonnte's `schedule` parameter.
+     *
+     * @return array{schedule: int, delay: int}
      */
-    protected function calculateStaggeredDelay(): int
+    protected function reserveNextDispatchSlot(int $minInterval = 15, int $maxInterval = 30): array
     {
         try {
             $now = now()->timestamp;
-            
-            // Atomic lock to calculate sequential slot
-            return Cache::lock('wa_dispatch_queue_lock', 5)->block(3, function () use ($now) {
-                $lastScheduled = (int) Cache::get('wa_next_dispatch_timestamp', $now);
-                
-                // Random human-like interval between messages: 12 to 24 seconds
-                $interval = rand(12, 24);
-                
-                // Target dispatch timestamp
+
+            return Cache::lock('wa_dispatch_queue_lock', 5)->block(3, function () use ($now, $minInterval, $maxInterval) {
+                $lastScheduled = (int) Cache::get('wa_next_dispatch_timestamp', 0);
+                $batchCount = $lastScheduled < ($now - 7200)
+                    ? 0
+                    : (int) Cache::get('wa_dispatch_batch_counter', 0);
+
+                $interval = rand($minInterval, $maxInterval);
+                $batchCount++;
+
+                // Add a 3-5 minute cooling-off pause every 15 consecutive messages
+                if ($batchCount > 0 && $batchCount % 15 === 0) {
+                    $interval += rand(180, 300);
+                }
+
                 $targetTimestamp = max($now, $lastScheduled) + $interval;
-                
-                // Save new scheduled timestamp (valid for 2 hours)
-                Cache::put('wa_next_dispatch_timestamp', $targetTimestamp, now()->addHours(2));
-                
-                // Return delay in seconds relative to right now (minimum 5s)
-                return max(5, $targetTimestamp - $now);
+
+                Cache::put('wa_next_dispatch_timestamp', $targetTimestamp, now()->addHours(4));
+                Cache::put('wa_dispatch_batch_counter', $batchCount, now()->addHours(4));
+
+                return [
+                    'schedule' => $targetTimestamp,
+                    'delay' => max(5, $targetTimestamp - $now),
+                ];
             });
         } catch (\Throwable $e) {
-            // Fallback to random delay if lock fails
-            return rand(8, 20);
+            $fallback = rand($minInterval, $maxInterval);
+
+            return [
+                'schedule' => now()->timestamp + $fallback,
+                'delay' => $fallback,
+            ];
         }
+    }
+
+    /**
+     * Backward-compatible wrapper returning relative delay in seconds.
+     */
+    protected function calculateStaggeredDelay(): int
+    {
+        return $this->reserveNextDispatchSlot()['delay'];
     }
 
     /**

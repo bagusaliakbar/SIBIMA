@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\MbkmMentoringSession;
 use App\Models\MbkmRegistration;
 use App\Models\MbkmSeminar;
+use App\Models\Setting;
 use App\Services\MbkmWhatsAppNotifier;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
@@ -16,7 +17,9 @@ class SendMbkmReminders extends Command
      *
      * @var string
      */
-    protected $signature = 'app:send-mbkm-reminders {--logbook-days=7 : Jumlah hari tanpa logbook untuk pengingat}';
+    protected $signature = 'app:send-mbkm-reminders
+                            {--logbook-days=7 : Jumlah hari tanpa logbook untuk pengingat}
+                            {--limit=30 : Maksimal pengiriman pengingat logbook per eksekusi}';
 
     /**
      * The console command description.
@@ -54,6 +57,7 @@ class SendMbkmReminders extends Command
 
         // 3. Pengingat mahasiswa aktif yang menunggak pengisian logbook
         $days = max(1, (int) $this->option('logbook-days'));
+        $maxBatch = max(1, min(50, (int) $this->option('limit')));
         $cutoff = Carbon::today()->subDays($days);
 
         $activeRegs = MbkmRegistration::where('status', MbkmRegistration::STATUS_APPROVED)
@@ -63,6 +67,15 @@ class SendMbkmReminders extends Command
 
         $overdueCount = 0;
         foreach ($activeRegs as $reg) {
+            if (Setting::isWhatsAppCircuitTripped()) {
+                $this->warn('Circuit breaker WhatsApp aktif; sisa pengiriman pengingat logbook dijeda.');
+                break;
+            }
+
+            if ($overdueCount >= $maxBatch) {
+                break;
+            }
+
             if ($reg->start_date && $reg->start_date->gt(Carbon::today())) {
                 continue;
             }
@@ -86,7 +99,11 @@ class SendMbkmReminders extends Command
                 $formattedLast = null;
             }
 
-            if ($notifier->logbookOverdue($reg, $formattedLast, $daysSince)) {
+            if ($notifier->isLogbookRecentlyReminded($reg)) {
+                continue;
+            }
+
+            if ($notifier->logbookOverdue($reg, $formattedLast, $daysSince, true)) {
                 $overdueCount++;
             }
         }
