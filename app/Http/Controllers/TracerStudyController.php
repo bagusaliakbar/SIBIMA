@@ -796,6 +796,12 @@ class TracerStudyController extends Controller
                 'answers' => ['required', 'array'],
             ];
 
+            if ($category === 'mitra') {
+                $rules['respondent_name'] = ['nullable', 'string', 'max:180'];
+                $rules['respondent_unit'] = ['nullable', 'string', 'max:150'];
+                $rules['respondent_identifier'] = ['nullable', 'string', 'max:80'];
+            }
+
             foreach ($activeQuestions as $question) {
                 $allowedScores = array_map(
                     fn (array $opt) => (int) ($opt['score'] ?? 0),
@@ -817,12 +823,18 @@ class TracerStudyController extends Controller
             $payload = [
                 'survey_year' => $currentYear,
                 'academic_period_id' => $activePeriod?->id,
-                'respondent_name' => $user->name,
-                'respondent_identifier' => $user->identifier,
+                'respondent_name' => $category === 'mitra' && ! empty($validated['respondent_name'])
+                    ? $validated['respondent_name']
+                    : $user->name,
+                'respondent_identifier' => $category === 'mitra' && array_key_exists('respondent_identifier', $validated)
+                    ? ($validated['respondent_identifier'] ?: $user->identifier)
+                    : $user->identifier,
                 'faculty' => 'Fakultas Ilmu Komputer',
-                'respondent_unit' => $category === 'dosen'
-                    ? 'Program Studi Sistem Informasi'
-                    : ($user->study_program ?: 'Program Studi Sistem Informasi'),
+                'respondent_unit' => $category === 'mitra'
+                    ? (! empty($validated['respondent_unit']) ? $validated['respondent_unit'] : ($user->study_program ?: 'Mitra Kerja Sama'))
+                    : ($category === 'dosen'
+                        ? 'Program Studi Sistem Informasi'
+                        : ($user->study_program ?: 'Program Studi Sistem Informasi')),
                 'score_reliability' => $answers['score_reliability'] ?? $avgInt,
                 'score_responsiveness' => $answers['score_responsiveness'] ?? $avgInt,
                 'score_assurance' => $answers['score_assurance'] ?? $avgInt,

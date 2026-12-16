@@ -67,23 +67,53 @@
             >
                 @csrf
 
-                {{-- Identitas Responden (Otomatis dari Akun) --}}
-                <div class="p-4 rounded-2xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80">
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4">
-                        <div>
-                            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Nama Lengkap</p>
-                            <p class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 mt-0.5">{{ $user->name }}</p>
+                {{-- Identitas Responden --}}
+                @if($category === 'mitra')
+                    <div class="p-4 rounded-2xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-3 border-b border-slate-200/80 dark:border-slate-700/80">
+                            <div>
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Fakultas</p>
+                                <p class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 mt-0.5">Fakultas Ilmu Komputer</p>
+                            </div>
+                            <div>
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Program Studi yang Dinilai</p>
+                                <p class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 mt-0.5">Program Studi Sistem Informasi</p>
+                            </div>
                         </div>
-                        <div>
-                            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Fakultas</p>
-                            <p class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 mt-0.5">Fakultas Ilmu Komputer</p>
-                        </div>
-                        <div>
-                            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Program Studi</p>
-                            <p class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 mt-0.5">Program Studi Sistem Informasi</p>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Nama Pengisi <span class="text-rose-500">*</span></label>
+                                <input type="text" name="respondent_name" value="{{ old('respondent_name', $existing?->respondent_name ?? $user->name) }}" required placeholder="Nama lengkap Anda" class="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Lembaga Pengisi / Asal Perusahaan <span class="text-rose-500">*</span></label>
+                                <input type="text" name="respondent_unit" value="{{ old('respondent_unit', $existing?->respondent_unit ?? '') }}" required placeholder="Nama instansi / perusahaan" class="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Jabatan Pengisi (Opsional)</label>
+                                <input type="text" name="respondent_identifier" value="{{ old('respondent_identifier', $existing?->respondent_identifier ?? '') }}" placeholder="Contoh: Kepala Bagian / HRD" class="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100">
+                            </div>
                         </div>
                     </div>
-                </div>
+                @else
+                    <div class="p-4 rounded-2xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4">
+                            <div>
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Nama Lengkap</p>
+                                <p class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 mt-0.5">{{ $user->name }}</p>
+                            </div>
+                            <div>
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Fakultas</p>
+                                <p class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 mt-0.5">Fakultas Ilmu Komputer</p>
+                            </div>
+                            <div>
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Program Studi</p>
+                                <p class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 mt-0.5">Program Studi Sistem Informasi</p>
+                            </div>
+                        </div>
+                    </div>
+                @endif
 
                 {{-- Sticky Progress Strip --}}
                 @if($totalQuestions > 0)
