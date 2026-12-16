@@ -582,12 +582,26 @@
                             Anda memiliki {{ count($pendingMahasiswaSurveys ?? []) }} survei kepuasan yang belum diisi pada semester ini. Partisipasi Anda sangat berarti untuk peningkatan layanan fakultas.
                         </p>
                     </div>
+                    @if(count($pendingMahasiswaSurveys ?? []) > 0)
+                        <div class="rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/80 p-3 text-left space-y-2">
+                            @foreach($pendingMahasiswaSurveys as $pendingItem)
+                                <a href="{{ $pendingItem['url'] }}"
+                                   class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 hover:border-orange-300 dark:hover:border-orange-700 transition">
+                                    <span class="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                                        <span class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
+                                        <span>{{ $pendingItem['title'] }}</span>
+                                    </span>
+                                    <svg class="w-3.5 h-3.5 text-orange-600 dark:text-orange-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                                </a>
+                            @endforeach
+                        </div>
+                    @endif
                     <div class="flex flex-col sm:flex-row gap-2.5 pt-2">
                         <button type="button" @click="dismissMahasiswaSurvey()" class="flex-1 h-11 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer">
                             Nanti Saja
                         </button>
-                        <a href="{{ $pendingMahasiswaSurveys[0]['url'] ?? route('tracer-study.employer-surveys') }}" class="flex-1 h-11 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center justify-center">
-                            Isi Survei Sekarang
+                        <a href="{{ count($pendingMahasiswaSurveys ?? []) === 1 ? $pendingMahasiswaSurveys[0]['url'] : route('tracer-study.employer-surveys') }}" class="flex-1 h-11 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center justify-center">
+                            {{ count($pendingMahasiswaSurveys ?? []) > 1 ? 'Lihat Daftar Survei' : 'Isi Survei Sekarang' }}
                         </a>
                     </div>
                 </div>
