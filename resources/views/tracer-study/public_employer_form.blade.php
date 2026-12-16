@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Survei Kepuasan Pengguna Lulusan Terhadap Manajemen Fakultas - Fasilkom UNSUB</title>
+    <title>Survei Kepuasan Pengguna Lulusan - Fasilkom UNSUB</title>
     <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @if(config('services.turnstile.site_key'))
@@ -38,7 +38,7 @@
             <div class="space-y-1.5">
                 <div class="flex flex-wrap items-center gap-2">
                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
-                        Pengguna Lulusan
+                        Pengguna Lulusan &middot; Tabel 8.e.2 LKPS
                     </span>
                     @if($activePeriod ?? null)
                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
@@ -46,8 +46,8 @@
                         </span>
                     @endif
                 </div>
-                <h1 class="text-base sm:text-xl font-bold text-slate-800 leading-snug">Survei Kepuasan Pengguna Lulusan Terhadap Manajemen Fakultas</h1>
-                <p class="text-xs text-slate-500 leading-relaxed">Penilaian instansi/perusahaan pengguna lulusan terhadap manajemen input, proses, hasil/manfaat, serta tata pamong Fakultas Ilmu Komputer.</p>
+                <h1 class="text-base sm:text-xl font-bold text-slate-800 leading-snug">Survei Kepuasan Pengguna Lulusan</h1>
+                <p class="text-xs text-slate-500 leading-relaxed">Bagaimana penilaian Anda tentang kompetensi dan kinerja lulusan Fakultas Ilmu Komputer di tempat kerja?</p>
             </div>
         </section>
 
@@ -87,7 +87,7 @@
               @turnstile-change="turnstileReady = $event.detail.ready; turnstileStatus = $event.detail.status">
             @csrf
 
-            {{-- Identitas Penilai & Program Studi --}}
+            {{-- Identitas Penilai & Alumni --}}
             <div class="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-4">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-3 border-b border-slate-200/80">
                     <div>
@@ -95,34 +95,47 @@
                         <p class="text-xs sm:text-sm font-bold text-slate-800 mt-0.5">Fakultas Ilmu Komputer</p>
                     </div>
                     <div>
-                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Program Studi yang Dinilai</p>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Program Studi</p>
                         <p class="text-xs sm:text-sm font-bold text-slate-800 mt-0.5">Program Studi Sistem Informasi</p>
                     </div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Pengisi *</label>
-                        <input type="text" name="respondent_name" value="{{ old('respondent_name') }}" required placeholder="Nama lengkap pengisi" class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-800">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Penilai / Atasan *</label>
+                        <input type="text" name="respondent_name" value="{{ old('respondent_name') }}" required class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-800">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Jabatan Pengisi *</label>
-                        <input type="text" name="respondent_position" value="{{ old('respondent_position') }}" required placeholder="Contoh: HRD / Manager" class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-800">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Jabatan Penilai *</label>
+                        <input type="text" name="respondent_position" value="{{ old('respondent_position') }}" required class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-800">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Lembaga Pengisi / Asal Perusahaan *</label>
-                        <input type="text" name="company_name" value="{{ old('company_name') }}" required placeholder="Nama instansi / perusahaan" class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-800">
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Alumni yang Bekerja (Opsional)</label>
-                        <input type="text" name="alumni_name" value="{{ old('alumni_name') }}" placeholder="Nama lulusan jika spesifik" class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-800">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Perusahaan / Instansi *</label>
+                        <input type="text" name="company_name" value="{{ old('company_name') }}" required class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-800">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Tahun Lulus (Opsional)</label>
-                        <input type="number" name="graduation_year" value="{{ old('graduation_year') }}" min="1990" max="2100" placeholder="Contoh: 2025" class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-800">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Bidang / Sektor Usaha</label>
+                        <input type="text" name="company_sector" value="{{ old('company_sector') }}" class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-800">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Email Penilai</label>
+                        <input type="email" name="respondent_email" value="{{ old('respondent_email') }}" class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-800">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">No. Telepon / WhatsApp</label>
+                        <input type="text" name="respondent_phone" value="{{ old('respondent_phone') }}" class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-800">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Alumni *</label>
+                        <input type="text" name="alumni_name" value="{{ old('alumni_name') }}" required class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-800">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">NPM (jika diketahui)</label>
+                        <input type="text" name="alumni_nim" value="{{ old('alumni_nim') }}" class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-800">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Tahun Lulus</label>
+                        <input type="number" name="graduation_year" value="{{ old('graduation_year') }}" min="1990" max="2100" class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-800">
                     </div>
                 </div>
             </div>
@@ -144,11 +157,11 @@
                 </div>
             @endif
 
-            {{-- Pertanyaan Dinamis per Bagian --}}
+            {{-- Pertanyaan Dinamis Kompetensi Lulusan --}}
             @forelse($questionSections as $sectionTitle => $questions)
                 @php
                     $secIndex = $loop->iteration;
-                    $firstScale = $questions->first()?->effectiveScaleOptions() ?? \App\Models\SatisfactionSurveyQuestion::DEFAULT_SCALE_OPTIONS;
+                    $firstScale = $questions->first()?->effectiveScaleOptions() ?? \App\Models\SatisfactionSurveyQuestion::EMPLOYER_SCALE_OPTIONS;
                     $uniformScale = $questions->every(fn ($q) => $q->effectiveScaleOptions() === $firstScale);
                 @endphp
 
@@ -162,7 +175,7 @@
 
                     @if($uniformScale)
                         <div class="hidden md:grid md:grid-cols-[minmax(0,1fr)_auto] md:items-center gap-4 px-5 py-3 border-b border-slate-200 bg-slate-50/40 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                            <span>Aspek / Indikator Penilaian</span>
+                            <span>Aspek Penilaian Lulusan</span>
                             <div class="flex items-center gap-2 shrink-0">
                                 @foreach($firstScale as $opt)
                                     <div class="w-[5.75rem] text-center leading-tight">
@@ -226,7 +239,7 @@
             @endforelse
 
             <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Saran / Masukan untuk Peningkatan Tata Pamong &amp; Mutu Lulusan</label>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Saran / Masukan untuk Kompetensi Lulusan</label>
                 <textarea name="feedback" rows="3" placeholder="Tuliskan masukan Anda..." class="w-full p-3 rounded-xl border border-slate-200 text-xs text-slate-800">{{ old('feedback') }}</textarea>
             </div>
 

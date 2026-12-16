@@ -744,38 +744,77 @@ class TracerStudyTest extends TestCase
     {
         $kaprodi = $this->createUser('kaprodi');
 
-        $this->get('/survei-pengguna-lulusan')
+        // 1. Survei Kepuasan Pengguna Lulusan Terhadap Manajemen Fakultas (10 butir)
+        $this->get('/survei-kepuasan/pengguna_lulusan')
             ->assertOk()
             ->assertSee('SEGI INPUT, PROSES, DAN HASIL/MANFAAT')
             ->assertSee('Input (SDM / dana / sarpras / informasi)')
             ->assertSee('Efisiensi dan Efektivitas');
 
-        $questions = SatisfactionSurveyQuestion::groupedActiveForCategory('pengguna_lulusan')->flatten(1);
-        $this->assertCount(10, $questions);
+        $mgmtQuestions = SatisfactionSurveyQuestion::groupedActiveForCategory('pengguna_lulusan')->flatten(1);
+        $this->assertCount(10, $mgmtQuestions);
 
-        $answers = [];
-        foreach ($questions as $q) {
-            $answers[$q->question_key] = 4;
+        $mgmtAnswers = [];
+        foreach ($mgmtQuestions as $q) {
+            $mgmtAnswers[$q->question_key] = 4;
         }
 
-        $this->post('/survei-pengguna-lulusan', [
+        $this->post('/survei-kepuasan/pengguna_lulusan', [
             'respondent_name' => 'Budi Santoso',
-            'respondent_position' => 'IT Director',
-            'company_name' => 'PT Nusantara Digital',
-            'answers' => $answers,
+            'respondent_unit' => 'PT Nusantara Digital',
+            'respondent_identifier' => 'IT Director',
+            'answers' => $mgmtAnswers,
             'feedback' => 'Tata kelola fakultas sangat baik.',
-        ])->assertRedirect('/survei-pengguna-lulusan');
+        ])->assertRedirect('/survei-kepuasan/pengguna_lulusan');
 
-        $this->assertDatabaseHas('employer_satisfaction_surveys', [
+        $this->assertDatabaseHas('satisfaction_surveys', [
+            'category' => 'pengguna_lulusan',
             'respondent_name' => 'Budi Santoso',
-            'company_name' => 'PT Nusantara Digital',
+            'respondent_unit' => 'PT Nusantara Digital',
             'feedback' => 'Tata kelola fakultas sangat baik.',
         ]);
 
+        // 2. Survei Kepuasan Pengguna Lulusan (9 kompetensi lulusan)
+        $this->get('/survei-pengguna-lulusan')
+            ->assertOk()
+            ->assertSee('Keahlian pada bidang ilmu (kompetensi utama)')
+            ->assertSee('Berfikir Kritis')
+            ->assertSee('Kreatifitas');
+
+        $compQuestions = SatisfactionSurveyQuestion::groupedActiveForCategory('pengguna_lulusan_kompetensi')->flatten(1);
+        $this->assertCount(9, $compQuestions);
+
+        $compAnswers = [];
+        foreach ($compQuestions as $q) {
+            $compAnswers[$q->question_key] = 4;
+        }
+
+        $this->post('/survei-pengguna-lulusan', [
+            'respondent_name' => 'Siti Aminah',
+            'respondent_position' => 'HR Manager',
+            'company_name' => 'PT Teknologi Maju',
+            'alumni_name' => 'Andi Wijaya',
+            'answers' => $compAnswers,
+            'feedback' => 'Lulusan sangat adaptif.',
+        ])->assertRedirect('/survei-pengguna-lulusan');
+
+        $this->assertDatabaseHas('employer_satisfaction_surveys', [
+            'respondent_name' => 'Siti Aminah',
+            'company_name' => 'PT Teknologi Maju',
+            'alumni_name' => 'Andi Wijaya',
+            'feedback' => 'Lulusan sangat adaptif.',
+        ]);
+
+        // 3. Both categories manageable in Kelola Survei
         $this->actingAs($kaprodi)
             ->get('/tracer-study/kelola-survei?category=pengguna_lulusan')
             ->assertOk()
-            ->assertSee('Input (SDM / dana / sarpras / informasi)')
-            ->assertSee('Efisiensi dan Efektivitas');
+            ->assertSee('Input (SDM / dana / sarpras / informasi)');
+
+        $this->actingAs($kaprodi)
+            ->get('/tracer-study/kelola-survei?category=pengguna_lulusan_kompetensi')
+            ->assertOk()
+            ->assertSee('Berfikir Kritis')
+            ->assertSee('Kreatifitas');
     }
 }

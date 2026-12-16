@@ -20,10 +20,10 @@ Route::post('/survei-pengguna-lulusan', [App\Http\Controllers\TracerStudyControl
     ->middleware('throttle:10,1')
     ->name('tracer-study.employer-survey.submit');
 Route::get('/survei-kepuasan/{category}', [App\Http\Controllers\TracerStudyController::class, 'publicCategorySurveyForm'])
-    ->whereIn('category', ['tendik', 'mitra'])
+    ->whereIn('category', ['tendik', 'mitra', 'pengguna_lulusan'])
     ->name('tracer-study.satisfaction.public');
 Route::post('/survei-kepuasan/{category}', [App\Http\Controllers\TracerStudyController::class, 'submitPublicCategorySurvey'])
-    ->whereIn('category', ['tendik', 'mitra'])
+    ->whereIn('category', ['tendik', 'mitra', 'pengguna_lulusan'])
     ->middleware('throttle:10,1')
     ->name('tracer-study.satisfaction.public.submit');
 Route::get('/akses/{secret}', [App\Http\Controllers\MaintenanceModeController::class, 'bypass'])

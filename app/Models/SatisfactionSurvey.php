@@ -48,10 +48,10 @@ class SatisfactionSurvey extends Model
         ],
         'pengguna_lulusan' => [
             'number' => 6,
-            'short_label' => 'Pengguna Lulusan',
+            'short_label' => 'Pengguna Lulusan — Manajemen Fakultas',
             'title' => 'Survei Kepuasan Pengguna Lulusan Terhadap Manajemen Fakultas',
             'target_label' => 'Pengguna Lulusan',
-            'description' => 'Penilaian instansi/perusahaan pengguna lulusan terhadap kualitas kompetensi alumni & koordinasi fakultas.',
+            'description' => 'Penilaian instansi/perusahaan pengguna lulusan terhadap manajemen input, proses, hasil/manfaat, dan tata pamong fakultas.',
         ],
         'mahasiswa_pendidikan' => [
             'number' => 7,
@@ -60,6 +60,25 @@ class SatisfactionSurvey extends Model
             'target_label' => 'Mahasiswa Aktif',
             'description' => 'Evaluasi kepuasan mahasiswa terhadap proses pendidikan dari aspek keandalan, daya tanggap, kepastian, empati, dan sarana prasarana (tangible).',
         ],
+        'pengguna_lulusan_kompetensi' => [
+            'number' => 8,
+            'short_label' => 'Pengguna Lulusan — Kompetensi Lulusan',
+            'title' => 'Survei Kepuasan Pengguna Lulusan',
+            'target_label' => 'Pengguna Lulusan',
+            'description' => 'Penilaian instansi/perusahaan pengguna lulusan terhadap 9 aspek kompetensi lulusan (Etika, Keahlian Bidang Ilmu, Bahasa Asing, TI, Komunikasi, Kerjasama, Pengembangan Diri, Berfikir Kritis, dan Kreatifitas).',
+        ],
+    ];
+
+    public const PENGGUNA_LULUSAN_KOMPETENSI_ITEMS = [
+        'score_ethics' => 'Etika',
+        'score_expertise' => 'Keahlian pada bidang ilmu (kompetensi utama)',
+        'score_english' => 'Kemampuan berbahasa asing',
+        'score_it' => 'Penggunaan teknologi informasi',
+        'score_communication' => 'Kemampuan berkomunikasi',
+        'score_teamwork' => 'Kerjasama',
+        'score_development' => 'Pengembangan diri',
+        'score_critical_thinking' => 'Berfikir Kritis',
+        'score_creativity' => 'Kreatifitas',
     ];
 
     public const MAHASISWA_ITEMS = [

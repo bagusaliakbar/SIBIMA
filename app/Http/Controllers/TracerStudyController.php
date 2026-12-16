@@ -517,7 +517,7 @@ class TracerStudyController extends Controller
 
         $surveyCards = [];
         foreach (SatisfactionSurvey::CATEGORIES as $key => $meta) {
-            if ($key === 'pengguna_lulusan') {
+            if ($key === 'pengguna_lulusan_kompetensi') {
                 $count = $totalSurveys;
                 $avgScore = $totalSurveys > 0
                     ? round($all->avg(fn (EmployerSatisfactionSurvey $s) => $s->averageScore()), 2)
@@ -529,7 +529,7 @@ class TracerStudyController extends Controller
                 $avgScore = $count > 0
                     ? round($catCollection->avg(fn (SatisfactionSurvey $s) => $s->averageScore()), 2)
                     : 0.0;
-                $publicUrl = in_array($key, ['tendik', 'mitra'], true)
+                $publicUrl = in_array($key, ['tendik', 'mitra', 'pengguna_lulusan'], true)
                     ? route('tracer-study.satisfaction.public', $key)
                     : null;
             }
@@ -572,7 +572,7 @@ class TracerStudyController extends Controller
                 'values' => array_map(fn ($c) => $c['avg_score'], $surveyCards),
             ];
 
-            $breakdownCategory = ($selectedCategory !== 'all' && $selectedCategory !== 'pengguna_lulusan')
+            $breakdownCategory = ($selectedCategory !== 'all' && $selectedCategory !== 'pengguna_lulusan_kompetensi')
                 ? $selectedCategory
                 : 'dosen';
             $targetSurveys = $allCategorySurveys->get($breakdownCategory, collect());
@@ -617,7 +617,7 @@ class TracerStudyController extends Controller
             $categoryResponses = SatisfactionSurvey::query()
                 ->with('academicPeriod')
                 ->when($selectedPeriodId !== null, fn ($q) => $q->where('academic_period_id', $selectedPeriodId))
-                ->when($selectedCategory !== 'all' && $selectedCategory !== 'pengguna_lulusan', fn ($q) => $q->where('category', $selectedCategory))
+                ->when($selectedCategory !== 'all' && $selectedCategory !== 'pengguna_lulusan_kompetensi', fn ($q) => $q->where('category', $selectedCategory))
                 ->latest('submitted_at')
                 ->latest('id')
                 ->limit(100)
@@ -874,7 +874,7 @@ class TracerStudyController extends Controller
 
     public function publicCategorySurveyForm(string $category)
     {
-        if (! in_array($category, ['tendik', 'mitra'], true)) {
+        if (! in_array($category, ['tendik', 'mitra', 'pengguna_lulusan'], true)) {
             abort(404);
         }
 
@@ -887,7 +887,7 @@ class TracerStudyController extends Controller
 
     public function submitPublicCategorySurvey(Request $request, string $category)
     {
-        if (! in_array($category, ['tendik', 'mitra'], true)) {
+        if (! in_array($category, ['tendik', 'mitra', 'pengguna_lulusan'], true)) {
             abort(404);
         }
 
@@ -1028,18 +1028,18 @@ class TracerStudyController extends Controller
     public function publicEmployerSurveyForm()
     {
         $activePeriod = AcademicPeriod::active();
-        $questionSections = SatisfactionSurveyQuestion::groupedActiveForCategory('pengguna_lulusan');
+        $questionSections = SatisfactionSurveyQuestion::groupedActiveForCategory('pengguna_lulusan_kompetensi');
 
         return view('tracer-study.public_employer_form', compact('activePeriod', 'questionSections'));
     }
 
     public function submitPublicEmployerSurvey(Request $request)
     {
-        $activeQuestions = SatisfactionSurveyQuestion::groupedActiveForCategory('pengguna_lulusan')->flatten(1);
+        $activeQuestions = SatisfactionSurveyQuestion::groupedActiveForCategory('pengguna_lulusan_kompetensi')->flatten(1);
 
         if ($request->has('answers')) {
             $rules = [
-                'alumni_name' => ['nullable', 'string', 'max:180'],
+                'alumni_name' => ['required', 'string', 'max:180'],
                 'alumni_nim' => ['nullable', 'string', 'max:40'],
                 'study_program' => ['nullable', 'string', 'max:120'],
                 'graduation_year' => ['nullable', 'integer', 'min:1990', 'max:2100'],
@@ -1072,7 +1072,7 @@ class TracerStudyController extends Controller
                 : 4;
 
             $payload = [
-                'alumni_name' => ! empty($validated['alumni_name']) ? $validated['alumni_name'] : '-',
+                'alumni_name' => $validated['alumni_name'],
                 'alumni_nim' => $validated['alumni_nim'] ?? null,
                 'study_program' => ! empty($validated['study_program']) ? $validated['study_program'] : 'Program Studi Sistem Informasi',
                 'graduation_year' => $validated['graduation_year'] ?? null,
@@ -1082,13 +1082,13 @@ class TracerStudyController extends Controller
                 'company_sector' => $validated['company_sector'] ?? null,
                 'respondent_email' => $validated['respondent_email'] ?? null,
                 'respondent_phone' => $validated['respondent_phone'] ?? null,
-                'score_ethics' => $avgInt,
-                'score_expertise' => $avgInt,
-                'score_english' => $avgInt,
-                'score_it' => $avgInt,
-                'score_communication' => $avgInt,
-                'score_teamwork' => $avgInt,
-                'score_development' => $avgInt,
+                'score_ethics' => $answers['score_ethics'] ?? $avgInt,
+                'score_expertise' => $answers['score_expertise'] ?? $avgInt,
+                'score_english' => $answers['score_english'] ?? $avgInt,
+                'score_it' => $answers['score_it'] ?? $avgInt,
+                'score_communication' => $answers['score_communication'] ?? $avgInt,
+                'score_teamwork' => $answers['score_teamwork'] ?? $avgInt,
+                'score_development' => $answers['score_development'] ?? $avgInt,
                 'answers' => $answers,
                 'feedback' => $validated['feedback'] ?? null,
             ];

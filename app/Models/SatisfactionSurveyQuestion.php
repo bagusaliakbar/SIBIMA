@@ -44,7 +44,9 @@ class SatisfactionSurveyQuestion extends Model
     {
         $options = $this->scale_options;
         if (! is_array($options) || count($options) === 0) {
-            return self::DEFAULT_SCALE_OPTIONS;
+            return $this->category === 'pengguna_lulusan_kompetensi'
+                ? self::EMPLOYER_SCALE_OPTIONS
+                : self::DEFAULT_SCALE_OPTIONS;
         }
 
         usort($options, fn (array $a, array $b) => ((int) ($b['score'] ?? 0)) <=> ((int) ($a['score'] ?? 0)));
@@ -142,6 +144,22 @@ class SatisfactionSurveyQuestion extends Model
                         'is_active' => true,
                     ]);
                 }
+            }
+
+            return;
+        }
+
+        if ($category === 'pengguna_lulusan_kompetensi') {
+            foreach (SatisfactionSurvey::PENGGUNA_LULUSAN_KOMPETENSI_ITEMS as $key => $text) {
+                self::create([
+                    'category' => 'pengguna_lulusan_kompetensi',
+                    'section_title' => 'PENILAIAN KOMPETENSI LULUSAN (MAHASISWA FAKULTAS ILMU KOMPUTER)',
+                    'question_key' => $key,
+                    'question_text' => $text,
+                    'scale_options' => self::EMPLOYER_SCALE_OPTIONS,
+                    'sort_order' => $order++,
+                    'is_active' => true,
+                ]);
             }
 
             return;

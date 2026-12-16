@@ -92,15 +92,15 @@
                         <div x-show="linkMenuOpen"
                              x-cloak
                              x-transition.opacity.duration.150ms
-                             class="absolute right-0 mt-2 w-72 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-lg p-2 z-30 space-y-1">
+                             class="absolute right-0 mt-2 w-80 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-lg p-2 z-30 space-y-1">
                             <p class="px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Tautan Form Eksternal</p>
                             @foreach($surveyCards as $card)
                                 @if($card['public_url'])
                                     <button type="button"
                                             @click="copyLink('{{ $card['key'] }}', '{{ $card['public_url'] }}')"
                                             class="w-full px-3 py-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 text-left flex items-center justify-between gap-2 transition cursor-pointer">
-                                        <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">{{ $card['number'] }}. {{ $card['target_label'] }}</span>
-                                        <span class="text-[11px] font-bold"
+                                        <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">{{ $card['number'] }}. {{ $card['short_label'] }}</span>
+                                        <span class="text-[11px] font-bold shrink-0"
                                               :class="copiedKey === '{{ $card['key'] }}' ? 'text-emerald-600 dark:text-emerald-400' : 'text-orange-600 dark:text-orange-400'"
                                               x-text="copiedKey === '{{ $card['key'] }}' ? 'Tersalin!' : 'Salin'"></span>
                                     </button>
@@ -427,8 +427,8 @@
 
         {{-- TAB 3: Rincian Indikator & LKPS --}}
         <div x-show="activeTab === 'breakdown'" x-cloak class="space-y-6">
-            {{-- Rincian Hasil Per Indikator (Kategori 1-5 & 7) --}}
-            @if($selectedCategory !== 'pengguna_lulusan')
+            {{-- Rincian Hasil Per Indikator (Kategori 1-7) --}}
+            @if($selectedCategory !== 'pengguna_lulusan_kompetensi')
                 <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
                     <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
@@ -479,8 +479,8 @@
                 </section>
             @endif
 
-            {{-- Tabel 8.e.2 LKPS (Kategori 6) --}}
-            @if($selectedCategory === 'all' || $selectedCategory === 'pengguna_lulusan')
+            {{-- Tabel 8.e.2 LKPS (Kategori 8) --}}
+            @if($selectedCategory === 'all' || $selectedCategory === 'pengguna_lulusan_kompetensi')
                 <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
                     <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800">
                         <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Rekapitulasi Kepuasan Pengguna Lulusan (Tabel 8.e.2 LKPS)</h2>
@@ -518,7 +518,7 @@
 
         {{-- TAB 4: Daftar Responden --}}
         <div x-show="activeTab === 'respondents'" x-cloak class="space-y-6">
-            @if($selectedCategory !== 'pengguna_lulusan')
+            @if($selectedCategory !== 'pengguna_lulusan_kompetensi')
                 <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
                     <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
                         <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Daftar Responden Survei Kepuasan Layanan Manajemen &amp; Pendidikan</h2>
@@ -561,10 +561,10 @@
                 </section>
             @endif
 
-            @if($selectedCategory === 'all' || $selectedCategory === 'pengguna_lulusan')
+            @if($selectedCategory === 'all' || $selectedCategory === 'pengguna_lulusan_kompetensi')
                 <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
                     <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
-                        <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Daftar Penilaian Pengguna Lulusan (Kategori 6)</h2>
+                        <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Daftar Penilaian Pengguna Lulusan (Kategori 8)</h2>
                         <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">{{ number_format($totalSurveys) }} penilaian</span>
                     </div>
                     <div class="overflow-x-auto">
