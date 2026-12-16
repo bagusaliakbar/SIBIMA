@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AcademicPeriod;
 use App\Models\AlumniProfile;
 use App\Models\EmployerSatisfactionSurvey;
 use App\Models\TracerStudyResponse;
@@ -270,5 +271,81 @@ class TracerStudyTest extends TestCase
             ->assertOk()
             ->assertSee('PT Maju Bersama')
             ->assertSee('Tabel 8.e.2 LKPS');
+    }
+
+    public function test_satisfaction_survey_and_tracer_study_are_scoped_per_academic_period(): void
+    {
+        $ganjil = AcademicPeriod::create([
+            'code' => '20261',
+            'name' => '2026/2027 Ganjil',
+            'academic_year' => '2026/2027',
+            'semester' => 'ganjil',
+            'start_date' => '2026-09-01',
+            'end_date' => '2027-01-31',
+            'is_active' => true,
+        ]);
+
+        $genap = AcademicPeriod::create([
+            'code' => '20262',
+            'name' => '2026/2027 Genap',
+            'academic_year' => '2026/2027',
+            'semester' => 'genap',
+            'start_date' => '2027-02-01',
+            'end_date' => '2027-06-30',
+            'is_active' => false,
+        ]);
+
+        $dosen = $this->createUser('dosen');
+        $alumni = $this->createUser('mahasiswa', [
+            'identifier' => 'D1A200999',
+            'pddikti_status' => 'Lulus',
+        ]);
+
+        $scores = [
+            'score_reliability' => 4,
+            'score_responsiveness' => 4,
+            'score_assurance' => 4,
+            'score_empathy' => 4,
+            'score_tangibles' => 4,
+        ];
+
+        $this->actingAs($dosen)->post('/tracer-study/survei-kepuasan/dosen', $scores)->assertRedirect();
+        $this->actingAs($alumni)->post('/tracer-study/kuesioner', [
+            'survey_year' => 2026,
+            'name' => $alumni->name,
+            'f8' => 1,
+            'f502' => 1,
+        ])->assertRedirect();
+
+        // Switch active period to Genap
+        $ganjil->update(['is_active' => false]);
+        $genap->update(['is_active' => true]);
+
+        $this->actingAs($dosen)->post('/tracer-study/survei-kepuasan/dosen', $scores)->assertRedirect();
+        $this->actingAs($alumni)->post('/tracer-study/kuesioner', [
+            'survey_year' => 2026,
+            'name' => $alumni->name,
+            'f8' => 1,
+            'f502' => 1,
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('satisfaction_surveys', [
+            'user_id' => $dosen->id,
+            'category' => 'dosen',
+            'academic_period_id' => $ganjil->id,
+        ]);
+        $this->assertDatabaseHas('satisfaction_surveys', [
+            'user_id' => $dosen->id,
+            'category' => 'dosen',
+            'academic_period_id' => $genap->id,
+        ]);
+        $this->assertDatabaseHas('tracer_study_responses', [
+            'nim' => 'D1A200999',
+            'academic_period_id' => $ganjil->id,
+        ]);
+        $this->assertDatabaseHas('tracer_study_responses', [
+            'nim' => 'D1A200999',
+            'academic_period_id' => $genap->id,
+        ]);
     }
 }

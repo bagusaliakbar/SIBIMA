@@ -77,6 +77,11 @@
                             <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
                             Standar Kemdiktisaintek
                         </span>
+                        @if($activePeriod)
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60">
+                                Periode Aktif: {{ $activePeriod->name }}
+                            </span>
+                        @endif
                     </div>
                     <h1 class="text-base sm:text-xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">Rekapitulasi Tracer Study Alumni</h1>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -118,6 +123,13 @@
                 <form method="GET" action="{{ route('tracer-study.index') }}" class="flex flex-wrap items-center gap-2.5 flex-1">
                     <input type="text" name="q" value="{{ request('q') }}" placeholder="Cari NIM, nama, perusahaan, kota..."
                            class="h-10 w-full sm:w-56 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 box-border">
+
+                    <select name="academic_period_id" onchange="this.form.submit()" class="h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200 box-border">
+                        <option value="all" @selected($selectedPeriodId === null)>Semua Periode</option>
+                        @foreach($periods as $period)
+                            <option value="{{ $period->id }}" @selected((int) $selectedPeriodId === (int) $period->id)>{{ $period->name }}</option>
+                        @endforeach
+                    </select>
 
                     <select name="survey_year" onchange="this.form.submit()" class="h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200 box-border">
                         <option value="">Semua Tahun Survei</option>

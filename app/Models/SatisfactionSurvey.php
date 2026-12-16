@@ -67,6 +67,7 @@ class SatisfactionSurvey extends Model
     protected $fillable = [
         'category',
         'survey_year',
+        'academic_period_id',
         'user_id',
         'respondent_name',
         'respondent_identifier',
@@ -93,6 +94,11 @@ class SatisfactionSurvey extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function academicPeriod(): BelongsTo
+    {
+        return $this->belongsTo(AcademicPeriod::class, 'academic_period_id');
     }
 
     public function averageScore(): float

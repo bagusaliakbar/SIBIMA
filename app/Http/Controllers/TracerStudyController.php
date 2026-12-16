@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Exports\TracerStudyImportTemplateExport;
 use App\Exports\TracerStudyKemdiktiExport;
+use App\Models\AcademicPeriod;
 use App\Models\AlumniProfile;
 use App\Models\EmployerSatisfactionSurvey;
 use App\Models\Graduation;
@@ -55,9 +56,38 @@ class TracerStudyController extends Controller
         return $user;
     }
 
-    private function buildFilteredQuery(Request $request): Builder
+    private function resolveSelectedPeriod(Request $request): array
     {
-        $query = TracerStudyResponse::query()->with(['alumniProfile', 'verifier']);
+        $activePeriod = null;
+        $periods = collect();
+
+        try {
+            $activePeriod = AcademicPeriod::active();
+            $periods = AcademicPeriod::orderByDesc('code')->get();
+        } catch (\Throwable $e) {
+            $activePeriod = null;
+            $periods = collect();
+        }
+
+        $requested = $request->query('academic_period_id');
+        if ($requested === 'all') {
+            $selectedPeriodId = null;
+        } elseif ($requested !== null && $requested !== '' && is_numeric($requested)) {
+            $selectedPeriodId = (int) $requested;
+        } else {
+            $selectedPeriodId = $activePeriod?->id;
+        }
+
+        return [$activePeriod, $periods, $selectedPeriodId];
+    }
+
+    private function buildFilteredQuery(Request $request, ?int $selectedPeriodId = null): Builder
+    {
+        $query = TracerStudyResponse::query()->with(['alumniProfile', 'verifier', 'academicPeriod']);
+
+        if ($selectedPeriodId !== null) {
+            $query->where('academic_period_id', $selectedPeriodId);
+        }
 
         if ($search = trim((string) $request->query('q', ''))) {
             $like = '%' . $search . '%';
@@ -99,8 +129,9 @@ class TracerStudyController extends Controller
         }
 
         $canManage = in_array($user->role, ['admin', 'kaprodi'], true);
+        [$activePeriod, $periods, $selectedPeriodId] = $this->resolveSelectedPeriod($request);
 
-        $filteredQuery = $this->buildFilteredQuery($request);
+        $filteredQuery = $this->buildFilteredQuery($request, $selectedPeriodId);
         $allResponses = (clone $filteredQuery)->get();
         $responses = $filteredQuery->paginate(15)->withQueryString();
 
@@ -111,7 +142,9 @@ class TracerStudyController extends Controller
         $waitingList = $allResponses->pluck('f502')->filter(fn ($v) => $v !== null);
         $avgWaitingMonths = $waitingList->isNotEmpty() ? round($waitingList->avg(), 1) : 0.0;
 
-        $employerAll = EmployerSatisfactionSurvey::all();
+        $employerAll = EmployerSatisfactionSurvey::query()
+            ->when($selectedPeriodId !== null, fn ($q) => $q->where('academic_period_id', $selectedPeriodId))
+            ->get();
         $employerCount = $employerAll->count();
         $employerAvgScore = $employerCount > 0
             ? round($employerAll->avg(fn (EmployerSatisfactionSurvey $s) => $s->averageScore()), 2)
@@ -175,7 +208,10 @@ class TracerStudyController extends Controller
             'graduationYears',
             'studyPrograms',
             'myResponse',
-            'publicEmployerUrl'
+            'publicEmployerUrl',
+            'activePeriod',
+            'periods',
+            'selectedPeriodId'
         ));
     }
 
@@ -192,8 +228,14 @@ class TracerStudyController extends Controller
 
         $currentYear = (int) date('Y');
         $nim = $user->identifier ?: ('USR-' . $user->id);
+        $activePeriod = AcademicPeriod::active();
 
-        $response = TracerStudyResponse::where('survey_year', $currentYear)
+        $response = TracerStudyResponse::query()
+            ->when(
+                $activePeriod,
+                fn ($q) => $q->where('academic_period_id', $activePeriod->id),
+                fn ($q) => $q->where('survey_year', $currentYear)
+            )
             ->where(function ($q) use ($user, $nim) {
                 $q->where('user_id', $user->id)->orWhere('nim', $nim);
             })
@@ -225,7 +267,7 @@ class TracerStudyController extends Controller
             ]);
         }
 
-        return view('tracer-study.questionnaire', compact('user', 'response'));
+        return view('tracer-study.questionnaire', compact('user', 'response', 'activePeriod'));
     }
 
     public function submitQuestionnaire(Request $request)
@@ -261,15 +303,18 @@ class TracerStudyController extends Controller
         ]);
 
         $nim = $user->identifier ?: ('USR-' . $user->id);
+        $activePeriod = AcademicPeriod::active();
 
-        $response = DB::transaction(function () use ($validated, $user, $nim) {
+        $response = DB::transaction(function () use ($validated, $user, $nim, $activePeriod) {
+            $keys = $activePeriod
+                ? ['nim' => $nim, 'academic_period_id' => $activePeriod->id]
+                : ['nim' => $nim, 'survey_year' => (int) $validated['survey_year']];
+
             $record = TracerStudyResponse::updateOrCreate(
-                [
-                    'nim' => $nim,
-                    'survey_year' => (int) $validated['survey_year'],
-                ],
+                $keys,
                 array_merge($validated, [
                     'user_id' => $user->id,
+                    'academic_period_id' => $activePeriod?->id,
                     'status' => 'submitted',
                     'source' => 'web',
                 ])
@@ -334,8 +379,9 @@ class TracerStudyController extends Controller
 
         $imported = 0;
         $updated = 0;
+        $activePeriod = AcademicPeriod::active();
 
-        DB::transaction(function () use ($rows, $headers, $manager, &$imported, &$updated) {
+        DB::transaction(function () use ($rows, $headers, $manager, $activePeriod, &$imported, &$updated) {
             foreach (array_slice($rows, 1) as $row) {
                 if (count(array_filter($row, fn ($v) => trim((string) $v) !== '')) === 0) {
                     continue;
@@ -364,6 +410,7 @@ class TracerStudyController extends Controller
 
                 $payload = [
                     'user_id' => $linkedUserId,
+                    'academic_period_id' => $activePeriod?->id,
                     'name' => $name,
                     'study_program' => $assoc['prodi'] ?? ($assoc['program_studi'] ?? ($assoc['kdpstmsmh'] ?? null)),
                     'graduation_year' => is_numeric($assoc['tahun_lulus'] ?? null) ? (int) $assoc['tahun_lulus'] : null,
@@ -386,7 +433,11 @@ class TracerStudyController extends Controller
                 ];
 
                 $existing = TracerStudyResponse::where('nim', $nim)
-                    ->where('survey_year', $surveyYear)
+                    ->when(
+                        $activePeriod,
+                        fn ($q) => $q->where('academic_period_id', $activePeriod->id),
+                        fn ($q) => $q->where('survey_year', $surveyYear)
+                    )
                     ->first();
 
                 if ($existing) {
@@ -413,8 +464,11 @@ class TracerStudyController extends Controller
     {
         $user = $this->ensureModuleAccess();
         $canManage = in_array($user->role, ['admin', 'kaprodi'], true);
+        [$activePeriod, $periods, $selectedPeriodId] = $this->resolveSelectedPeriod($request);
 
-        $all = EmployerSatisfactionSurvey::all();
+        $all = EmployerSatisfactionSurvey::query()
+            ->when($selectedPeriodId !== null, fn ($q) => $q->where('academic_period_id', $selectedPeriodId))
+            ->get();
         $totalSurveys = $all->count();
 
         $lkpsTable = [];
@@ -437,6 +491,7 @@ class TracerStudyController extends Controller
         }
 
         $surveys = EmployerSatisfactionSurvey::query()
+            ->when($selectedPeriodId !== null, fn ($q) => $q->where('academic_period_id', $selectedPeriodId))
             ->latest('submitted_at')
             ->latest('id')
             ->paginate(15)
@@ -444,9 +499,16 @@ class TracerStudyController extends Controller
 
         $publicEmployerUrl = route('tracer-study.employer-survey.public');
         $currentYear = (int) date('Y');
-        $allCategorySurveys = SatisfactionSurvey::all()->groupBy('category');
+        $allCategorySurveys = SatisfactionSurvey::query()
+            ->when($selectedPeriodId !== null, fn ($q) => $q->where('academic_period_id', $selectedPeriodId))
+            ->get()
+            ->groupBy('category');
         $userSubmittedCategories = SatisfactionSurvey::where('user_id', $user->id)
-            ->where('survey_year', $currentYear)
+            ->when(
+                $activePeriod,
+                fn ($q) => $q->where('academic_period_id', $activePeriod->id),
+                fn ($q) => $q->where('survey_year', $currentYear)
+            )
             ->pluck('category')
             ->all();
 
@@ -484,7 +546,12 @@ class TracerStudyController extends Controller
         }
 
         $categoryResponses = $canManage
-            ? SatisfactionSurvey::query()->latest('submitted_at')->latest('id')->limit(50)->get()
+            ? SatisfactionSurvey::query()
+                ->when($selectedPeriodId !== null, fn ($q) => $q->where('academic_period_id', $selectedPeriodId))
+                ->latest('submitted_at')
+                ->latest('id')
+                ->limit(50)
+                ->get()
             : collect();
 
         return view('tracer-study.employer_surveys', compact(
@@ -495,7 +562,10 @@ class TracerStudyController extends Controller
             'surveys',
             'publicEmployerUrl',
             'surveyCards',
-            'categoryResponses'
+            'categoryResponses',
+            'activePeriod',
+            'periods',
+            'selectedPeriodId'
         ));
     }
 
@@ -520,13 +590,24 @@ class TracerStudyController extends Controller
         ]);
 
         $currentYear = (int) date('Y');
-        SatisfactionSurvey::updateOrCreate(
-            [
+        $activePeriod = AcademicPeriod::active();
+        $keys = $activePeriod
+            ? [
+                'category' => $category,
+                'academic_period_id' => $activePeriod->id,
+                'user_id' => $user->id,
+            ]
+            : [
                 'category' => $category,
                 'survey_year' => $currentYear,
                 'user_id' => $user->id,
-            ],
+            ];
+
+        SatisfactionSurvey::updateOrCreate(
+            $keys,
             array_merge($validated, [
+                'survey_year' => $currentYear,
+                'academic_period_id' => $activePeriod?->id,
                 'respondent_name' => $user->name,
                 'respondent_identifier' => $user->identifier,
                 'respondent_unit' => $user->study_program ?: 'Fasilkom UNSUB',
@@ -573,6 +654,7 @@ class TracerStudyController extends Controller
         SatisfactionSurvey::create(array_merge($validated, [
             'category' => $category,
             'survey_year' => (int) date('Y'),
+            'academic_period_id' => AcademicPeriod::active()?->id,
             'submitted_at' => now(),
         ]));
 
@@ -624,6 +706,7 @@ class TracerStudyController extends Controller
 
         EmployerSatisfactionSurvey::create(array_merge($validated, [
             'token' => Str::random(40),
+            'academic_period_id' => AcademicPeriod::active()?->id,
             'alumni_profile_id' => $alumniProfileId,
             'submitted_at' => now(),
         ]));
@@ -636,7 +719,8 @@ class TracerStudyController extends Controller
     public function exportExcel(Request $request)
     {
         $this->ensureManager();
-        $responses = $this->buildFilteredQuery($request)->get();
+        [, , $selectedPeriodId] = $this->resolveSelectedPeriod($request);
+        $responses = $this->buildFilteredQuery($request, $selectedPeriodId)->get();
 
         return Excel::download(
             new TracerStudyKemdiktiExport($responses),
@@ -647,7 +731,8 @@ class TracerStudyController extends Controller
     public function exportPdf(Request $request)
     {
         $this->ensureManager();
-        $responses = $this->buildFilteredQuery($request)->get();
+        [, , $selectedPeriodId] = $this->resolveSelectedPeriod($request);
+        $responses = $this->buildFilteredQuery($request, $selectedPeriodId)->get();
         $generatedAt = now();
 
         $total = $responses->count();

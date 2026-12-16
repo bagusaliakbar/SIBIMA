@@ -29,6 +29,7 @@ class EmployerSatisfactionSurvey extends Model
 
     protected $fillable = [
         'token',
+        'academic_period_id',
         'alumni_profile_id',
         'alumni_name',
         'alumni_nim',
@@ -66,6 +67,11 @@ class EmployerSatisfactionSurvey extends Model
     public function alumniProfile(): BelongsTo
     {
         return $this->belongsTo(AlumniProfile::class, 'alumni_profile_id');
+    }
+
+    public function academicPeriod(): BelongsTo
+    {
+        return $this->belongsTo(AcademicPeriod::class, 'academic_period_id');
     }
 
     public function averageScore(): float

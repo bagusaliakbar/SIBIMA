@@ -49,16 +49,33 @@
         {{-- Header --}}
         <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60 mb-2">
-                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                    Survei Kepuasan Pemangku Kepentingan
-                </span>
+                <div class="flex flex-wrap items-center gap-2 mb-2">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">
+                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                        Survei Kepuasan Pemangku Kepentingan
+                    </span>
+                    @if($activePeriod)
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60">
+                            Periode Aktif: {{ $activePeriod->name }}
+                        </span>
+                    @endif
+                </div>
                 <h1 class="text-lg sm:text-xl font-bold text-slate-800 dark:text-slate-100">Survei Kepuasan Layanan Manajemen Fakultas</h1>
                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Setiap pemangku kepentingan hanya dapat mengisi instrumen survei sesuai perannya masing-masing.
+                    Setiap pemangku kepentingan hanya dapat mengisi instrumen survei sesuai perannya masing-masing (per semester).
                 </p>
             </div>
             <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                @if($periods->isNotEmpty())
+                    <form method="GET" action="{{ route('tracer-study.employer-surveys') }}">
+                        <select name="academic_period_id" onchange="this.form.submit()" class="h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                            <option value="all" @selected($selectedPeriodId === null)>Semua Periode</option>
+                            @foreach($periods as $period)
+                                <option value="{{ $period->id }}" @selected((int) $selectedPeriodId === (int) $period->id)>{{ $period->name }}</option>
+                            @endforeach
+                        </select>
+                    </form>
+                @endif
                 @if($canManage)
                     <a href="{{ route('tracer-study.index') }}" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center">
                         Kembali ke Rekap Tracer
@@ -276,7 +293,9 @@
             <div @click.away="surveyModalOpen = false" class="w-full max-w-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
                 <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
                     <div>
-                        <p class="text-[11px] font-bold uppercase tracking-wider text-orange-600 dark:text-orange-400">Formulir Survei Kepuasan</p>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-orange-600 dark:text-orange-400">
+                            Formulir Survei Kepuasan @if($activePeriod) &middot; {{ $activePeriod->name }} @endif
+                        </p>
                         <h3 class="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100 mt-0.5" x-text="activeTitle"></h3>
                     </div>
                     <button type="button" @click="surveyModalOpen = false" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer">&times;</button>

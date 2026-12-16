@@ -22,6 +22,11 @@
         <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
             <div class="px-5 py-5 sm:px-6 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
+                    @if($activePeriod)
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60 mb-1.5">
+                            Periode Aktif: {{ $activePeriod->name }}
+                        </span>
+                    @endif
                     <h1 class="text-lg font-bold text-slate-800 dark:text-slate-100">Kuesioner Tracer Study (Standar Kemdiktisaintek)</h1>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                         Pengisian ini otomatis menyinkronkan data karier Anda di Direktori Alumni dan mendukung pelaporan IKU Program Studi.

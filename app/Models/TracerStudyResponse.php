@@ -56,6 +56,7 @@ class TracerStudyResponse extends Model
     protected $fillable = [
         'alumni_profile_id',
         'user_id',
+        'academic_period_id',
         'survey_year',
         'nim',
         'name',
@@ -107,6 +108,11 @@ class TracerStudyResponse extends Model
     public function verifier(): BelongsTo
     {
         return $this->belongsTo(User::class, 'verified_by');
+    }
+
+    public function academicPeriod(): BelongsTo
+    {
+        return $this->belongsTo(AcademicPeriod::class, 'academic_period_id');
     }
 
     public function f8Label(): string
