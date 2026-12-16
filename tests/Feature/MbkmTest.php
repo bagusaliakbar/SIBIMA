@@ -1706,4 +1706,17 @@ test('mahasiswa can edit mbkm logbook needing revision while preserving approved
         ->assertSessionHas('error');
 
     expect($logbook->fresh()->activity_summary)->toBe('Scan arsip surat masuk dan pengelompokan map berkas');
+
+    // Pembimbing 2 can cancel approval (Batalkan Setujui) -> P2 and aggregate status return to pending
+    $this->actingAs($sup2)
+        ->post(route('mbkm.logbooks.review', $logbook), [
+            'status' => MbkmLogbook::STATUS_PENDING,
+            'validator_slot' => 'p2',
+        ])
+        ->assertRedirect(route('mbkm.registrations.show', $reg));
+
+    $logbook->refresh();
+    expect($logbook->supervisor1_status)->toBe(MbkmLogbook::STATUS_APPROVED)
+        ->and($logbook->supervisor2_status)->toBe(MbkmLogbook::STATUS_PENDING)
+        ->and($logbook->status)->toBe(MbkmLogbook::STATUS_PENDING);
 });

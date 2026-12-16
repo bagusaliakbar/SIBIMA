@@ -799,7 +799,7 @@ class MbkmController extends Controller
         }
 
         $validated = $request->validate([
-            'status' => ['required', Rule::in([MbkmLogbook::STATUS_APPROVED, MbkmLogbook::STATUS_REVISION])],
+            'status' => ['required', Rule::in([MbkmLogbook::STATUS_APPROVED, MbkmLogbook::STATUS_REVISION, MbkmLogbook::STATUS_PENDING])],
             'reviewer_notes' => ['nullable', 'string', 'max:1500'],
             'validator_slot' => ['nullable', Rule::in(['p1', 'p2', 'both'])],
         ]);
@@ -817,26 +817,27 @@ class MbkmController extends Controller
             $slot = $validated['validator_slot'] ?? 'both';
         }
 
-        $notes = $validated['reviewer_notes'] ?? null;
+        $isResetting = $validated['status'] === MbkmLogbook::STATUS_PENDING;
+        $notes = $isResetting ? null : ($validated['reviewer_notes'] ?? null);
         $now = now();
 
         if (in_array($slot, ['p1', 'both'], true)) {
             $logbook->supervisor1_status = $validated['status'];
             $logbook->supervisor1_notes = $notes;
-            $logbook->supervisor1_reviewed_by = $user->id;
-            $logbook->supervisor1_reviewed_at = $now;
+            $logbook->supervisor1_reviewed_by = $isResetting ? null : $user->id;
+            $logbook->supervisor1_reviewed_at = $isResetting ? null : $now;
         }
 
         if (in_array($slot, ['p2', 'both'], true)) {
             $logbook->supervisor2_status = $validated['status'];
             $logbook->supervisor2_notes = $notes;
-            $logbook->supervisor2_reviewed_by = $user->id;
-            $logbook->supervisor2_reviewed_at = $now;
+            $logbook->supervisor2_reviewed_by = $isResetting ? null : $user->id;
+            $logbook->supervisor2_reviewed_at = $isResetting ? null : $now;
         }
 
         $logbook->reviewer_notes = $notes;
-        $logbook->reviewed_by = $user->id;
-        $logbook->reviewed_at = $now;
+        $logbook->reviewed_by = $isResetting ? null : $user->id;
+        $logbook->reviewed_at = $isResetting ? null : $now;
         $finalStatus = $logbook->syncAggregateStatus($registration);
         $logbook->save();
 
@@ -846,11 +847,15 @@ class MbkmController extends Controller
             default => 'Pembimbing 1 & 2',
         };
 
-        $msg = match ($finalStatus) {
-            MbkmLogbook::STATUS_APPROVED => "Validasi {$slotLabel} tersimpan. Logbook telah disetujui lengkap.",
-            MbkmLogbook::STATUS_REVISION => "Catatan revisi dari {$slotLabel} berhasil disimpan.",
-            default => "Validasi {$slotLabel} berhasil disimpan. Menunggu validasi pembimbing lainnya.",
-        };
+        if ($isResetting) {
+            $msg = "Persetujuan {$slotLabel} berhasil dibatalkan.";
+        } else {
+            $msg = match ($finalStatus) {
+                MbkmLogbook::STATUS_APPROVED => "Validasi {$slotLabel} tersimpan. Logbook telah disetujui lengkap.",
+                MbkmLogbook::STATUS_REVISION => "Catatan revisi dari {$slotLabel} berhasil disimpan.",
+                default => "Validasi {$slotLabel} berhasil disimpan. Menunggu validasi pembimbing lainnya.",
+            };
+        }
 
         return redirect()->route('mbkm.registrations.show', $registration)
             ->with('success', $msg);

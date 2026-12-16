@@ -518,9 +518,22 @@
                                             <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{{ $log->supervisor1_notes }}</p>
                                         @endif
                                     </div>
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 {{ $s1Status === 'approved' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : ($s1Status === 'revision' ? 'bg-rose-50 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60' : 'bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60') }}">
-                                        {{ $s1Status === 'approved' ? 'Disetujui' : ($s1Status === 'revision' ? 'Revisi' : 'Menunggu') }}
-                                    </span>
+                                    <div class="flex items-center gap-1.5 shrink-0">
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $s1Status === 'approved' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : ($s1Status === 'revision' ? 'bg-rose-50 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60' : 'bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60') }}">
+                                            {{ $s1Status === 'approved' ? 'Disetujui' : ($s1Status === 'revision' ? 'Revisi' : 'Menunggu') }}
+                                        </span>
+                                        @if($s1Status === 'approved' && ($isManager || $isSup1User))
+                                            <form action="{{ route('mbkm.logbooks.review', $log) }}" method="POST"
+                                                  onsubmit="return confirm('Batalkan persetujuan Pembimbing 1 pada logbook ini?');">
+                                                @csrf
+                                                <input type="hidden" name="status" value="pending">
+                                                <input type="hidden" name="validator_slot" value="p1">
+                                                <button type="submit" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 dark:bg-slate-900 dark:hover:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60 cursor-pointer">
+                                                    Batalkan Setujui
+                                                </button>
+                                            </form>
+                                        @endif
+                                    </div>
                                 </div>
 
                                 @if($hasSup2)
@@ -536,9 +549,22 @@
                                                 <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{{ $log->supervisor2_notes }}</p>
                                             @endif
                                         </div>
-                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 {{ $s2Status === 'approved' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : ($s2Status === 'revision' ? 'bg-rose-50 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60' : 'bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60') }}">
-                                            {{ $s2Status === 'approved' ? 'Disetujui' : ($s2Status === 'revision' ? 'Revisi' : 'Menunggu') }}
-                                        </span>
+                                        <div class="flex items-center gap-1.5 shrink-0">
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $s2Status === 'approved' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : ($s2Status === 'revision' ? 'bg-rose-50 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60' : 'bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60') }}">
+                                                {{ $s2Status === 'approved' ? 'Disetujui' : ($s2Status === 'revision' ? 'Revisi' : 'Menunggu') }}
+                                            </span>
+                                            @if($s2Status === 'approved' && ($isManager || $isSup2User))
+                                                <form action="{{ route('mbkm.logbooks.review', $log) }}" method="POST"
+                                                      onsubmit="return confirm('Batalkan persetujuan Pembimbing 2 pada logbook ini?');">
+                                                    @csrf
+                                                    <input type="hidden" name="status" value="pending">
+                                                    <input type="hidden" name="validator_slot" value="p2">
+                                                    <button type="submit" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 dark:bg-slate-900 dark:hover:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60 cursor-pointer">
+                                                        Batalkan Setujui
+                                                    </button>
+                                                </form>
+                                            @endif
+                                        </div>
                                     </div>
                                 @endif
                             </div>
