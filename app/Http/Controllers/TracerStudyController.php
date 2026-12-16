@@ -9,6 +9,7 @@ use App\Models\AlumniProfile;
 use App\Models\EmployerSatisfactionSurvey;
 use App\Models\Graduation;
 use App\Models\SatisfactionSurvey;
+use App\Models\SatisfactionSurveyQuestion;
 use App\Models\TracerStudyResponse;
 use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -568,25 +569,34 @@ class TracerStudyController extends Controller
                 'values' => array_map(fn ($c) => $c['avg_score'], $surveyCards),
             ];
 
-            $dosenSurveys = $allCategorySurveys->get('dosen', collect());
-            $dosenCount = $dosenSurveys->count();
+            $breakdownCategory = ($selectedCategory !== 'all' && $selectedCategory !== 'pengguna_lulusan')
+                ? $selectedCategory
+                : 'dosen';
+            $targetSurveys = $allCategorySurveys->get($breakdownCategory, collect());
+            $dosenCount = $targetSurveys->count();
+            $dynamicSections = SatisfactionSurveyQuestion::groupedActiveForCategory($breakdownCategory);
+
             $dosenBreakdown = [];
-            foreach (SatisfactionSurvey::DOSEN_SECTIONS as $section) {
+            foreach ($dynamicSections as $sectionTitle => $sectionQuestions) {
                 $rows = [];
-                foreach ($section['items'] as $itemKey => $itemLabel) {
+                foreach ($sectionQuestions as $q) {
                     $counts = [4 => 0, 3 => 0, 2 => 0, 1 => 0];
                     $sum = 0;
                     $answered = 0;
-                    foreach ($dosenSurveys as $ds) {
-                        $val = (int) ($ds->answers[$itemKey] ?? 0);
-                        if (isset($counts[$val])) {
-                            $counts[$val]++;
+                    foreach ($targetSurveys as $ds) {
+                        $val = is_array($ds->answers) && array_key_exists($q->question_key, $ds->answers)
+                            ? (int) $ds->answers[$q->question_key]
+                            : (int) ($ds->{$q->question_key} ?? 0);
+                        if ($val >= 1) {
+                            if (isset($counts[$val])) {
+                                $counts[$val]++;
+                            }
                             $sum += $val;
                             $answered++;
                         }
                     }
                     $rows[] = [
-                        'label' => $itemLabel,
+                        'label' => $q->question_text,
                         'count' => $answered,
                         'avg' => $answered > 0 ? round($sum / $answered, 2) : 0.0,
                         'pct_4' => $answered > 0 ? round(($counts[4] / $answered) * 100, 1) : 0.0,
@@ -596,7 +606,7 @@ class TracerStudyController extends Controller
                     ];
                 }
                 $dosenBreakdown[] = [
-                    'title' => $section['title'],
+                    'title' => $sectionTitle,
                     'rows' => $rows,
                 ];
             }
@@ -673,7 +683,9 @@ class TracerStudyController extends Controller
             )
             ->first();
 
-        return view('tracer-study.satisfaction_form', compact('user', 'category', 'meta', 'activePeriod', 'existing'));
+        $questionSections = SatisfactionSurveyQuestion::groupedActiveForCategory($category);
+
+        return view('tracer-study.satisfaction_form', compact('user', 'category', 'meta', 'activePeriod', 'existing', 'questionSections'));
     }
 
     public function submitSatisfactionSurvey(Request $request, string $category)
@@ -701,34 +713,31 @@ class TracerStudyController extends Controller
                 'user_id' => $user->id,
             ];
 
-        if ($category === 'dosen') {
+        $activeQuestions = SatisfactionSurveyQuestion::groupedActiveForCategory($category)->flatten(1);
+
+        if ($request->has('answers') || $category === 'dosen') {
             $rules = [
                 'feedback' => ['nullable', 'string', 'max:2000'],
                 'answers' => ['required', 'array'],
             ];
 
-            foreach (SatisfactionSurvey::DOSEN_SECTIONS as $section) {
-                foreach (array_keys($section['items']) as $itemKey) {
-                    $rules["answers.{$itemKey}"] = ['required', 'integer', 'min:1', 'max:4'];
-                }
+            foreach ($activeQuestions as $question) {
+                $allowedScores = array_map(
+                    fn (array $opt) => (int) ($opt['score'] ?? 0),
+                    $question->effectiveScaleOptions()
+                );
+                $rules["answers.{$question->question_key}"] = ['required', 'integer', Rule::in($allowedScores)];
             }
 
             $validated = $request->validate($rules);
-            $answers = array_map('intval', $validated['answers']);
+            $answers = [];
+            foreach ($activeQuestions as $question) {
+                $answers[$question->question_key] = (int) $validated['answers'][$question->question_key];
+            }
 
-            $tpKeys = array_keys(SatisfactionSurvey::DOSEN_SECTIONS[0]['items']);
-            $tdKeys = array_keys(SatisfactionSurvey::DOSEN_SECTIONS[1]['items']);
-            $sdmKeys = array_keys(SatisfactionSurvey::DOSEN_SECTIONS[2]['items']);
-
-            $avgOf = static function (array $subsetKeys) use ($answers): int {
-                $vals = array_map(fn ($k) => $answers[$k] ?? 4, $subsetKeys);
-
-                return max(1, min(4, (int) round(array_sum($vals) / count($vals))));
-            };
-
-            $tpAvg = $avgOf($tpKeys);
-            $tdAvg = $avgOf($tdKeys);
-            $sdmAvg = $avgOf($sdmKeys);
+            $avgInt = count($answers) > 0
+                ? max(1, min(4, (int) round(array_sum($answers) / count($answers))))
+                : 4;
 
             $payload = [
                 'survey_year' => $currentYear,
@@ -736,12 +745,14 @@ class TracerStudyController extends Controller
                 'respondent_name' => $user->name,
                 'respondent_identifier' => $user->identifier,
                 'faculty' => 'Fakultas Ilmu Komputer',
-                'respondent_unit' => 'Program Studi Sistem Informasi',
-                'score_reliability' => $tpAvg,
-                'score_responsiveness' => $tdAvg,
-                'score_assurance' => $tpAvg,
-                'score_empathy' => $tdAvg,
-                'score_tangibles' => $sdmAvg,
+                'respondent_unit' => $category === 'dosen'
+                    ? 'Program Studi Sistem Informasi'
+                    : ($user->study_program ?: 'Program Studi Sistem Informasi'),
+                'score_reliability' => $answers['score_reliability'] ?? $avgInt,
+                'score_responsiveness' => $answers['score_responsiveness'] ?? $avgInt,
+                'score_assurance' => $answers['score_assurance'] ?? $avgInt,
+                'score_empathy' => $answers['score_empathy'] ?? $avgInt,
+                'score_tangibles' => $answers['score_tangibles'] ?? $avgInt,
                 'answers' => $answers,
                 'feedback' => $validated['feedback'] ?? null,
                 'submitted_at' => now(),
@@ -761,7 +772,8 @@ class TracerStudyController extends Controller
                 'academic_period_id' => $activePeriod?->id,
                 'respondent_name' => $user->name,
                 'respondent_identifier' => $user->identifier,
-                'respondent_unit' => $user->study_program ?: 'Fasilkom UNSUB',
+                'faculty' => 'Fakultas Ilmu Komputer',
+                'respondent_unit' => $user->study_program ?: 'Program Studi Sistem Informasi',
                 'submitted_at' => now(),
             ]);
         }

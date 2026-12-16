@@ -546,6 +546,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/tracer-study/kuesioner', [App\Http\Controllers\TracerStudyController::class, 'questionnaire'])->name('tracer-study.questionnaire');
     Route::post('/tracer-study/kuesioner', [App\Http\Controllers\TracerStudyController::class, 'submitQuestionnaire'])->name('tracer-study.questionnaire.submit');
     Route::get('/tracer-study/survei-pengguna', [App\Http\Controllers\TracerStudyController::class, 'employerSurveys'])->name('tracer-study.employer-surveys');
+    Route::get('/tracer-study/kelola-survei', [App\Http\Controllers\SatisfactionSurveyQuestionController::class, 'index'])->name('tracer-study.manage-surveys.index');
+    Route::post('/tracer-study/kelola-survei', [App\Http\Controllers\SatisfactionSurveyQuestionController::class, 'store'])->name('tracer-study.manage-surveys.store');
+    Route::post('/tracer-study/kelola-survei/scale', [App\Http\Controllers\SatisfactionSurveyQuestionController::class, 'bulkUpdateScale'])->name('tracer-study.manage-surveys.bulk-scale');
+    Route::put('/tracer-study/kelola-survei/{question}', [App\Http\Controllers\SatisfactionSurveyQuestionController::class, 'update'])->name('tracer-study.manage-surveys.update');
+    Route::patch('/tracer-study/kelola-survei/{question}/toggle', [App\Http\Controllers\SatisfactionSurveyQuestionController::class, 'toggle'])->name('tracer-study.manage-surveys.toggle');
+    Route::delete('/tracer-study/kelola-survei/{question}', [App\Http\Controllers\SatisfactionSurveyQuestionController::class, 'destroy'])->name('tracer-study.manage-surveys.destroy');
     Route::get('/tracer-study/survei-kepuasan/{category}/isi', [App\Http\Controllers\TracerStudyController::class, 'satisfactionForm'])->name('tracer-study.satisfaction.form');
     Route::post('/tracer-study/survei-kepuasan/{category}', [App\Http\Controllers\TracerStudyController::class, 'submitSatisfactionSurvey'])->name('tracer-study.satisfaction.submit');
     Route::delete('/tracer-study/survei-pengguna/{survey}', [App\Http\Controllers\TracerStudyController::class, 'destroyEmployerSurvey'])->name('tracer-study.employer-surveys.destroy');

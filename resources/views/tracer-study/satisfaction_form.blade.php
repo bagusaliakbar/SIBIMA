@@ -37,63 +37,75 @@
             <form action="{{ route('tracer-study.satisfaction.submit', $category) }}" method="POST" class="p-5 sm:p-6 space-y-6">
                 @csrf
 
-                @if($category === 'dosen')
-                    @php
-                        $savedAnswers = old('answers', $existing?->answers ?? []);
-                    @endphp
+                @php
+                    $savedAnswers = old('answers', $existing?->answers ?? []);
+                @endphp
 
-                    {{-- Identitas Dosen (Otomatis dari Akun) --}}
-                    <div class="p-4 rounded-2xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80">
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                            <div>
-                                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Nama Lengkap</p>
-                                <p class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 mt-1">{{ $user->name }}</p>
-                            </div>
-                            <div>
-                                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Fakultas</p>
-                                <p class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 mt-1">Fakultas Ilmu Komputer</p>
-                            </div>
-                            <div>
-                                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Program Studi</p>
-                                <p class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 mt-1">Program Studi Sistem Informasi</p>
-                            </div>
+                {{-- Identitas Responden (Otomatis dari Akun) --}}
+                <div class="p-4 rounded-2xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Nama Lengkap</p>
+                            <p class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 mt-1">{{ $user->name }}</p>
+                        </div>
+                        <div>
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Fakultas</p>
+                            <p class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 mt-1">Fakultas Ilmu Komputer</p>
+                        </div>
+                        <div>
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Program Studi</p>
+                            <p class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 mt-1">Program Studi Sistem Informasi</p>
                         </div>
                     </div>
+                </div>
 
-                    {{-- 3 Bagian Kuesioner UNSUB --}}
-                    @foreach(\App\Models\SatisfactionSurvey::DOSEN_SECTIONS as $secIndex => $section)
-                        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
-                            <div class="px-4 py-3.5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800">
-                                <h2 class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100">
-                                    {{ $secIndex + 1 }}. {{ $section['title'] }}
-                                </h2>
-                            </div>
+                {{-- Pertanyaan Dinamis per Bagian --}}
+                @forelse($questionSections as $sectionTitle => $questions)
+                    @php
+                        $secIndex = $loop->iteration;
+                        $firstScale = $questions->first()?->effectiveScaleOptions() ?? \App\Models\SatisfactionSurveyQuestion::DEFAULT_SCALE_OPTIONS;
+                        $uniformScale = $questions->every(fn ($q) => $q->effectiveScaleOptions() === $firstScale);
+                    @endphp
 
+                    <div class="rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+                        <div class="px-4 py-3.5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800">
+                            <h2 class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100">
+                                {{ $secIndex }}. {{ $sectionTitle }}
+                            </h2>
+                        </div>
+
+                        @if($uniformScale)
                             <div class="overflow-x-auto">
                                 <table class="w-full text-left border-collapse text-xs">
                                     <thead>
                                         <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                                             <th class="px-4 py-3 min-w-[260px]">Aspek / Indikator Penilaian</th>
-                                            @foreach(\App\Models\SatisfactionSurvey::RATING_LABELS as $score => $ratingLabel)
-                                                <th class="px-3 py-3 text-center whitespace-nowrap">{{ $ratingLabel }}</th>
+                                            @foreach($firstScale as $opt)
+                                                <th class="px-3 py-3 text-center whitespace-nowrap">
+                                                    {{ $opt['label'] }}
+                                                    <span class="block text-[10px] font-normal text-slate-400">({{ $opt['score'] }} Poin)</span>
+                                                </th>
                                             @endforeach
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                                        @foreach($section['items'] as $itemKey => $itemLabel)
-                                            @php $currentVal = (int) ($savedAnswers[$itemKey] ?? 0); @endphp
+                                        @foreach($questions as $q)
+                                            @php
+                                                $fallbackScore = $existing?->{$q->question_key} ?? 0;
+                                                $currentVal = (int) ($savedAnswers[$q->question_key] ?? $fallbackScore);
+                                            @endphp
                                             <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
                                                 <td class="px-4 py-3 font-medium text-slate-700 dark:text-slate-200 leading-relaxed">
-                                                    {{ $itemLabel }}
+                                                    {{ $q->question_text }}
                                                 </td>
-                                                @foreach(\App\Models\SatisfactionSurvey::RATING_LABELS as $score => $ratingLabel)
+                                                @foreach($q->effectiveScaleOptions() as $opt)
                                                     <td class="px-3 py-3 text-center">
                                                         <label class="inline-flex items-center justify-center p-1.5 rounded-lg hover:bg-orange-50 dark:hover:bg-orange-950/40 cursor-pointer">
                                                             <input
                                                                 type="radio"
-                                                                name="answers[{{ $itemKey }}]"
-                                                                value="{{ $score }}"
-                                                                @checked($currentVal === $score)
+                                                                name="answers[{{ $q->question_key }}]"
+                                                                value="{{ $opt['score'] }}"
+                                                                @checked($currentVal === (int) $opt['score'])
                                                                 required
                                                                 class="w-4 h-4 text-orange-600 border-slate-300 dark:border-slate-600 focus:ring-orange-500 cursor-pointer"
                                                             >
@@ -105,26 +117,40 @@
                                     </tbody>
                                 </table>
                             </div>
-                        </div>
-                    @endforeach
-                @else
-                    <div class="space-y-3">
-                        @foreach(\App\Models\SatisfactionSurvey::ASPECTS as $col => $label)
-                            @php $currentVal = (int) old($col, $existing?->{$col} ?? 4); @endphp
-                            <div class="p-4 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 flex flex-col md:flex-row md:items-center justify-between gap-3">
-                                <span class="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200">{{ $label }} *</span>
-                                <div class="flex flex-wrap items-center gap-2 shrink-0">
-                                    @foreach(\App\Models\SatisfactionSurvey::RATING_LABELS as $score => $ratingLabel)
-                                        <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200 cursor-pointer">
-                                            <input type="radio" name="{{ $col }}" value="{{ $score }}" @checked($currentVal === $score) required class="text-orange-600 focus:ring-orange-500">
-                                            <span>{{ $ratingLabel }}</span>
-                                        </label>
-                                    @endforeach
-                                </div>
+                        @else
+                            <div class="divide-y divide-slate-100 dark:divide-slate-800">
+                                @foreach($questions as $q)
+                                    @php
+                                        $fallbackScore = $existing?->{$q->question_key} ?? 0;
+                                        $currentVal = (int) ($savedAnswers[$q->question_key] ?? $fallbackScore);
+                                    @endphp
+                                    <div class="p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                                        <span class="text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200">{{ $q->question_text }} *</span>
+                                        <div class="flex flex-wrap items-center gap-2 shrink-0">
+                                            @foreach($q->effectiveScaleOptions() as $opt)
+                                                <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200 cursor-pointer">
+                                                    <input
+                                                        type="radio"
+                                                        name="answers[{{ $q->question_key }}]"
+                                                        value="{{ $opt['score'] }}"
+                                                        @checked($currentVal === (int) $opt['score'])
+                                                        required
+                                                        class="text-orange-600 focus:ring-orange-500"
+                                                    >
+                                                    <span>{{ $opt['label'] }} ({{ $opt['score'] }})</span>
+                                                </label>
+                                            @endforeach
+                                        </div>
+                                    </div>
+                                @endforeach
                             </div>
-                        @endforeach
+                        @endif
                     </div>
-                @endif
+                @empty
+                    <div class="p-6 rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 text-center text-xs text-slate-500 dark:text-slate-400">
+                        Belum ada pertanyaan aktif pada instrumen survei ini.
+                    </div>
+                @endforelse
 
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Saran / Masukan Perbaikan Layanan</label>

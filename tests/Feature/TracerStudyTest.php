@@ -6,6 +6,7 @@ use App\Models\AcademicPeriod;
 use App\Models\AlumniProfile;
 use App\Models\EmployerSatisfactionSurvey;
 use App\Models\SatisfactionSurvey;
+use App\Models\SatisfactionSurveyQuestion;
 use App\Models\TracerStudyResponse;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -385,6 +386,72 @@ class TracerStudyTest extends TestCase
         $this->assertDatabaseHas('tracer_study_responses', [
             'nim' => 'D1A200999',
             'academic_period_id' => $genap->id,
+        ]);
+    }
+
+    public function test_admin_and_kaprodi_can_manage_dynamic_survey_questions_and_points(): void
+    {
+        $dosen = $this->createUser('dosen');
+        $mahasiswa = $this->createUser('mahasiswa');
+        $kaprodi = $this->createUser('kaprodi');
+
+        $this->actingAs($dosen)->get('/tracer-study/kelola-survei')->assertForbidden();
+        $this->actingAs($mahasiswa)->get('/tracer-study/kelola-survei')->assertForbidden();
+
+        $this->actingAs($kaprodi)
+            ->get('/tracer-study/kelola-survei?category=mahasiswa')
+            ->assertOk()
+            ->assertSee('Kelola Survei Kepuasan');
+
+        $this->actingAs($kaprodi)
+            ->post('/tracer-study/kelola-survei', [
+                'category' => 'mahasiswa',
+                'section_title' => 'LAYANAN DIGITAL KAMPUS',
+                'question_text' => 'Kemudahan akses SIBIMA dan KRS online',
+                'sort_order' => 6,
+                'scale_scores' => [5, 4, 3, 2, 1],
+                'scale_labels' => ['Sangat Setuju', 'Setuju', 'Netral', 'Tidak Setuju', 'Sangat Tidak Setuju'],
+            ])
+            ->assertRedirect('/tracer-study/kelola-survei?category=mahasiswa');
+
+        $created = SatisfactionSurveyQuestion::where('category', 'mahasiswa')
+            ->where('question_text', 'Kemudahan akses SIBIMA dan KRS online')
+            ->firstOrFail();
+
+        $this->actingAs($kaprodi)
+            ->put('/tracer-study/kelola-survei/' . $created->id, [
+                'section_title' => 'LAYANAN DIGITAL KAMPUS',
+                'question_text' => 'Kemudahan akses SIBIMA versi terbaru',
+                'sort_order' => 6,
+                'is_active' => 1,
+                'scale_scores' => [5, 4, 3, 2, 1],
+                'scale_labels' => ['Sangat Setuju', 'Setuju', 'Netral', 'Tidak Setuju', 'Sangat Tidak Setuju'],
+            ])
+            ->assertRedirect('/tracer-study/kelola-survei?category=mahasiswa');
+
+        $this->actingAs($mahasiswa)
+            ->get('/tracer-study/survei-kepuasan/mahasiswa/isi')
+            ->assertOk()
+            ->assertSee('Kemudahan akses SIBIMA versi terbaru')
+            ->assertSee('Sangat Setuju (5)');
+
+        $allQuestions = SatisfactionSurveyQuestion::groupedActiveForCategory('mahasiswa')->flatten(1);
+        $answers = [];
+        foreach ($allQuestions as $q) {
+            $answers[$q->question_key] = $q->id === $created->id ? 5 : 4;
+        }
+
+        $this->actingAs($mahasiswa)
+            ->post('/tracer-study/survei-kepuasan/mahasiswa', [
+                'answers' => $answers,
+                'feedback' => 'Pertanyaan dinamis berfungsi baik.',
+            ])
+            ->assertRedirect('/tracer-study/survei-pengguna');
+
+        $this->assertDatabaseHas('satisfaction_surveys', [
+            'category' => 'mahasiswa',
+            'user_id' => $mahasiswa->id,
+            'feedback' => 'Pertanyaan dinamis berfungsi baik.',
         ]);
     }
 }
