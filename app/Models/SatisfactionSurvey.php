@@ -71,6 +71,36 @@ class SatisfactionSurvey extends Model
         'mhs_kewirausahaan' => 'Layanan kewirausahaan.',
     ];
 
+    public const TENDIK_SECTIONS = [
+        [
+            'title' => 'SEGI TATA PAMONG, TATA KELOLA, DAN KEPEMIMPINAN',
+            'items' => [
+                'tp_kredibilitas' => 'Kredibilitas - dapat dipercaya, amanah, profesional dan menjunjung tinggi aturan & etika',
+                'tp_transparansi' => 'Transparansi - terbuka dalam mengelola perguruan tinggi',
+                'tp_responsibilitas' => 'Responsibilitas - bertanggungjawab atas kinerjanya',
+                'tp_akuntabilitas' => 'Akuntabilitas - manajemen mempertanggungjawabkan kinerjanya kepada para pemangku kepentingan',
+                'tp_fairness' => 'Fairness - adil dalam setiap keputusan yang dibuatnya',
+                'tp_perencanaan' => 'Perencanaan - menetapkan tujuan, strategi, dan anggaran untuk perguruan tinggi di tahun-tahun mendatang',
+                'tp_implementasi' => 'Implementasi - rencana strategis dan rencana operasional dilaksanakan setiap tahun',
+                'tp_pengendalian' => 'Pengendalian - implementasi rencana dievaluasi sehingga tujuan tercapai, strategi efektif, dan anggaran terserap',
+                'tp_gaya_memimpin' => 'Gaya memimpinnya',
+                'tp_gaya_komunikasi' => 'Gaya komunikasinya',
+                'tp_gaya_interaksi' => 'Gaya interaksinya',
+            ],
+        ],
+        [
+            'title' => 'SEGI KEBIJAKAN SDM, KETERSEDIAAN SARANA-PRASARANA (TERMASUK IT), KEBIJAKAN KEUANGAN, DAN KESEJAHTERAAN PEGAWAI',
+            'items' => [
+                'sdm_kepegawaian' => 'Kebijakan kepegawaian (SDM)',
+                'sdm_kecukupan_sarpras' => 'Kecukupan sarana-prasarana',
+                'sdm_akses_sarpras' => 'Kemudahan akses sarana-prasarana',
+                'sdm_kualitas_sarpras' => 'Kualitas sarana-prasarana',
+                'sdm_keuangan' => 'Kebijakan Keuangan',
+                'sdm_kesejahteraan' => 'Kesejahteraan Pegawai',
+            ],
+        ],
+    ];
+
     public const MAHASISWA_PENDIDIKAN_SECTIONS = [
         [
             'title' => 'I. Keandalan (Reliability)',

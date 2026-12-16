@@ -868,8 +868,10 @@ class TracerStudyController extends Controller
         }
 
         $meta = SatisfactionSurvey::CATEGORIES[$category];
+        $activePeriod = AcademicPeriod::active();
+        $questionSections = SatisfactionSurveyQuestion::groupedActiveForCategory($category);
 
-        return view('tracer-study.public_category_form', compact('category', 'meta'));
+        return view('tracer-study.public_category_form', compact('category', 'meta', 'activePeriod', 'questionSections'));
     }
 
     public function submitPublicCategorySurvey(Request $request, string $category)
@@ -878,19 +880,64 @@ class TracerStudyController extends Controller
             abort(404);
         }
 
-        $validated = $request->validate([
-            'respondent_name' => ['required', 'string', 'max:180'],
-            'respondent_identifier' => ['nullable', 'string', 'max:80'],
-            'respondent_unit' => ['required', 'string', 'max:150'],
-            'score_reliability' => ['required', 'integer', 'min:1', 'max:4'],
-            'score_responsiveness' => ['required', 'integer', 'min:1', 'max:4'],
-            'score_assurance' => ['required', 'integer', 'min:1', 'max:4'],
-            'score_empathy' => ['required', 'integer', 'min:1', 'max:4'],
-            'score_tangibles' => ['required', 'integer', 'min:1', 'max:4'],
-            'feedback' => ['nullable', 'string', 'max:2000'],
-        ]);
+        $activeQuestions = SatisfactionSurveyQuestion::groupedActiveForCategory($category)->flatten(1);
 
-        SatisfactionSurvey::create(array_merge($validated, [
+        if ($request->has('answers')) {
+            $rules = [
+                'respondent_name' => ['required', 'string', 'max:180'],
+                'respondent_identifier' => ['nullable', 'string', 'max:80'],
+                'respondent_unit' => ['required', 'string', 'max:150'],
+                'feedback' => ['nullable', 'string', 'max:2000'],
+                'answers' => ['required', 'array'],
+            ];
+
+            foreach ($activeQuestions as $question) {
+                $allowedScores = array_map(
+                    fn (array $opt) => (int) ($opt['score'] ?? 0),
+                    $question->effectiveScaleOptions()
+                );
+                $rules["answers.{$question->question_key}"] = ['required', 'integer', Rule::in($allowedScores)];
+            }
+
+            $validated = $request->validate($rules);
+            $answers = [];
+            foreach ($activeQuestions as $question) {
+                $answers[$question->question_key] = (int) $validated['answers'][$question->question_key];
+            }
+
+            $avgInt = count($answers) > 0
+                ? max(1, min(4, (int) round(array_sum($answers) / count($answers))))
+                : 4;
+
+            $payload = [
+                'respondent_name' => $validated['respondent_name'],
+                'respondent_identifier' => $validated['respondent_identifier'] ?? null,
+                'faculty' => 'Fakultas Ilmu Komputer',
+                'respondent_unit' => $validated['respondent_unit'],
+                'score_reliability' => $answers['score_reliability'] ?? $avgInt,
+                'score_responsiveness' => $answers['score_responsiveness'] ?? $avgInt,
+                'score_assurance' => $answers['score_assurance'] ?? $avgInt,
+                'score_empathy' => $answers['score_empathy'] ?? $avgInt,
+                'score_tangibles' => $answers['score_tangibles'] ?? $avgInt,
+                'answers' => $answers,
+                'feedback' => $validated['feedback'] ?? null,
+            ];
+        } else {
+            $payload = $request->validate([
+                'respondent_name' => ['required', 'string', 'max:180'],
+                'respondent_identifier' => ['nullable', 'string', 'max:80'],
+                'respondent_unit' => ['required', 'string', 'max:150'],
+                'score_reliability' => ['required', 'integer', 'min:1', 'max:4'],
+                'score_responsiveness' => ['required', 'integer', 'min:1', 'max:4'],
+                'score_assurance' => ['required', 'integer', 'min:1', 'max:4'],
+                'score_empathy' => ['required', 'integer', 'min:1', 'max:4'],
+                'score_tangibles' => ['required', 'integer', 'min:1', 'max:4'],
+                'feedback' => ['nullable', 'string', 'max:2000'],
+            ]);
+            $payload['faculty'] = 'Fakultas Ilmu Komputer';
+        }
+
+        SatisfactionSurvey::create(array_merge($payload, [
             'category' => $category,
             'survey_year' => (int) date('Y'),
             'academic_period_id' => AcademicPeriod::active()?->id,

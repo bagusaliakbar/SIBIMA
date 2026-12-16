@@ -113,6 +113,24 @@ class SatisfactionSurveyQuestion extends Model
             return;
         }
 
+        if ($category === 'tendik') {
+            foreach (SatisfactionSurvey::TENDIK_SECTIONS as $section) {
+                foreach ($section['items'] as $key => $text) {
+                    self::create([
+                        'category' => 'tendik',
+                        'section_title' => $section['title'],
+                        'question_key' => $key,
+                        'question_text' => $text,
+                        'scale_options' => self::DEFAULT_SCALE_OPTIONS,
+                        'sort_order' => $order++,
+                        'is_active' => true,
+                    ]);
+                }
+            }
+
+            return;
+        }
+
         if ($category === 'pengguna_lulusan') {
             foreach (EmployerSatisfactionSurvey::ASPECTS as $key => $text) {
                 self::create([

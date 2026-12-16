@@ -628,4 +628,44 @@ class TracerStudyTest extends TestCase
             ->assertSee('Sudah Mengisi (1)')
             ->assertSee('Belum Mengisi (0)');
     }
+
+    public function test_public_tendik_survey_uses_dynamic_17_questions_and_saves_answers(): void
+    {
+        $kaprodi = $this->createUser('kaprodi');
+
+        $this->get('/survei-kepuasan/tendik')
+            ->assertOk()
+            ->assertSee('SEGI TATA PAMONG, TATA KELOLA, DAN KEPEMIMPINAN')
+            ->assertSee('Kebijakan kepegawaian (SDM)')
+            ->assertSee('Kesejahteraan Pegawai');
+
+        $questions = SatisfactionSurveyQuestion::groupedActiveForCategory('tendik')->flatten(1);
+        $this->assertCount(17, $questions);
+
+        $answers = [];
+        foreach ($questions as $q) {
+            $answers[$q->question_key] = 4;
+        }
+
+        $this->post('/survei-kepuasan/tendik', [
+            'respondent_name' => 'Staf Akademik Fasilkom',
+            'respondent_unit' => 'Subbagian Akademik',
+            'respondent_identifier' => '198901012015041001',
+            'answers' => $answers,
+            'feedback' => 'Sarana IT sudah sangat memadai.',
+        ])->assertRedirect('/survei-kepuasan/tendik');
+
+        $this->assertDatabaseHas('satisfaction_surveys', [
+            'category' => 'tendik',
+            'respondent_name' => 'Staf Akademik Fasilkom',
+            'respondent_unit' => 'Subbagian Akademik',
+            'feedback' => 'Sarana IT sudah sangat memadai.',
+        ]);
+
+        $this->actingAs($kaprodi)
+            ->get('/tracer-study/kelola-survei?category=tendik')
+            ->assertOk()
+            ->assertSee('Kesejahteraan Pegawai')
+            ->assertSee('Kebijakan kepegawaian (SDM)');
+    }
 }

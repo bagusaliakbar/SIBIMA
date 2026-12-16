@@ -4,27 +4,53 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $meta['title'] }} - Fasilkom UNSUB</title>
+    <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen py-8 px-4">
-    <div class="max-w-3xl mx-auto space-y-6">
-        <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex items-center gap-4">
+<body class="bg-slate-50 text-slate-800 min-h-screen py-6 sm:py-8 px-4">
+    @php
+        $savedAnswers = old('answers', []);
+        $allQuestions = $questionSections->flatten(1);
+        $initialAnswers = [];
+        foreach ($allQuestions as $qItem) {
+            $val = $savedAnswers[$qItem->question_key] ?? null;
+            $initialAnswers[$qItem->question_key] = ($val !== null && (int) $val > 0)
+                ? (string) (int) $val
+                : '';
+        }
+        $totalQuestions = $allQuestions->count();
+    @endphp
+
+    <div class="max-w-5xl mx-auto space-y-5 sm:space-y-6">
+        {{-- Header Card --}}
+        <section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center gap-4">
             <img src="{{ asset('logo_unsub.png') }}" alt="Logo UNSUB" class="w-12 h-12 object-contain shrink-0">
-            <div>
-                <p class="text-xs font-bold uppercase tracking-wider text-orange-600">Fasilkom Universitas Subang &middot; {{ $meta['target_label'] }}</p>
-                <h1 class="text-lg sm:text-xl font-bold text-slate-800">{{ $meta['title'] }}</h1>
-                <p class="text-xs text-slate-500 mt-0.5">{{ $meta['description'] }}</p>
+            <div class="space-y-1.5">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                        {{ $meta['target_label'] }}
+                    </span>
+                    @if($activePeriod ?? null)
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                            Periode: {{ $activePeriod->name }}
+                        </span>
+                    @endif
+                </div>
+                <h1 class="text-base sm:text-xl font-bold text-slate-800 leading-snug">{{ $meta['title'] }}</h1>
+                <p class="text-xs text-slate-500 leading-relaxed">{{ $meta['description'] }}</p>
             </div>
-        </div>
+        </section>
 
         @if(session('success'))
-            <div class="rounded-2xl bg-emerald-50 border border-emerald-200 px-5 py-4 text-sm text-emerald-800 font-medium">
-                {{ session('success') }}
+            <div class="rounded-2xl bg-emerald-50 border border-emerald-200 px-5 py-4 text-sm text-emerald-800 font-medium flex items-center gap-2.5">
+                <svg class="w-5 h-5 shrink-0 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <span>{{ session('success') }}</span>
             </div>
         @endif
 
         @if($errors->any())
             <div class="rounded-2xl bg-rose-50 border border-rose-200 px-5 py-4 text-xs text-rose-800">
+                <p class="font-semibold mb-1">Mohon lengkapi seluruh data dan butir penilaian berikut:</p>
                 <ul class="list-disc list-inside space-y-0.5">
                     @foreach($errors->all() as $error)
                         <li>{{ $error }}</li>
@@ -33,45 +59,157 @@
             </div>
         @endif
 
-        <form action="{{ route('tracer-study.satisfaction.public.submit', $category) }}" method="POST" class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-6">
+        <form
+            action="{{ route('tracer-study.satisfaction.public.submit', $category) }}"
+            method="POST"
+            class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm space-y-5 sm:space-y-6"
+            x-data="{
+                answers: @js((object) $initialAnswers),
+                total: {{ $totalQuestions }},
+                answeredCount() {
+                    return Object.values(this.answers).filter(v => v !== null && v !== '' && Number(v) > 0).length;
+                },
+                progressPct() {
+                    return this.total > 0 ? Math.round((this.answeredCount() / this.total) * 100) : 0;
+                }
+            }"
+        >
             @csrf
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap *</label>
-                    <input type="text" name="respondent_name" value="{{ old('respondent_name') }}" required class="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs">
+            {{-- Identitas Responden --}}
+            <div class="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-3 border-b border-slate-200/80">
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Fakultas</p>
+                        <p class="text-xs sm:text-sm font-bold text-slate-800 mt-0.5">Fakultas Ilmu Komputer</p>
+                    </div>
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Program Studi</p>
+                        <p class="text-xs sm:text-sm font-bold text-slate-800 mt-0.5">Program Studi Sistem Informasi</p>
+                    </div>
                 </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">{{ $category === 'tendik' ? 'NIP / Jabatan' : 'Instansi / Perusahaan' }} *</label>
-                    <input type="text" name="respondent_unit" value="{{ old('respondent_unit') }}" required class="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs">
-                </div>
-                <div class="sm:col-span-2">
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">No. Identitas / Kontak (Opsional)</label>
-                    <input type="text" name="respondent_identifier" value="{{ old('respondent_identifier') }}" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs">
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap *</label>
+                        <input type="text" name="respondent_name" value="{{ old('respondent_name') }}" required placeholder="Nama lengkap Anda" class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-800">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">{{ $category === 'tendik' ? 'Unit Kerja / Jabatan' : 'Instansi / Perusahaan' }} *</label>
+                        <input type="text" name="respondent_unit" value="{{ old('respondent_unit', $category === 'tendik' ? 'Tenaga Kependidikan Fasilkom' : '') }}" required class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-800">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">{{ $category === 'tendik' ? 'NIP / NIK (Opsional)' : 'No. Identitas / Kontak (Opsional)' }}</label>
+                        <input type="text" name="respondent_identifier" value="{{ old('respondent_identifier') }}" class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-800">
+                    </div>
                 </div>
             </div>
 
-            <div class="space-y-3">
-                <h2 class="text-sm font-bold text-slate-800 border-b border-slate-100 pb-2">Penilaian Kualitas Layanan Manajemen</h2>
-                @foreach(\App\Models\SatisfactionSurvey::ASPECTS as $col => $label)
-                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <span class="text-xs font-semibold text-slate-800">{{ $label }} *</span>
-                        <select name="{{ $col }}" required class="h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs text-slate-700">
-                            @foreach(\App\Models\SatisfactionSurvey::RATING_LABELS as $score => $ratingLabel)
-                                <option value="{{ $score }}" @selected((int) old($col, 4) === $score)>{{ $score }} - {{ $ratingLabel }}</option>
-                            @endforeach
-                        </select>
+            {{-- Sticky Progress Strip --}}
+            @if($totalQuestions > 0)
+                <div class="sticky top-3 z-10 rounded-2xl bg-white/95 backdrop-blur-sm border border-slate-200 px-4 py-3 shadow-sm space-y-2">
+                    <div class="flex items-center justify-between gap-2 text-xs">
+                        <span class="font-semibold text-slate-700">
+                            Progres Pengisian:
+                            <strong class="text-orange-600" x-text="answeredCount()"></strong> / {{ $totalQuestions }} butir
+                        </span>
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-orange-50 text-orange-700 border border-orange-200"
+                              x-text="progressPct() + '%'"></span>
                     </div>
-                @endforeach
-            </div>
+                    <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                        <div class="h-full rounded-full bg-orange-600 transition-all duration-200" :style="'width: ' + progressPct() + '%'"></div>
+                    </div>
+                </div>
+            @endif
+
+            {{-- Pertanyaan Dinamis per Bagian --}}
+            @forelse($questionSections as $sectionTitle => $questions)
+                @php
+                    $secIndex = $loop->iteration;
+                    $firstScale = $questions->first()?->effectiveScaleOptions() ?? \App\Models\SatisfactionSurveyQuestion::DEFAULT_SCALE_OPTIONS;
+                    $uniformScale = $questions->every(fn ($q) => $q->effectiveScaleOptions() === $firstScale);
+                @endphp
+
+                <div class="rounded-2xl border border-slate-200 overflow-hidden">
+                    <div class="px-4 sm:px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+                        <h2 class="text-xs sm:text-sm font-bold text-slate-800">
+                            {{ $secIndex }}. {{ $sectionTitle }}
+                        </h2>
+                        <span class="text-[11px] font-semibold text-slate-500 shrink-0">{{ $questions->count() }} butir</span>
+                    </div>
+
+                    @if($uniformScale)
+                        <div class="hidden md:grid md:grid-cols-[minmax(0,1fr)_auto] md:items-center gap-4 px-5 py-3 border-b border-slate-200 bg-slate-50/40 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                            <span>Aspek / Indikator Penilaian</span>
+                            <div class="flex items-center gap-2 shrink-0">
+                                @foreach($firstScale as $opt)
+                                    <div class="w-[5.75rem] text-center leading-tight">
+                                        {{ $opt['label'] }}
+                                        <span class="block text-[10px] font-normal text-slate-400">({{ $opt['score'] }} Poin)</span>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
+
+                    <div class="divide-y divide-slate-100">
+                        @foreach($questions as $q)
+                            @php
+                                $currentVal = (int) ($savedAnswers[$q->question_key] ?? 0);
+                                $options = $q->effectiveScaleOptions();
+                            @endphp
+
+                            <div class="p-4 sm:px-5 sm:py-3.5 {{ $uniformScale ? 'grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto] md:items-center gap-3 md:gap-4' : 'flex flex-col gap-3' }} hover:bg-slate-50/50">
+                                <div class="flex items-start gap-2.5">
+                                    <span class="w-6 h-6 rounded-lg bg-slate-100 text-[11px] font-bold text-slate-600 inline-flex items-center justify-center shrink-0 mt-0.5">
+                                        {{ $loop->iteration }}
+                                    </span>
+                                    <p class="text-xs sm:text-sm font-medium text-slate-800 leading-relaxed">
+                                        {{ $q->question_text }} <span class="text-rose-500">*</span>
+                                    </p>
+                                </div>
+
+                                <div class="{{ $uniformScale ? 'grid grid-cols-2 gap-2 md:flex md:items-center md:gap-2 shrink-0' : 'flex flex-wrap items-center gap-2' }}">
+                                    @foreach($options as $opt)
+                                        <label
+                                            class="min-h-[44px] md:min-h-0 px-3 py-2 {{ $uniformScale ? 'md:w-[5.75rem] md:px-2 md:py-2 md:justify-center' : '' }} rounded-xl border text-xs font-medium inline-flex items-center gap-2 transition cursor-pointer select-none"
+                                            :class="String(answers[@js($q->question_key)] || '') === '{{ $opt['score'] }}'
+                                                ? 'border-orange-500 bg-orange-50/90 text-orange-900 ring-1 ring-orange-500/20'
+                                                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'"
+                                        >
+                                            <input
+                                                type="radio"
+                                                name="answers[{{ $q->question_key }}]"
+                                                value="{{ $opt['score'] }}"
+                                                @checked($currentVal === (int) $opt['score'])
+                                                @change="answers[@js($q->question_key)] = '{{ $opt['score'] }}'"
+                                                required
+                                                class="w-4 h-4 text-orange-600 border-slate-300 focus:ring-orange-500 shrink-0 cursor-pointer"
+                                            >
+                                            <span class="leading-tight {{ $uniformScale ? 'md:hidden' : '' }}">
+                                                {{ $opt['label'] }}
+                                                <span class="block text-[10px] text-slate-400 font-normal">({{ $opt['score'] }} Poin)</span>
+                                            </span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @empty
+                <div class="p-6 rounded-2xl border border-dashed border-slate-200 text-center text-xs text-slate-500">
+                    Belum ada pertanyaan aktif pada instrumen survei ini.
+                </div>
+            @endforelse
 
             <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Saran / Masukan</label>
-                <textarea name="feedback" rows="3" class="w-full p-3 rounded-xl border border-slate-200 text-xs">{{ old('feedback') }}</textarea>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Saran / Masukan</label>
+                <textarea name="feedback" rows="3" placeholder="Tuliskan masukan Anda untuk peningkatan layanan manajemen fakultas..." class="w-full p-3 rounded-xl border border-slate-200 text-xs text-slate-800">{{ old('feedback') }}</textarea>
             </div>
 
-            <div class="flex justify-end">
-                <button type="submit" class="h-11 px-6 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">
+            <div class="pt-3 border-t border-slate-100 flex justify-end">
+                <button type="submit" class="w-full sm:w-auto h-11 px-6 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">
                     Kirim Penilaian Survei
                 </button>
             </div>
