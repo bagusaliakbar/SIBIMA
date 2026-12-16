@@ -61,7 +61,7 @@ class TracerStudyTest extends TestCase
         $this->actingAs($dosen)
             ->get('/tracer-study/survei-pengguna')
             ->assertOk()
-            ->assertSee('Survei Kepuasan Mahasiswa Terhadap Manajemen')
+            ->assertSee('Survei Kepuasan Mahasiswa Terhadap Manajemen dari Segi Layanan Kemahasiswaan')
             ->assertSee('Survei Kepuasan Dosen Terhadap Layanan Manajemen Fakultas')
             ->assertSee('Survei Kepuasan Pengguna Lulusan Terhadap Manajemen Fakultas')
             ->assertDontSee('Rekap Tracer Study');
@@ -432,6 +432,7 @@ class TracerStudyTest extends TestCase
         $this->actingAs($mahasiswa)
             ->get('/tracer-study/survei-kepuasan/mahasiswa/isi')
             ->assertOk()
+            ->assertSee('Layanan bimbingan dan konseling.')
             ->assertSee('Kemudahan akses SIBIMA versi terbaru')
             ->assertSee('Sangat Setuju')
             ->assertSee('(5 Poin)');

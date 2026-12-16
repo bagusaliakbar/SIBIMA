@@ -13,9 +13,9 @@ class SatisfactionSurvey extends Model
     public const CATEGORIES = [
         'mahasiswa' => [
             'number' => 1,
-            'title' => 'Survei Kepuasan Mahasiswa Terhadap Manajemen',
+            'title' => 'Survei Kepuasan Mahasiswa Terhadap Manajemen dari Segi Layanan Kemahasiswaan',
             'target_label' => 'Mahasiswa Aktif',
-            'description' => 'Evaluasi kualitas layanan akademik, administrasi, dan fasilitas manajemen fakultas oleh mahasiswa aktif.',
+            'description' => 'Evaluasi kepuasan mahasiswa aktif terhadap kualitas layanan kemahasiswaan (bimbingan konseling, minat bakat, karir, beasiswa, kesehatan, dan kewirausahaan).',
         ],
         'dosen' => [
             'number' => 2,
@@ -47,6 +47,15 @@ class SatisfactionSurvey extends Model
             'target_label' => 'Pengguna Lulusan',
             'description' => 'Penilaian instansi/perusahaan pengguna lulusan terhadap kualitas kompetensi alumni & koordinasi fakultas.',
         ],
+    ];
+
+    public const MAHASISWA_ITEMS = [
+        'mhs_bimbingan_konseling' => 'Layanan bimbingan dan konseling.',
+        'mhs_penalaran_minat_bakat' => 'Layanan penalaran, minat dan bakat.',
+        'mhs_bimbingan_karir' => 'Layanan bimbingan karir.',
+        'mhs_beasiswa' => 'Layanan beasiswa.',
+        'mhs_kesehatan' => 'Layanan kesehatan.',
+        'mhs_kewirausahaan' => 'Layanan kewirausahaan.',
     ];
 
     public const ASPECTS = [
