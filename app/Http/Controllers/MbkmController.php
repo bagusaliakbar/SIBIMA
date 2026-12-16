@@ -499,6 +499,8 @@ class MbkmController extends Controller
             'mitraUser:id,name,email',
             'reviewer:id,name',
             'logbooks.reviewer:id,name',
+            'logbooks.supervisor1Reviewer:id,name',
+            'logbooks.supervisor2Reviewer:id,name',
             'conversions.approver:id,name',
         ]);
 
@@ -735,17 +737,59 @@ class MbkmController extends Controller
         $validated = $request->validate([
             'status' => ['required', Rule::in([MbkmLogbook::STATUS_APPROVED, MbkmLogbook::STATUS_REVISION])],
             'reviewer_notes' => ['nullable', 'string', 'max:1500'],
+            'validator_slot' => ['nullable', Rule::in(['p1', 'p2', 'both'])],
         ]);
 
-        $logbook->update([
-            'status' => $validated['status'],
-            'reviewer_notes' => $validated['reviewer_notes'] ?? null,
-            'reviewed_by' => $user->id,
-            'reviewed_at' => now(),
-        ]);
+        $isSup1 = (int) $registration->supervisor_id === (int) $user->id;
+        $isSup2 = (int) $registration->supervisor2_id === (int) $user->id
+            || (int) $registration->mitra_user_id === (int) $user->id;
+        $isManager = in_array($user->role, ['admin', 'kaprodi'], true);
+
+        if ($isSup1 && ! $isSup2 && ! $isManager) {
+            $slot = 'p1';
+        } elseif ($isSup2 && ! $isSup1 && ! $isManager) {
+            $slot = 'p2';
+        } else {
+            $slot = $validated['validator_slot'] ?? 'both';
+        }
+
+        $notes = $validated['reviewer_notes'] ?? null;
+        $now = now();
+
+        if (in_array($slot, ['p1', 'both'], true)) {
+            $logbook->supervisor1_status = $validated['status'];
+            $logbook->supervisor1_notes = $notes;
+            $logbook->supervisor1_reviewed_by = $user->id;
+            $logbook->supervisor1_reviewed_at = $now;
+        }
+
+        if (in_array($slot, ['p2', 'both'], true)) {
+            $logbook->supervisor2_status = $validated['status'];
+            $logbook->supervisor2_notes = $notes;
+            $logbook->supervisor2_reviewed_by = $user->id;
+            $logbook->supervisor2_reviewed_at = $now;
+        }
+
+        $logbook->reviewer_notes = $notes;
+        $logbook->reviewed_by = $user->id;
+        $logbook->reviewed_at = $now;
+        $finalStatus = $logbook->syncAggregateStatus($registration);
+        $logbook->save();
+
+        $slotLabel = match ($slot) {
+            'p1' => 'Pembimbing 1',
+            'p2' => 'Pembimbing 2',
+            default => 'Pembimbing 1 & 2',
+        };
+
+        $msg = match ($finalStatus) {
+            MbkmLogbook::STATUS_APPROVED => "Validasi {$slotLabel} tersimpan. Logbook telah disetujui lengkap.",
+            MbkmLogbook::STATUS_REVISION => "Catatan revisi dari {$slotLabel} berhasil disimpan.",
+            default => "Validasi {$slotLabel} berhasil disimpan. Menunggu validasi pembimbing lainnya.",
+        };
 
         return redirect()->route('mbkm.registrations.show', $registration)
-            ->with('success', 'Status validasi logbook berhasil diperbarui.');
+            ->with('success', $msg);
     }
 
     public function submitFinal(Request $request, MbkmRegistration $registration): RedirectResponse

@@ -467,17 +467,71 @@
                                 </div>
                             @endif
 
-                            @if($log->reviewer_notes)
-                                <p class="text-[11px] text-slate-500 dark:text-slate-400">Catatan pembimbing ({{ $log->reviewer?->name }}): {{ $log->reviewer_notes }}</p>
-                            @endif
+                            @php
+                                $hasSup2 = (bool) ($registration->supervisor2_id || $registration->mitra_user_id);
+                                $s1Status = $log->supervisor1_status ?: \App\Models\MbkmLogbook::STATUS_PENDING;
+                                $s2Status = $log->supervisor2_status ?: \App\Models\MbkmLogbook::STATUS_PENDING;
+                                $isSup1User = (int) $registration->supervisor_id === (int) $user->id;
+                                $isSup2User = (int) $registration->supervisor2_id === (int) $user->id || (int) $registration->mitra_user_id === (int) $user->id;
+                                $canReviewLogbook = $isManager || $isSup1User || $isSup2User;
+                                $needsOwnReview = ($isManager && $log->status !== \App\Models\MbkmLogbook::STATUS_APPROVED)
+                                    || ($isSup1User && $s1Status !== \App\Models\MbkmLogbook::STATUS_APPROVED)
+                                    || ($isSup2User && $s2Status !== \App\Models\MbkmLogbook::STATUS_APPROVED);
+                            @endphp
 
-                            @if(in_array($user->role, ['admin', 'kaprodi', 'dosen', 'mitra'], true) && $log->status !== \App\Models\MbkmLogbook::STATUS_APPROVED)
-                                <form action="{{ route('mbkm.logbooks.review', $log) }}" method="POST" class="flex flex-wrap items-center gap-2 pt-2">
+                            {{-- Status Validasi Pembimbing 1 & Pembimbing 2 --}}
+                            <div class="grid grid-cols-1 {{ $hasSup2 ? 'sm:grid-cols-2' : '' }} gap-2 pt-1">
+                                <div class="rounded-xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 px-3 py-2 flex items-start justify-between gap-2">
+                                    <div class="min-w-0">
+                                        <p class="text-[11px] font-bold text-slate-700 dark:text-slate-200">
+                                            Pembimbing 1
+                                            @if($registration->supervisor)
+                                                <span class="font-medium text-slate-500 dark:text-slate-400">&middot; {{ $registration->supervisor->name }}</span>
+                                            @endif
+                                        </p>
+                                        @if($log->supervisor1_notes)
+                                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{{ $log->supervisor1_notes }}</p>
+                                        @endif
+                                    </div>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 {{ $s1Status === 'approved' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : ($s1Status === 'revision' ? 'bg-rose-50 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60' : 'bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60') }}">
+                                        {{ $s1Status === 'approved' ? 'Disetujui' : ($s1Status === 'revision' ? 'Revisi' : 'Menunggu') }}
+                                    </span>
+                                </div>
+
+                                @if($hasSup2)
+                                    <div class="rounded-xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 px-3 py-2 flex items-start justify-between gap-2">
+                                        <div class="min-w-0">
+                                            <p class="text-[11px] font-bold text-slate-700 dark:text-slate-200">
+                                                Pembimbing 2
+                                                @if($registration->supervisor2 || $registration->mitraUser)
+                                                    <span class="font-medium text-slate-500 dark:text-slate-400">&middot; {{ $registration->supervisor2?->name ?? $registration->mitraUser?->name }}</span>
+                                                @endif
+                                            </p>
+                                            @if($log->supervisor2_notes)
+                                                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{{ $log->supervisor2_notes }}</p>
+                                            @endif
+                                        </div>
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 {{ $s2Status === 'approved' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : ($s2Status === 'revision' ? 'bg-rose-50 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60' : 'bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60') }}">
+                                            {{ $s2Status === 'approved' ? 'Disetujui' : ($s2Status === 'revision' ? 'Revisi' : 'Menunggu') }}
+                                        </span>
+                                    </div>
+                                @endif
+                            </div>
+
+                            @if($canReviewLogbook && $needsOwnReview)
+                                <form action="{{ route('mbkm.logbooks.review', $log) }}" method="POST" class="flex flex-wrap items-center gap-2 pt-1">
                                     @csrf
-                                    <input type="text" name="reviewer_notes" value="{{ $log->reviewer_notes }}" placeholder="Catatan validasi (opsional)..."
+                                    @if($isManager)
+                                        <select name="validator_slot" class="h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-2.5 text-slate-700 dark:text-slate-200">
+                                            <option value="both">Validasi P1 &amp; P2</option>
+                                            <option value="p1">Khusus Pembimbing 1</option>
+                                            <option value="p2">Khusus Pembimbing 2</option>
+                                        </select>
+                                    @endif
+                                    <input type="text" name="reviewer_notes" value="{{ $isSup1User && ! $isManager ? $log->supervisor1_notes : ($isSup2User && ! $isManager ? $log->supervisor2_notes : $log->reviewer_notes) }}" placeholder="Catatan validasi (opsional)..."
                                            class="flex-1 min-w-[200px] h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3">
                                     <button type="submit" name="status" value="approved" class="h-9 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">
-                                        Setujui
+                                        {{ $isSup1User && ! $isSup2User && ! $isManager ? 'Setujui (P1)' : ($isSup2User && ! $isSup1User && ! $isManager ? 'Setujui (P2)' : 'Setujui') }}
                                     </button>
                                     <button type="submit" name="status" value="revision" class="h-9 px-3 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer">
                                         Revisi

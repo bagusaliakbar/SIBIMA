@@ -109,7 +109,20 @@ test('mbkm phase 1 end-to-end workflow covers registration, approval, logbook, e
         ])
         ->assertRedirect(route('mbkm.registrations.show', $reg));
 
-    expect($logbook->fresh()->status)->toBe(MbkmLogbook::STATUS_APPROVED);
+    $logbook->refresh();
+    expect($logbook->supervisor2_status)->toBe(MbkmLogbook::STATUS_APPROVED)
+        ->and($logbook->status)->toBe(MbkmLogbook::STATUS_PENDING);
+
+    $this->actingAs($dosen)
+        ->post(route('mbkm.logbooks.review', $logbook), [
+            'status' => MbkmLogbook::STATUS_APPROVED,
+            'reviewer_notes' => 'Disetujui Pembimbing 1.',
+        ])
+        ->assertRedirect(route('mbkm.registrations.show', $reg));
+
+    $logbook->refresh();
+    expect($logbook->supervisor1_status)->toBe(MbkmLogbook::STATUS_APPROVED)
+        ->and($logbook->status)->toBe(MbkmLogbook::STATUS_APPROVED);
 
     // 4. Student uploads final report; Mitra + Dosen submit scores
     $this->actingAs($student)
