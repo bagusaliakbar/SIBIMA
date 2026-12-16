@@ -22,9 +22,15 @@
                             class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold cursor-pointer">
                         <span x-text="copied ? 'Tautan Publik Disalin!' : 'Salin Link Form Pengguna'"></span>
                     </button>
-                    <a href="{{ route('tracer-study.index') }}" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center">
-                        Kembali ke Tracer Study
-                    </a>
+                    @if($canManage)
+                        <a href="{{ route('tracer-study.index') }}" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center">
+                            Kembali ke Tracer Study
+                        </a>
+                    @elseif($user->role === 'mahasiswa')
+                        <a href="{{ route('tracer-study.questionnaire') }}" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center">
+                            Isi Tracer Study
+                        </a>
+                    @endif
                 </div>
             </div>
 

@@ -117,6 +117,15 @@ class PortalController extends Controller
         $request->session()->put('active_module', $module);
         cookie()->queue('sibima_last_module', $module, 60 * 24 * 30);
 
+        if ($module === 'tracer_study') {
+            if ($user->role === 'dosen') {
+                return redirect()->route('tracer-study.employer-surveys');
+            }
+            if ($user->role === 'mahasiswa') {
+                return redirect()->route('tracer-study.questionnaire');
+            }
+        }
+
         return redirect()->route($target['route']);
     }
 }

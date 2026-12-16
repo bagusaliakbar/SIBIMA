@@ -86,6 +86,13 @@ class TracerStudyController extends Controller
     public function index(Request $request)
     {
         $user = $this->ensureModuleAccess();
+        if ($user->role === 'dosen') {
+            return redirect()->route('tracer-study.employer-surveys');
+        }
+        if ($user->role === 'mahasiswa') {
+            return redirect()->route('tracer-study.questionnaire');
+        }
+
         $canManage = in_array($user->role, ['admin', 'kaprodi'], true);
 
         $filteredQuery = $this->buildFilteredQuery($request);

@@ -49,12 +49,19 @@
                         $activeModule = $resolvedActiveModule ?? 'skripsi';
                         $activeModuleConfig = config("modules.items.{$activeModule}") ?? config('modules.items.skripsi');
                         $moduleHomeRoute = $activeModuleConfig['route'] ?? 'dashboard';
+                        if ($activeModule === 'tracer_study') {
+                            $moduleHomeRoute = match (Auth::user()->role ?? 'mahasiswa') {
+                                'dosen' => 'tracer-study.employer-surveys',
+                                'mahasiswa' => 'tracer-study.questionnaire',
+                                default => 'tracer-study.index',
+                            };
+                        }
                         $isModuleHomeActive = match ($activeModule) {
                             'perwalian' => request()->routeIs('perwalian.index'),
                             'mbkm' => request()->routeIs('mbkm.index'),
                             'executive' => request()->routeIs('executive.index'),
                             'alumni' => request()->routeIs('alumni.index'),
-                            'tracer_study' => request()->routeIs('tracer-study.index'),
+                            'tracer_study' => request()->routeIs($moduleHomeRoute),
                             'sistem' => request()->routeIs('system-management.*'),
                             default => request()->routeIs('dashboard'),
                         };
@@ -752,35 +759,45 @@
                             @endif
                         </nav>
                     @elseif($activeModule === 'tracer_study')
+                        @php $tracerRole = Auth::user()->role ?? 'mahasiswa'; @endphp
                         <div class="sidebar-section-header px-4 pt-10 pb-4 border-t border-white/[0.05] mt-8">
                             <p class="sidebar-section-title text-[11px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-[0.18em]">Tracer Study &amp; Survei</p>
                             <div class="sidebar-section-divider hidden w-6 h-0.5 bg-white/10 rounded-full mx-auto my-2" title="Tracer Study"></div>
                         </div>
                         <nav class="space-y-1 mb-10">
-                            <a href="{{ route('tracer-study.index') }}"
-                               data-tooltip="Rekap Tracer Study" title="Rekap Tracer Study"
-                               class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('tracer-study.index') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('tracer-study.index') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>
-                                <span class="sidebar-text">Rekap Tracer Study</span>
-                            </a>
-
-                            @if(Auth::user()->role === 'mahasiswa')
+                            @if($tracerRole === 'dosen')
+                                <a href="{{ route('tracer-study.employer-surveys') }}"
+                                   data-tooltip="Survei Kepuasan" title="Survei Kepuasan"
+                                   class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('tracer-study.employer-surveys') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
+                                    <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('tracer-study.employer-surveys') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
+                                    <span class="sidebar-text">Survei Kepuasan</span>
+                                </a>
+                            @elseif($tracerRole === 'mahasiswa')
                                 <a href="{{ route('tracer-study.questionnaire') }}"
-                                   data-tooltip="Isi Kuesioner Saya" title="Isi Kuesioner Saya"
+                                   data-tooltip="Tracer Study" title="Tracer Study"
                                    class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('tracer-study.questionnaire') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
                                     <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('tracer-study.questionnaire') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
-                                    <span class="sidebar-text">Isi Kuesioner Saya</span>
+                                    <span class="sidebar-text">Tracer Study</span>
                                 </a>
-                            @endif
-
-                            <a href="{{ route('tracer-study.employer-surveys') }}"
-                               data-tooltip="Survei Kepuasan Pengguna" title="Survei Kepuasan Pengguna"
-                               class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('tracer-study.employer-surveys') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('tracer-study.employer-surveys') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
-                                <span class="sidebar-text">Survei Kepuasan Pengguna</span>
-                            </a>
-
-                            @if(in_array(Auth::user()->role, ['admin', 'kaprodi'], true))
+                                <a href="{{ route('tracer-study.employer-surveys') }}"
+                                   data-tooltip="Survei Kepuasan" title="Survei Kepuasan"
+                                   class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('tracer-study.employer-surveys') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
+                                    <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('tracer-study.employer-surveys') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
+                                    <span class="sidebar-text">Survei Kepuasan</span>
+                                </a>
+                            @else
+                                <a href="{{ route('tracer-study.index') }}"
+                                   data-tooltip="Rekap Tracer Study" title="Rekap Tracer Study"
+                                   class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('tracer-study.index') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
+                                    <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('tracer-study.index') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>
+                                    <span class="sidebar-text">Rekap Tracer Study</span>
+                                </a>
+                                <a href="{{ route('tracer-study.employer-surveys') }}"
+                                   data-tooltip="Survei Kepuasan" title="Survei Kepuasan"
+                                   class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('tracer-study.employer-surveys') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
+                                    <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('tracer-study.employer-surveys') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
+                                    <span class="sidebar-text">Survei Kepuasan</span>
+                                </a>
                                 <a href="{{ route('tracer-study.export-excel', request()->query()) }}"
                                    data-tooltip="Export Excel Kemdikti" title="Export Excel Kemdikti"
                                    class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium">

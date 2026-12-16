@@ -43,18 +43,36 @@ class TracerStudyTest extends TestCase
         $graduatedStudent = $this->createUser('mahasiswa', ['pddikti_status' => 'Lulus']);
         $this->actingAs($graduatedStudent)
             ->get('/portal/switch/tracer_study')
-            ->assertRedirect('/tracer-study');
+            ->assertRedirect('/tracer-study/kuesioner');
 
         $this->actingAs($graduatedStudent)
-            ->get('/tracer-study')
+            ->get('/tracer-study/kuesioner')
             ->assertOk()
-            ->assertSee('Rekapitulasi Tracer Study');
+            ->assertSee('Tracer Study')
+            ->assertSee('Survei Kepuasan')
+            ->assertDontSee('Rekap Tracer Study');
 
-        foreach (['dosen', 'kaprodi', 'admin'] as $role) {
+        $dosen = $this->createUser('dosen');
+        $this->actingAs($dosen)
+            ->get('/portal/switch/tracer_study')
+            ->assertRedirect('/tracer-study/survei-pengguna');
+
+        $this->actingAs($dosen)
+            ->get('/tracer-study/survei-pengguna')
+            ->assertOk()
+            ->assertSee('Survei Kepuasan')
+            ->assertDontSee('Rekap Tracer Study');
+
+        foreach (['kaprodi', 'admin'] as $role) {
             $user = $this->createUser($role);
             $this->actingAs($user)
+                ->get('/portal/switch/tracer_study')
+                ->assertRedirect('/tracer-study');
+
+            $this->actingAs($user)
                 ->get('/tracer-study')
-                ->assertOk();
+                ->assertOk()
+                ->assertSee('Rekap Tracer Study');
         }
 
         $mitra = $this->createUser('mitra');
