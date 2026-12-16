@@ -67,7 +67,7 @@
                             'sistem' => request()->routeIs('system-management.*'),
                             default => request()->routeIs('dashboard'),
                         };
-                        $hideGeneralMenu = $activeModule === 'tracer_study' && (in_array($sidebarUserRole, ['dosen', 'mitra'], true) || ($sidebarUserRole === 'mahasiswa' && ! $isGraduatedStudent));
+                        $hideGeneralMenu = $activeModule === 'tracer_study' && in_array($sidebarUserRole, ['dosen', 'mitra', 'mahasiswa'], true);
                     @endphp
 
                     @if(! $hideGeneralMenu)
