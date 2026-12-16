@@ -165,6 +165,22 @@ class SatisfactionSurveyQuestion extends Model
             return;
         }
 
+        if ($category === 'mitra') {
+            foreach (SatisfactionSurvey::MITRA_ITEMS as $key => $text) {
+                self::create([
+                    'category' => 'mitra',
+                    'section_title' => 'SEGI INPUT, PROSES, DAN HASIL/MANFAAT YANG DIDAPATKAN',
+                    'question_key' => $key,
+                    'question_text' => $text,
+                    'scale_options' => self::DEFAULT_SCALE_OPTIONS,
+                    'sort_order' => $order++,
+                    'is_active' => true,
+                ]);
+            }
+
+            return;
+        }
+
         if (array_key_exists($category, SatisfactionSurvey::CATEGORIES)) {
             foreach (SatisfactionSurvey::ASPECTS as $key => $text) {
                 self::create([

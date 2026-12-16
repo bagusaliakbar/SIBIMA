@@ -81,6 +81,12 @@ class SatisfactionSurvey extends Model
         'score_creativity' => 'Kreatifitas',
     ];
 
+    public const MITRA_ITEMS = [
+        'mitra_input' => 'Input (SDM / dana / sarpras / informasi)',
+        'mitra_proses' => 'Proses',
+        'mitra_hasil_manfaat' => 'Hasil / Manfaat',
+    ];
+
     public const MAHASISWA_ITEMS = [
         'mhs_bimbingan_konseling' => 'Layanan bimbingan dan konseling.',
         'mhs_penalaran_minat_bakat' => 'Layanan penalaran, minat dan bakat.',

@@ -817,4 +817,66 @@ class TracerStudyTest extends TestCase
             ->assertSee('Berfikir Kritis')
             ->assertSee('Kreatifitas');
     }
+
+    public function test_mitra_survey_uses_dynamic_3_questions_for_public_and_logged_in_mitra(): void
+    {
+        $mitra = $this->createUser('mitra', ['name' => 'Mitra Fasilkom']);
+        $kaprodi = $this->createUser('kaprodi');
+
+        // 1. Public Mitra form displays 3 items matching official Google Form
+        $this->get('/survei-kepuasan/mitra')
+            ->assertOk()
+            ->assertSee('SEGI INPUT, PROSES, DAN HASIL/MANFAAT YANG DIDAPATKAN')
+            ->assertSee('Input (SDM / dana / sarpras / informasi)')
+            ->assertSee('Hasil / Manfaat');
+
+        $questions = SatisfactionSurveyQuestion::groupedActiveForCategory('mitra')->flatten(1);
+        $this->assertCount(3, $questions);
+
+        $answers = [];
+        foreach ($questions as $q) {
+            $answers[$q->question_key] = 4;
+        }
+
+        // 2. Public submission saves dynamic answers
+        $this->post('/survei-kepuasan/mitra', [
+            'respondent_name' => 'Rina Kartika',
+            'respondent_unit' => 'PT Mitra Solusi',
+            'respondent_identifier' => 'HR Lead',
+            'answers' => $answers,
+            'feedback' => 'Kerja sama sangat lancar.',
+        ])->assertRedirect('/survei-kepuasan/mitra');
+
+        $this->assertDatabaseHas('satisfaction_surveys', [
+            'category' => 'mitra',
+            'respondent_name' => 'Rina Kartika',
+            'respondent_unit' => 'PT Mitra Solusi',
+            'feedback' => 'Kerja sama sangat lancar.',
+        ]);
+
+        // 3. Logged-in Mitra user fills via authenticated route
+        $this->actingAs($mitra)
+            ->get('/tracer-study/survei-kepuasan/mitra/isi')
+            ->assertOk()
+            ->assertSee('Input (SDM / dana / sarpras / informasi)');
+
+        $this->actingAs($mitra)
+            ->post('/tracer-study/survei-kepuasan/mitra', [
+                'answers' => $answers,
+                'feedback' => 'Sangat mendukung program magang.',
+            ])
+            ->assertRedirect('/tracer-study/survei-pengguna');
+
+        $this->assertDatabaseHas('satisfaction_surveys', [
+            'category' => 'mitra',
+            'user_id' => $mitra->id,
+            'feedback' => 'Sangat mendukung program magang.',
+        ]);
+
+        $this->actingAs($kaprodi)
+            ->get('/tracer-study/kelola-survei?category=mitra')
+            ->assertOk()
+            ->assertSee('Input (SDM / dana / sarpras / informasi)')
+            ->assertSee('Hasil / Manfaat');
+    }
 }

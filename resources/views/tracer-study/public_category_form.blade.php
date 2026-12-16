@@ -104,15 +104,15 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">{{ $category === 'pengguna_lulusan' ? 'Nama Pengisi' : 'Nama Lengkap' }} *</label>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">{{ in_array($category, ['pengguna_lulusan', 'mitra'], true) ? 'Nama Pengisi' : 'Nama Lengkap' }} *</label>
                         <input type="text" name="respondent_name" value="{{ old('respondent_name') }}" required placeholder="Nama lengkap Anda" class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-800">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">{{ $category === 'tendik' ? 'Unit Kerja / Jabatan' : ($category === 'pengguna_lulusan' ? 'Lembaga Pengisi / Asal Perusahaan' : 'Instansi / Perusahaan') }} *</label>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">{{ $category === 'tendik' ? 'Unit Kerja / Jabatan' : 'Lembaga Pengisi / Asal Perusahaan' }} *</label>
                         <input type="text" name="respondent_unit" value="{{ old('respondent_unit', $category === 'tendik' ? 'Tenaga Kependidikan Fasilkom' : '') }}" required class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-800">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">{{ $category === 'tendik' ? 'NIP / NIK (Opsional)' : ($category === 'pengguna_lulusan' ? 'Jabatan Pengisi (Opsional)' : 'No. Identitas / Kontak (Opsional)') }}</label>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">{{ $category === 'tendik' ? 'NIP / NIK (Opsional)' : 'Jabatan Pengisi (Opsional)' }}</label>
                         <input type="text" name="respondent_identifier" value="{{ old('respondent_identifier') }}" class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-800">
                     </div>
                 </div>
