@@ -180,7 +180,11 @@ class TracerStudyTest extends TestCase
             ->assertSee('Standar Nasional Kemdiktisaintek')
             ->assertSee('F1201')
             ->assertSee('F21–F27')
-            ->assertSee('F301');
+            ->assertSee('F301')
+            ->assertSee('Bagaimana Anda menggambarkan situasi Anda saat ini?')
+            ->assertSee('Menurut Anda seberapa besar penekanan pada metode pembelajaran')
+            ->assertSee('Sangat Besar')
+            ->assertSee('Tidak Sama Sekali');
 
         $this->actingAs($student)
             ->post('/tracer-study/kuesioner', [
@@ -218,6 +222,7 @@ class TracerStudyTest extends TestCase
                     'f6' => '10',
                     'f7' => '4',
                     'f7a' => '2',
+                    'f901' => '1',
                     'f1001' => '1',
                 ],
             ])
@@ -238,6 +243,7 @@ class TracerStudyTest extends TestCase
         $this->assertSame(5, $saved->extra_answers['f1761'] ?? null);
         $this->assertSame('5', (string) ($saved->extra_answers['f1762'] ?? ''));
         $this->assertSame('10', (string) ($saved->extra_answers['f6'] ?? ''));
+        $this->assertSame('1', (string) ($saved->extra_answers['f901'] ?? ''));
 
         $this->assertDatabaseHas('alumni_profiles', [
             'nim' => 'D1A200201',

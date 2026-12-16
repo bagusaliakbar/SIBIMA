@@ -134,6 +134,22 @@ class TracerStudyResponse extends Model
         'f27' => 'Diskusi',
     ];
 
+    public const F2_SCALE_OPTIONS = [
+        1 => 'Sangat Besar',
+        2 => 'Besar',
+        3 => 'Cukup Besar',
+        4 => 'Kurang',
+        5 => 'Tidak Sama Sekali',
+    ];
+
+    public const F9_SITUATION_OPTIONS = [
+        'f901' => 'Saya masih belajar / melanjutkan kuliah profesi atau pascasarjana',
+        'f902' => 'Saya menikah',
+        'f903' => 'Saya sibuk dengan keluarga dan anak-anak',
+        'f904' => 'Saya sekarang sedang mencari pekerjaan',
+        'f905' => 'Lainnya',
+    ];
+
     public const F301_OPTIONS = [
         1 => 'Kira-kira beberapa bulan sebelum lulus',
         2 => 'Kira-kira beberapa bulan sesudah lulus',
