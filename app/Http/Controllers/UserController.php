@@ -48,12 +48,13 @@ class UserController extends Controller implements HasMiddleware
         $oldCohortThresholdYear = $isSecondHalf ? ($currentYear - 4) : ($currentYear - 5);
 
         // Role Counts for quick filter tabs
-        $rawRoleCounts = User::whereIn('role', ['dosen', 'mahasiswa', 'kaprodi'])
+        $rawRoleCounts = User::whereIn('role', ['dosen', 'mahasiswa', 'kaprodi', 'mitra'])
             ->selectRaw("
                 COUNT(*) as all_count,
                 SUM(CASE WHEN role = 'mahasiswa' THEN 1 ELSE 0 END) as mahasiswa,
                 SUM(CASE WHEN role = 'dosen' THEN 1 ELSE 0 END) as dosen,
-                SUM(CASE WHEN role = 'kaprodi' THEN 1 ELSE 0 END) as kaprodi
+                SUM(CASE WHEN role = 'kaprodi' THEN 1 ELSE 0 END) as kaprodi,
+                SUM(CASE WHEN role = 'mitra' THEN 1 ELSE 0 END) as mitra
             ")->first();
 
         $roleCounts = [
@@ -61,10 +62,11 @@ class UserController extends Controller implements HasMiddleware
             'mahasiswa' => (int) ($rawRoleCounts->mahasiswa ?? 0),
             'dosen' => (int) ($rawRoleCounts->dosen ?? 0),
             'kaprodi' => (int) ($rawRoleCounts->kaprodi ?? 0),
+            'mitra' => (int) ($rawRoleCounts->mitra ?? 0),
         ];
 
         // Status Counts
-        $rawStatusCounts = User::whereIn('role', ['dosen', 'mahasiswa', 'kaprodi'])
+        $rawStatusCounts = User::whereIn('role', ['dosen', 'mahasiswa', 'kaprodi', 'mitra'])
             ->when($role !== 'all', fn($q) => $q->where('role', $role))
             ->selectRaw("
                 COUNT(*) as all_count,
@@ -105,7 +107,7 @@ class UserController extends Controller implements HasMiddleware
                 $q->whereNotNull('pembimbing1_id')->orWhereNotNull('pembimbing2_id');
             })->count();
 
-        $rawKpi = User::whereIn('role', ['dosen', 'mahasiswa', 'kaprodi'])
+        $rawKpi = User::whereIn('role', ['dosen', 'mahasiswa', 'kaprodi', 'mitra'])
             ->selectRaw("
                 COUNT(*) as total_users,
                 SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) as total_active,
@@ -126,7 +128,7 @@ class UserController extends Controller implements HasMiddleware
         ];
 
         // Main Query
-        $usersQuery = User::whereIn('role', ['dosen', 'mahasiswa', 'kaprodi'])
+        $usersQuery = User::whereIn('role', ['dosen', 'mahasiswa', 'kaprodi', 'mitra'])
             ->with([
                 'thesis.pembimbing1',
                 'thesis.pembimbing2',
@@ -240,7 +242,7 @@ class UserController extends Controller implements HasMiddleware
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
             'password' => ['required', Password::defaults()],
-            'role' => ['required', 'in:dosen,mahasiswa,kaprodi'],
+            'role' => ['required', 'in:dosen,mahasiswa,kaprodi,mitra'],
             'identifier' => ['required', 'string', 'max:50', 'regex:/^[A-Za-z0-9._\-\/\s]+$/', 'unique:'.User::class],
             'entry_year' => ['nullable', 'integer', 'min:2000', 'max:'.(date('Y') + 1)],
             'phone_number' => ['nullable', 'string', 'max:20', 'regex:/^[0-9+\-\s()]+$/'],
@@ -271,7 +273,7 @@ class UserController extends Controller implements HasMiddleware
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class.',email,'.$user->id],
-            'role' => ['required', 'in:dosen,mahasiswa,kaprodi'],
+            'role' => ['required', 'in:dosen,mahasiswa,kaprodi,mitra'],
             'identifier' => ['required', 'string', 'max:50', 'regex:/^[A-Za-z0-9._\-\/\s]+$/', 'unique:'.User::class.',identifier,'.$user->id],
             'entry_year' => ['nullable', 'integer', 'min:2000', 'max:'.(date('Y') + 1)],
             'phone_number' => ['nullable', 'string', 'max:20', 'regex:/^[0-9+\-\s()]+$/'],

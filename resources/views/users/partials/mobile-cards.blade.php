@@ -66,7 +66,7 @@
                             <div class="min-w-0 flex-1">
                                 <div class="flex items-center justify-between gap-2">
                                     <button type="button" @click="selectedUser = {{ json_encode($mUserData) }}; openDetailModal = true" class="text-left font-bold text-sm text-slate-800 dark:text-slate-100 hover:text-orange-600 truncate cursor-pointer">{{ $user->name }}</button>
-                                    <x-status-badge :type="$user->role === 'dosen' ? 'blue' : ($user->role === 'kaprodi' ? 'orange' : 'slate')" :label="strtoupper($user->role)" size="xs" />
+                                    <x-status-badge :type="$user->role === 'dosen' ? 'blue' : ($user->role === 'kaprodi' ? 'orange' : ($user->role === 'mitra' ? 'emerald' : 'slate'))" :label="strtoupper($user->role)" size="xs" />
                                 </div>
                                 <p class="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">{{ $user->identifier }} {{ $user->role === 'mahasiswa' && $user->entry_year ? '• Angkatan ' . $user->entry_year : '' }}</p>
                                 <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">{{ $user->email }}</p>

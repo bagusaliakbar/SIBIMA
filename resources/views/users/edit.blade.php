@@ -69,13 +69,14 @@
                                 <option value="dosen" {{ old('role', $user->role) == 'dosen' ? 'selected' : '' }}>Dosen Pembimbing</option>
                                 <option value="mahasiswa" {{ old('role', $user->role) == 'mahasiswa' ? 'selected' : '' }}>Mahasiswa</option>
                                 <option value="kaprodi" {{ old('role', $user->role) == 'kaprodi' ? 'selected' : '' }}>Kaprodi</option>
+                                <option value="mitra" {{ old('role', $user->role) == 'mitra' ? 'selected' : '' }}>Mitra / Pembimbing Lapangan</option>
                             </select>
                             <x-input-error :messages="$errors->get('role')" class="mt-2" />
                         </div>
 
-                        <!-- Identifier (NPM/NIDN) -->
+                        <!-- Identifier (NPM/NIDN/ID Mitra) -->
                         <div>
-                            <label for="identifier" class="block text-sm font-medium text-slate-700 dark:text-slate-300">NPM / NIDN</label>
+                            <label for="identifier" class="block text-sm font-medium text-slate-700 dark:text-slate-300">NPM / NIDN / ID Mitra</label>
                             <input id="identifier" type="text" name="identifier" value="{{ old('identifier', $user->identifier) }}" required 
                                 class="mt-1 block w-full rounded-md border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-sm focus:border-orange-500 focus:ring-orange-500 sm:text-sm py-2 font-mono transition-colors">
                             <x-input-error :messages="$errors->get('identifier')" class="mt-2" />

@@ -159,6 +159,15 @@
                             {{ $roleCounts['kaprodi'] ?? 0 }}
                         </span>
                     </a>
+
+                    {{-- Mitra --}}
+                    <a href="{{ route('users.index', ['role' => 'mitra', 'status' => $status ?? 'all', 'entry_year' => '', 'search' => $search, 'per_page' => $perPage]) }}"
+                       class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold transition-all border shrink-0 {{ ($role ?? '') === 'mitra' ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs' : 'bg-white dark:bg-slate-800 text-emerald-700 dark:text-emerald-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700' }}">
+                        <span>Mitra</span>
+                        <span class="px-1.5 py-0.5 rounded-full text-[11px] font-black {{ ($role ?? '') === 'mitra' ? 'bg-white/20 text-white' : 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200' }}">
+                            {{ $roleCounts['mitra'] ?? 0 }}
+                        </span>
+                    </a>
                 </div>
 
                 <!-- Right: Dropdown Pilihan Spesifik Tahun Angkatan & Jumlah Per Halaman -->
@@ -431,7 +440,7 @@
                             </td>
                             <td class="py-4 px-6 text-center whitespace-nowrap">
                                 <x-status-badge 
-                                    :type="$user->role === 'dosen' ? 'blue' : ($user->role === 'kaprodi' ? 'orange' : 'slate')" 
+                                    :type="$user->role === 'dosen' ? 'blue' : ($user->role === 'kaprodi' ? 'orange' : ($user->role === 'mitra' ? 'emerald' : 'slate'))" 
                                     :label="strtoupper($user->role)" />
                             </td>
                             <td class="py-4 px-6 text-center whitespace-nowrap">
