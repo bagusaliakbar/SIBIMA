@@ -1,7 +1,30 @@
 <x-app-layout>
     @section('title', 'Hasil Survei Kepuasan')
 
-    <div class="space-y-6" x-data="{ copiedKey: '', copyLink(key, url) { navigator.clipboard.writeText(url); this.copiedKey = key; setTimeout(() => this.copiedKey = '', 2000); } }">
+    @php
+        $totalPending = $dosenParticipation['pending_count'] + $mahasiswaParticipation['pending_count'];
+        $breakdownMeta = \App\Models\SatisfactionSurvey::CATEGORIES[$breakdownCategory] ?? \App\Models\SatisfactionSurvey::CATEGORIES['dosen'];
+    @endphp
+
+    <div
+        class="space-y-6"
+        x-data="{
+            activeTab: @js($selectedCategory === 'all' ? 'overview' : 'breakdown'),
+            linkMenuOpen: false,
+            copiedKey: '',
+            copyLink(key, url) {
+                navigator.clipboard.writeText(url);
+                this.copiedKey = key;
+                setTimeout(() => this.copiedKey = '', 2000);
+            },
+            switchTab(tab) {
+                this.activeTab = tab;
+                if (tab === 'overview') {
+                    this.$nextTick(() => window.dispatchEvent(new Event('resize')));
+                }
+            }
+        }"
+    >
         @if(session('success'))
             <div class="rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 px-4 py-3 text-sm text-emerald-800 dark:text-emerald-200 flex items-center gap-2.5">
                 <svg class="w-5 h-5 shrink-0 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
@@ -16,9 +39,9 @@
             </div>
         @endif
 
-        {{-- 2-Tier Header & Filter Toolbar --}}
-        <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
-            <div class="px-5 py-5 sm:px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        {{-- 2-Tier Header: Title + Filters/Links (Tier 1) & Workspace Tabs (Tier 2) --}}
+        <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
+            <div class="px-5 py-5 sm:px-6 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
                 <div>
                     <div class="flex flex-wrap items-center gap-2 mb-1.5">
                         <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">
@@ -33,465 +56,565 @@
                     </div>
                     <h1 class="text-base sm:text-xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">Hasil Survei Kepuasan</h1>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                        Rekapitulasi lengkap hasil survei kepuasan seluruh pemangku kepentingan per semester, rincian indikator dosen, dan Tabel 8.e.2 LKPS.
+                        Ringkasan indeks kepuasan, monitoring partisipasi dosen &amp; mahasiswa, rincian indikator, serta Tabel 8.e.2 LKPS.
                     </p>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2 shrink-0">
-                    @foreach($surveyCards as $card)
-                        @if($card['public_url'])
-                            <button type="button"
-                                    @click="copyLink('{{ $card['key'] }}', '{{ $card['public_url'] }}')"
-                                    class="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
-                                <svg class="w-3.5 h-3.5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
-                                <span x-text="copiedKey === '{{ $card['key'] }}' ? 'Tersalin!' : 'Link {{ $card['target_label'] }}'"></span>
-                            </button>
+                <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                    <form method="GET" action="{{ route('tracer-study.employer-surveys') }}" class="flex flex-wrap items-center gap-2.5">
+                        @if($periods->isNotEmpty())
+                            <select name="academic_period_id" onchange="this.form.submit()" class="h-10 pl-3.5 pr-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                                <option value="all" @selected($selectedPeriodId === null)>Semua Periode</option>
+                                @foreach($periods as $period)
+                                    <option value="{{ $period->id }}" @selected((int) $selectedPeriodId === (int) $period->id)>{{ $period->name }}</option>
+                                @endforeach
+                            </select>
                         @endif
-                    @endforeach
-                </div>
-            </div>
 
-            <div class="px-5 py-3.5 sm:px-6 border-t border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex flex-wrap items-center justify-between gap-3">
-                <form method="GET" action="{{ route('tracer-study.employer-surveys') }}" class="flex flex-wrap items-center gap-2.5">
-                    @if($periods->isNotEmpty())
-                        <select name="academic_period_id" onchange="this.form.submit()" class="h-10 pl-3.5 pr-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200">
-                            <option value="all" @selected($selectedPeriodId === null)>Semua Periode</option>
-                            @foreach($periods as $period)
-                                <option value="{{ $period->id }}" @selected((int) $selectedPeriodId === (int) $period->id)>{{ $period->name }}</option>
+                        <select name="category" onchange="this.form.submit()" class="h-10 pl-3.5 pr-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                            <option value="all" @selected($selectedCategory === 'all')>Semua Kategori Survei</option>
+                            @foreach($surveyCards as $card)
+                                <option value="{{ $card['key'] }}" @selected($selectedCategory === $card['key'])>{{ $card['number'] }}. {{ $card['short_label'] }}</option>
                             @endforeach
                         </select>
+                    </form>
+
+                    {{-- Dropdown Salin Link Publik --}}
+                    <div class="relative" @click.away="linkMenuOpen = false">
+                        <button type="button"
+                                @click="linkMenuOpen = !linkMenuOpen"
+                                class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-2 cursor-pointer">
+                            <svg class="w-4 h-4 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
+                            <span>Salin Link Publik</span>
+                            <svg class="w-3.5 h-3.5 text-slate-400 transition-transform" :class="linkMenuOpen ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                        </button>
+
+                        <div x-show="linkMenuOpen"
+                             x-cloak
+                             x-transition.opacity.duration.150ms
+                             class="absolute right-0 mt-2 w-72 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-lg p-2 z-30 space-y-1">
+                            <p class="px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Tautan Form Eksternal</p>
+                            @foreach($surveyCards as $card)
+                                @if($card['public_url'])
+                                    <button type="button"
+                                            @click="copyLink('{{ $card['key'] }}', '{{ $card['public_url'] }}')"
+                                            class="w-full px-3 py-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 text-left flex items-center justify-between gap-2 transition cursor-pointer">
+                                        <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">{{ $card['number'] }}. {{ $card['target_label'] }}</span>
+                                        <span class="text-[11px] font-bold"
+                                              :class="copiedKey === '{{ $card['key'] }}' ? 'text-emerald-600 dark:text-emerald-400' : 'text-orange-600 dark:text-orange-400'"
+                                              x-text="copiedKey === '{{ $card['key'] }}' ? 'Tersalin!' : 'Salin'"></span>
+                                    </button>
+                                @endif
+                            @endforeach
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Tier 2: Workspace Tab Bar --}}
+            <div class="px-5 sm:px-6 border-t border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 rounded-b-2xl flex flex-wrap items-center gap-1.5 py-2.5">
+                <button type="button"
+                        @click="switchTab('overview')"
+                        :class="activeTab === 'overview' ? 'bg-orange-600 text-white shadow-xs' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'"
+                        class="h-9 px-3.5 rounded-xl text-xs font-semibold inline-flex items-center gap-2 transition cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                    <span>Ringkasan &amp; Grafik</span>
+                </button>
+
+                <button type="button"
+                        @click="switchTab('participation')"
+                        :class="activeTab === 'participation' ? 'bg-orange-600 text-white shadow-xs' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'"
+                        class="h-9 px-3.5 rounded-xl text-xs font-semibold inline-flex items-center gap-2 transition cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    <span>Monitoring Partisipasi</span>
+                    @if($totalPending > 0)
+                        <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold"
+                              :class="activeTab === 'participation' ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'">
+                            {{ $totalPending }}
+                        </span>
                     @endif
+                </button>
 
-                    <select name="category" onchange="this.form.submit()" class="h-10 pl-3.5 pr-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200">
-                        <option value="all" @selected($selectedCategory === 'all')>Semua Kategori Survei</option>
-                        @foreach($surveyCards as $card)
-                            <option value="{{ $card['key'] }}" @selected($selectedCategory === $card['key'])>{{ $card['number'] }}. {{ $card['target_label'] }}</option>
-                        @endforeach
-                    </select>
-                </form>
+                <button type="button"
+                        @click="switchTab('breakdown')"
+                        :class="activeTab === 'breakdown' ? 'bg-orange-600 text-white shadow-xs' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'"
+                        class="h-9 px-3.5 rounded-xl text-xs font-semibold inline-flex items-center gap-2 transition cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
+                    <span>Rincian Indikator &amp; LKPS</span>
+                </button>
+
+                <button type="button"
+                        @click="switchTab('respondents')"
+                        :class="activeTab === 'respondents' ? 'bg-orange-600 text-white shadow-xs' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'"
+                        class="h-9 px-3.5 rounded-xl text-xs font-semibold inline-flex items-center gap-2 transition cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
+                    <span>Daftar Responden</span>
+                    <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold"
+                          :class="activeTab === 'respondents' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'">
+                        {{ number_format($totalAllRespondents) }}
+                    </span>
+                </button>
             </div>
         </section>
 
-        {{-- 4 KPI Cards --}}
-        <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-                <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Total Responden Survei</p>
-                <p class="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1">{{ number_format($totalAllRespondents) }}</p>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Gabungan seluruh kategori survei</p>
-            </div>
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-                <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Indeks Kepuasan Global</p>
-                <p class="text-2xl font-bold text-emerald-700 dark:text-emerald-400 mt-1">{{ number_format($globalAvgScore, 2) }} <span class="text-sm font-semibold">/ 4.00</span></p>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Rata-rata seluruh pemangku kepentingan</p>
-            </div>
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-                <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Layanan Manajemen &amp; Pendidikan</p>
-                <p class="text-2xl font-bold text-orange-600 dark:text-orange-400 mt-1">{{ number_format($categorySurveyCount) }}</p>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Mahasiswa, Dosen, Tendik, Mitra, Alumni</p>
-            </div>
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-                <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Pengguna Lulusan (Kat. 6)</p>
-                <p class="text-2xl font-bold text-indigo-700 dark:text-indigo-400 mt-1">{{ number_format($totalSurveys) }}</p>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Penilaian Tabel 8.e.2 LKPS</p>
-            </div>
-        </section>
+        {{-- TAB 1: Ringkasan & Grafik --}}
+        <div x-show="activeTab === 'overview'" class="space-y-6">
+            {{-- 4 KPI Cards --}}
+            <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                    <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Total Responden Survei</p>
+                    <p class="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1">{{ number_format($totalAllRespondents) }}</p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Gabungan seluruh kategori survei</p>
+                </div>
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                    <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Indeks Kepuasan Global</p>
+                    <p class="text-2xl font-bold text-emerald-700 dark:text-emerald-400 mt-1">{{ number_format($globalAvgScore, 2) }} <span class="text-sm font-semibold">/ 4.00</span></p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Rata-rata seluruh pemangku kepentingan</p>
+                </div>
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                    <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Layanan Manajemen &amp; Pendidikan</p>
+                    <p class="text-2xl font-bold text-orange-600 dark:text-orange-400 mt-1">{{ number_format($categorySurveyCount) }}</p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Mahasiswa, Dosen, Tendik, Mitra, Alumni</p>
+                </div>
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                    <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Pengguna Lulusan (Kat. 6)</p>
+                    <p class="text-2xl font-bold text-blue-700 dark:text-blue-400 mt-1">{{ number_format($totalSurveys) }}</p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Penilaian Tabel 8.e.2 LKPS</p>
+                </div>
+            </section>
 
-        {{-- 6 Category Summary + Chart --}}
-        <section class="grid grid-cols-1 xl:grid-cols-3 gap-6">
-            <div class="xl:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                @foreach($surveyCards as $card)
-                    @php $pctWidth = min(100, round(($card['avg_score'] / 4) * 100)); @endphp
-                    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col justify-between gap-3">
-                        <div class="flex items-start justify-between gap-3">
-                            <div class="flex items-start gap-3">
-                                <span class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs flex items-center justify-center shrink-0">
-                                    {{ $card['number'] }}
-                                </span>
-                                <div>
-                                    <p class="text-xs font-bold text-slate-800 dark:text-slate-100 leading-snug">{{ $card['title'] }}</p>
-                                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{{ number_format($card['count']) }} responden</p>
+            {{-- 7 Category Summary Cards + Bar Chart --}}
+            <section class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+                <div class="xl:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    @foreach($surveyCards as $card)
+                        @php
+                            $pctWidth = min(100, round(($card['avg_score'] / 4) * 100));
+                            $isSelected = $selectedCategory === $card['key'];
+                            $cardHref = route('tracer-study.employer-surveys', array_filter([
+                                'academic_period_id' => $selectedPeriodId,
+                                'category' => $card['key'],
+                            ]));
+                        @endphp
+                        <a href="{{ $cardHref }}"
+                           class="group bg-white dark:bg-slate-900 border rounded-2xl p-4 shadow-sm flex flex-col justify-between gap-3 transition {{ $isSelected ? 'border-orange-300 dark:border-orange-700 bg-orange-50/40 dark:bg-orange-950/20' : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700' }}">
+                            <div class="flex items-start justify-between gap-3">
+                                <div class="flex items-start gap-3 min-w-0">
+                                    <span class="w-8 h-8 rounded-lg font-bold text-xs flex items-center justify-center shrink-0 {{ $isSelected ? 'bg-orange-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 group-hover:bg-orange-50 group-hover:text-orange-700 dark:group-hover:bg-orange-950/40 dark:group-hover:text-orange-300' }}">
+                                        {{ $card['number'] }}
+                                    </span>
+                                    <div class="min-w-0">
+                                        <p class="text-xs font-bold text-slate-800 dark:text-slate-100 leading-snug">{{ $card['short_label'] }}</p>
+                                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{{ number_format($card['count']) }} responden &middot; {{ $card['target_label'] }}</p>
+                                    </div>
                                 </div>
+                                <span class="text-sm font-bold text-orange-600 dark:text-orange-400 shrink-0">{{ number_format($card['avg_score'], 2) }}</span>
                             </div>
-                            <span class="text-sm font-bold text-orange-600 dark:text-orange-400 shrink-0">{{ number_format($card['avg_score'], 2) }}</span>
+                            <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                                <div class="h-full rounded-full bg-orange-600" style="width: {{ $pctWidth }}%"></div>
+                            </div>
+                        </a>
+                    @endforeach
+                </div>
+
+                <div class="xl:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col">
+                    <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Perbandingan Indeks Kepuasan (1&ndash;4)</h2>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 mb-3">Klik kartu kategori di samping untuk melihat rincian indikatornya.</p>
+                    <div class="flex-1 min-h-[260px]">
+                        <canvas id="satisfactionComparisonChart"></canvas>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        {{-- TAB 2: Monitoring Partisipasi --}}
+        <div x-show="activeTab === 'participation'" x-cloak class="space-y-6">
+            {{-- Monitoring Partisipasi Dosen --}}
+            @if($selectedCategory === 'all' || $selectedCategory === 'dosen')
+                <section x-data="{ filter: 'all' }" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+                    <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Monitoring Partisipasi Survei Kepuasan Dosen</h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                                <strong>{{ $dosenParticipation['submitted_count'] }}</strong> dari <strong>{{ $dosenParticipation['total'] }}</strong> dosen sudah mengisi ({{ $dosenParticipation['rate'] }}%) &middot;
+                                <span class="text-amber-700 dark:text-amber-300 font-semibold">{{ $dosenParticipation['pending_count'] }} belum mengisi</span>
+                            </p>
                         </div>
+                        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                            <button type="button" @click="filter = 'all'" :class="filter === 'all' ? 'bg-orange-600 text-white' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'" class="h-8 px-3 rounded-lg text-xs font-semibold cursor-pointer">
+                                Semua ({{ $dosenParticipation['total'] }})
+                            </button>
+                            <button type="button" @click="filter = 'pending'" :class="filter === 'pending' ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'" class="h-8 px-3 rounded-lg text-xs font-semibold cursor-pointer">
+                                Belum Mengisi ({{ $dosenParticipation['pending_count'] }})
+                            </button>
+                            <button type="button" @click="filter = 'submitted'" :class="filter === 'submitted' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'" class="h-8 px-3 rounded-lg text-xs font-semibold cursor-pointer">
+                                Sudah Mengisi ({{ $dosenParticipation['submitted_count'] }})
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="px-5 pt-3">
                         <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                            <div class="h-full rounded-full bg-orange-600" style="width: {{ $pctWidth }}%"></div>
+                            <div class="h-full rounded-full bg-emerald-500 transition-all" style="width: {{ min(100, $dosenParticipation['rate']) }}%"></div>
                         </div>
                     </div>
-                @endforeach
-            </div>
 
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col">
-                <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100 mb-3">Perbandingan Indeks Kepuasan (1&ndash;4)</h2>
-                <div class="flex-1 min-h-[240px]">
-                    <canvas id="satisfactionComparisonChart"></canvas>
-                </div>
-            </div>
-        </section>
-
-        {{-- Monitoring Partisipasi Dosen (Sudah vs Belum Mengisi) --}}
-        @if($selectedCategory === 'all' || $selectedCategory === 'dosen')
-            <section x-data="{ filter: 'all' }" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
-                <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                    <div>
-                        <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Monitoring Partisipasi Survei Kepuasan Dosen</h2>
-                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                            <strong>{{ $dosenParticipation['submitted_count'] }}</strong> dari <strong>{{ $dosenParticipation['total'] }}</strong> dosen sudah mengisi ({{ $dosenParticipation['rate'] }}%) &middot;
-                            <span class="text-amber-700 dark:text-amber-300 font-semibold">{{ $dosenParticipation['pending_count'] }} belum mengisi</span>
-                        </p>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-                        <button type="button" @click="filter = 'all'" :class="filter === 'all' ? 'bg-orange-600 text-white' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'" class="h-8 px-3 rounded-lg text-xs font-semibold cursor-pointer">
-                            Semua ({{ $dosenParticipation['total'] }})
-                        </button>
-                        <button type="button" @click="filter = 'pending'" :class="filter === 'pending' ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'" class="h-8 px-3 rounded-lg text-xs font-semibold cursor-pointer">
-                            Belum Mengisi ({{ $dosenParticipation['pending_count'] }})
-                        </button>
-                        <button type="button" @click="filter = 'submitted'" :class="filter === 'submitted' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'" class="h-8 px-3 rounded-lg text-xs font-semibold cursor-pointer">
-                            Sudah Mengisi ({{ $dosenParticipation['submitted_count'] }})
-                        </button>
-                    </div>
-                </div>
-
-                <div class="px-5 pt-3">
-                    <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                        <div class="h-full rounded-full bg-emerald-500 transition-all" style="width: {{ min(100, $dosenParticipation['rate']) }}%"></div>
-                    </div>
-                </div>
-
-                <div class="overflow-x-auto mt-3">
-                    <table class="w-full text-left border-collapse text-xs">
-                        <thead>
-                            <tr class="bg-slate-50/80 dark:bg-slate-800/60 border-y border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                                <th class="px-5 py-3">Nama Dosen</th>
-                                <th class="px-4 py-3">NIDN / NIP</th>
-                                <th class="px-4 py-3">Status Pengisian</th>
-                                <th class="px-5 py-3 text-right">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                            @forelse($dosenParticipation['items'] as $dItem)
-                                <tr x-show="filter === 'all' || (filter === 'submitted' && {{ $dItem['submitted'] ? 'true' : 'false' }}) || (filter === 'pending' && {{ $dItem['submitted'] ? 'false' : 'true' }})"
-                                    class="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
-                                    <td class="px-5 py-3 font-semibold text-slate-800 dark:text-slate-100">{{ $dItem['name'] }}</td>
-                                    <td class="px-4 py-3 font-mono text-slate-500 dark:text-slate-400">{{ $dItem['identifier'] }}</td>
-                                    <td class="px-4 py-3">
-                                        @if($dItem['submitted'])
-                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60">
-                                                Sudah Mengisi
-                                            </span>
-                                            @if($dItem['submitted_at'])
-                                                <span class="text-[11px] text-slate-400 ml-1">{{ $dItem['submitted_at'] }}</span>
-                                            @endif
-                                        @else
-                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">
-                                                Belum Mengisi
-                                            </span>
-                                        @endif
-                                    </td>
-                                    <td class="px-5 py-3 text-right">
-                                        @if(! $dItem['submitted'])
-                                            @if($dItem['has_phone'])
-                                                <form action="{{ route('tracer-study.remind-dosen', $dItem['id']) }}" method="POST" class="inline">
-                                                    @csrf
-                                                    <button type="submit" class="h-8 px-3 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60 text-xs font-semibold cursor-pointer">
-                                                        Ingatkan via WA
-                                                    </button>
-                                                </form>
+                    <div class="overflow-x-auto mt-3">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-slate-50/80 dark:bg-slate-800/60 border-y border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                    <th class="px-5 py-3">Nama Dosen</th>
+                                    <th class="px-4 py-3">NIDN / NIP</th>
+                                    <th class="px-4 py-3">Status Pengisian</th>
+                                    <th class="px-5 py-3 text-right">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                                @forelse($dosenParticipation['items'] as $dItem)
+                                    <tr x-show="filter === 'all' || (filter === 'submitted' && {{ $dItem['submitted'] ? 'true' : 'false' }}) || (filter === 'pending' && {{ $dItem['submitted'] ? 'false' : 'true' }})"
+                                        class="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
+                                        <td class="px-5 py-3 font-semibold text-slate-800 dark:text-slate-100">{{ $dItem['name'] }}</td>
+                                        <td class="px-4 py-3 font-mono text-slate-500 dark:text-slate-400">{{ $dItem['identifier'] }}</td>
+                                        <td class="px-4 py-3">
+                                            @if($dItem['submitted'])
+                                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60">
+                                                    Sudah Mengisi
+                                                </span>
+                                                @if($dItem['submitted_at'])
+                                                    <span class="text-[11px] text-slate-400 ml-1">{{ $dItem['submitted_at'] }}</span>
+                                                @endif
                                             @else
-                                                <span class="text-[11px] text-slate-400">No. WA belum ada</span>
+                                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">
+                                                    Belum Mengisi
+                                                </span>
                                             @endif
-                                        @else
-                                            <span class="text-[11px] text-slate-400">&mdash;</span>
-                                        @endif
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="4" class="px-5 py-8 text-center text-slate-500 dark:text-slate-400">Belum ada akun dosen aktif.</td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-        @endif
-
-        {{-- Monitoring Partisipasi Mahasiswa (Sudah vs Belum Mengisi) --}}
-        @if(in_array($selectedCategory, ['all', 'mahasiswa', 'mahasiswa_pendidikan'], true))
-            <section x-data="{ filter: 'all', search: '' }" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
-                <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                    <div>
-                        <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Monitoring Partisipasi Survei Kepuasan Mahasiswa</h2>
-                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                            <strong>{{ $mahasiswaParticipation['submitted_count'] }}</strong> dari <strong>{{ $mahasiswaParticipation['total'] }}</strong> mahasiswa aktif sudah melengkapi kedua survei ({{ $mahasiswaParticipation['rate'] }}%) &middot;
-                            <span class="text-amber-700 dark:text-amber-300 font-semibold">{{ $mahasiswaParticipation['pending_count'] }} belum lengkap</span>
-                        </p>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-2 shrink-0">
-                        <input type="text" x-model="search" placeholder="Cari nama / NIM..." class="h-8 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-slate-700 dark:text-slate-200">
-                        <button type="button" @click="filter = 'all'" :class="filter === 'all' ? 'bg-orange-600 text-white' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'" class="h-8 px-3 rounded-lg text-xs font-semibold cursor-pointer">
-                            Semua ({{ $mahasiswaParticipation['total'] }})
-                        </button>
-                        <button type="button" @click="filter = 'pending'" :class="filter === 'pending' ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'" class="h-8 px-3 rounded-lg text-xs font-semibold cursor-pointer">
-                            Belum Mengisi ({{ $mahasiswaParticipation['pending_count'] }})
-                        </button>
-                        <button type="button" @click="filter = 'submitted'" :class="filter === 'submitted' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'" class="h-8 px-3 rounded-lg text-xs font-semibold cursor-pointer">
-                            Sudah Mengisi ({{ $mahasiswaParticipation['submitted_count'] }})
-                        </button>
-                    </div>
-                </div>
-
-                <div class="px-5 pt-3">
-                    <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                        <div class="h-full rounded-full bg-emerald-500 transition-all" style="width: {{ min(100, $mahasiswaParticipation['rate']) }}%"></div>
-                    </div>
-                </div>
-
-                <div class="overflow-x-auto mt-3 max-h-[420px]">
-                    <table class="w-full text-left border-collapse text-xs">
-                        <thead>
-                            <tr class="bg-slate-50/80 dark:bg-slate-800/60 border-y border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                                <th class="px-5 py-3">Mahasiswa</th>
-                                <th class="px-4 py-3 text-center">Layanan Kemahasiswaan</th>
-                                <th class="px-4 py-3 text-center">Proses Pendidikan</th>
-                                <th class="px-4 py-3">Status</th>
-                                <th class="px-5 py-3 text-right">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                            @forelse($mahasiswaParticipation['items'] as $mItem)
-                                @php $searchHaystack = strtolower($mItem['name'] . ' ' . $mItem['identifier'] . ' ' . ($mItem['entry_year'] ?? '')); @endphp
-                                <tr x-show="(filter === 'all' || (filter === 'submitted' && {{ $mItem['completed'] ? 'true' : 'false' }}) || (filter === 'pending' && {{ $mItem['completed'] ? 'false' : 'true' }})) && (!search || @js($searchHaystack).includes(search.toLowerCase()))"
-                                    class="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
-                                    <td class="px-5 py-3">
-                                        <div class="font-semibold text-slate-800 dark:text-slate-100">{{ $mItem['name'] }}</div>
-                                        <div class="text-[11px] font-mono text-slate-500 dark:text-slate-400">
-                                            {{ $mItem['identifier'] }} @if($mItem['entry_year']) &middot; Angkatan {{ $mItem['entry_year'] }} @endif
-                                        </div>
-                                    </td>
-                                    <td class="px-4 py-3 text-center">
-                                        @if($mItem['has_kemahasiswaan'])
-                                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60">Sudah</span>
-                                        @else
-                                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">Belum</span>
-                                        @endif
-                                    </td>
-                                    <td class="px-4 py-3 text-center">
-                                        @if($mItem['has_pendidikan'])
-                                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60">Sudah</span>
-                                        @else
-                                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">Belum</span>
-                                        @endif
-                                    </td>
-                                    <td class="px-4 py-3">
-                                        @if($mItem['completed'])
-                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60">Sudah Mengisi</span>
-                                        @else
-                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">Belum Mengisi</span>
-                                        @endif
-                                    </td>
-                                    <td class="px-5 py-3 text-right">
-                                        @if(! $mItem['completed'])
-                                            @if($mItem['has_phone'])
-                                                <form action="{{ route('tracer-study.remind-mahasiswa', $mItem['id']) }}" method="POST" class="inline">
-                                                    @csrf
-                                                    <button type="submit" class="h-8 px-3 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60 text-xs font-semibold cursor-pointer">
-                                                        Ingatkan via WA
-                                                    </button>
-                                                </form>
+                                        </td>
+                                        <td class="px-5 py-3 text-right">
+                                            @if(! $dItem['submitted'])
+                                                @if($dItem['has_phone'])
+                                                    <form action="{{ route('tracer-study.remind-dosen', $dItem['id']) }}" method="POST" class="inline">
+                                                        @csrf
+                                                        <button type="submit" class="h-8 px-3 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60 text-xs font-semibold cursor-pointer">
+                                                            Ingatkan via WA
+                                                        </button>
+                                                    </form>
+                                                @else
+                                                    <span class="text-[11px] text-slate-400">No. WA belum ada</span>
+                                                @endif
                                             @else
-                                                <span class="text-[11px] text-slate-400">No. WA belum ada</span>
+                                                <span class="text-[11px] text-slate-400">&mdash;</span>
                                             @endif
-                                        @else
-                                            <span class="text-[11px] text-slate-400">&mdash;</span>
-                                        @endif
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="5" class="px-5 py-8 text-center text-slate-500 dark:text-slate-400">Belum ada akun mahasiswa aktif.</td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-        @endif
-
-        {{-- Rincian Hasil Survei Kepuasan Dosen (20 Indikator) --}}
-        @if($selectedCategory === 'all' || $selectedCategory === 'dosen')
-            <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
-                <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div>
-                        <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Rincian Hasil Survei Kepuasan Dosen (20 Indikator)</h2>
-                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Rekap dari {{ number_format($dosenCount) }} respon dosen berdasarkan 3 aspek tata pamong &amp; manajemen.</p>
-                    </div>
-                </div>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse text-xs">
-                        <thead>
-                            <tr class="bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                                <th class="px-5 py-3">Aspek / Indikator Penilaian</th>
-                                <th class="px-3 py-3 text-center">Sangat Puas</th>
-                                <th class="px-3 py-3 text-center">Puas</th>
-                                <th class="px-3 py-3 text-center">Cukup Puas</th>
-                                <th class="px-3 py-3 text-center">Kurang Puas</th>
-                                <th class="px-4 py-3 text-center">Rata-rata</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                            @foreach($dosenBreakdown as $section)
-                                <tr class="bg-slate-50/60 dark:bg-slate-800/40">
-                                    <td colspan="6" class="px-5 py-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
-                                        {{ $section['title'] }}
-                                    </td>
-                                </tr>
-                                @foreach($section['rows'] as $row)
+                                        </td>
+                                    </tr>
+                                @empty
                                     <tr>
-                                        <td class="px-5 py-3 text-slate-700 dark:text-slate-200">{{ $row['label'] }}</td>
-                                        <td class="px-3 py-3 text-center text-emerald-700 dark:text-emerald-400 font-semibold">{{ $row['pct_4'] }}%</td>
-                                        <td class="px-3 py-3 text-center text-blue-700 dark:text-blue-400 font-semibold">{{ $row['pct_3'] }}%</td>
-                                        <td class="px-3 py-3 text-center text-amber-700 dark:text-amber-400">{{ $row['pct_2'] }}%</td>
-                                        <td class="px-3 py-3 text-center text-rose-700 dark:text-rose-400">{{ $row['pct_1'] }}%</td>
+                                        <td colspan="4" class="px-5 py-8 text-center text-slate-500 dark:text-slate-400">Belum ada akun dosen aktif.</td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            @endif
+
+            {{-- Monitoring Partisipasi Mahasiswa --}}
+            @if(in_array($selectedCategory, ['all', 'mahasiswa', 'mahasiswa_pendidikan'], true))
+                <section x-data="{ filter: 'all', search: '' }" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+                    <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Monitoring Partisipasi Survei Kepuasan Mahasiswa</h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                                <strong>{{ $mahasiswaParticipation['submitted_count'] }}</strong> dari <strong>{{ $mahasiswaParticipation['total'] }}</strong> mahasiswa aktif sudah melengkapi kedua survei ({{ $mahasiswaParticipation['rate'] }}%) &middot;
+                                <span class="text-amber-700 dark:text-amber-300 font-semibold">{{ $mahasiswaParticipation['pending_count'] }} belum lengkap</span>
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 shrink-0">
+                            <input type="text" x-model="search" placeholder="Cari nama / NIM..." class="h-8 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-slate-700 dark:text-slate-200">
+                            <button type="button" @click="filter = 'all'" :class="filter === 'all' ? 'bg-orange-600 text-white' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'" class="h-8 px-3 rounded-lg text-xs font-semibold cursor-pointer">
+                                Semua ({{ $mahasiswaParticipation['total'] }})
+                            </button>
+                            <button type="button" @click="filter = 'pending'" :class="filter === 'pending' ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'" class="h-8 px-3 rounded-lg text-xs font-semibold cursor-pointer">
+                                Belum Mengisi ({{ $mahasiswaParticipation['pending_count'] }})
+                            </button>
+                            <button type="button" @click="filter = 'submitted'" :class="filter === 'submitted' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'" class="h-8 px-3 rounded-lg text-xs font-semibold cursor-pointer">
+                                Sudah Mengisi ({{ $mahasiswaParticipation['submitted_count'] }})
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="px-5 pt-3">
+                        <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                            <div class="h-full rounded-full bg-emerald-500 transition-all" style="width: {{ min(100, $mahasiswaParticipation['rate']) }}%"></div>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto mt-3 max-h-[420px]">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-slate-50/80 dark:bg-slate-800/60 border-y border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                    <th class="px-5 py-3">Mahasiswa</th>
+                                    <th class="px-4 py-3 text-center">Layanan Kemahasiswaan</th>
+                                    <th class="px-4 py-3 text-center">Proses Pendidikan</th>
+                                    <th class="px-4 py-3">Status</th>
+                                    <th class="px-5 py-3 text-right">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                                @forelse($mahasiswaParticipation['items'] as $mItem)
+                                    @php $searchHaystack = strtolower($mItem['name'] . ' ' . $mItem['identifier'] . ' ' . ($mItem['entry_year'] ?? '')); @endphp
+                                    <tr x-show="(filter === 'all' || (filter === 'submitted' && {{ $mItem['completed'] ? 'true' : 'false' }}) || (filter === 'pending' && {{ $mItem['completed'] ? 'false' : 'true' }})) && (!search || @js($searchHaystack).includes(search.toLowerCase()))"
+                                        class="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
+                                        <td class="px-5 py-3">
+                                            <div class="font-semibold text-slate-800 dark:text-slate-100">{{ $mItem['name'] }}</div>
+                                            <div class="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                                                {{ $mItem['identifier'] }} @if($mItem['entry_year']) &middot; Angkatan {{ $mItem['entry_year'] }} @endif
+                                            </div>
+                                        </td>
+                                        <td class="px-4 py-3 text-center">
+                                            @if($mItem['has_kemahasiswaan'])
+                                                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60">Sudah</span>
+                                            @else
+                                                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">Belum</span>
+                                            @endif
+                                        </td>
+                                        <td class="px-4 py-3 text-center">
+                                            @if($mItem['has_pendidikan'])
+                                                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60">Sudah</span>
+                                            @else
+                                                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">Belum</span>
+                                            @endif
+                                        </td>
+                                        <td class="px-4 py-3">
+                                            @if($mItem['completed'])
+                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60">Sudah Mengisi</span>
+                                            @else
+                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">Belum Mengisi</span>
+                                            @endif
+                                        </td>
+                                        <td class="px-5 py-3 text-right">
+                                            @if(! $mItem['completed'])
+                                                @if($mItem['has_phone'])
+                                                    <form action="{{ route('tracer-study.remind-mahasiswa', $mItem['id']) }}" method="POST" class="inline">
+                                                        @csrf
+                                                        <button type="submit" class="h-8 px-3 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60 text-xs font-semibold cursor-pointer">
+                                                            Ingatkan via WA
+                                                        </button>
+                                                    </form>
+                                                @else
+                                                    <span class="text-[11px] text-slate-400">No. WA belum ada</span>
+                                                @endif
+                                            @else
+                                                <span class="text-[11px] text-slate-400">&mdash;</span>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="5" class="px-5 py-8 text-center text-slate-500 dark:text-slate-400">Belum ada akun mahasiswa aktif.</td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            @endif
+
+            @if(! in_array($selectedCategory, ['all', 'dosen', 'mahasiswa', 'mahasiswa_pendidikan'], true))
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center text-xs text-slate-500 dark:text-slate-400">
+                    Monitoring akun wajib isi hanya berlaku untuk kategori <strong>Dosen</strong> dan <strong>Mahasiswa</strong>. Pilih <em>Semua Kategori</em> di filter atas untuk melihat seluruh monitoring partisipasi.
+                </div>
+            @endif
+        </div>
+
+        {{-- TAB 3: Rincian Indikator & LKPS --}}
+        <div x-show="activeTab === 'breakdown'" x-cloak class="space-y-6">
+            {{-- Rincian Hasil Per Indikator (Kategori 1-5 & 7) --}}
+            @if($selectedCategory !== 'pengguna_lulusan')
+                <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+                    <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">
+                                {{ $breakdownCategory === 'dosen' ? 'Rincian Hasil Survei Kepuasan Dosen (20 Indikator)' : 'Rincian Indikator — ' . ($breakdownMeta['short_label'] ?? $breakdownMeta['target_label']) }}
+                            </h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                                Rekap dari {{ number_format($dosenCount) }} respon pada instrumen {{ $breakdownMeta['title'] }}.
+                            </p>
+                        </div>
+                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 shrink-0">
+                            {{ number_format($dosenCount) }} Respon
+                        </span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                    <th class="px-5 py-3">Aspek / Indikator Penilaian</th>
+                                    <th class="px-3 py-3 text-center">Sangat Puas</th>
+                                    <th class="px-3 py-3 text-center">Puas</th>
+                                    <th class="px-3 py-3 text-center">Cukup Puas</th>
+                                    <th class="px-3 py-3 text-center">Kurang Puas</th>
+                                    <th class="px-4 py-3 text-center">Rata-rata</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                                @foreach($dosenBreakdown as $section)
+                                    <tr class="bg-slate-50/60 dark:bg-slate-800/40">
+                                        <td colspan="6" class="px-5 py-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                                            {{ $section['title'] }}
+                                        </td>
+                                    </tr>
+                                    @foreach($section['rows'] as $row)
+                                        <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
+                                            <td class="px-5 py-3 text-slate-700 dark:text-slate-200">{{ $row['label'] }}</td>
+                                            <td class="px-3 py-3 text-center text-emerald-700 dark:text-emerald-400 font-semibold">{{ $row['pct_4'] }}%</td>
+                                            <td class="px-3 py-3 text-center text-blue-700 dark:text-blue-400 font-semibold">{{ $row['pct_3'] }}%</td>
+                                            <td class="px-3 py-3 text-center text-amber-700 dark:text-amber-400">{{ $row['pct_2'] }}%</td>
+                                            <td class="px-3 py-3 text-center text-rose-700 dark:text-rose-400">{{ $row['pct_1'] }}%</td>
+                                            <td class="px-4 py-3 text-center font-bold text-slate-800 dark:text-slate-100">{{ number_format($row['avg'], 2) }}</td>
+                                        </tr>
+                                    @endforeach
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            @endif
+
+            {{-- Tabel 8.e.2 LKPS (Kategori 6) --}}
+            @if($selectedCategory === 'all' || $selectedCategory === 'pengguna_lulusan')
+                <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+                    <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800">
+                        <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Rekapitulasi Kepuasan Pengguna Lulusan (Tabel 8.e.2 LKPS)</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Total {{ number_format($totalSurveys) }} penilaian dari perusahaan/instansi pengguna lulusan.</p>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                    <th class="px-5 py-3">Aspek Penilaian Kemampuan</th>
+                                    <th class="px-4 py-3 text-center">Sangat Baik (%)</th>
+                                    <th class="px-4 py-3 text-center">Baik (%)</th>
+                                    <th class="px-4 py-3 text-center">Cukup (%)</th>
+                                    <th class="px-4 py-3 text-center">Kurang (%)</th>
+                                    <th class="px-4 py-3 text-center">Rata-rata (1-4)</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                                @foreach($lkpsTable as $row)
+                                    <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
+                                        <td class="px-5 py-3 font-semibold text-slate-800 dark:text-slate-100">{{ $row['label'] }}</td>
+                                        <td class="px-4 py-3 text-center text-emerald-700 dark:text-emerald-400 font-semibold">{{ $row['pct_4'] }}%</td>
+                                        <td class="px-4 py-3 text-center text-blue-700 dark:text-blue-400 font-semibold">{{ $row['pct_3'] }}%</td>
+                                        <td class="px-4 py-3 text-center text-amber-700 dark:text-amber-400">{{ $row['pct_2'] }}%</td>
+                                        <td class="px-4 py-3 text-center text-rose-700 dark:text-rose-400">{{ $row['pct_1'] }}%</td>
                                         <td class="px-4 py-3 text-center font-bold text-slate-800 dark:text-slate-100">{{ number_format($row['avg'], 2) }}</td>
                                     </tr>
                                 @endforeach
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-        @endif
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            @endif
+        </div>
 
-        {{-- Tabel 8.e.2 LKPS (Kategori 6) --}}
-        @if($selectedCategory === 'all' || $selectedCategory === 'pengguna_lulusan')
-            <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
-                <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800">
-                    <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Rekapitulasi Kepuasan Pengguna Lulusan (Tabel 8.e.2 LKPS)</h2>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Total {{ number_format($totalSurveys) }} penilaian dari perusahaan/instansi pengguna lulusan.</p>
-                </div>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse text-xs">
-                        <thead>
-                            <tr class="bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                                <th class="px-5 py-3">Aspek Penilaian Kemampuan</th>
-                                <th class="px-4 py-3 text-center">Sangat Baik (%)</th>
-                                <th class="px-4 py-3 text-center">Baik (%)</th>
-                                <th class="px-4 py-3 text-center">Cukup (%)</th>
-                                <th class="px-4 py-3 text-center">Kurang (%)</th>
-                                <th class="px-4 py-3 text-center">Rata-rata (1-4)</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                            @foreach($lkpsTable as $row)
-                                <tr>
-                                    <td class="px-5 py-3 font-semibold text-slate-800 dark:text-slate-100">{{ $row['label'] }}</td>
-                                    <td class="px-4 py-3 text-center text-emerald-700 dark:text-emerald-400 font-semibold">{{ $row['pct_4'] }}%</td>
-                                    <td class="px-4 py-3 text-center text-blue-700 dark:text-blue-400 font-semibold">{{ $row['pct_3'] }}%</td>
-                                    <td class="px-4 py-3 text-center text-amber-700 dark:text-amber-400">{{ $row['pct_2'] }}%</td>
-                                    <td class="px-4 py-3 text-center text-rose-700 dark:text-rose-400">{{ $row['pct_1'] }}%</td>
-                                    <td class="px-4 py-3 text-center font-bold text-slate-800 dark:text-slate-100">{{ number_format($row['avg'], 2) }}</td>
+        {{-- TAB 4: Daftar Responden --}}
+        <div x-show="activeTab === 'respondents'" x-cloak class="space-y-6">
+            @if($selectedCategory !== 'pengguna_lulusan')
+                <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+                    <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                        <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Daftar Responden Survei Kepuasan Layanan Manajemen &amp; Pendidikan</h2>
+                        <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">{{ $categoryResponses->count() }} entri terbaru</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                    <th class="px-5 py-3">Kategori</th>
+                                    <th class="px-5 py-3">Responden</th>
+                                    <th class="px-5 py-3">Periode</th>
+                                    <th class="px-5 py-3 text-center">Skor Rata-rata</th>
+                                    <th class="px-5 py-3">Masukan / Saran</th>
                                 </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            </section>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                                @forelse($categoryResponses as $resp)
+                                    @php $respMeta = \App\Models\SatisfactionSurvey::CATEGORIES[$resp->category] ?? null; @endphp
+                                    <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
+                                        <td class="px-5 py-3 font-semibold text-slate-800 dark:text-slate-100">
+                                            {{ $respMeta['short_label'] ?? $respMeta['target_label'] ?? $resp->category }}
+                                        </td>
+                                        <td class="px-5 py-3">
+                                            <div class="font-semibold text-slate-800 dark:text-slate-200">{{ $resp->respondent_name }}</div>
+                                            <div class="text-slate-500 dark:text-slate-400">{{ $resp->respondent_unit ?? '-' }}</div>
+                                        </td>
+                                        <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $resp->academicPeriod?->name ?? $resp->survey_year }}</td>
+                                        <td class="px-5 py-3 text-center font-bold text-orange-600 dark:text-orange-400">{{ number_format($resp->averageScore(), 2) }} / 4.00</td>
+                                        <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $resp->feedback ?: '-' }}</td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="5" class="px-5 py-8 text-center text-slate-500 dark:text-slate-400">Belum ada respon survei kepuasan layanan manajemen.</td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            @endif
 
-            <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
-                <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800">
-                    <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Daftar Penilaian Pengguna Lulusan (Kategori 6)</h2>
-                </div>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse text-xs">
-                        <thead>
-                            <tr class="bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                                <th class="px-5 py-3">Perusahaan / Penilai</th>
-                                <th class="px-5 py-3">Alumni yang Dinilai</th>
-                                <th class="px-5 py-3 text-center">Skor Rata-rata</th>
-                                <th class="px-5 py-3">Masukan / Saran</th>
-                                <th class="px-5 py-3 text-right">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                            @forelse($surveys as $survey)
-                                <tr>
-                                    <td class="px-5 py-3.5">
-                                        <div class="font-bold text-slate-800 dark:text-slate-100">{{ $survey->company_name }}</div>
-                                        <div class="text-slate-500 dark:text-slate-400">{{ $survey->respondent_name }} ({{ $survey->respondent_position }})</div>
-                                    </td>
-                                    <td class="px-5 py-3.5">
-                                        <div class="font-semibold text-slate-800 dark:text-slate-200">{{ $survey->alumni_name }}</div>
-                                        <div class="text-slate-500 dark:text-slate-400">{{ $survey->study_program ?? '-' }} @if($survey->graduation_year) &middot; {{ $survey->graduation_year }} @endif</div>
-                                    </td>
-                                    <td class="px-5 py-3.5 text-center font-bold text-indigo-700 dark:text-indigo-400">
-                                        {{ number_format($survey->averageScore(), 2) }} / 4.00
-                                    </td>
-                                    <td class="px-5 py-3.5 text-slate-600 dark:text-slate-300">{{ $survey->feedback ?: '-' }}</td>
-                                    <td class="px-5 py-3.5 text-right">
-                                        <form action="{{ route('tracer-study.employer-surveys.destroy', $survey) }}" method="POST" onsubmit="return confirm('Hapus penilaian ini?')">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="h-8 px-3 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60 font-semibold cursor-pointer">Hapus</button>
-                                        </form>
-                                    </td>
+            @if($selectedCategory === 'all' || $selectedCategory === 'pengguna_lulusan')
+                <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+                    <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                        <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Daftar Penilaian Pengguna Lulusan (Kategori 6)</h2>
+                        <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">{{ number_format($totalSurveys) }} penilaian</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                    <th class="px-5 py-3">Perusahaan / Penilai</th>
+                                    <th class="px-5 py-3">Alumni yang Dinilai</th>
+                                    <th class="px-5 py-3 text-center">Skor Rata-rata</th>
+                                    <th class="px-5 py-3">Masukan / Saran</th>
+                                    <th class="px-5 py-3 text-right">Aksi</th>
                                 </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="5" class="px-5 py-8 text-center text-slate-500 dark:text-slate-400">Belum ada penilaian pengguna lulusan yang masuk.</td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-                @if($surveys->hasPages())
-                    <div class="px-5 py-4 border-t border-slate-100 dark:border-slate-800">{{ $surveys->links() }}</div>
-                @endif
-            </section>
-        @endif
-
-        {{-- Daftar Responden Survei Kategori 1-5 --}}
-        @if($selectedCategory !== 'pengguna_lulusan')
-            <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
-                <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800">
-                    <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Daftar Responden Survei Kepuasan Layanan Manajemen &amp; Pendidikan</h2>
-                </div>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse text-xs">
-                        <thead>
-                            <tr class="bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                                <th class="px-5 py-3">Kategori</th>
-                                <th class="px-5 py-3">Responden</th>
-                                <th class="px-5 py-3">Periode</th>
-                                <th class="px-5 py-3 text-center">Skor Rata-rata</th>
-                                <th class="px-5 py-3">Masukan / Saran</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                            @forelse($categoryResponses as $resp)
-                                <tr>
-                                    <td class="px-5 py-3 font-semibold text-slate-800 dark:text-slate-100">
-                                        {{ \App\Models\SatisfactionSurvey::CATEGORIES[$resp->category]['target_label'] ?? $resp->category }}
-                                    </td>
-                                    <td class="px-5 py-3">
-                                        <div class="font-semibold text-slate-800 dark:text-slate-200">{{ $resp->respondent_name }}</div>
-                                        <div class="text-slate-500 dark:text-slate-400">{{ $resp->respondent_unit ?? '-' }}</div>
-                                    </td>
-                                    <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $resp->academicPeriod?->name ?? $resp->survey_year }}</td>
-                                    <td class="px-5 py-3 text-center font-bold text-orange-600 dark:text-orange-400">{{ number_format($resp->averageScore(), 2) }} / 4.00</td>
-                                    <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $resp->feedback ?: '-' }}</td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="5" class="px-5 py-8 text-center text-slate-500 dark:text-slate-400">Belum ada respon survei kepuasan layanan manajemen.</td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-        @endif
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                                @forelse($surveys as $survey)
+                                    <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
+                                        <td class="px-5 py-3.5">
+                                            <div class="font-bold text-slate-800 dark:text-slate-100">{{ $survey->company_name }}</div>
+                                            <div class="text-slate-500 dark:text-slate-400">{{ $survey->respondent_name }} ({{ $survey->respondent_position }})</div>
+                                        </td>
+                                        <td class="px-5 py-3.5">
+                                            <div class="font-semibold text-slate-800 dark:text-slate-200">{{ $survey->alumni_name }}</div>
+                                            <div class="text-slate-500 dark:text-slate-400">{{ $survey->study_program ?? '-' }} @if($survey->graduation_year) &middot; {{ $survey->graduation_year }} @endif</div>
+                                        </td>
+                                        <td class="px-5 py-3.5 text-center font-bold text-blue-700 dark:text-blue-400">
+                                            {{ number_format($survey->averageScore(), 2) }} / 4.00
+                                        </td>
+                                        <td class="px-5 py-3.5 text-slate-600 dark:text-slate-300">{{ $survey->feedback ?: '-' }}</td>
+                                        <td class="px-5 py-3.5 text-right">
+                                            <form action="{{ route('tracer-study.employer-surveys.destroy', $survey) }}" method="POST" onsubmit="return confirm('Hapus penilaian ini?')">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="h-8 px-3 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60 font-semibold cursor-pointer">Hapus</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="5" class="px-5 py-8 text-center text-slate-500 dark:text-slate-400">Belum ada penilaian pengguna lulusan yang masuk.</td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                    @if($surveys->hasPages())
+                        <div class="px-5 py-4 border-t border-slate-100 dark:border-slate-800">{{ $surveys->links() }}</div>
+                    @endif
+                </section>
+            @endif
+        </div>
     </div>
 
     @push('scripts')

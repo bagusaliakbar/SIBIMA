@@ -536,6 +536,7 @@ class TracerStudyController extends Controller
             $surveyCards[] = [
                 'key' => $key,
                 'number' => $meta['number'],
+                'short_label' => $meta['short_label'] ?? $meta['target_label'],
                 'title' => $meta['title'],
                 'target_label' => $meta['target_label'],
                 'description' => $meta['description'],
@@ -566,7 +567,7 @@ class TracerStudyController extends Controller
             $globalAvgScore = $allScores->isNotEmpty() ? round((float) $allScores->avg(), 2) : 0.0;
 
             $categoryChart = [
-                'labels' => array_map(fn ($c) => $c['target_label'], $surveyCards),
+                'labels' => array_map(fn ($c) => $c['short_label'], $surveyCards),
                 'values' => array_map(fn ($c) => $c['avg_score'], $surveyCards),
             ];
 
@@ -708,6 +709,7 @@ class TracerStudyController extends Controller
                 'surveyCards',
                 'categoryResponses',
                 'selectedCategory',
+                'breakdownCategory',
                 'activePeriod',
                 'periods',
                 'selectedPeriodId'
