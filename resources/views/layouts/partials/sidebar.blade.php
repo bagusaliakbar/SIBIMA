@@ -65,8 +65,10 @@
                             'sistem' => request()->routeIs('system-management.*'),
                             default => request()->routeIs('dashboard'),
                         };
+                        $hideGeneralMenu = $activeModule === 'tracer_study' && (Auth::user()->role ?? '') === 'dosen';
                     @endphp
 
+                    @if(! $hideGeneralMenu)
                     <!-- General Menu -->
                     <div class="sidebar-section-header px-4 mb-4">
                         <p class="sidebar-section-title text-[11px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-[0.18em]">Menu Utama</p>
@@ -120,6 +122,7 @@
                             <span class="sidebar-text">Lapor Kendala / Bug</span>
                         </button>
                     </nav>
+                    @endif
 
                         @if($activeModule === 'skripsi')
                         @if(Auth::user()->role === 'mahasiswa')
@@ -760,7 +763,7 @@
                         </nav>
                     @elseif($activeModule === 'tracer_study')
                         @php $tracerRole = Auth::user()->role ?? 'mahasiswa'; @endphp
-                        <div class="sidebar-section-header px-4 pt-10 pb-4 border-t border-white/[0.05] mt-8">
+                        <div class="sidebar-section-header {{ $hideGeneralMenu ? 'px-4 mb-4' : 'px-4 pt-10 pb-4 border-t border-white/[0.05] mt-8' }}">
                             <p class="sidebar-section-title text-[11px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-[0.18em]">Tracer Study &amp; Survei</p>
                             <div class="sidebar-section-divider hidden w-6 h-0.5 bg-white/10 rounded-full mx-auto my-2" title="Tracer Study"></div>
                         </div>
