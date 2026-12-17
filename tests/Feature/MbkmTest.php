@@ -1998,6 +1998,17 @@ test('mitra evaluates using 5 criteria rubric with suggestion and auto computes 
     expect($conv1->grade_letter)->toBe('A');
     expect((float) $conv2->numeric_score)->toBe(87.0);
     expect($conv2->grade_letter)->toBe('A');
+
+    // Mitra dan Dosen P1 dapat mencetak Form Penilaian Mitra PDF
+    $pdfMitra = $this->actingAs($mitra)
+        ->get(route('mbkm.registrations.mitra-evaluation-pdf', $reg))
+        ->assertOk();
+    expect($pdfMitra->headers->get('Content-Type'))->toContain('application/pdf');
+
+    $pdfDosen = $this->actingAs($dosen1)
+        ->get(route('mbkm.registrations.mitra-evaluation-pdf', $reg))
+        ->assertOk();
+    expect($pdfDosen->headers->get('Content-Type'))->toContain('application/pdf');
 });
 
 test('dosen prodi p1 and p2 evaluate via conversion courses with 50/50 average and kaprodi can override final course score', function () {

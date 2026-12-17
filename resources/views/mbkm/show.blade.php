@@ -803,13 +803,22 @@
                 $savedMitraCriteria = is_array($registration->mitra_evaluation_criteria) ? $registration->mitra_evaluation_criteria : [];
             @endphp
             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-5">
-                <div class="border-b border-slate-100 dark:border-slate-800 pb-3">
-                    <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">
-                        {{ $isP2Mitra ? 'Penilaian Dosen Pembimbing 1 & Pembimbing Lapangan (Mitra)' : 'Penilaian Dosen Pembimbing 1 & Pembimbing 2' }}
-                    </h2>
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                        Bobot penilaian gabungan 50% Pembimbing 1 dan 50% {{ $isP2Mitra ? 'Mitra (5 Kriteria)' : 'Pembimbing 2 (Dosen Prodi)' }}.
-                    </p>
+                <div class="border-b border-slate-100 dark:border-slate-800 pb-3 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">
+                            {{ $isP2Mitra ? 'Penilaian Dosen Pembimbing 1 & Pembimbing Lapangan (Mitra)' : 'Penilaian Dosen Pembimbing 1 & Pembimbing 2' }}
+                        </h2>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                            Bobot penilaian gabungan 50% Pembimbing 1 dan 50% {{ $isP2Mitra ? 'Mitra (5 Kriteria)' : 'Pembimbing 2 (Dosen Prodi)' }}.
+                        </p>
+                    </div>
+                    @if($isP2Mitra)
+                        <a href="{{ route('mbkm.registrations.mitra-evaluation-pdf', $registration) }}" target="_blank"
+                           class="h-9 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
+                            <svg class="w-4 h-4 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
+                            <span>Cetak Penilaian Mitra (PDF)</span>
+                        </a>
+                    @endif
                 </div>
 
                 {{-- Score Summary Strip --}}

@@ -114,6 +114,7 @@ Route::middleware('auth')->group(function () {
         ->name('mbkm.conversions.update');
     Route::delete('/mbkm/conversions/{conversion}', [App\Http\Controllers\MbkmController::class, 'destroyConversion'])->name('mbkm.conversions.destroy');
     Route::get('/mbkm/registrations/{registration}/conversion-pdf', [App\Http\Controllers\MbkmController::class, 'printConversionPdf'])->name('mbkm.registrations.conversion-pdf');
+    Route::get('/mbkm/registrations/{registration}/mitra-evaluation-pdf', [App\Http\Controllers\MbkmController::class, 'printMitraEvaluationPdf'])->name('mbkm.registrations.mitra-evaluation-pdf');
     Route::get('/mbkm/registrations/{registration}/logbook-pdf', [App\Http\Controllers\MbkmController::class, 'printLogbookPdf'])->name('mbkm.registrations.logbook-pdf');
     Route::get('/mbkm/mitra', [App\Http\Controllers\MbkmPhase2Controller::class, 'partners'])->name('mbkm.partners.index');
     Route::post('/mbkm/mitra', [App\Http\Controllers\MbkmPhase2Controller::class, 'storePartner'])->name('mbkm.partners.store');

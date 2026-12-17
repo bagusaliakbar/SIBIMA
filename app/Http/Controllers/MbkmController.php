@@ -1186,6 +1186,39 @@ class MbkmController extends Controller
         return $pdf->stream("konversi-sks-mbkm-{$npm}.pdf");
     }
 
+    public function printMitraEvaluationPdf(MbkmRegistration $registration)
+    {
+        $user = Auth::user();
+        $this->authorizeRegistrationAccess($registration, $user);
+
+        $registration->load([
+            'academicPeriod',
+            'student:id,name,identifier,study_program,entry_year',
+            'supervisor:id,name,identifier',
+            'supervisor2:id,name,identifier,role',
+            'mitraUser:id,name,identifier',
+        ]);
+
+        $criteria = MbkmRegistration::MITRA_EVALUATION_CRITERIA;
+        $scores = is_array($registration->mitra_evaluation_criteria) ? $registration->mitra_evaluation_criteria : [];
+        $mentorName = $registration->partner_mentor_name
+            ?: ($registration->mitraUser?->name ?: ($registration->supervisor2?->name ?: ''));
+        $mentorNip = $registration->mitraUser?->identifier
+            ?: ($registration->supervisor2?->identifier ?: '');
+
+        $pdf = Pdf::loadView('mbkm.pdf_mitra_evaluation', [
+            'registration' => $registration,
+            'criteria' => $criteria,
+            'scores' => $scores,
+            'mentorName' => $mentorName,
+            'mentorNip' => $mentorNip,
+        ])->setPaper('a4', 'portrait');
+
+        $npm = preg_replace('/[^a-zA-Z0-9_-]/', '', (string) ($registration->student?->identifier ?? 'mahasiswa'));
+
+        return $pdf->stream("penilaian-mitra-mbkm-{$npm}.pdf");
+    }
+
     public function printLogbookPdf(MbkmRegistration $registration)
     {
         $user = Auth::user();
