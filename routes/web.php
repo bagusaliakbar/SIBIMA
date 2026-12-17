@@ -572,6 +572,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/tracer-study/import-template', [App\Http\Controllers\TracerStudyController::class, 'downloadImportTemplate'])->name('tracer-study.import-template');
     Route::get('/tracer-study/export/excel', [App\Http\Controllers\TracerStudyController::class, 'exportExcel'])->name('tracer-study.export-excel');
     Route::get('/tracer-study/export/pdf', [App\Http\Controllers\TracerStudyController::class, 'exportPdf'])->name('tracer-study.export-pdf');
+    Route::get('/tracer-study/{response}/edit', [App\Http\Controllers\TracerStudyController::class, 'edit'])->name('tracer-study.edit');
+    Route::put('/tracer-study/{response}', [App\Http\Controllers\TracerStudyController::class, 'update'])->name('tracer-study.update');
     Route::post('/tracer-study/{response}/verify', [App\Http\Controllers\TracerStudyController::class, 'verify'])->name('tracer-study.verify');
     Route::delete('/tracer-study/{response}', [App\Http\Controllers\TracerStudyController::class, 'destroy'])->name('tracer-study.destroy');
 });

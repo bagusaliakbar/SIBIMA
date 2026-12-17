@@ -1,6 +1,6 @@
 <x-app-layout>
-    @section('title', 'Kuesioner Tracer Study')
     @php
+        $isAdminEdit = (bool) ($isAdminEdit ?? false);
         $extra = old('extra_answers', is_array($response->extra_answers ?? null) ? $response->extra_answers : []);
         $competencyValues = old('competencies', is_array($response->competencies ?? null) ? $response->competencies : []);
         $initialF8 = (string) old('f8', $response->f8 ?: 1);
@@ -12,6 +12,7 @@
         $hasF905 = ! empty($extra['f905']);
         $hasF1613 = ! empty($extra['f1613']);
     @endphp
+    @section('title', $isAdminEdit ? 'Edit Data Tracer Study' : 'Kuesioner Tracer Study')
 
     <div
         class="w-full space-y-6"
@@ -38,7 +39,7 @@
                         <span>Standar Nasional Kemdiktisaintek (IKU 1)</span>
                     </div>
                     <h1 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
-                        Kuesioner Tracer Study
+                        {{ $isAdminEdit ? 'Edit Data Tracer Study' : 'Kuesioner Tracer Study' }}
                     </h1>
                     <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
                         Pertanyaan &amp; skala penilaian disusun sesuai instrumen resmi
@@ -55,13 +56,20 @@
                             <span>{{ $activePeriod->name ?? $activePeriod->code }}</span>
                         </span>
                     @endif
-                    <a href="{{ route('tracer-study.employer-surveys') }}"
-                       class="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition">
-                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                        </svg>
-                        <span>Survei Kepuasan</span>
-                    </a>
+                    @if ($isAdminEdit)
+                        <a href="{{ $backUrl ?? route('tracer-study.index') }}"
+                           class="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition">
+                            <span>&larr; Kembali ke Rekap</span>
+                        </a>
+                    @else
+                        <a href="{{ route('tracer-study.employer-surveys') }}"
+                           class="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition">
+                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                            </svg>
+                            <span>Survei Kepuasan</span>
+                        </a>
+                    @endif
                 </div>
             </div>
 
@@ -104,8 +112,11 @@
             </div>
         @endif
 
-        <form action="{{ route('tracer-study.questionnaire.submit') }}" method="POST" class="space-y-6">
+        <form action="{{ $formAction ?? route('tracer-study.questionnaire.submit') }}" method="POST" class="space-y-6">
             @csrf
+            @if (($formMethod ?? 'POST') === 'PUT')
+                @method('PUT')
+            @endif
 
             {{-- IDENTITAS LULUSAN --}}
             <section id="bagian-identitas" class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
@@ -142,6 +153,25 @@
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        @if ($isAdminEdit)
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                                    NIM <span class="text-rose-500">*</span>
+                                </label>
+                                <input type="text" name="nim" value="{{ old('nim', $response->nim) }}" required
+                                    class="w-full h-10 px-3 rounded-xl text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 focus:border-orange-500 focus:ring-orange-500 font-mono">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                                    Status Validasi
+                                </label>
+                                <select name="status"
+                                    class="w-full h-10 px-3 rounded-xl text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 focus:border-orange-500 focus:ring-orange-500">
+                                    <option value="submitted" @selected(old('status', $response->status) === 'submitted')>Menunggu Verifikasi</option>
+                                    <option value="approved" @selected(old('status', $response->status) === 'approved')>Disetujui (Approved)</option>
+                                </select>
+                            </div>
+                        @endif
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                                 Nama Mahasiswa <span class="text-rose-500">*</span>
@@ -769,7 +799,7 @@
                             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                             </svg>
-                            <span>Simpan Kuesioner Tracer Study</span>
+                            <span>{{ $isAdminEdit ? 'Simpan Perubahan Tracer Study' : 'Simpan Kuesioner Tracer Study' }}</span>
                         </button>
                     </div>
                 </div>

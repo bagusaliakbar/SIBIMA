@@ -511,6 +511,71 @@ class TracerStudyController extends Controller
         return $validated;
     }
 
+    public function edit(TracerStudyResponse $response)
+    {
+        $user = $this->ensureManager();
+        $activePeriod = $response->academicPeriod ?? AcademicPeriod::active();
+
+        return view('tracer-study.questionnaire', [
+            'user' => $user,
+            'response' => $response,
+            'activePeriod' => $activePeriod,
+            'isAdminEdit' => true,
+            'formAction' => route('tracer-study.update', $response),
+            'formMethod' => 'PUT',
+            'backUrl' => route('tracer-study.index'),
+        ]);
+    }
+
+    public function update(Request $request, TracerStudyResponse $response)
+    {
+        $manager = $this->ensureManager();
+
+        $validated = $request->validate([
+            'nim' => ['required', 'string', 'max:50'],
+            'nik' => ['nullable', 'string', 'max:20'],
+            'name' => ['required', 'string', 'max:180'],
+            'study_program' => ['nullable', 'string', 'max:120'],
+            'graduation_year' => ['nullable', 'integer', 'min:1990', 'max:2100'],
+            'survey_year' => ['required', 'integer', 'min:2015', 'max:2100'],
+            'email' => ['nullable', 'email', 'max:180'],
+            'phone_number' => ['nullable', 'string', 'max:40'],
+            'npwp' => ['nullable', 'string', 'max:30'],
+            'f8' => ['required', Rule::in(array_keys(TracerStudyResponse::F8_OPTIONS))],
+            'f502' => ['nullable', 'integer', 'min:0', 'max:120'],
+            'f505' => ['nullable', 'integer', 'min:0'],
+            'f5a1' => ['nullable', 'string', 'max:120'],
+            'f5a2' => ['nullable', 'string', 'max:120'],
+            'f1101' => ['nullable', Rule::in(array_keys(TracerStudyResponse::F1101_OPTIONS))],
+            'company_name' => ['nullable', 'string', 'max:180'],
+            'job_title' => ['nullable', 'string', 'max:150'],
+            'f14' => ['nullable', Rule::in(array_keys(TracerStudyResponse::F14_OPTIONS))],
+            'f15' => ['nullable', Rule::in(array_keys(TracerStudyResponse::F15_OPTIONS))],
+            'competencies' => ['nullable', 'array'],
+            'competencies.*' => ['nullable', 'integer', 'min:1', 'max:5'],
+            'extra_answers' => ['nullable', 'array'],
+            'suggestions' => ['nullable', 'string', 'max:2000'],
+            'status' => ['nullable', Rule::in(['submitted', 'approved'])],
+        ]);
+
+        $validated = $this->normalizeQuestionnaireAnswers($validated);
+
+        if (($validated['status'] ?? $response->status) === 'approved') {
+            $validated['status'] = 'approved';
+            $validated['verified_by'] = $response->verified_by ?: $manager->id;
+            $validated['verified_at'] = $response->verified_at ?: now();
+        } else {
+            $validated['status'] = $validated['status'] ?? $response->status;
+        }
+
+        $response->update($validated);
+        $response->syncToAlumniProfile($manager->id);
+
+        return redirect()
+            ->route('tracer-study.index')
+            ->with('success', "Data Tracer Study {$response->name} ({$response->nim}) berhasil diperbarui.");
+    }
+
     public function verify(TracerStudyResponse $response)
     {
         $manager = $this->ensureManager();

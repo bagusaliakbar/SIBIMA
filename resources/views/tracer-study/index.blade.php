@@ -431,6 +431,10 @@
                                                 class="h-8 px-3 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer transition">
                                                 Detail
                                             </button>
+                                            <a href="{{ route('tracer-study.edit', $item) }}"
+                                               class="h-8 px-3 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:hover:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/60 text-xs font-semibold inline-flex items-center transition">
+                                                Edit
+                                            </a>
                                             @if($item->status !== 'approved')
                                                 <form action="{{ route('tracer-study.verify', $item) }}" method="POST">
                                                     @csrf

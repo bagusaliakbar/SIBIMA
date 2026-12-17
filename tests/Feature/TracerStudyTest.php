@@ -1109,4 +1109,72 @@ class TracerStudyTest extends TestCase
         $this->assertSame(5, $raka->competencies['etika'] ?? null);
         $this->assertSame('8', (string) ($raka->extra_answers['f6'] ?? ''));
     }
+
+    public function test_kaprodi_and_admin_can_open_full_edit_page_and_update_tracer_study(): void
+    {
+        $kaprodi = $this->createUser('kaprodi');
+        $student = $this->createUser('mahasiswa', ['pddikti_status' => 'Lulus']);
+
+        $response = TracerStudyResponse::create([
+            'survey_year' => 2026,
+            'nim' => 'D1A100016',
+            'name' => 'Bagus Ali Akbar',
+            'study_program' => 'Sistem Informasi',
+            'graduation_year' => 2014,
+            'f8' => 1,
+            'f502' => 1,
+            'f505' => 1000000,
+            'company_name' => 'Universitas Subang',
+            'status' => 'submitted',
+            'source' => 'import',
+        ]);
+
+        $this->actingAs($student)->get(route('tracer-study.edit', $response))->assertForbidden();
+
+        $this->actingAs($kaprodi)
+            ->get(route('tracer-study.edit', $response))
+            ->assertOk()
+            ->assertSee('Edit Data Tracer Study')
+            ->assertSee('Bagus Ali Akbar')
+            ->assertSee('Simpan Perubahan Tracer Study');
+
+        $this->actingAs($kaprodi)
+            ->put(route('tracer-study.update', $response), [
+                'nim' => 'D1A100016',
+                'nik' => '3213010101900001',
+                'name' => 'Bagus Ali Akbar, S.SI., M.Kom',
+                'study_program' => 'Sistem Informasi',
+                'graduation_year' => 2014,
+                'survey_year' => 2026,
+                'f8' => 1,
+                'f502' => 1,
+                'f505' => 5000000,
+                'company_name' => 'Universitas Subang',
+                'job_title' => 'Dosen & Kaprodi',
+                'f14' => 1,
+                'f15' => 1,
+                'status' => 'approved',
+                'extra_answers' => [
+                    'f504' => '1',
+                    'f5d' => '2',
+                ],
+            ])
+            ->assertRedirect('/tracer-study')
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('tracer_study_responses', [
+            'id' => $response->id,
+            'nik' => '3213010101900001',
+            'name' => 'Bagus Ali Akbar, S.SI., M.Kom',
+            'job_title' => 'Dosen & Kaprodi',
+            'f505' => 5000000,
+            'status' => 'approved',
+        ]);
+
+        $this->assertDatabaseHas('alumni_profiles', [
+            'nim' => 'D1A100016',
+            'name' => 'Bagus Ali Akbar, S.SI., M.Kom',
+            'job_title' => 'Dosen & Kaprodi',
+        ]);
+    }
 }
