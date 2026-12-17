@@ -1,38 +1,125 @@
 @php
     $totalHours = (float) ($dashboardData['total_hours'] ?? 0);
     $unscoredCount = (int) ($dashboardData['unscored_count'] ?? 0);
+    $scoredCount = (int) ($dashboardData['scored_count'] ?? 0);
+    $eligibleScoreCount = (int) ($dashboardData['eligible_score_count'] ?? 0);
+    $totalLogbooksCount = (int) ($dashboardData['total_logbooks_count'] ?? 0);
+    $approvedLogbooksCount = (int) ($dashboardData['approved_logbooks_count'] ?? 0);
+    $hoursByRegistration = $dashboardData['hours_by_registration'] ?? [];
+    $pendingByRegistration = $dashboardData['pending_by_registration'] ?? [];
     $pendingLogbooksCount = (int) ($dashboardData['pending_logbooks_count'] ?? 0);
     $pendingLogbooks = $dashboardData['pending_logbooks'] ?? collect();
     $hasActiveFilter = $filters['period_id'] !== '' || $filters['program_type'] !== '' || $filters['status'] !== '' || $filters['search'] !== '';
+
+    $logbookPct = $totalLogbooksCount > 0 ? (int) min(100, round(($approvedLogbooksCount / $totalLogbooksCount) * 100)) : 0;
+    $scorePct = $eligibleScoreCount > 0 ? (int) min(100, round(($scoredCount / $eligibleScoreCount) * 100)) : 0;
 @endphp
 
-{{-- Top Partner Summary Strip --}}
-<section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
-    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-            <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
-                Portal Pembimbing Mitra / Lapangan
-            </span>
-            <h2 class="text-base sm:text-lg font-bold text-slate-800 dark:text-slate-100 mt-1.5">{{ $user->name }}</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Validasi logbook lapangan harian dan berikan penilaian Pembimbing 2 untuk peserta magang / MBKM.</p>
+{{-- Banner Pengingat Lengkapi NIP/NIK (Jika Masih Kosong) --}}
+@if(empty($user->nip_nik))
+    <div class="px-4 py-3 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-900 dark:text-amber-200 shadow-sm">
+        <div class="flex items-center gap-2.5">
+            <svg class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span><strong>Lengkapi NIP / NIK di Profil</strong> agar otomatis tercetak pada bagian tanda tangan Form Penilaian Pembimbing Lapangan (PDF).</span>
+        </div>
+        <a href="{{ route('profile.edit') }}" class="h-8 px-3.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold inline-flex items-center transition-colors shrink-0">
+            Lengkapi Profil &rarr;
+        </a>
+    </div>
+@endif
+
+{{-- Top Hero + Progress + 4 KPI (Sample 1 + Sample 2) --}}
+<section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+    {{-- Left: Partner Identity & Progress Bars (5 cols) --}}
+    <div class="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col justify-between gap-4">
+        <div class="flex items-start justify-between gap-3">
+            <div>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                    Portal Pembimbing Mitra / Lapangan
+                </span>
+                <h2 class="text-base sm:text-lg font-bold text-slate-800 dark:text-slate-100 mt-2">{{ $user->name }}</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Validasi logbook harian dan berikan penilaian 5 kriteria peserta MBKM.</p>
+            </div>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 shrink-0">
-            <div class="px-4 py-2.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80">
-                <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Peserta Aktif</p>
-                <p class="text-lg font-bold text-slate-800 dark:text-slate-100 tabular-nums">{{ number_format($stats['approved']) }}</p>
+        {{-- 2 Progress Bars (Sample 2) --}}
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="p-3 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
+                <div class="flex items-center justify-between text-xs">
+                    <span class="text-slate-500 dark:text-slate-400 font-medium">Validasi Logbook</span>
+                    <strong class="text-slate-800 dark:text-slate-100 tabular-nums">{{ $logbookPct }}%</strong>
+                </div>
+                <div class="h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                    <div class="h-full bg-emerald-500 rounded-full transition-all" style="width: {{ $logbookPct }}%"></div>
+                </div>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">{{ $approvedLogbooksCount }} dari {{ $totalLogbooksCount }} entri disetujui</p>
             </div>
-            <div class="px-4 py-2.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80">
-                <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Total Jam Lapangan</p>
-                <p class="text-lg font-bold text-blue-600 dark:text-blue-400 tabular-nums">{{ number_format($totalHours, 1) }}</p>
+            <div class="p-3 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
+                <div class="flex items-center justify-between text-xs">
+                    <span class="text-slate-500 dark:text-slate-400 font-medium">Penilaian Mitra</span>
+                    <strong class="text-slate-800 dark:text-slate-100 tabular-nums">{{ $scoredCount }} / {{ $eligibleScoreCount }}</strong>
+                </div>
+                <div class="h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                    <div class="h-full bg-orange-500 rounded-full transition-all" style="width: {{ $scorePct }}%"></div>
+                </div>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">{{ $unscoredCount }} peserta menunggu nilai</p>
             </div>
-            <div class="px-4 py-2.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80">
-                <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Logbook Pending</p>
-                <p class="text-lg font-bold text-amber-600 dark:text-amber-400 tabular-nums">{{ number_format($pendingLogbooksCount) }}</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 pt-0.5">
+            <a href="{{ route('mbkm.seminars.index') }}"
+               class="h-9 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
+                <svg class="w-4 h-4 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                <span>Jadwal Seminar</span>
+            </a>
+            <a href="{{ route('profile.edit') }}"
+               class="h-9 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
+                <svg class="w-4 h-4 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                <span>Profil &amp; NIP/NIK</span>
+            </a>
+        </div>
+    </div>
+
+    {{-- Right: 4 Icon KPI Cards (Sample 1) (7 cols) --}}
+    <div class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+            <div class="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border border-blue-200/70 dark:border-blue-800/60 flex items-center justify-center">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
             </div>
-            <div class="px-4 py-2.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80">
-                <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Belum Dinilai</p>
-                <p class="text-lg font-bold text-rose-600 dark:text-rose-400 tabular-nums">{{ number_format($unscoredCount) }}</p>
+            <div class="mt-4">
+                <p class="text-2xl font-bold text-slate-800 dark:text-slate-100 tabular-nums">{{ number_format($stats['approved']) }}</p>
+                <p class="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5">Peserta Aktif</p>
+            </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+            <div class="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border border-amber-200/70 dark:border-amber-800/60 flex items-center justify-center">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+            <div class="mt-4">
+                <p class="text-2xl font-bold text-amber-600 dark:text-amber-400 tabular-nums">{{ number_format($pendingLogbooksCount) }}</p>
+                <p class="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5">Logbook Pending</p>
+            </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+            <div class="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-200/70 dark:border-rose-800/60 flex items-center justify-center">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+            </div>
+            <div class="mt-4">
+                <p class="text-2xl font-bold text-rose-600 dark:text-rose-400 tabular-nums">{{ number_format($unscoredCount) }}</p>
+                <p class="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5">Belum Dinilai</p>
+            </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+            <div class="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-200/70 dark:border-emerald-800/60 flex items-center justify-center">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+            </div>
+            <div class="mt-4">
+                <p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">{{ number_format($totalHours, 1) }}</p>
+                <p class="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5">Total Jam Lapangan</p>
             </div>
         </div>
     </div>
@@ -40,7 +127,7 @@
 
 {{-- Middle 12-Col Split Workbench --}}
 <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-    {{-- Left: Daftar Peserta Magang / MBKM (7 cols) --}}
+    {{-- Left: Daftar Peserta Magang / MBKM (Progress Cards, 7 cols) --}}
     <div class="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
         <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
             <div>
@@ -72,34 +159,77 @@
             </form>
         </div>
 
-        <div class="p-5 space-y-3">
+        <div class="p-5 grid grid-cols-1 gap-3.5">
             @forelse($registrations as $reg)
-                @php $badge = $reg->status_badge; @endphp
-                <div class="p-4 rounded-xl bg-slate-50/60 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div class="space-y-1 min-w-0">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <span class="font-bold text-sm text-slate-800 dark:text-slate-100">{{ $reg->student?->name ?? '-' }}</span>
-                            <span class="text-[11px] font-mono text-slate-500 dark:text-slate-400">{{ $reg->student?->identifier ?? '-' }}</span>
-                            <x-status-badge :type="$badge['type']" :label="$badge['label']" />
+                @php
+                    $badge = $reg->status_badge;
+                    $regHours = (float) ($hoursByRegistration[$reg->id] ?? 0);
+                    $regPendingCount = (int) ($pendingByRegistration[$reg->id] ?? 0);
+                    $hourPct = (int) min(100, round(($regHours / 200) * 100));
+                    $initials = collect(explode(' ', trim((string) ($reg->student?->name ?? 'M'))))
+                        ->filter()
+                        ->take(2)
+                        ->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))
+                        ->implode('');
+                @endphp
+                <div class="p-4 rounded-xl bg-slate-50/60 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/80 space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                        <div class="flex items-start gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-xl bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 border border-orange-200/80 dark:border-orange-800/60 font-bold text-xs flex items-center justify-center shrink-0">
+                                {{ $initials ?: 'M' }}
+                            </div>
+                            <div class="min-w-0 space-y-0.5">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="font-bold text-sm text-slate-800 dark:text-slate-100">{{ $reg->student?->name ?? '-' }}</span>
+                                    <span class="text-[11px] font-mono text-slate-500 dark:text-slate-400">{{ $reg->student?->identifier ?? '-' }}</span>
+                                    <x-status-badge :type="$badge['type']" :label="$badge['label']" />
+                                </div>
+                                <p class="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate">
+                                    {{ $reg->program_label }} &middot; {{ $reg->activity_title }}
+                                </p>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                                    Pembimbing 1: {{ $reg->supervisor?->name ?? 'Belum ditetapkan' }} &middot; {{ $reg->logbooks_count }} logbook
+                                    @if($regPendingCount > 0)
+                                        <span class="text-amber-600 dark:text-amber-400 font-semibold">({{ $regPendingCount }} pending)</span>
+                                    @endif
+                                </p>
+                            </div>
                         </div>
-                        <p class="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate">
-                            {{ $reg->program_label }} &middot; {{ $reg->activity_title }}
-                        </p>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400">
-                            Pembimbing 1: {{ $reg->supervisor?->name ?? 'Belum ditetapkan' }} &middot; {{ $reg->logbooks_count }} logbook
-                        </p>
+
+                        <div class="shrink-0">
+                            @if($reg->mitra_score !== null)
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60 tabular-nums">
+                                    Nilai Mitra: {{ number_format($reg->mitra_score, 1) }}
+                                </span>
+                            @else
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60">
+                                    Belum Dinilai
+                                </span>
+                            @endif
+                        </div>
                     </div>
 
-                    <div class="flex items-center gap-3 shrink-0">
-                        <div class="text-right">
-                            <p class="text-[10px] font-medium uppercase text-slate-500 dark:text-slate-400">Nilai P2</p>
-                            <p class="text-xs font-bold text-slate-800 dark:text-slate-100 tabular-nums">
-                                {{ $reg->mitra_score !== null ? number_format($reg->mitra_score, 1) : 'Belum' }}
-                            </p>
+                    {{-- Progress Bar Jam Magang (Sample 2) --}}
+                    <div class="space-y-1">
+                        <div class="flex items-center justify-between text-[11px]">
+                            <span class="text-slate-500 dark:text-slate-400 font-medium">Progres Jam Lapangan</span>
+                            <span class="font-bold text-slate-700 dark:text-slate-200 tabular-nums">{{ number_format($regHours, 1) }} jam</span>
                         </div>
+                        <div class="h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                            <div class="h-full rounded-full {{ $hourPct >= 80 ? 'bg-emerald-500' : 'bg-blue-500' }}" style="width: {{ $hourPct }}%"></div>
+                        </div>
+                    </div>
+
+                    {{-- Quick Actions (Sample 1 + Sample 2) --}}
+                    <div class="flex flex-wrap items-center justify-end gap-2 pt-0.5">
+                        <a href="{{ route('mbkm.registrations.mitra-evaluation-pdf', $reg) }}" target="_blank"
+                           class="h-8 px-3 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
+                            <svg class="w-3.5 h-3.5 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                            <span>PDF Nilai</span>
+                        </a>
                         <a href="{{ route('mbkm.registrations.show', $reg) }}"
-                           class="h-9 px-3.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold inline-flex items-center transition-colors">
-                            Validasi &amp; Nilai &rarr;
+                           class="h-8 px-3.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold inline-flex items-center transition-colors shadow-2xs">
+                            {{ $reg->mitra_score === null ? 'Input Nilai & Validasi' : 'Validasi & Nilai' }} &rarr;
                         </a>
                     </div>
                 </div>
@@ -118,32 +248,45 @@
         @endif
     </div>
 
-    {{-- Right: Logbook Lapangan Menunggu Persetujuan (5 cols) --}}
-    <div class="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
-        <div class="flex items-center justify-between gap-2">
+    {{-- Right: Antrean Validasi Logbook dengan Setujui Cepat (5 cols) --}}
+    <div class="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4 h-fit">
+        <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
             <div>
                 <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Logbook Lapangan Menunggu Persetujuan</h2>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400">Aktivitas harian peserta yang perlu validasi mitra.</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Setujui cepat aktivitas harian peserta atau buka detailnya.</p>
             </div>
-            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60 tabular-nums">
-                {{ $pendingLogbooksCount }}
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60 tabular-nums shrink-0">
+                {{ $pendingLogbooksCount }} Pending
             </span>
         </div>
 
         @if($pendingLogbooks->isNotEmpty())
             <div class="divide-y divide-slate-100 dark:divide-slate-800">
                 @foreach($pendingLogbooks as $log)
-                    <div class="py-3 first:pt-0 last:pb-0 space-y-1.5">
+                    <div class="py-3.5 first:pt-0 last:pb-0 space-y-2">
                         <div class="flex items-center justify-between gap-2">
                             <span class="text-xs font-bold text-slate-800 dark:text-slate-100">{{ $log->student?->name ?? '-' }}</span>
-                            <span class="text-[11px] text-slate-500 dark:text-slate-400">{{ $log->log_date?->format('d M Y') }} &middot; {{ number_format((float) $log->hours, 1) }} jam</span>
+                            <span class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">{{ $log->log_date?->format('d M Y') }} &middot; {{ number_format((float) $log->hours, 1) }} jam</span>
                         </div>
                         <p class="text-xs text-slate-600 dark:text-slate-300 line-clamp-2">{{ $log->activity_summary }}</p>
-                        <div class="flex items-center justify-between gap-2 pt-1">
+                        <div class="flex items-center justify-between gap-2 pt-0.5">
                             <span class="text-[11px] text-slate-500 dark:text-slate-400 truncate">{{ $log->registration?->activity_title }}</span>
-                            <a href="{{ route('mbkm.registrations.show', $log->mbkm_registration_id) }}" class="text-xs font-semibold text-orange-600 hover:text-orange-700 dark:text-orange-400 shrink-0">
-                                Review &rarr;
-                            </a>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <form action="{{ route('mbkm.logbooks.review', $log) }}" method="POST" class="inline">
+                                    @csrf
+                                    <input type="hidden" name="status" value="approved">
+                                    <input type="hidden" name="validator_slot" value="p2">
+                                    <input type="hidden" name="return_to" value="dashboard">
+                                    <button type="submit"
+                                            class="h-7 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold cursor-pointer transition-colors">
+                                        Setujui Cepat
+                                    </button>
+                                </form>
+                                <a href="{{ route('mbkm.registrations.show', $log->mbkm_registration_id) }}"
+                                   class="h-7 px-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold inline-flex items-center transition-colors">
+                                    Detail
+                                </a>
+                            </div>
                         </div>
                     </div>
                 @endforeach

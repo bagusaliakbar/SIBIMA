@@ -191,14 +191,46 @@ class MbkmController extends Controller
                 ->whereIn('mbkm_registration_id', $scopedIds ?: [-1])
                 ->where('status', MbkmLogbook::STATUS_PENDING);
 
+            $eligibleScoreRegs = $allScoped->filter(
+                fn ($r) => in_array($r->status, [MbkmRegistration::STATUS_APPROVED, MbkmRegistration::STATUS_COMPLETED], true)
+            );
+            $totalLogbooksCount = $scopedIds
+                ? MbkmLogbook::whereIn('mbkm_registration_id', $scopedIds)->count()
+                : 0;
+            $approvedLogbooksCount = $scopedIds
+                ? MbkmLogbook::whereIn('mbkm_registration_id', $scopedIds)
+                    ->where(fn ($q) => $q->where('supervisor2_status', MbkmLogbook::STATUS_APPROVED)->orWhere('status', MbkmLogbook::STATUS_APPROVED))
+                    ->count()
+                : 0;
+            $hoursByRegistration = $scopedIds
+                ? MbkmLogbook::whereIn('mbkm_registration_id', $scopedIds)
+                    ->selectRaw('mbkm_registration_id, SUM(hours) as total_hours')
+                    ->groupBy('mbkm_registration_id')
+                    ->pluck('total_hours', 'mbkm_registration_id')
+                    ->map(fn ($v) => (float) $v)
+                    ->all()
+                : [];
+            $pendingByRegistration = $scopedIds
+                ? MbkmLogbook::whereIn('mbkm_registration_id', $scopedIds)
+                    ->where('status', MbkmLogbook::STATUS_PENDING)
+                    ->selectRaw('mbkm_registration_id, COUNT(*) as cnt')
+                    ->groupBy('mbkm_registration_id')
+                    ->pluck('cnt', 'mbkm_registration_id')
+                    ->map(fn ($v) => (int) $v)
+                    ->all()
+                : [];
+
             $dashboardData = [
                 'total_hours' => $scopedIds
                     ? (float) MbkmLogbook::whereIn('mbkm_registration_id', $scopedIds)->sum('hours')
                     : 0.0,
-                'unscored_count' => $allScoped->filter(
-                    fn ($r) => in_array($r->status, [MbkmRegistration::STATUS_APPROVED, MbkmRegistration::STATUS_COMPLETED], true)
-                        && $r->mitra_score === null
-                )->count(),
+                'unscored_count' => $eligibleScoreRegs->filter(fn ($r) => $r->mitra_score === null)->count(),
+                'scored_count' => $eligibleScoreRegs->filter(fn ($r) => $r->mitra_score !== null)->count(),
+                'eligible_score_count' => $eligibleScoreRegs->count(),
+                'total_logbooks_count' => $totalLogbooksCount,
+                'approved_logbooks_count' => $approvedLogbooksCount,
+                'hours_by_registration' => $hoursByRegistration,
+                'pending_by_registration' => $pendingByRegistration,
                 'pending_logbooks_count' => (clone $pendingQuery)->count(),
                 'pending_logbooks' => (clone $pendingQuery)
                     ->with(['student:id,name,identifier', 'registration:id,activity_title,partner_name'])
@@ -856,6 +888,11 @@ class MbkmController extends Controller
                 MbkmLogbook::STATUS_REVISION => "Catatan revisi dari {$slotLabel} berhasil disimpan.",
                 default => "Validasi {$slotLabel} berhasil disimpan. Menunggu validasi pembimbing lainnya.",
             };
+        }
+
+        if ($request->input('return_to') === 'dashboard') {
+            return redirect()->route('mbkm.index')
+                ->with('success', $msg);
         }
 
         return redirect()->route('mbkm.registrations.show', $registration)
