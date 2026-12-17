@@ -31,130 +31,136 @@
         $hasF1613 = ! empty($extra['f1613']);
     @endphp
 
-    <div
-        class="max-w-6xl mx-auto space-y-6"
-        x-data="{
-            f8: @js($initialF8),
-            f1201: @js($initialF1201),
-            f1101: @js($initialF1101),
-            f301: @js($initialF301),
-            f1001: @js($initialF1001),
-            f415: @js($hasF415),
-            f905: @js($hasF905),
-            f1613: @js($hasF1613),
-            lookupNim: @js((string) old('nim', '')),
-            formName: @js((string) old('name', '')),
-            formProdi: @js((string) old('study_program', 'Sistem Informasi')),
-            formGradYear: @js((string) old('graduation_year', '')),
-            lookupLoading: false,
-            lookupError: '',
-            lookupResult: null,
-            showForm: @js($errors->any() || old('nim') !== null),
-            async checkNim() {
-                const cleaned = (this.lookupNim || '').replace(/\s+/g, '').toUpperCase();
-                this.lookupError = '';
-                if (cleaned.length < 4) {
-                    this.lookupError = 'Masukkan NPM / NIM yang valid (minimal 4 karakter).';
-                    return;
-                }
-                this.lookupNim = cleaned;
-                this.lookupLoading = true;
-                try {
-                    const url = @js(route('tracer-study.public.lookup')) + '?nim=' + encodeURIComponent(cleaned);
-                    const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
-                    const data = await res.json();
-                    if (!res.ok) {
-                        this.lookupError = data.message || 'Gagal memeriksa NPM.';
+    <script>
+        window.publicTracerForm = function () {
+            return {
+                f8: @js($initialF8),
+                f1201: @js($initialF1201),
+                f1101: @js($initialF1101),
+                f301: @js($initialF301),
+                f1001: @js($initialF1001),
+                f415: @js($hasF415),
+                f905: @js($hasF905),
+                f1613: @js($hasF1613),
+                lookupNim: @js((string) old('nim', '')),
+                formName: @js((string) old('name', '')),
+                formProdi: @js((string) old('study_program', 'Sistem Informasi')),
+                formGradYear: @js((string) old('graduation_year', '')),
+                lookupLoading: false,
+                lookupError: '',
+                lookupResult: null,
+                showForm: @js($errors->any() || old('nim') !== null),
+                async checkNim() {
+                    const cleaned = (this.lookupNim || '').replace(/\s+/g, '').toUpperCase();
+                    this.lookupError = '';
+                    if (cleaned.length < 4) {
+                        this.lookupError = 'Masukkan NPM / NIM yang valid (minimal 4 karakter).';
                         return;
                     }
-                    this.lookupResult = data;
-                    this.lookupNim = data.nim || cleaned;
-                    if (data.name) this.formName = data.name;
-                    if (data.study_program) this.formProdi = data.study_program;
-                    if (data.graduation_year) this.formGradYear = String(data.graduation_year);
-                    if (data.answers) {
-                        this.applyAnswerState(data.answers);
-                        this.$nextTick(() => this.prefillAnswers(data.answers));
-                    } else {
-                        this.$nextTick(() => this.resetAnswers());
-                    }
-                    this.showForm = data.status !== 'already_filled';
-                } catch (e) {
-                    this.lookupError = 'Terjadi gangguan jaringan saat memeriksa NPM. Silakan coba lagi.';
-                } finally {
-                    this.lookupLoading = false;
-                }
-            },
-            isWorking() { return ['1', '3'].includes(String(this.f8)); },
-            applyAnswerState(answers) {
-                const extra = answers.extra_answers || {};
-                this.f8 = String(answers.f8 ?? '1');
-                this.f1101 = String(answers.f1101 ?? '');
-                this.f1201 = String(extra.f1201 ?? '');
-                this.f301 = String(extra.f301 ?? '');
-                this.f1001 = String(extra.f1001 ?? '');
-                this.f415 = Boolean(extra.f415);
-                this.f905 = Boolean(extra.f905);
-                this.f1613 = Boolean(extra.f1613);
-            },
-            resetAnswers() {
-                const form = this.$refs.tracerForm;
-                if (!form) return;
-                this.f8 = '1';
-                this.f1101 = '';
-                this.f1201 = '';
-                this.f301 = '';
-                this.f1001 = '';
-                this.f415 = false;
-                this.f905 = false;
-                this.f1613 = false;
-                form.querySelectorAll('input[name^="competencies["], input[name^="extra_answers["], input[name="f1101"], input[name="f14"], input[name="f15"]').forEach((el) => {
-                    if (el.type === 'radio' || el.type === 'checkbox') {
-                        el.checked = false;
-                    } else {
-                        el.value = '';
-                    }
-                });
-                ['f502', 'f505', 'f5a1', 'f5a2', 'company_name', 'job_title', 'suggestions'].forEach((name) => {
-                    const el = form.querySelector(`[name="${name}"]`);
-                    if (el) el.value = '';
-                });
-            },
-            prefillAnswers(answers) {
-                const form = this.$refs.tracerForm;
-                if (!form || !answers) return;
-                this.resetAnswers();
-                this.applyAnswerState(answers);
-
-                const setScalar = (name, val) => {
-                    if (val === null || val === undefined || val === '') return;
-                    const els = form.querySelectorAll(`[name="${name}"]`);
-                    els.forEach((el) => {
-                        if (el.type === 'radio') {
-                            el.checked = String(el.value) === String(val);
-                        } else if (el.type === 'checkbox') {
-                            el.checked = Boolean(val);
+                    this.lookupNim = cleaned;
+                    this.lookupLoading = true;
+                    try {
+                        const url = @js(route('tracer-study.public.lookup')) + '?nim=' + encodeURIComponent(cleaned);
+                        const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+                        const data = await res.json();
+                        if (!res.ok) {
+                            this.lookupError = data.message || 'Gagal memeriksa NPM.';
+                            return;
+                        }
+                        this.lookupResult = data;
+                        this.lookupNim = data.nim || cleaned;
+                        if (data.name) this.formName = data.name;
+                        if (data.study_program) this.formProdi = data.study_program;
+                        if (data.graduation_year) this.formGradYear = String(data.graduation_year);
+                        if (data.answers) {
+                            this.applyAnswerState(data.answers);
+                            this.$nextTick(() => this.prefillAnswers(data.answers));
                         } else {
-                            el.value = String(val);
+                            this.$nextTick(() => this.resetAnswers());
+                        }
+                        this.showForm = data.status !== 'already_filled';
+                    } catch (e) {
+                        this.lookupError = 'Terjadi gangguan jaringan saat memeriksa NPM. Silakan coba lagi.';
+                    } finally {
+                        this.lookupLoading = false;
+                    }
+                },
+                isWorking() { return ['1', '3'].includes(String(this.f8)); },
+                applyAnswerState(answers) {
+                    const extra = answers.extra_answers || {};
+                    this.f8 = String(answers.f8 ?? '1');
+                    this.f1101 = String(answers.f1101 ?? '');
+                    this.f1201 = String(extra.f1201 ?? '');
+                    this.f301 = String(extra.f301 ?? '');
+                    this.f1001 = String(extra.f1001 ?? '');
+                    this.f415 = Boolean(extra.f415);
+                    this.f905 = Boolean(extra.f905);
+                    this.f1613 = Boolean(extra.f1613);
+                },
+                resetAnswers() {
+                    const form = this.$refs.tracerForm;
+                    if (!form) return;
+                    this.f8 = '1';
+                    this.f1101 = '';
+                    this.f1201 = '';
+                    this.f301 = '';
+                    this.f1001 = '';
+                    this.f415 = false;
+                    this.f905 = false;
+                    this.f1613 = false;
+                    form.querySelectorAll('input[name^="competencies["], input[name^="extra_answers["], input[name="f1101"], input[name="f14"], input[name="f15"]').forEach((el) => {
+                        if (el.type === 'radio' || el.type === 'checkbox') {
+                            el.checked = false;
+                        } else {
+                            el.value = '';
                         }
                     });
-                };
+                    ['f502', 'f505', 'f5a1', 'f5a2', 'company_name', 'job_title', 'suggestions'].forEach((name) => {
+                        const el = form.querySelector(`[name="${name}"]`);
+                        if (el) el.value = '';
+                    });
+                },
+                prefillAnswers(answers) {
+                    const form = this.$refs.tracerForm;
+                    if (!form || !answers) return;
+                    this.resetAnswers();
+                    this.applyAnswerState(answers);
 
-                ['survey_year', 'academic_year', 'f8', 'f502', 'f5a1', 'f5a2', 'f1101', 'company_name', 'job_title', 'f14', 'f15', 'suggestions'].forEach((field) => {
-                    setScalar(field, answers[field]);
-                });
+                    const setScalar = (name, val) => {
+                        if (val === null || val === undefined || val === '') return;
+                        const els = form.querySelectorAll(`[name="${name}"]`);
+                        els.forEach((el) => {
+                            if (el.type === 'radio') {
+                                el.checked = String(el.value) === String(val);
+                            } else if (el.type === 'checkbox') {
+                                el.checked = Boolean(val);
+                            } else {
+                                el.value = String(val);
+                            }
+                        });
+                    };
 
-                const competencies = answers.competencies || {};
-                Object.entries(competencies).forEach(([key, val]) => {
-                    setScalar(`competencies[${key}]`, val);
-                });
+                    ['survey_year', 'academic_year', 'f8', 'f502', 'f5a1', 'f5a2', 'f1101', 'company_name', 'job_title', 'f14', 'f15', 'suggestions'].forEach((field) => {
+                        setScalar(field, answers[field]);
+                    });
 
-                const extra = answers.extra_answers || {};
-                Object.entries(extra).forEach(([code, val]) => {
-                    setScalar(`extra_answers[${code}]`, val);
-                });
-            }
-        }"
+                    const competencies = answers.competencies || {};
+                    Object.entries(competencies).forEach(([key, val]) => {
+                        setScalar(`competencies[${key}]`, val);
+                    });
+
+                    const extra = answers.extra_answers || {};
+                    Object.entries(extra).forEach(([code, val]) => {
+                        setScalar(`extra_answers[${code}]`, val);
+                    });
+                }
+            };
+        };
+    </script>
+
+    <div
+        class="max-w-6xl mx-auto space-y-6"
+        x-data="publicTracerForm()"
     >
         {{-- Header Card --}}
         <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center gap-4">
