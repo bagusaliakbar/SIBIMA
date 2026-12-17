@@ -140,9 +140,6 @@
                     <h2 class="text-sm sm:text-base font-bold text-slate-900">Langkah 1: Cek Data Alumni dengan NPM / NIM</h2>
                     <p class="text-xs text-slate-500">Masukkan NPM Anda terlebih dahulu untuk mengecek apakah data sudah tercatat atau mengisi identitas secara otomatis.</p>
                 </div>
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 self-start sm:self-auto">
-                    Anti-Duplikasi
-                </span>
             </div>
 
             <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
