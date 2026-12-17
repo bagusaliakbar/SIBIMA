@@ -1205,6 +1205,7 @@ class MbkmController extends Controller
             ?: ($registration->mitraUser?->name ?: ($registration->supervisor2?->name ?: ''));
         $mentorNip = $registration->mitraUser?->identifier
             ?: ($registration->supervisor2?->identifier ?: '');
+        $kopAssets = $this->resolveKopAssets();
 
         $pdf = Pdf::loadView('mbkm.pdf_mitra_evaluation', [
             'registration' => $registration,
@@ -1212,6 +1213,8 @@ class MbkmController extends Controller
             'scores' => $scores,
             'mentorName' => $mentorName,
             'mentorNip' => $mentorNip,
+            'kopBase64' => $kopAssets['kopBase64'],
+            'logoBase64' => $kopAssets['logoBase64'],
         ])->setPaper('a4', 'portrait');
 
         $npm = preg_replace('/[^a-zA-Z0-9_-]/', '', (string) ($registration->student?->identifier ?? 'mahasiswa'));

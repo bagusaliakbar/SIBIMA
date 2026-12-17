@@ -6,21 +6,33 @@
     <style>
         @page {
             size: A4 portrait;
-            margin: 1.8cm 2cm 1.8cm 2cm;
+            margin: 15mm 18mm 16mm 18mm;
         }
         body {
             font-family: "Times New Roman", Times, serif;
-            font-size: 11.5pt;
+            font-size: 11pt;
             color: #111827;
-            line-height: 1.45;
+            line-height: 1.4;
             margin: 0;
         }
+        .kop-surat { width: 100%; margin-bottom: 12px; text-align: center; }
+        .kop-img { width: 100%; height: auto; display: block; }
+        .kop-table-wrapper { border-bottom: 3px double #000; padding-bottom: 6px; }
+        .kop-surat table { width: 100%; border: none; border-collapse: collapse; }
+        .kop-surat td { border: none; padding: 0; vertical-align: middle; }
+        .kop-surat .logo-cell { width: 85px; text-align: left; }
+        .kop-surat .logo-img { width: 75px; height: auto; }
+        .kop-surat .info-cell { text-align: center; padding-right: 85px; }
+        .kop-surat .univ-name { font-family: 'DejaVu Serif', 'Times New Roman', serif; font-size: 15px; margin: 0; }
+        .kop-surat .faculty-name { font-family: 'DejaVu Serif', 'Times New Roman', serif; font-size: 18px; font-weight: bold; margin: 0; }
+        .kop-surat .accreditation { font-size: 9.5px; font-weight: bold; margin: 2px 0; }
+        .kop-surat .address, .kop-surat .email { font-size: 8.5px; margin: 1px 0; }
         .header-title {
             text-align: center;
             font-weight: bold;
-            font-size: 12pt;
+            font-size: 11.5pt;
             text-transform: uppercase;
-            margin-bottom: 18px;
+            margin-bottom: 14px;
         }
         .header-title div + div {
             margin-top: 4px;
@@ -123,6 +135,31 @@
         $endStr = $registration->end_date ? $registration->end_date->translatedFormat('d M Y') : '';
         $waktuStr = ($startStr || $endStr) ? trim("{$startStr} s.d. {$endStr}") : ($registration->academicPeriod?->name ?? '');
     @endphp
+
+    <div class="kop-surat">
+        @if(!empty($kopBase64))
+            <img src="data:image/png;base64,{{ $kopBase64 }}" class="kop-img" alt="Kop Surat FASILKOM UNSUB">
+        @else
+            <div class="kop-table-wrapper">
+                <table>
+                    <tr>
+                        <td class="logo-cell">
+                            @if(!empty($logoBase64))
+                                <img src="data:image/png;base64,{{ $logoBase64 }}" class="logo-img" alt="Logo UNSUB">
+                            @endif
+                        </td>
+                        <td class="info-cell">
+                            <div class="univ-name">UNIVERSITAS SUBANG</div>
+                            <div class="faculty-name">FAKULTAS ILMU KOMPUTER</div>
+                            <div class="accreditation">Akreditasi BAIK SEKALI No. 110/SK/LAM-INFOKOM/Ak/S/VIII/2025</div>
+                            <div class="address">Jalan R.A Kartini KM 3 Telp (0260) 411415 Subang</div>
+                            <div class="email">E-Mail : <span style="color: #1d4ed8; text-decoration: underline;">fasilkom@unsub.ac.id</span></div>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        @endif
+    </div>
 
     <div class="header-title">
         <div>FORM PENILAIAN EVALUASI AKHIR SEMESTER MAGANG MBKM</div>
