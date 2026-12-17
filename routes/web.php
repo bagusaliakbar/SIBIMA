@@ -109,6 +109,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/mbkm/registrations/{registration}/final-submission', [App\Http\Controllers\MbkmController::class, 'submitFinal'])->name('mbkm.registrations.final-submission');
     Route::post('/mbkm/registrations/{registration}/evaluate', [App\Http\Controllers\MbkmController::class, 'evaluate'])->name('mbkm.registrations.evaluate');
     Route::post('/mbkm/registrations/{registration}/conversions', [App\Http\Controllers\MbkmController::class, 'storeConversion'])->name('mbkm.conversions.store');
+    Route::put('/mbkm/conversions/{conversion}', [App\Http\Controllers\MbkmController::class, 'updateConversion'])
+        ->middleware('role:admin,kaprodi')
+        ->name('mbkm.conversions.update');
     Route::delete('/mbkm/conversions/{conversion}', [App\Http\Controllers\MbkmController::class, 'destroyConversion'])->name('mbkm.conversions.destroy');
     Route::get('/mbkm/registrations/{registration}/conversion-pdf', [App\Http\Controllers\MbkmController::class, 'printConversionPdf'])->name('mbkm.registrations.conversion-pdf');
     Route::get('/mbkm/registrations/{registration}/logbook-pdf', [App\Http\Controllers\MbkmController::class, 'printLogbookPdf'])->name('mbkm.registrations.logbook-pdf');

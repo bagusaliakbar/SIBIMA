@@ -20,6 +20,14 @@ class MbkmRegistration extends Model
         self::STATUS_COMPLETED => 'Selesai',
     ];
 
+    public const MITRA_EVALUATION_CRITERIA = [
+        'integritas' => 'Integritas (Etika dan moral)',
+        'kedisiplinan' => 'Kedisiplinan, Sikap, tanggung jawab',
+        'kerjasama' => 'Kerjasama dan komunikasi',
+        'analisis_masalah' => 'Identifikasi dan analisis masalah',
+        'penyelesaian_ti' => 'Penyelesaian masalah berbasis Teknologi Informasi',
+    ];
+
     protected $fillable = [
         'academic_period_id',
         'student_id',
@@ -53,6 +61,8 @@ class MbkmRegistration extends Model
         'reviewed_at',
         'supervisor_score',
         'mitra_score',
+        'mitra_evaluation_criteria',
+        'mitra_suggestion',
         'final_score',
         'final_grade',
         'evaluation_notes',
@@ -66,6 +76,7 @@ class MbkmRegistration extends Model
         'completed_at' => 'datetime',
         'supervisor_score' => 'float',
         'mitra_score' => 'float',
+        'mitra_evaluation_criteria' => 'array',
         'final_score' => 'float',
     ];
 
@@ -166,6 +177,11 @@ class MbkmRegistration extends Model
 
         $this->final_score = $final;
         $this->final_grade = self::scoreToGrade($final);
+    }
+
+    public function isSupervisor2Mitra(): bool
+    {
+        return (bool) $this->mitra_user_id || $this->supervisor2?->role === 'mitra';
     }
 
     public static function scoreToGrade(float $score): string

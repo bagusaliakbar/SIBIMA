@@ -974,18 +974,90 @@ class MbkmController extends Controller
         $validated = $request->validate([
             'supervisor_score' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'mitra_score' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'mitra_criteria' => ['nullable', 'array'],
+            'mitra_criteria.*' => ['nullable', 'numeric', 'min:1', 'max:100'],
+            'mitra_suggestion' => ['nullable', 'string', 'max:2000'],
+            'conversion_p1' => ['nullable', 'array'],
+            'conversion_p1.*' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'conversion_p2' => ['nullable', 'array'],
+            'conversion_p2.*' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'conversion_final' => ['nullable', 'array'],
+            'conversion_final.*' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'evaluation_notes' => ['nullable', 'string', 'max:2000'],
             'mark_completed' => ['nullable', 'boolean'],
         ]);
 
-        $isManager = in_array($user->role, ['admin', 'kaprodi'], true);
+        $registration->load(['supervisor2:id,role', 'conversions']);
 
-        if (($isManager || (int) $registration->supervisor_id === (int) $user->id) && array_key_exists('supervisor_score', $validated) && $validated['supervisor_score'] !== null) {
+        $isManager = in_array($user->role, ['admin', 'kaprodi'], true);
+        $isSup1 = (int) $registration->supervisor_id === (int) $user->id;
+        $isSup2 = (int) $registration->supervisor2_id === (int) $user->id
+            || (int) $registration->mitra_user_id === (int) $user->id;
+        $isP2Mitra = $registration->isSupervisor2Mitra() || $user->role === 'mitra';
+
+        if (($isManager || $isSup1) && array_key_exists('supervisor_score', $validated) && $validated['supervisor_score'] !== null) {
             $registration->supervisor_score = (float) $validated['supervisor_score'];
         }
 
-        if (($isManager || (int) $registration->supervisor2_id === (int) $user->id || (int) $registration->mitra_user_id === (int) $user->id) && array_key_exists('mitra_score', $validated) && $validated['mitra_score'] !== null) {
+        if (($isManager || $isSup2) && array_key_exists('mitra_score', $validated) && $validated['mitra_score'] !== null) {
             $registration->mitra_score = (float) $validated['mitra_score'];
+        }
+
+        if (($isManager || $isSup2) && $isP2Mitra) {
+            if (! empty($validated['mitra_criteria']) && is_array($validated['mitra_criteria'])) {
+                $criteriaScores = [];
+                foreach (array_keys(MbkmRegistration::MITRA_EVALUATION_CRITERIA) as $key) {
+                    $raw = $validated['mitra_criteria'][$key] ?? null;
+                    if ($raw !== null && $raw !== '') {
+                        $criteriaScores[$key] = round((float) $raw, 2);
+                    }
+                }
+                if ($criteriaScores !== []) {
+                    $registration->mitra_evaluation_criteria = $criteriaScores;
+                    $registration->mitra_score = round(array_sum($criteriaScores) / count($criteriaScores), 2);
+                }
+            }
+            if (array_key_exists('mitra_suggestion', $validated)) {
+                $registration->mitra_suggestion = trim((string) $validated['mitra_suggestion']) ?: null;
+            }
+        }
+
+        if ($registration->conversions->isNotEmpty()) {
+            if (($isManager || $isSup1) && ! empty($validated['conversion_p1']) && is_array($validated['conversion_p1'])) {
+                foreach ($registration->conversions as $conv) {
+                    $raw = $validated['conversion_p1'][$conv->id] ?? null;
+                    if ($raw !== null && $raw !== '') {
+                        $conv->supervisor1_score = round((float) $raw, 2);
+                    }
+                }
+                $p1Scores = $registration->conversions->pluck('supervisor1_score')->filter(fn ($v) => $v !== null);
+                if ($p1Scores->isNotEmpty()) {
+                    $registration->supervisor_score = round((float) $p1Scores->avg(), 2);
+                }
+            }
+
+            if (($isManager || ($isSup2 && ! $isP2Mitra)) && ! empty($validated['conversion_p2']) && is_array($validated['conversion_p2'])) {
+                foreach ($registration->conversions as $conv) {
+                    $raw = $validated['conversion_p2'][$conv->id] ?? null;
+                    if ($raw !== null && $raw !== '') {
+                        $conv->supervisor2_score = round((float) $raw, 2);
+                    }
+                }
+                $p2Scores = $registration->conversions->pluck('supervisor2_score')->filter(fn ($v) => $v !== null);
+                if ($p2Scores->isNotEmpty()) {
+                    $registration->mitra_score = round((float) $p2Scores->avg(), 2);
+                }
+            }
+
+            foreach ($registration->conversions as $conv) {
+                $conv->recalculateScore($registration);
+                if ($isManager && isset($validated['conversion_final'][$conv->id]) && $validated['conversion_final'][$conv->id] !== null && $validated['conversion_final'][$conv->id] !== '') {
+                    $overrideScore = round((float) $validated['conversion_final'][$conv->id], 2);
+                    $conv->numeric_score = $overrideScore;
+                    $conv->grade_letter = MbkmRegistration::scoreToGrade($overrideScore);
+                }
+                $conv->save();
+            }
         }
 
         if (isset($validated['evaluation_notes'])) {
@@ -1047,6 +1119,28 @@ class MbkmController extends Controller
 
         return redirect()->route('mbkm.registrations.show', $registration)
             ->with('success', 'Mata kuliah konversi SKS MBKM berhasil ditambahkan.');
+    }
+
+    public function updateConversion(Request $request, MbkmCourseConversion $conversion): RedirectResponse
+    {
+        $user = Auth::user();
+        if (! in_array($user->role, ['admin', 'kaprodi'], true)) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'numeric_score' => ['required', 'numeric', 'min:0', 'max:100'],
+        ]);
+
+        $score = round((float) $validated['numeric_score'], 2);
+        $conversion->update([
+            'numeric_score' => $score,
+            'grade_letter' => MbkmRegistration::scoreToGrade($score),
+            'approved_by' => $user->id,
+        ]);
+
+        return redirect()->route('mbkm.registrations.show', $conversion->mbkm_registration_id)
+            ->with('success', "Nilai akhir MK {$conversion->course_code} berhasil disesuaikan menjadi {$score} ({$conversion->grade_letter}).");
     }
 
     public function destroyConversion(MbkmCourseConversion $conversion): RedirectResponse

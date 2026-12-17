@@ -1895,3 +1895,184 @@ test('kaprodi and admin can bulk unapprove logbooks and student can edit again',
         'activity_summary' => 'Membuat laporan hari ke-1 (sudah diperbaiki)',
     ]);
 });
+
+test('mitra evaluates using 5 criteria rubric with suggestion and auto computes 50/50 conversion scores with dosen p1', function () {
+    $period = AcademicPeriod::create([
+        'code' => '20261',
+        'name' => 'Ganjil 2026/2027',
+        'academic_year' => '2026/2027',
+        'semester' => 'ganjil',
+        'start_date' => '2026-09-01',
+        'end_date' => '2027-01-31',
+        'is_active' => true,
+    ]);
+
+    $dosen1 = User::factory()->create(['role' => 'dosen', 'is_active' => true]);
+    $mitra = User::factory()->create(['role' => 'mitra', 'is_active' => true]);
+    $student = User::factory()->create([
+        'identifier' => 'D1A239910',
+        'role' => 'mahasiswa',
+        'is_active' => true,
+    ]);
+
+    $reg = MbkmRegistration::create([
+        'academic_period_id' => $period->id,
+        'student_id' => $student->id,
+        'supervisor_id' => $dosen1->id,
+        'supervisor2_id' => $mitra->id,
+        'mitra_user_id' => $mitra->id,
+        'program_type' => 'magang',
+        'partner_name' => 'PT Mitra Solusi',
+        'activity_title' => 'Sistem Informasi Magang',
+        'start_date' => '2026-09-01',
+        'end_date' => '2026-12-31',
+        'status' => MbkmRegistration::STATUS_APPROVED,
+    ]);
+
+    $conv1 = MbkmCourseConversion::create([
+        'mbkm_registration_id' => $reg->id,
+        'course_code' => 'IF701',
+        'course_name' => 'Kerja Praktek',
+        'sks' => 4,
+    ]);
+    $conv2 = MbkmCourseConversion::create([
+        'mbkm_registration_id' => $reg->id,
+        'course_code' => 'IF702',
+        'course_name' => 'Analisis Sistem',
+        'sks' => 3,
+    ]);
+
+    // Mitra melihat form 5 kriteria (bukan tabel MK konversi)
+    $this->actingAs($mitra)
+        ->get(route('mbkm.registrations.show', $reg))
+        ->assertOk()
+        ->assertSee('Integritas (Etika dan moral)')
+        ->assertSee('Penyelesaian masalah berbasis Teknologi Informasi')
+        ->assertDontSee('Penilaian Dosen Prodi per Mata Kuliah Konversi');
+
+    // Mitra input 5 kriteria -> rata-rata = (90+88+92+85+95)/5 = 90.00
+    $this->actingAs($mitra)
+        ->post(route('mbkm.registrations.evaluate', $reg), [
+            'mitra_criteria' => [
+                'integritas' => 90,
+                'kedisiplinan' => 88,
+                'kerjasama' => 92,
+                'analisis_masalah' => 85,
+                'penyelesaian_ti' => 95,
+            ],
+            'mitra_suggestion' => 'Tingkatkan dokumentasi teknis proyek.',
+        ])
+        ->assertRedirect(route('mbkm.registrations.show', $reg));
+
+    $reg->refresh();
+    expect((float) $reg->mitra_score)->toBe(90.0);
+    expect($reg->mitra_suggestion)->toBe('Tingkatkan dokumentasi teknis proyek.');
+    expect($reg->mitra_evaluation_criteria)->toHaveCount(5);
+
+    // Dosen P1 melihat tabel MK Konversi (bukan form edit 5 kriteria Mitra)
+    $this->actingAs($dosen1)
+        ->get(route('mbkm.registrations.show', $reg))
+        ->assertOk()
+        ->assertSee('Penilaian Dosen Prodi per Mata Kuliah Konversi')
+        ->assertSee('Kerja Praktek')
+        ->assertDontSee('Form Penilaian Pembimbing Lapangan (Mitra)');
+
+    // Dosen P1 input nilai per MK Konversi: 80 dan 84 -> rata-rata P1 = 82.00
+    $this->actingAs($dosen1)
+        ->post(route('mbkm.registrations.evaluate', $reg), [
+            'conversion_p1' => [
+                $conv1->id => 80,
+                $conv2->id => 84,
+            ],
+        ])
+        ->assertRedirect(route('mbkm.registrations.show', $reg));
+
+    $reg->refresh();
+    $conv1->refresh();
+    $conv2->refresh();
+
+    expect((float) $reg->supervisor_score)->toBe(82.0);
+    expect((float) $reg->final_score)->toBe(86.0);
+    // 50% P1 + 50% Mitra(90): conv1 = 85.0 (A), conv2 = 87.0 (A)
+    expect((float) $conv1->numeric_score)->toBe(85.0);
+    expect($conv1->grade_letter)->toBe('A');
+    expect((float) $conv2->numeric_score)->toBe(87.0);
+    expect($conv2->grade_letter)->toBe('A');
+});
+
+test('dosen prodi p1 and p2 evaluate via conversion courses with 50/50 average and kaprodi can override final course score', function () {
+    $period = AcademicPeriod::create([
+        'code' => '20261',
+        'name' => 'Ganjil 2026/2027',
+        'academic_year' => '2026/2027',
+        'semester' => 'ganjil',
+        'start_date' => '2026-09-01',
+        'end_date' => '2027-01-31',
+        'is_active' => true,
+    ]);
+
+    $kaprodi = User::factory()->create(['role' => 'kaprodi', 'is_active' => true]);
+    $dosen1 = User::factory()->create(['role' => 'dosen', 'is_active' => true]);
+    $dosen2 = User::factory()->create(['role' => 'dosen', 'is_active' => true]);
+    $student = User::factory()->create([
+        'identifier' => 'D1A239911',
+        'role' => 'mahasiswa',
+        'is_active' => true,
+    ]);
+
+    $reg = MbkmRegistration::create([
+        'academic_period_id' => $period->id,
+        'student_id' => $student->id,
+        'supervisor_id' => $dosen1->id,
+        'supervisor2_id' => $dosen2->id,
+        'program_type' => 'kkn_tematik',
+        'partner_name' => 'Pemkab Subang',
+        'activity_title' => 'KKN Tematik Digital',
+        'start_date' => '2026-09-01',
+        'end_date' => '2026-12-31',
+        'status' => MbkmRegistration::STATUS_APPROVED,
+    ]);
+
+    $conv = MbkmCourseConversion::create([
+        'mbkm_registration_id' => $reg->id,
+        'course_code' => 'IF801',
+        'course_name' => 'Pengabdian Masyarakat',
+        'sks' => 4,
+    ]);
+
+    // P2 adalah Dosen Prodi -> tidak melihat form Mitra 5 kriteria
+    $this->actingAs($dosen2)
+        ->get(route('mbkm.registrations.show', $reg))
+        ->assertOk()
+        ->assertSee('Penilaian Dosen Prodi per Mata Kuliah Konversi')
+        ->assertDontSee('Form Penilaian Pembimbing Lapangan (Mitra)');
+
+    $this->actingAs($dosen1)
+        ->post(route('mbkm.registrations.evaluate', $reg), [
+            'conversion_p1' => [$conv->id => 80],
+        ])
+        ->assertRedirect(route('mbkm.registrations.show', $reg));
+
+    $this->actingAs($dosen2)
+        ->post(route('mbkm.registrations.evaluate', $reg), [
+            'conversion_p2' => [$conv->id => 90],
+        ])
+        ->assertRedirect(route('mbkm.registrations.show', $reg));
+
+    $conv->refresh();
+    expect((float) $conv->supervisor1_score)->toBe(80.0);
+    expect((float) $conv->supervisor2_score)->toBe(90.0);
+    expect((float) $conv->numeric_score)->toBe(85.0);
+    expect($conv->grade_letter)->toBe('A');
+
+    // Kaprodi dapat menyesuaikan nilai akhir MK secara manual
+    $this->actingAs($kaprodi)
+        ->put(route('mbkm.conversions.update', $conv), [
+            'numeric_score' => 78,
+        ])
+        ->assertRedirect(route('mbkm.registrations.show', $reg));
+
+    $conv->refresh();
+    expect((float) $conv->numeric_score)->toBe(78.0);
+    expect($conv->grade_letter)->toBe('B');
+});
