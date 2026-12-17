@@ -555,12 +555,10 @@ class TracerStudyController extends Controller
         @set_time_limit(180);
 
         try {
-            $sheets = Excel::toArray(new class {}, $request->file('file'));
+            $rows = $this->readImportRows($request->file('file'));
         } catch (\Throwable $e) {
             return back()->with('error', 'Gagal membaca file Excel/CSV: ' . $e->getMessage() . '. Pastikan file tidak rusak, tidak dikunci password, dan berformat .xlsx/.xls/.csv valid.');
         }
-
-        $rows = $sheets[0] ?? [];
 
         if (count($rows) < 2) {
             return back()->with('error', 'File import kosong atau tidak memiliki baris data (minimal harus ada 1 baris header dan 1 baris data).');
@@ -593,6 +591,23 @@ class TracerStudyController extends Controller
         $skipped = 0;
         $rowErrors = [];
         $activePeriod = AcademicPeriod::active();
+
+        $nimColIndices = array_keys(array_filter(
+            $headers,
+            fn ($h) => in_array($h, ['nimhsmsmh', 'nim', 'nim_mahasiswa'], true)
+        ));
+        $allNims = [];
+        foreach (array_slice($rows, 1) as $r) {
+            foreach ($nimColIndices as $ni) {
+                $val = isset($r[$ni]) ? trim((string) $r[$ni]) : '';
+                if ($val !== '') {
+                    $allNims[] = $val;
+                }
+            }
+        }
+        $userIdsByNim = $allNims !== []
+            ? User::whereIn('identifier', array_values(array_unique($allNims)))->pluck('id', 'identifier')->all()
+            : [];
 
         foreach (array_slice($rows, 1) as $index => $row) {
             $excelRowNumber = $index + 2;
@@ -642,7 +657,7 @@ class TracerStudyController extends Controller
                 continue;
             }
 
-            $linkedUserId = User::where('identifier', $nim)->value('id');
+            $linkedUserId = $userIdsByNim[$nim] ?? null;
 
             $extraKeys = [
                 'f504', 'f5c', 'f5d', 'f1102', 'f18a', 'f18b', 'f18c', 'f18d', 'f1201', 'f1202',
@@ -745,6 +760,97 @@ class TracerStudyController extends Controller
         }
 
         return $redirect;
+    }
+
+    /**
+     * Low-memory reader for large Tracer Study XLSX/XLS/CSV uploads.
+     *
+     * @return array<int, array<int, string|null>>
+     */
+    private function readImportRows(\Illuminate\Http\UploadedFile $file): array
+    {
+        $path = $file->getRealPath() ?: $file->getPathname();
+        $ext = strtolower($file->getClientOriginalExtension() ?: $file->extension() ?: '');
+
+        if (in_array($ext, ['csv', 'txt'], true)) {
+            $handle = fopen($path, 'rb');
+            if (! $handle) {
+                throw new \RuntimeException('File CSV tidak dapat dibuka.');
+            }
+
+            $firstLine = fgets($handle);
+            if ($firstLine === false) {
+                fclose($handle);
+
+                return [];
+            }
+
+            $delimiter = substr_count($firstLine, ';') > substr_count($firstLine, ',') ? ';' : ',';
+            rewind($handle);
+
+            $rows = [];
+            $isFirst = true;
+            while (($row = fgetcsv($handle, 0, $delimiter)) !== false) {
+                if ($isFirst && isset($row[0])) {
+                    $row[0] = str_replace("\xEF\xBB\xBF", '', (string) $row[0]);
+                    $isFirst = false;
+                }
+                if (count(array_filter($row, fn ($v) => trim((string) $v) !== '')) > 0) {
+                    $rows[] = $row;
+                }
+            }
+            fclose($handle);
+
+            return $rows;
+        }
+
+        $reader = \PhpOffice\PhpSpreadsheet\IOFactory::createReaderForFile($path);
+        if (method_exists($reader, 'setReadDataOnly')) {
+            $reader->setReadDataOnly(true);
+        }
+        if (method_exists($reader, 'setReadEmptyCells')) {
+            $reader->setReadEmptyCells(false);
+        }
+        if (method_exists($reader, 'listWorksheetNames') && method_exists($reader, 'setLoadSheetsOnly')) {
+            $sheetNames = $reader->listWorksheetNames($path);
+            if (! empty($sheetNames)) {
+                $reader->setLoadSheetsOnly([$sheetNames[0]]);
+            }
+        }
+
+        $spreadsheet = $reader->load($path);
+        $worksheet = $spreadsheet->getActiveSheet();
+        $rows = [];
+
+        foreach ($worksheet->getRowIterator() as $rowObj) {
+            $cellIterator = $rowObj->getCellIterator();
+            $cellIterator->setIterateOnlyExistingCells(true);
+
+            $rowArr = [];
+            $hasValue = false;
+            foreach ($cellIterator as $cell) {
+                $colIdx = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::columnIndexFromString($cell->getColumn()) - 1;
+                $val = $cell->getValue();
+                if ($val !== null && trim((string) $val) !== '') {
+                    $hasValue = true;
+                }
+                $rowArr[$colIdx] = $val === null ? null : (string) $val;
+            }
+
+            if ($hasValue) {
+                $maxIdx = max(array_keys($rowArr));
+                $normalized = [];
+                for ($i = 0; $i <= $maxIdx; $i++) {
+                    $normalized[] = $rowArr[$i] ?? null;
+                }
+                $rows[] = $normalized;
+            }
+        }
+
+        $spreadsheet->disconnectWorksheets();
+        unset($spreadsheet);
+
+        return $rows;
     }
 
     public function employerSurveys(Request $request)
