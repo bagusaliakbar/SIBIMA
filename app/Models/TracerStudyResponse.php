@@ -203,6 +203,7 @@ class TracerStudyResponse extends Model
         'user_id',
         'academic_period_id',
         'survey_year',
+        'academic_year',
         'nim',
         'nik',
         'name',
@@ -337,5 +338,35 @@ class TracerStudyResponse extends Model
         }
 
         return $profile;
+    }
+
+    /**
+     * Daftar pilihan Periode / Tahun Akademik (format YYYY-YYYY) untuk dropdown Tracer Study.
+     */
+    public static function academicYearOptions(): array
+    {
+        $maxStartYear = (int) date('Y') + 1;
+        $options = [];
+        for ($y = $maxStartYear; $y >= 2010; $y--) {
+            $options[] = $y . '-' . ($y + 1);
+        }
+
+        return $options;
+    }
+
+    /**
+     * Default Periode / Tahun Akademik berdasarkan periode aktif atau tahun berjalan.
+     */
+    public static function defaultAcademicYear(?AcademicPeriod $activePeriod = null): string
+    {
+        if ($activePeriod && ! empty($activePeriod->academic_year)) {
+            return str_replace('/', '-', trim((string) $activePeriod->academic_year));
+        }
+
+        $year = (int) date('Y');
+        $month = (int) date('n');
+        $startYear = $month >= 8 ? $year : ($year - 1);
+
+        return $startYear . '-' . ($startYear + 1);
     }
 }

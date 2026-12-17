@@ -35,6 +35,7 @@ class TracerStudyKemdiktiExport implements FromCollection, WithHeadings, WithMap
 
         return [
             $row->survey_year,
+            $row->academic_year ?? '',
             $row->nim,
             $row->nik ?? '',
             $row->name,

@@ -196,6 +196,13 @@
                         @endforeach
                     </select>
 
+                    <select name="academic_year" onchange="this.form.submit()" class="h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200 box-border">
+                        <option value="">Semua TA</option>
+                        @foreach($academicYears as $ta)
+                            <option value="{{ $ta }}" @selected((string) request('academic_year') === (string) $ta)>TA {{ $ta }}</option>
+                        @endforeach
+                    </select>
+
                     <select name="graduation_year" onchange="this.form.submit()" class="h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200 box-border">
                         <option value="">Semua Tahun Lulus</option>
                         @foreach($graduationYears as $year)
@@ -313,6 +320,7 @@
                                     'study_program' => $item->study_program,
                                     'graduation_year' => $item->graduation_year,
                                     'survey_year' => $item->survey_year,
+                                    'academic_year' => $item->academic_year,
                                     'email' => $item->email,
                                     'phone_number' => $item->phone_number,
                                     'f8' => $item->f8,
@@ -359,7 +367,7 @@
                                         @if($item->study_program) &middot; {{ $item->study_program }} @endif
                                     </div>
                                     <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 flex flex-wrap gap-x-2 gap-y-0.5">
-                                        <span>Survei {{ $item->survey_year }}@if($item->graduation_year) &middot; Lulus {{ $item->graduation_year }} @endif</span>
+                                        <span>Survei {{ $item->survey_year }}@if($item->academic_year) &middot; TA {{ $item->academic_year }}@endif @if($item->graduation_year) &middot; Lulus {{ $item->graduation_year }} @endif</span>
                                         @if($item->nik)
                                             <span>&middot; NIK: <span class="font-mono">{{ $item->nik }}</span></span>
                                         @endif
@@ -481,6 +489,9 @@
                         <p class="text-xs text-slate-500 dark:text-slate-400">
                             NIM: <span class="font-mono font-semibold" x-text="detailItem?.nim"></span>
                             &middot; Survei <span x-text="detailItem?.survey_year"></span>
+                            <template x-if="detailItem?.academic_year">
+                                <span> &middot; TA <span x-text="detailItem.academic_year"></span></span>
+                            </template>
                             <template x-if="detailItem?.graduation_year">
                                 <span> &middot; Lulus <span x-text="detailItem.graduation_year"></span></span>
                             </template>

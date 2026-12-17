@@ -11,7 +11,7 @@ use Maatwebsite\Excel\Concerns\WithTitle;
 class TracerStudyImportTemplateExport implements WithMultipleSheets
 {
     public const FULL_HEADINGS = [
-        'tahun_survei', 'nimhsmsmh', 'nik', 'nmmhsmsmh', 'prodi', 'tahun_lulus', 'emailmsmh', 'telpomsmh', 'npwp',
+        'tahun_survei', 'periode_ta', 'nimhsmsmh', 'nik', 'nmmhsmsmh', 'prodi', 'tahun_lulus', 'emailmsmh', 'telpomsmh', 'npwp',
         'f8', 'f504', 'f502', 'f505', 'f5a1', 'f5a2', 'f1101', 'f1102', 'f5b', 'jabatan', 'f5c', 'f5d',
         'f18a', 'f18b', 'f18c', 'f18d', 'f1201', 'f1202', 'f14', 'f15',
         'f1761', 'f1762', 'f1763', 'f1764', 'f1765', 'f1766', 'f1767', 'f1768',
@@ -33,7 +33,7 @@ class TracerStudyImportTemplateExport implements WithMultipleSheets
         $year = date('Y');
         $sampleRows = [
             [
-                $year, 'D1A180001', '3213010101990001', 'Raka Pratama (Alumni 2019)', 'Sistem Informasi', '2019',
+                $year, '2025-2026', 'D1A180001', '3213010101990001', 'Raka Pratama (Alumni 2019)', 'Sistem Informasi', '2019',
                 'raka.pratama@example.com', '081234567890', '123456789012345',
                 '1', '1', '2', '6500000', 'Jawa Barat', 'Bandung', '3', '', 'PT Nusantara Digital', 'Software Engineer', '', '2',
                 '', '', '', '', '1', '', '1', '2',
@@ -48,7 +48,7 @@ class TracerStudyImportTemplateExport implements WithMultipleSheets
                 'Perbanyak praktik cloud computing dan proyek kolaborasi industri.',
             ],
             [
-                $year, 'D1A190002', '3213010202000002', 'Siti Nurhaliza', 'Sistem Informasi', '2023',
+                $year, '2025-2026', 'D1A190002', '3213010202000002', 'Siti Nurhaliza', 'Sistem Informasi', '2023',
                 'siti.nurhaliza@example.com', '082198765432', '',
                 '3', '1', '1', '8000000', 'Jawa Barat', 'Subang', '4', '', 'Studio Kreasi Subang', 'Founder', '1', '1',
                 '', '', '', '', '3', '', '1', '2',
@@ -66,6 +66,7 @@ class TracerStudyImportTemplateExport implements WithMultipleSheets
 
         $guideRows = [
             ['tahun_survei', 'Tahun pelaksanaan survei (misal: 2026)'],
+            ['periode_ta', 'Periode / Tahun Akademik (misal: 2025-2026)'],
             ['nimhsmsmh', 'NIM Mahasiswa (Wajib)'],
             ['nik', 'Nomor Induk Kependudukan 16 digit (Opsional)'],
             ['nmmhsmsmh', 'Nama Lengkap Alumni (Wajib)'],

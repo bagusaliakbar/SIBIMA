@@ -231,7 +231,11 @@
                         <input type="text" name="study_program" x-model="formProdi"
                             class="w-full h-10 px-3 rounded-xl text-sm bg-white border border-slate-200 text-slate-800 focus:border-orange-500 focus:ring-orange-500">
                     </div>
-                    <div class="grid grid-cols-2 gap-3">
+                    @php
+                        $taOptions = $academicYearOptions ?? \App\Models\TracerStudyResponse::academicYearOptions();
+                        $selectedTa = old('academic_year', $response->academic_year ?: ($defaultAcademicYear ?? \App\Models\TracerStudyResponse::defaultAcademicYear($activePeriod ?? null)));
+                    @endphp
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tahun Lulus <span class="text-rose-500">*</span></label>
                             <input type="number" name="graduation_year" min="1990" max="2100" x-model="formGradYear" required placeholder="2019"
@@ -241,6 +245,15 @@
                             <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tahun Survei <span class="text-rose-500">*</span></label>
                             <input type="number" name="survey_year" min="2015" max="2100" value="{{ old('survey_year', date('Y')) }}" required
                                 class="w-full h-10 px-3 rounded-xl text-sm bg-white border border-slate-200 text-slate-800 focus:border-orange-500 focus:ring-orange-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Periode / TA <span class="text-rose-500">*</span></label>
+                            <select name="academic_year" required
+                                class="w-full h-10 px-3 rounded-xl text-sm bg-white border border-slate-200 text-slate-800 focus:border-orange-500 focus:ring-orange-500">
+                                @foreach ($taOptions as $taOpt)
+                                    <option value="{{ $taOpt }}" @selected($selectedTa === $taOpt)>{{ $taOpt }}</option>
+                                @endforeach
+                            </select>
                         </div>
                     </div>
                     <div>

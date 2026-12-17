@@ -1246,6 +1246,7 @@ class TracerStudyTest extends TestCase
             'study_program' => 'Sistem Informasi',
             'graduation_year' => 2022,
             'survey_year' => (int) date('Y'),
+            'academic_year' => '2025-2026',
             'email' => 'raka.pratama@example.com',
             'phone_number' => '081234567890',
             'f8' => 3,
@@ -1255,7 +1256,100 @@ class TracerStudyTest extends TestCase
         $this->assertDatabaseHas('tracer_study_responses', [
             'nim' => 'D1A180001',
             'name' => 'Raka Pratama Updated',
+            'academic_year' => '2025-2026',
             'f8' => 3,
+        ]);
+    }
+
+    public function test_academic_year_periode_ta_supported_across_forms_filter_and_import(): void
+    {
+        config([
+            'services.turnstile.site_key' => null,
+            'services.turnstile.secret_key' => null,
+        ]);
+
+        $kaprodi = $this->createUser('kaprodi');
+        $alumni = $this->createUser('mahasiswa', [
+            'identifier' => 'D1A210077',
+            'pddikti_status' => 'Lulus',
+        ]);
+
+        // 1. Public & Alumni questionnaire render Periode / TA dropdown
+        $this->get('/tracer-study-publik')
+            ->assertOk()
+            ->assertSee('Periode / TA')
+            ->assertSee('2025-2026');
+
+        $this->actingAs($alumni)
+            ->get('/tracer-study/kuesioner')
+            ->assertOk()
+            ->assertSee('Periode / TA')
+            ->assertSee('2025-2026');
+
+        // 2. Alumni submit with academic_year
+        $this->actingAs($alumni)
+            ->post('/tracer-study/kuesioner', [
+                'survey_year' => 2026,
+                'academic_year' => '2025-2026',
+                'name' => $alumni->name,
+                'study_program' => 'Sistem Informasi',
+                'graduation_year' => 2025,
+                'f8' => 1,
+            ])
+            ->assertRedirect('/tracer-study/kuesioner');
+
+        $resp = TracerStudyResponse::where('nim', 'D1A210077')->firstOrFail();
+        $this->assertSame('2025-2026', $resp->academic_year);
+
+        // 3. Admin edit updates academic_year
+        $this->actingAs($kaprodi)
+            ->put('/tracer-study/' . $resp->id, [
+                'nim' => 'D1A210077',
+                'name' => $alumni->name,
+                'study_program' => 'Sistem Informasi',
+                'graduation_year' => 2025,
+                'survey_year' => 2026,
+                'academic_year' => '2026-2027',
+                'f8' => 1,
+                'status' => 'approved',
+            ])
+            ->assertRedirect('/tracer-study');
+
+        $this->assertDatabaseHas('tracer_study_responses', [
+            'id' => $resp->id,
+            'academic_year' => '2026-2027',
+        ]);
+
+        // 4. Filter by academic_year on Rekap page
+        TracerStudyResponse::create([
+            'survey_year' => 2025,
+            'academic_year' => '2024-2025',
+            'nim' => 'D1A200088',
+            'name' => 'Alumni TA Lama',
+            'study_program' => 'Sistem Informasi',
+            'graduation_year' => 2024,
+            'f8' => 1,
+            'status' => 'approved',
+        ]);
+
+        $this->actingAs($kaprodi)
+            ->get('/tracer-study?academic_year=2026-2027')
+            ->assertOk()
+            ->assertSee('TA 2026-2027')
+            ->assertSee('D1A210077')
+            ->assertDontSee('D1A200088');
+
+        // 5. CSV Import with periode_ta column
+        $csvContent = "tahun_survei,periode_ta,nimhsmsmh,nmmhsmsmh,prodi,tahun_lulus,f8\n2026,2025-2026,D1A170099,Alumni Import TA,Sistem Informasi,2021,1\n";
+        $csvFile = \Illuminate\Http\UploadedFile::fake()->createWithContent('tracer_ta.csv', $csvContent);
+
+        $this->actingAs($kaprodi)
+            ->post('/tracer-study/import', ['file' => $csvFile])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('tracer_study_responses', [
+            'nim' => 'D1A170099',
+            'academic_year' => '2025-2026',
         ]);
     }
 }

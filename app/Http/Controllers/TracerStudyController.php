@@ -106,6 +106,10 @@ class TracerStudyController extends Controller
             $query->where('survey_year', (int) $surveyYear);
         }
 
+        if ($academicYear = trim((string) $request->query('academic_year', ''))) {
+            $query->where('academic_year', $academicYear);
+        }
+
         if ($gradYear = $request->query('graduation_year')) {
             $query->where('graduation_year', (int) $gradYear);
         }
@@ -241,6 +245,7 @@ class TracerStudyController extends Controller
         ];
 
         $surveyYears = TracerStudyResponse::query()->distinct()->orderByDesc('survey_year')->pluck('survey_year');
+        $academicYears = TracerStudyResponse::query()->whereNotNull('academic_year')->where('academic_year', '!=', '')->distinct()->orderByDesc('academic_year')->pluck('academic_year');
         $graduationYears = TracerStudyResponse::query()->whereNotNull('graduation_year')->distinct()->orderByDesc('graduation_year')->pluck('graduation_year');
         $studyPrograms = TracerStudyResponse::query()->whereNotNull('study_program')->where('study_program', '!=', '')->distinct()->orderBy('study_program')->pluck('study_program');
 
@@ -265,6 +270,7 @@ class TracerStudyController extends Controller
             'employerAspectChart',
             'competencyChart',
             'surveyYears',
+            'academicYears',
             'graduationYears',
             'studyPrograms',
             'myResponse',
@@ -290,6 +296,9 @@ class TracerStudyController extends Controller
         $currentYear = (int) date('Y');
         $nim = $user->identifier ?: ('USR-' . $user->id);
         $activePeriod = AcademicPeriod::active();
+        if (empty($validated['academic_year'])) {
+            $validated['academic_year'] = TracerStudyResponse::defaultAcademicYear($activePeriod);
+        }
 
         $response = TracerStudyResponse::query()
             ->when(
@@ -313,6 +322,7 @@ class TracerStudyController extends Controller
 
             $response = new TracerStudyResponse([
                 'survey_year' => $currentYear,
+                'academic_year' => TracerStudyResponse::defaultAcademicYear($activePeriod),
                 'nim' => $profile?->nim ?: $nim,
                 'name' => $profile?->name ?: $user->name,
                 'study_program' => $profile?->study_program ?: ($user->study_program ?: 'Sistem Informasi'),
@@ -329,7 +339,10 @@ class TracerStudyController extends Controller
             ]);
         }
 
-        return view('tracer-study.questionnaire', compact('user', 'response', 'activePeriod'));
+        $academicYearOptions = TracerStudyResponse::academicYearOptions();
+        $defaultAcademicYear = TracerStudyResponse::defaultAcademicYear($activePeriod);
+
+        return view('tracer-study.questionnaire', compact('user', 'response', 'activePeriod', 'academicYearOptions', 'defaultAcademicYear'));
     }
 
     public function submitQuestionnaire(Request $request)
@@ -344,6 +357,7 @@ class TracerStudyController extends Controller
 
         $validated = $request->validate([
             'survey_year' => ['required', 'integer', 'min:2015', 'max:2100'],
+            'academic_year' => ['nullable', 'string', 'regex:/^\d{4}-\d{4}$/'],
             'nik' => ['nullable', 'string', 'max:20'],
             'name' => ['required', 'string', 'max:180'],
             'study_program' => ['nullable', 'string', 'max:120'],
@@ -371,6 +385,9 @@ class TracerStudyController extends Controller
 
         $nim = $user->identifier ?: ('USR-' . $user->id);
         $activePeriod = AcademicPeriod::active();
+        if (empty($validated['academic_year'])) {
+            $validated['academic_year'] = TracerStudyResponse::defaultAcademicYear($activePeriod);
+        }
 
         $response = DB::transaction(function () use ($validated, $user, $nim, $activePeriod) {
             $keys = $activePeriod
@@ -400,15 +417,18 @@ class TracerStudyController extends Controller
     public function publicQuestionnaireForm()
     {
         $activePeriod = AcademicPeriod::active();
+        $academicYearOptions = TracerStudyResponse::academicYearOptions();
+        $defaultAcademicYear = TracerStudyResponse::defaultAcademicYear($activePeriod);
         $response = new TracerStudyResponse([
             'survey_year' => (int) date('Y'),
+            'academic_year' => $defaultAcademicYear,
             'study_program' => 'Sistem Informasi',
             'f8' => 1,
             'competencies' => [],
             'extra_answers' => [],
         ]);
 
-        return view('tracer-study.public_questionnaire', compact('activePeriod', 'response'));
+        return view('tracer-study.public_questionnaire', compact('activePeriod', 'response', 'academicYearOptions', 'defaultAcademicYear'));
     }
 
     public function lookupPublicNim(Request $request)
@@ -526,6 +546,7 @@ class TracerStudyController extends Controller
             'study_program' => ['nullable', 'string', 'max:120'],
             'graduation_year' => ['required', 'integer', 'min:1990', 'max:2100'],
             'survey_year' => ['required', 'integer', 'min:2015', 'max:2100'],
+            'academic_year' => ['nullable', 'string', 'regex:/^\d{4}-\d{4}$/'],
             'email' => ['required', 'email', 'max:180'],
             'phone_number' => ['required', 'string', 'max:40'],
             'npwp' => ['nullable', 'string', 'max:30'],
@@ -556,6 +577,9 @@ class TracerStudyController extends Controller
 
         $linkedUserId = User::whereRaw('UPPER(identifier) = ?', [$nim])->value('id');
         $activePeriod = AcademicPeriod::active();
+        if (empty($validated['academic_year'])) {
+            $validated['academic_year'] = TracerStudyResponse::defaultAcademicYear($activePeriod);
+        }
 
         $response = DB::transaction(function () use ($validated, $nim, $linkedUserId, $activePeriod) {
             $existing = TracerStudyResponse::query()
@@ -638,6 +662,8 @@ class TracerStudyController extends Controller
             'user' => $user,
             'response' => $response,
             'activePeriod' => $activePeriod,
+            'academicYearOptions' => TracerStudyResponse::academicYearOptions(),
+            'defaultAcademicYear' => TracerStudyResponse::defaultAcademicYear($activePeriod),
             'isAdminEdit' => true,
             'formAction' => route('tracer-study.update', $response),
             'formMethod' => 'PUT',
@@ -656,6 +682,7 @@ class TracerStudyController extends Controller
             'study_program' => ['nullable', 'string', 'max:120'],
             'graduation_year' => ['nullable', 'integer', 'min:1990', 'max:2100'],
             'survey_year' => ['required', 'integer', 'min:2015', 'max:2100'],
+            'academic_year' => ['nullable', 'string', 'regex:/^\d{4}-\d{4}$/'],
             'email' => ['nullable', 'email', 'max:180'],
             'phone_number' => ['nullable', 'string', 'max:40'],
             'npwp' => ['nullable', 'string', 'max:30'],
@@ -870,9 +897,16 @@ class TracerStudyController extends Controller
                 }
             }
 
+            $rawAcademicYear = trim((string) ($assoc['periode_ta'] ?? ($assoc['tahun_akademik'] ?? ($assoc['academic_year'] ?? ($assoc['ta'] ?? '')))));
+            $rawAcademicYear = str_replace('/', '-', $rawAcademicYear);
+            $academicYear = preg_match('/^\d{4}-\d{4}$/', $rawAcademicYear)
+                ? $rawAcademicYear
+                : TracerStudyResponse::defaultAcademicYear($activePeriod);
+
             $payload = [
                 'user_id' => $linkedUserId,
                 'academic_period_id' => $activePeriod?->id,
+                'academic_year' => $academicYear,
                 'nik' => $assoc['nik'] ?? null,
                 'name' => $name,
                 'study_program' => $assoc['prodi'] ?? ($assoc['program_studi'] ?? ($assoc['kdpstmsmh'] ?? null)),
