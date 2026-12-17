@@ -411,6 +411,112 @@ class TracerStudyController extends Controller
         return view('tracer-study.public_questionnaire', compact('activePeriod', 'response'));
     }
 
+    public function lookupPublicNim(Request $request)
+    {
+        $nim = strtoupper((string) preg_replace('/\s+/', '', trim((string) $request->query('nim', ''))));
+        if ($nim === '' || strlen($nim) < 4) {
+            return response()->json([
+                'message' => 'Masukkan NPM / NIM yang valid (minimal 4 karakter).',
+            ], 422);
+        }
+
+        $activePeriod = AcademicPeriod::active();
+        $maskEmail = static function (?string $email): ?string {
+            if (! $email || ! str_contains($email, '@')) {
+                return null;
+            }
+            [$local, $domain] = explode('@', $email, 2);
+            $prefix = mb_substr($local, 0, min(2, mb_strlen($local)));
+
+            return $prefix . '***@' . $domain;
+        };
+        $maskPhone = static function (?string $phone): ?string {
+            if (! $phone || strlen($phone) < 6) {
+                return null;
+            }
+
+            return substr($phone, 0, 4) . '****' . substr($phone, -4);
+        };
+
+        $existingResponse = TracerStudyResponse::query()
+            ->whereRaw('UPPER(nim) = ?', [$nim])
+            ->when(
+                $activePeriod,
+                fn ($q) => $q->where('academic_period_id', $activePeriod->id),
+                fn ($q) => $q->orderByDesc('survey_year')
+            )
+            ->first();
+
+        if ($existingResponse) {
+            return response()->json([
+                'status' => 'already_filled',
+                'nim' => $existingResponse->nim,
+                'name' => $existingResponse->name,
+                'study_program' => $existingResponse->study_program ?: 'Sistem Informasi',
+                'graduation_year' => $existingResponse->graduation_year,
+                'masked_email' => $maskEmail($existingResponse->email),
+                'masked_phone' => $maskPhone($existingResponse->phone_number),
+                'existing_meta' => [
+                    'survey_year' => $existingResponse->survey_year,
+                    'status_label' => $existingResponse->status === 'approved' ? 'Disetujui' : 'Menunggu Verifikasi',
+                    'f8_label' => $existingResponse->f8Label(),
+                    'updated_at' => $existingResponse->updated_at?->timezone(config('app.timezone', 'Asia/Jakarta'))->format('d M Y H:i'),
+                ],
+            ]);
+        }
+
+        $alumniProfile = AlumniProfile::query()
+            ->whereRaw('UPPER(nim) = ?', [$nim])
+            ->first();
+
+        if ($alumniProfile) {
+            return response()->json([
+                'status' => 'found_alumni',
+                'nim' => $alumniProfile->nim,
+                'name' => $alumniProfile->name,
+                'study_program' => $alumniProfile->study_program ?: 'Sistem Informasi',
+                'graduation_year' => $alumniProfile->graduation_year,
+                'masked_email' => $maskEmail($alumniProfile->email),
+                'masked_phone' => $maskPhone($alumniProfile->phone_number),
+                'existing_meta' => null,
+            ]);
+        }
+
+        $user = User::query()
+            ->where('role', 'mahasiswa')
+            ->whereRaw('UPPER(identifier) = ?', [$nim])
+            ->first();
+
+        if ($user) {
+            $graduation = Graduation::where('student_id', $user->id)
+                ->where('status', 'approved')
+                ->latest('graduation_date')
+                ->first();
+
+            return response()->json([
+                'status' => 'found_alumni',
+                'nim' => $user->identifier ?: $nim,
+                'name' => $user->name,
+                'study_program' => $user->study_program ?: 'Sistem Informasi',
+                'graduation_year' => $graduation?->graduation_date?->year,
+                'masked_email' => $maskEmail($user->email),
+                'masked_phone' => $maskPhone($user->phone_number),
+                'existing_meta' => null,
+            ]);
+        }
+
+        return response()->json([
+            'status' => 'not_found',
+            'nim' => $nim,
+            'name' => null,
+            'study_program' => 'Sistem Informasi',
+            'graduation_year' => null,
+            'masked_email' => null,
+            'masked_phone' => null,
+            'existing_meta' => null,
+        ]);
+    }
+
     public function submitPublicQuestionnaire(Request $request)
     {
         $rules = [
@@ -444,27 +550,39 @@ class TracerStudyController extends Controller
         }
 
         $validated = $request->validate($rules);
-        $nim = trim((string) $validated['nim']);
+        $nim = strtoupper((string) preg_replace('/\s+/', '', trim((string) $validated['nim'])));
         unset($validated['cf-turnstile-response'], $validated['nim']);
         $validated = $this->normalizeQuestionnaireAnswers($validated);
 
-        $linkedUserId = User::where('identifier', $nim)->value('id');
+        $linkedUserId = User::whereRaw('UPPER(identifier) = ?', [$nim])->value('id');
         $activePeriod = AcademicPeriod::active();
 
         $response = DB::transaction(function () use ($validated, $nim, $linkedUserId, $activePeriod) {
-            $keys = $activePeriod
-                ? ['nim' => $nim, 'academic_period_id' => $activePeriod->id]
-                : ['nim' => $nim, 'survey_year' => (int) $validated['survey_year']];
+            $existing = TracerStudyResponse::query()
+                ->whereRaw('UPPER(nim) = ?', [$nim])
+                ->when(
+                    $activePeriod,
+                    fn ($q) => $q->where('academic_period_id', $activePeriod->id),
+                    fn ($q) => $q->where('survey_year', (int) $validated['survey_year'])
+                )
+                ->first();
 
-            $record = TracerStudyResponse::updateOrCreate(
-                $keys,
-                array_merge($validated, [
-                    'user_id' => $linkedUserId,
-                    'academic_period_id' => $activePeriod?->id,
-                    'status' => 'submitted',
-                    'source' => 'public',
-                ])
-            );
+            $payload = array_merge($validated, [
+                'nim' => $nim,
+                'user_id' => $linkedUserId,
+                'academic_period_id' => $activePeriod?->id,
+                'status' => 'submitted',
+                'source' => 'public',
+            ]);
+
+            if ($existing) {
+                $existing->update($payload);
+                $record = $existing;
+            } else {
+                $record = TracerStudyResponse::create(array_merge([
+                    'survey_year' => (int) $validated['survey_year'],
+                ], $payload));
+            }
 
             $record->syncToAlumniProfile($linkedUserId);
 

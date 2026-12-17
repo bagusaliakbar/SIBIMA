@@ -42,6 +42,43 @@
             f415: @js($hasF415),
             f905: @js($hasF905),
             f1613: @js($hasF1613),
+            lookupNim: @js((string) old('nim', '')),
+            formName: @js((string) old('name', '')),
+            formProdi: @js((string) old('study_program', 'Sistem Informasi')),
+            formGradYear: @js((string) old('graduation_year', '')),
+            lookupLoading: false,
+            lookupError: '',
+            lookupResult: null,
+            showForm: @js($errors->any() || old('nim') !== null),
+            async checkNim() {
+                const cleaned = (this.lookupNim || '').replace(/\s+/g, '').toUpperCase();
+                this.lookupError = '';
+                if (cleaned.length < 4) {
+                    this.lookupError = 'Masukkan NPM / NIM yang valid (minimal 4 karakter).';
+                    return;
+                }
+                this.lookupNim = cleaned;
+                this.lookupLoading = true;
+                try {
+                    const url = @js(route('tracer-study.public.lookup')) + '?nim=' + encodeURIComponent(cleaned);
+                    const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+                    const data = await res.json();
+                    if (!res.ok) {
+                        this.lookupError = data.message || 'Gagal memeriksa NPM.';
+                        return;
+                    }
+                    this.lookupResult = data;
+                    this.lookupNim = data.nim || cleaned;
+                    if (data.name) this.formName = data.name;
+                    if (data.study_program) this.formProdi = data.study_program;
+                    if (data.graduation_year) this.formGradYear = String(data.graduation_year);
+                    this.showForm = data.status !== 'already_filled';
+                } catch (e) {
+                    this.lookupError = 'Terjadi gangguan jaringan saat memeriksa NPM. Silakan coba lagi.';
+                } finally {
+                    this.lookupLoading = false;
+                }
+            },
             isWorking() { return ['1', '3'].includes(String(this.f8)); }
         }"
     >
@@ -96,7 +133,82 @@
             </div>
         @endif
 
-        <form action="{{ route('tracer-study.public.submit') }}" method="POST" class="space-y-6">
+        {{-- Langkah 1: Cek NPM / NIM (Anti-Duplikasi) --}}
+        <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-sm sm:text-base font-bold text-slate-900">Langkah 1: Cek Data Alumni dengan NPM / NIM</h2>
+                    <p class="text-xs text-slate-500">Masukkan NPM Anda terlebih dahulu untuk mengecek apakah data sudah tercatat atau mengisi identitas secara otomatis.</p>
+                </div>
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 self-start sm:self-auto">
+                    Anti-Duplikasi
+                </span>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                <div class="relative flex-1">
+                    <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    <input type="text" x-model="lookupNim" @keydown.enter.prevent="checkNim()" placeholder="Masukkan NPM / NIM Anda (contoh: D1A180001)"
+                           class="w-full h-11 pl-10 pr-4 rounded-xl text-sm font-mono uppercase bg-white border border-slate-200 text-slate-800 focus:border-orange-500 focus:ring-orange-500">
+                </div>
+                <button type="button" @click="checkNim()" :disabled="lookupLoading"
+                        class="h-11 px-5 rounded-xl bg-orange-600 hover:bg-orange-700 disabled:opacity-60 text-white text-xs sm:text-sm font-semibold shadow-sm inline-flex items-center justify-center gap-2 cursor-pointer transition shrink-0">
+                    <svg x-show="lookupLoading" x-cloak class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
+                    <span x-text="lookupLoading ? 'Mencari...' : 'Cari Data NPM'"></span>
+                </button>
+            </div>
+
+            <div x-show="lookupError" x-cloak class="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-medium text-rose-700" x-text="lookupError"></div>
+
+            {{-- Status: Sudah Mengisi --}}
+            <template x-if="lookupResult && lookupResult.status === 'already_filled'">
+                <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="space-y-1 text-xs text-emerald-900">
+                        <div class="font-bold text-sm">Data Tracer Study Sudah Tercatat</div>
+                        <p>
+                            Atas nama <strong x-text="lookupResult.name"></strong> (NIM <span class="font-mono font-semibold" x-text="lookupResult.nim"></span>)
+                            sudah mengisi untuk tahun survei <strong x-text="lookupResult.existing_meta?.survey_year"></strong>.
+                        </p>
+                        <p class="text-[11px] text-emerald-700">
+                            Status: <strong x-text="lookupResult.existing_meta?.status_label"></strong>
+                            &middot; Jawaban Utama: <strong x-text="lookupResult.existing_meta?.f8_label"></strong>
+                            <template x-if="lookupResult.existing_meta?.updated_at">
+                                <span>&middot; Diperbarui: <span x-text="lookupResult.existing_meta.updated_at"></span></span>
+                            </template>
+                        </p>
+                    </div>
+                    <button type="button" @click="showForm = true"
+                            class="h-9 px-4 rounded-xl bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-semibold cursor-pointer transition shrink-0">
+                        Perbarui Data Saya
+                    </button>
+                </div>
+            </template>
+
+            {{-- Status: Alumni Ditemukan --}}
+            <template x-if="lookupResult && lookupResult.status === 'found_alumni'">
+                <div class="rounded-xl bg-blue-50 border border-blue-200 p-3.5 text-xs text-blue-900 space-y-1">
+                    <div class="font-bold">Data Alumni Ditemukan — Identitas Diisi Otomatis</div>
+                    <p>
+                        Selamat datang, <strong x-text="lookupResult.name"></strong>
+                        (<span x-text="lookupResult.study_program"></span><template x-if="lookupResult.graduation_year"><span>, Lulus <span x-text="lookupResult.graduation_year"></span></span></template>).
+                        Silakan lengkapi kontak aktif dan kuesioner di bawah.
+                    </p>
+                </div>
+            </template>
+
+            {{-- Status: Belum Terdaftar --}}
+            <template x-if="lookupResult && lookupResult.status === 'not_found'">
+                <div class="rounded-xl bg-amber-50 border border-amber-200 p-3.5 text-xs text-amber-900 space-y-1">
+                    <div class="font-bold">NPM Belum Terdaftar di Database Alumni</div>
+                    <p>
+                        NPM <span class="font-mono font-semibold" x-text="lookupResult.nim"></span> belum tercatat (kemungkinan alumni angkatan lama).
+                        Silakan lengkapi formulir di bawah — data Anda akan otomatis masuk ke Rekap Tracer Study &amp; Direktori Alumni.
+                    </p>
+                </div>
+            </template>
+        </section>
+
+        <form x-show="showForm" x-cloak action="{{ route('tracer-study.public.submit') }}" method="POST" class="space-y-6">
             @csrf
 
             {{-- IDENTITAS ALUMNI --}}
@@ -109,23 +221,23 @@
                 <div class="p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1.5">NIM <span class="text-rose-500">*</span></label>
-                        <input type="text" name="nim" value="{{ old('nim') }}" required placeholder="Contoh: D1A180001"
-                            class="w-full h-10 px-3 rounded-xl text-sm bg-white border border-slate-200 text-slate-800 focus:border-orange-500 focus:ring-orange-500">
+                        <input type="text" name="nim" x-model="lookupNim" required placeholder="Contoh: D1A180001"
+                            class="w-full h-10 px-3 rounded-xl text-sm font-mono uppercase bg-white border border-slate-200 text-slate-800 focus:border-orange-500 focus:ring-orange-500">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nama Lengkap <span class="text-rose-500">*</span></label>
-                        <input type="text" name="name" value="{{ old('name') }}" required placeholder="Nama lengkap sesuai ijazah"
+                        <input type="text" name="name" x-model="formName" required placeholder="Nama lengkap sesuai ijazah"
                             class="w-full h-10 px-3 rounded-xl text-sm bg-white border border-slate-200 text-slate-800 focus:border-orange-500 focus:ring-orange-500">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1.5">Program Studi</label>
-                        <input type="text" name="study_program" value="{{ old('study_program', 'Sistem Informasi') }}"
+                        <input type="text" name="study_program" x-model="formProdi"
                             class="w-full h-10 px-3 rounded-xl text-sm bg-white border border-slate-200 text-slate-800 focus:border-orange-500 focus:ring-orange-500">
                     </div>
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tahun Lulus <span class="text-rose-500">*</span></label>
-                            <input type="number" name="graduation_year" min="1990" max="2100" value="{{ old('graduation_year') }}" required placeholder="2019"
+                            <input type="number" name="graduation_year" min="1990" max="2100" x-model="formGradYear" required placeholder="2019"
                                 class="w-full h-10 px-3 rounded-xl text-sm bg-white border border-slate-200 text-slate-800 focus:border-orange-500 focus:ring-orange-500">
                         </div>
                         <div>

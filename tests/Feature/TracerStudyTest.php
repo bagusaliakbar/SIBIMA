@@ -1177,4 +1177,85 @@ class TracerStudyTest extends TestCase
             'job_title' => 'Dosen & Kaprodi',
         ]);
     }
+
+    public function test_public_tracer_study_npm_lookup_prevents_duplication_and_protects_privacy(): void
+    {
+        config([
+            'services.turnstile.site_key' => null,
+            'services.turnstile.secret_key' => null,
+        ]);
+
+        // 1. Existing tracer response
+        TracerStudyResponse::create([
+            'survey_year' => (int) date('Y'),
+            'nim' => 'D1A180001',
+            'nik' => '3213019999990001',
+            'npwp' => '998877665544332',
+            'name' => 'Raka Pratama',
+            'study_program' => 'Sistem Informasi',
+            'graduation_year' => 2022,
+            'email' => 'raka.pratama@example.com',
+            'phone_number' => '081234567890',
+            'f8' => 1,
+            'f505' => 9500000,
+            'status' => 'approved',
+        ]);
+
+        // 2. Alumni profile only (not yet filled tracer)
+        AlumniProfile::create([
+            'nim' => 'D1A190055',
+            'name' => 'Dina Marlina',
+            'study_program' => 'Sistem Informasi',
+            'graduation_year' => 2023,
+            'email' => 'dina.marlina@example.com',
+            'phone_number' => '081398765432',
+        ]);
+
+        $this->get('/tracer-study-publik')
+            ->assertOk()
+            ->assertSee('Langkah 1: Cek Data Alumni dengan NPM / NIM')
+            ->assertSee('Cari Data NPM');
+
+        $alreadyRes = $this->getJson('/tracer-study-publik/cek-npm?nim=d1a180001')
+            ->assertOk()
+            ->assertJsonPath('status', 'already_filled')
+            ->assertJsonPath('nim', 'D1A180001')
+            ->assertJsonPath('name', 'Raka Pratama');
+        $alreadyJson = $alreadyRes->json();
+        $this->assertArrayNotHasKey('nik', $alreadyJson);
+        $this->assertArrayNotHasKey('npwp', $alreadyJson);
+        $this->assertArrayNotHasKey('f505', $alreadyJson);
+        $this->assertSame('ra***@example.com', $alreadyJson['masked_email']);
+        $this->assertSame('0812****7890', $alreadyJson['masked_phone']);
+
+        $this->getJson('/tracer-study-publik/cek-npm?nim=d1a190055')
+            ->assertOk()
+            ->assertJsonPath('status', 'found_alumni')
+            ->assertJsonPath('name', 'Dina Marlina')
+            ->assertJsonPath('graduation_year', 2023);
+
+        $this->getJson('/tracer-study-publik/cek-npm?nim=D1A120001')
+            ->assertOk()
+            ->assertJsonPath('status', 'not_found')
+            ->assertJsonPath('nim', 'D1A120001');
+
+        // Submitting lowercase d1a180001 updates existing D1A180001 without creating a duplicate row
+        $this->post('/tracer-study-publik', [
+            'nim' => 'd1a180001',
+            'name' => 'Raka Pratama Updated',
+            'study_program' => 'Sistem Informasi',
+            'graduation_year' => 2022,
+            'survey_year' => (int) date('Y'),
+            'email' => 'raka.pratama@example.com',
+            'phone_number' => '081234567890',
+            'f8' => 3,
+        ])->assertRedirect('/tracer-study-publik');
+
+        $this->assertSame(1, TracerStudyResponse::where('nim', 'D1A180001')->count());
+        $this->assertDatabaseHas('tracer_study_responses', [
+            'nim' => 'D1A180001',
+            'name' => 'Raka Pratama Updated',
+            'f8' => 3,
+        ]);
+    }
 }

@@ -27,6 +27,9 @@ Route::post('/survei-kepuasan/{category}', [App\Http\Controllers\TracerStudyCont
     ->middleware('throttle:10,1')
     ->name('tracer-study.satisfaction.public.submit');
 Route::get('/tracer-study-publik', [App\Http\Controllers\TracerStudyController::class, 'publicQuestionnaireForm'])->name('tracer-study.public.form');
+Route::get('/tracer-study-publik/cek-npm', [App\Http\Controllers\TracerStudyController::class, 'lookupPublicNim'])
+    ->middleware('throttle:15,1')
+    ->name('tracer-study.public.lookup');
 Route::post('/tracer-study-publik', [App\Http\Controllers\TracerStudyController::class, 'submitPublicQuestionnaire'])
     ->middleware('throttle:10,1')
     ->name('tracer-study.public.submit');
