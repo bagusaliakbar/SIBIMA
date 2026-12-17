@@ -209,7 +209,22 @@
             </div>
 
             {{-- TAB 2: SELURUH ENTRI LOGBOOK --}}
-            <div x-show="activeTab === 'entries'" x-cloak>
+            @php
+                $approvedEntryIds = collect($logbooks->items())
+                    ->filter(fn ($l) => $l->status === 'approved' || $l->supervisor1_status === 'approved' || $l->supervisor2_status === 'approved')
+                    ->pluck('id')
+                    ->map(fn ($id) => (string) $id)
+                    ->values()
+                    ->all();
+            @endphp
+            <div x-show="activeTab === 'entries'" x-cloak
+                 x-data="{
+                     selectedEntryIds: [],
+                     approvedIds: @js($approvedEntryIds),
+                     toggleAll(checked) {
+                         this.selectedEntryIds = checked ? [...this.approvedIds] : [];
+                     }
+                 }">
                 {{-- Filter Bar --}}
                 <div class="px-5 py-3.5 sm:px-6 bg-slate-50/60 dark:bg-slate-800/40 border-b border-slate-100 dark:border-slate-800">
                     <form method="GET" action="{{ route('mbkm.logbooks.index') }}" class="flex flex-wrap items-center gap-2.5">
@@ -252,10 +267,40 @@
                     </form>
                 </div>
 
+                <div x-show="selectedEntryIds.length > 0" x-cloak
+                     class="px-5 py-2.5 sm:px-6 bg-amber-50/70 dark:bg-amber-950/20 border-b border-amber-200 dark:border-amber-800/60 flex flex-wrap items-center justify-between gap-3">
+                    <div class="text-xs font-semibold text-amber-800 dark:text-amber-300">
+                        <span x-text="selectedEntryIds.length"></span> logbook dipilih untuk dibatalkan persetujuannya.
+                    </div>
+                    <form action="{{ route('mbkm.logbooks.bulk-unapprove') }}" method="POST"
+                          onsubmit="return confirm('Batalkan persetujuan untuk semua logbook yang dipilih agar mahasiswa dapat mengedit kembali?');"
+                          class="inline-flex items-center gap-2">
+                        @csrf
+                        <input type="hidden" name="validator_slot" value="both">
+                        <template x-for="id in selectedEntryIds" :key="id">
+                            <input type="hidden" name="logbook_ids[]" :value="id">
+                        </template>
+                        <button type="submit"
+                                class="h-8 px-3.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition shadow-xs">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" /></svg>
+                            <span>Batalkan Persetujuan (<span x-text="selectedEntryIds.length"></span>)</span>
+                        </button>
+                    </form>
+                </div>
+
                 <div class="overflow-x-auto">
                     <table class="w-full text-left border-collapse">
                         <thead>
                             <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                <th class="pl-5 pr-2 py-3.5 w-10">
+                                    @if(count($approvedEntryIds) > 0)
+                                        <input type="checkbox"
+                                               title="Pilih semua logbook yang disetujui"
+                                               :checked="selectedEntryIds.length > 0 && selectedEntryIds.length === approvedIds.length"
+                                               @change="toggleAll($event.target.checked)"
+                                               class="rounded border-slate-300 text-orange-600 focus:ring-orange-500 cursor-pointer">
+                                    @endif
+                                </th>
                                 <th class="px-5 py-3.5">Tanggal &amp; Jam</th>
                                 <th class="px-5 py-3.5">Mahasiswa &amp; Mitra</th>
                                 <th class="px-5 py-3.5">Ringkasan Aktivitas</th>
@@ -280,6 +325,13 @@
                                     $b2 = $badgeFor($s2);
                                 @endphp
                                 <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors">
+                                    <td class="pl-5 pr-2 py-4 align-top">
+                                        @if(in_array((string) $log->id, $approvedEntryIds, true))
+                                            <input type="checkbox" value="{{ $log->id }}" x-model="selectedEntryIds"
+                                                   title="Pilih logbook untuk batalkan persetujuan"
+                                                   class="rounded border-slate-300 text-orange-600 focus:ring-orange-500 cursor-pointer mt-0.5">
+                                        @endif
+                                    </td>
                                     <td class="px-5 py-4 align-top text-xs whitespace-nowrap">
                                         <div class="font-bold text-slate-800 dark:text-slate-100">{{ $log->log_date?->translatedFormat('d M Y') ?? '-' }}</div>
                                         <div class="mt-1 flex flex-wrap items-center gap-1.5">
@@ -335,7 +387,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="5" class="px-5 py-12 text-center text-sm text-slate-500 dark:text-slate-400">
+                                    <td colspan="6" class="px-5 py-12 text-center text-sm text-slate-500 dark:text-slate-400">
                                         Belum ada entri logbook yang sesuai filter.
                                     </td>
                                 </tr>

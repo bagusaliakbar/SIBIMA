@@ -390,7 +390,24 @@
                 </div>
             @endif
 
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+            @php
+                $approvedLogbookIds = $isManager
+                    ? $registration->logbooks
+                        ->filter(fn ($l) => $l->status === 'approved' || $l->supervisor1_status === 'approved' || $l->supervisor2_status === 'approved')
+                        ->pluck('id')
+                        ->map(fn ($id) => (string) $id)
+                        ->values()
+                        ->all()
+                    : [];
+            @endphp
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden"
+                 x-data="{
+                     selectedLogbooks: [],
+                     approvedIds: @js($approvedLogbookIds),
+                     toggleAll(checked) {
+                         this.selectedLogbooks = checked ? [...this.approvedIds] : [];
+                     }
+                 }">
                 <div class="px-5 py-4 sm:px-6 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100">Riwayat Catatan Logbook</h3>
@@ -423,6 +440,32 @@
                         </a>
                     </div>
                 </div>
+                @if($isManager && count($approvedLogbookIds) > 0)
+                    <div class="px-5 py-2.5 sm:px-6 bg-slate-50/70 dark:bg-slate-800/40 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                        <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
+                            <input type="checkbox"
+                                   :checked="selectedLogbooks.length > 0 && selectedLogbooks.length === approvedIds.length"
+                                   @change="toggleAll($event.target.checked)"
+                                   class="rounded border-slate-300 text-orange-600 focus:ring-orange-500">
+                            <span>Pilih Semua yang Disetujui ({{ count($approvedLogbookIds) }})</span>
+                        </label>
+                        <form x-show="selectedLogbooks.length > 0" x-cloak
+                              action="{{ route('mbkm.logbooks.bulk-unapprove') }}" method="POST"
+                              onsubmit="return confirm('Batalkan persetujuan untuk logbook yang dipilih agar mahasiswa dapat mengedit kembali?');"
+                              class="inline-flex items-center gap-2">
+                            @csrf
+                            <input type="hidden" name="validator_slot" value="both">
+                            <template x-for="id in selectedLogbooks" :key="id">
+                                <input type="hidden" name="logbook_ids[]" :value="id">
+                            </template>
+                            <button type="submit"
+                                    class="h-8 px-3 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 dark:text-amber-300 dark:border-amber-800/60 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" /></svg>
+                                <span>Batalkan Persetujuan (<span x-text="selectedLogbooks.length"></span>)</span>
+                            </button>
+                        </form>
+                    </div>
+                @endif
                 <div class="divide-y divide-slate-100 dark:divide-slate-800">
                     @forelse($registration->logbooks as $log)
                         @php
@@ -446,6 +489,11 @@
                              }">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <div class="flex flex-wrap items-center gap-2 text-xs">
+                                    @if($isManager && in_array((string) $log->id, $approvedLogbookIds, true))
+                                        <input type="checkbox" value="{{ $log->id }}" x-model="selectedLogbooks"
+                                               title="Pilih logbook untuk batalkan persetujuan"
+                                               class="rounded border-slate-300 text-orange-600 focus:ring-orange-500 cursor-pointer">
+                                    @endif
                                     <span class="font-bold text-slate-800 dark:text-slate-100">{{ $log->log_date->format('d M Y') }}</span>
                                     @if($log->start_time && $log->end_time)
                                         <span class="px-2 py-0.5 rounded bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 text-[11px] font-semibold tabular-nums">{{ $log->start_time }} &ndash; {{ $log->end_time }}</span>

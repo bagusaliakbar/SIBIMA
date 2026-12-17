@@ -103,6 +103,9 @@ Route::middleware('auth')->group(function () {
     Route::delete('/mbkm/logbooks/{logbook}', [App\Http\Controllers\MbkmPhase2Controller::class, 'destroyLogbook'])->name('mbkm.logbooks.destroy');
     Route::put('/mbkm/logbooks/{logbook}', [App\Http\Controllers\MbkmController::class, 'updateLogbook'])->name('mbkm.logbooks.update');
     Route::post('/mbkm/logbooks/{logbook}/review', [App\Http\Controllers\MbkmController::class, 'reviewLogbook'])->name('mbkm.logbooks.review');
+    Route::post('/mbkm/logbooks/bulk-unapprove', [App\Http\Controllers\MbkmController::class, 'bulkUnapproveLogbooks'])
+        ->middleware('role:admin,kaprodi')
+        ->name('mbkm.logbooks.bulk-unapprove');
     Route::post('/mbkm/registrations/{registration}/final-submission', [App\Http\Controllers\MbkmController::class, 'submitFinal'])->name('mbkm.registrations.final-submission');
     Route::post('/mbkm/registrations/{registration}/evaluate', [App\Http\Controllers\MbkmController::class, 'evaluate'])->name('mbkm.registrations.evaluate');
     Route::post('/mbkm/registrations/{registration}/conversions', [App\Http\Controllers\MbkmController::class, 'storeConversion'])->name('mbkm.conversions.store');

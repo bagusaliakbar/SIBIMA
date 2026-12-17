@@ -1785,3 +1785,113 @@ test('admin and kaprodi can monitor all mbkm student logbooks while non managers
         ->assertOk()
         ->assertSee('Melakukan pengujian API modul pembayaran');
 });
+
+test('kaprodi and admin can bulk unapprove logbooks and student can edit again', function () {
+    $period = AcademicPeriod::create([
+        'code' => '20261',
+        'name' => 'Ganjil 2026/2027',
+        'academic_year' => '2026/2027',
+        'semester' => 'ganjil',
+        'start_date' => '2026-09-01',
+        'end_date' => '2027-01-31',
+        'is_active' => true,
+    ]);
+
+    $kaprodi = User::factory()->create(['role' => 'kaprodi', 'is_active' => true]);
+    $dosen1 = User::factory()->create(['role' => 'dosen', 'is_active' => true]);
+    $dosen2 = User::factory()->create(['role' => 'dosen', 'is_active' => true]);
+    $student = User::factory()->create([
+        'name' => 'Budi Santoso',
+        'identifier' => 'D1A239902',
+        'role' => 'mahasiswa',
+        'is_active' => true,
+    ]);
+
+    $reg = MbkmRegistration::create([
+        'academic_period_id' => $period->id,
+        'student_id' => $student->id,
+        'supervisor_id' => $dosen1->id,
+        'supervisor2_id' => $dosen2->id,
+        'program_type' => 'magang',
+        'partner_name' => 'PT Karya Digital',
+        'activity_title' => 'Backend Intern',
+        'start_date' => '2026-09-01',
+        'end_date' => '2026-12-31',
+        'status' => MbkmRegistration::STATUS_APPROVED,
+    ]);
+
+    $log1 = MbkmLogbook::create([
+        'mbkm_registration_id' => $reg->id,
+        'student_id' => $student->id,
+        'log_date' => '2026-12-10',
+        'start_time' => '08:00',
+        'end_time' => '16:00',
+        'week_number' => 14,
+        'hours' => 8,
+        'activity_summary' => 'Membuat laporan hari ke-1 (typo)',
+        'status' => MbkmLogbook::STATUS_APPROVED,
+        'supervisor1_status' => MbkmLogbook::STATUS_APPROVED,
+        'supervisor2_status' => MbkmLogbook::STATUS_APPROVED,
+    ]);
+
+    $log2 = MbkmLogbook::create([
+        'mbkm_registration_id' => $reg->id,
+        'student_id' => $student->id,
+        'log_date' => '2026-12-11',
+        'start_time' => '08:00',
+        'end_time' => '16:00',
+        'week_number' => 14,
+        'hours' => 8,
+        'activity_summary' => 'Membuat laporan hari ke-2 (typo)',
+        'status' => MbkmLogbook::STATUS_APPROVED,
+        'supervisor1_status' => MbkmLogbook::STATUS_APPROVED,
+        'supervisor2_status' => MbkmLogbook::STATUS_APPROVED,
+    ]);
+
+    // Mahasiswa dan dosen tidak boleh melakukan bulk-unapprove
+    $this->actingAs($student)
+        ->post(route('mbkm.logbooks.bulk-unapprove'), ['logbook_ids' => [$log1->id, $log2->id]])
+        ->assertForbidden();
+    $this->actingAs($dosen1)
+        ->post(route('mbkm.logbooks.bulk-unapprove'), ['logbook_ids' => [$log1->id, $log2->id]])
+        ->assertForbidden();
+
+    // Kaprodi batalkan persetujuan massal
+    $this->actingAs($kaprodi)
+        ->from(route('mbkm.registrations.show', $reg))
+        ->post(route('mbkm.logbooks.bulk-unapprove'), [
+            'logbook_ids' => [$log1->id, $log2->id],
+            'validator_slot' => 'both',
+        ])
+        ->assertRedirect(route('mbkm.registrations.show', $reg))
+        ->assertSessionHas('success');
+
+    $this->assertDatabaseHas('mbkm_logbooks', [
+        'id' => $log1->id,
+        'status' => MbkmLogbook::STATUS_PENDING,
+        'supervisor1_status' => MbkmLogbook::STATUS_PENDING,
+        'supervisor2_status' => MbkmLogbook::STATUS_PENDING,
+    ]);
+    $this->assertDatabaseHas('mbkm_logbooks', [
+        'id' => $log2->id,
+        'status' => MbkmLogbook::STATUS_PENDING,
+        'supervisor1_status' => MbkmLogbook::STATUS_PENDING,
+        'supervisor2_status' => MbkmLogbook::STATUS_PENDING,
+    ]);
+
+    // Mahasiswa kini dapat mengedit typo kembali
+    $this->actingAs($student)
+        ->put(route('mbkm.logbooks.update', $log1), [
+            'log_date' => '2026-12-10',
+            'start_time' => '08:00',
+            'end_time' => '16:00',
+            'week_number' => 14,
+            'activity_summary' => 'Membuat laporan hari ke-1 (sudah diperbaiki)',
+        ])
+        ->assertRedirect(route('mbkm.registrations.show', $reg));
+
+    $this->assertDatabaseHas('mbkm_logbooks', [
+        'id' => $log1->id,
+        'activity_summary' => 'Membuat laporan hari ke-1 (sudah diperbaiki)',
+    ]);
+});

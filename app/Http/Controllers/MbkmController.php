@@ -13,6 +13,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -859,6 +860,53 @@ class MbkmController extends Controller
 
         return redirect()->route('mbkm.registrations.show', $registration)
             ->with('success', $msg);
+    }
+
+    public function bulkUnapproveLogbooks(Request $request): RedirectResponse
+    {
+        $user = Auth::user();
+        if (! $user || ! in_array($user->role, ['admin', 'kaprodi'], true)) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'logbook_ids' => ['required', 'array', 'min:1'],
+            'logbook_ids.*' => ['integer', 'exists:mbkm_logbooks,id'],
+            'validator_slot' => ['nullable', Rule::in(['p1', 'p2', 'both'])],
+        ]);
+
+        $slot = $validated['validator_slot'] ?? 'both';
+        $logbooks = MbkmLogbook::with('registration')
+            ->whereIn('id', $validated['logbook_ids'])
+            ->get();
+
+        $count = 0;
+        DB::transaction(function () use ($logbooks, $slot, &$count) {
+            foreach ($logbooks as $logbook) {
+                if (in_array($slot, ['p1', 'both'], true)) {
+                    $logbook->supervisor1_status = MbkmLogbook::STATUS_PENDING;
+                    $logbook->supervisor1_notes = null;
+                    $logbook->supervisor1_reviewed_by = null;
+                    $logbook->supervisor1_reviewed_at = null;
+                }
+
+                if (in_array($slot, ['p2', 'both'], true)) {
+                    $logbook->supervisor2_status = MbkmLogbook::STATUS_PENDING;
+                    $logbook->supervisor2_notes = null;
+                    $logbook->supervisor2_reviewed_by = null;
+                    $logbook->supervisor2_reviewed_at = null;
+                }
+
+                $logbook->reviewer_notes = null;
+                $logbook->reviewed_by = null;
+                $logbook->reviewed_at = null;
+                $logbook->syncAggregateStatus($logbook->registration);
+                $logbook->save();
+                $count++;
+            }
+        });
+
+        return back()->with('success', "Persetujuan {$count} logbook berhasil dibatalkan. Mahasiswa kini dapat mengedit kembali entri tersebut.");
     }
 
     public function submitFinal(Request $request, MbkmRegistration $registration): RedirectResponse
