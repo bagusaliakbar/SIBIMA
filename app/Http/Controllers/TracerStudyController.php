@@ -253,6 +253,7 @@ class TracerStudyController extends Controller
         }
 
         $publicEmployerUrl = route('tracer-study.employer-survey.public');
+        $publicTracerUrl = route('tracer-study.public.form');
 
         return view('tracer-study.index', compact(
             'user',
@@ -268,6 +269,7 @@ class TracerStudyController extends Controller
             'studyPrograms',
             'myResponse',
             'publicEmployerUrl',
+            'publicTracerUrl',
             'activePeriod',
             'periods',
             'selectedPeriodId'
@@ -365,6 +367,117 @@ class TracerStudyController extends Controller
             'suggestions' => ['nullable', 'string', 'max:2000'],
         ]);
 
+        $validated = $this->normalizeQuestionnaireAnswers($validated);
+
+        $nim = $user->identifier ?: ('USR-' . $user->id);
+        $activePeriod = AcademicPeriod::active();
+
+        $response = DB::transaction(function () use ($validated, $user, $nim, $activePeriod) {
+            $keys = $activePeriod
+                ? ['nim' => $nim, 'academic_period_id' => $activePeriod->id]
+                : ['nim' => $nim, 'survey_year' => (int) $validated['survey_year']];
+
+            $record = TracerStudyResponse::updateOrCreate(
+                $keys,
+                array_merge($validated, [
+                    'user_id' => $user->id,
+                    'academic_period_id' => $activePeriod?->id,
+                    'status' => 'submitted',
+                    'source' => 'web',
+                ])
+            );
+
+            $record->syncToAlumniProfile($user->id);
+
+            return $record;
+        });
+
+        return redirect()
+            ->route('tracer-study.questionnaire')
+            ->with('success', "Kuesioner Tracer Study tahun {$response->survey_year} berhasil disimpan dan disinkronkan ke profil alumni.");
+    }
+
+    public function publicQuestionnaireForm()
+    {
+        $activePeriod = AcademicPeriod::active();
+        $response = new TracerStudyResponse([
+            'survey_year' => (int) date('Y'),
+            'study_program' => 'Sistem Informasi',
+            'f8' => 1,
+            'competencies' => [],
+            'extra_answers' => [],
+        ]);
+
+        return view('tracer-study.public_questionnaire', compact('activePeriod', 'response'));
+    }
+
+    public function submitPublicQuestionnaire(Request $request)
+    {
+        $rules = [
+            'nim' => ['required', 'string', 'max:50'],
+            'nik' => ['nullable', 'string', 'max:20'],
+            'name' => ['required', 'string', 'max:180'],
+            'study_program' => ['nullable', 'string', 'max:120'],
+            'graduation_year' => ['required', 'integer', 'min:1990', 'max:2100'],
+            'survey_year' => ['required', 'integer', 'min:2015', 'max:2100'],
+            'email' => ['required', 'email', 'max:180'],
+            'phone_number' => ['required', 'string', 'max:40'],
+            'npwp' => ['nullable', 'string', 'max:30'],
+            'f8' => ['required', Rule::in(array_keys(TracerStudyResponse::F8_OPTIONS))],
+            'f502' => ['nullable', 'integer', 'min:0', 'max:120'],
+            'f505' => ['nullable', 'integer', 'min:0'],
+            'f5a1' => ['nullable', 'string', 'max:120'],
+            'f5a2' => ['nullable', 'string', 'max:120'],
+            'f1101' => ['nullable', Rule::in(array_keys(TracerStudyResponse::F1101_OPTIONS))],
+            'company_name' => ['nullable', 'string', 'max:180'],
+            'job_title' => ['nullable', 'string', 'max:150'],
+            'f14' => ['nullable', Rule::in(array_keys(TracerStudyResponse::F14_OPTIONS))],
+            'f15' => ['nullable', Rule::in(array_keys(TracerStudyResponse::F15_OPTIONS))],
+            'competencies' => ['nullable', 'array'],
+            'competencies.*' => ['nullable', 'integer', 'min:1', 'max:5'],
+            'extra_answers' => ['nullable', 'array'],
+            'suggestions' => ['nullable', 'string', 'max:2000'],
+        ];
+
+        if (config('services.turnstile.site_key') && config('services.turnstile.secret_key')) {
+            $rules['cf-turnstile-response'] = ['required', new Turnstile()];
+        }
+
+        $validated = $request->validate($rules);
+        $nim = trim((string) $validated['nim']);
+        unset($validated['cf-turnstile-response'], $validated['nim']);
+        $validated = $this->normalizeQuestionnaireAnswers($validated);
+
+        $linkedUserId = User::where('identifier', $nim)->value('id');
+        $activePeriod = AcademicPeriod::active();
+
+        $response = DB::transaction(function () use ($validated, $nim, $linkedUserId, $activePeriod) {
+            $keys = $activePeriod
+                ? ['nim' => $nim, 'academic_period_id' => $activePeriod->id]
+                : ['nim' => $nim, 'survey_year' => (int) $validated['survey_year']];
+
+            $record = TracerStudyResponse::updateOrCreate(
+                $keys,
+                array_merge($validated, [
+                    'user_id' => $linkedUserId,
+                    'academic_period_id' => $activePeriod?->id,
+                    'status' => 'submitted',
+                    'source' => 'public',
+                ])
+            );
+
+            $record->syncToAlumniProfile($linkedUserId);
+
+            return $record;
+        });
+
+        return redirect()
+            ->route('tracer-study.public.form')
+            ->with('success', "Terima kasih {$response->name}! Kuesioner Tracer Study Anda berhasil dikirim dan disinkronkan ke data alumni.");
+    }
+
+    private function normalizeQuestionnaireAnswers(array $validated): array
+    {
         $competencies = $validated['competencies'] ?? [];
         $extraAnswers = [];
         foreach (($validated['extra_answers'] ?? []) as $code => $value) {
@@ -395,32 +508,7 @@ class TracerStudyController extends Controller
         $validated['competencies'] = $competencies;
         $validated['extra_answers'] = $extraAnswers;
 
-        $nim = $user->identifier ?: ('USR-' . $user->id);
-        $activePeriod = AcademicPeriod::active();
-
-        $response = DB::transaction(function () use ($validated, $user, $nim, $activePeriod) {
-            $keys = $activePeriod
-                ? ['nim' => $nim, 'academic_period_id' => $activePeriod->id]
-                : ['nim' => $nim, 'survey_year' => (int) $validated['survey_year']];
-
-            $record = TracerStudyResponse::updateOrCreate(
-                $keys,
-                array_merge($validated, [
-                    'user_id' => $user->id,
-                    'academic_period_id' => $activePeriod?->id,
-                    'status' => 'submitted',
-                    'source' => 'web',
-                ])
-            );
-
-            $record->syncToAlumniProfile($user->id);
-
-            return $record;
-        });
-
-        return redirect()
-            ->route('tracer-study.questionnaire')
-            ->with('success', "Kuesioner Tracer Study tahun {$response->survey_year} berhasil disimpan dan disinkronkan ke profil alumni.");
+        return $validated;
     }
 
     public function verify(TracerStudyResponse $response)
@@ -501,24 +589,57 @@ class TracerStudyController extends Controller
 
                 $linkedUserId = User::where('identifier', $nim)->value('id');
 
+                $extraKeys = [
+                    'f504', 'f5c', 'f5d', 'f1102', 'f18a', 'f18b', 'f18c', 'f18d', 'f1201', 'f1202',
+                    'f1761', 'f1762', 'f1763', 'f1764', 'f1765', 'f1766', 'f1767', 'f1768',
+                    'f1769', 'f1770', 'f1771', 'f1772', 'f1773', 'f1774',
+                    'f21', 'f22', 'f23', 'f24', 'f25', 'f26', 'f27',
+                    'f301', 'f302', 'f303',
+                    'f401', 'f402', 'f403', 'f404', 'f405', 'f406', 'f407', 'f408',
+                    'f409', 'f410', 'f411', 'f412', 'f413', 'f414', 'f415', 'f416',
+                    'f6', 'f7', 'f7a',
+                    'f901', 'f902', 'f903', 'f904', 'f905', 'f906',
+                    'f1001', 'f1002',
+                    'f1601', 'f1602', 'f1603', 'f1604', 'f1605', 'f1606', 'f1607',
+                    'f1608', 'f1609', 'f1610', 'f1611', 'f1612', 'f1613', 'f1614',
+                ];
+                $extraAnswers = [];
+                foreach ($extraKeys as $ek) {
+                    if (isset($assoc[$ek]) && $assoc[$ek] !== null && $assoc[$ek] !== '') {
+                        $extraAnswers[$ek] = $assoc[$ek];
+                    }
+                }
+                $competencies = [];
+                foreach (TracerStudyResponse::F17_COMPETENCIES as $key => $meta) {
+                    $lulusCode = $meta['lulus_code'];
+                    if (isset($extraAnswers[$lulusCode]) && is_numeric($extraAnswers[$lulusCode])) {
+                        $competencies[$key] = (int) $extraAnswers[$lulusCode];
+                    }
+                }
+
                 $payload = [
                     'user_id' => $linkedUserId,
                     'academic_period_id' => $activePeriod?->id,
+                    'nik' => $assoc['nik'] ?? null,
                     'name' => $name,
                     'study_program' => $assoc['prodi'] ?? ($assoc['program_studi'] ?? ($assoc['kdpstmsmh'] ?? null)),
                     'graduation_year' => is_numeric($assoc['tahun_lulus'] ?? null) ? (int) $assoc['tahun_lulus'] : null,
                     'email' => $assoc['emailmsmh'] ?? ($assoc['email'] ?? null),
                     'phone_number' => $assoc['telpomsmh'] ?? ($assoc['no_hp'] ?? null),
+                    'npwp' => $assoc['npwp'] ?? null,
                     'f8' => $f8,
                     'f502' => is_numeric($assoc['f502'] ?? null) ? (int) $assoc['f502'] : null,
                     'f505' => is_numeric($assoc['f505'] ?? null) ? (int) $assoc['f505'] : null,
                     'f5a1' => $assoc['f5a1'] ?? null,
                     'f5a2' => $assoc['f5a2'] ?? null,
                     'f1101' => is_numeric($assoc['f1101'] ?? null) ? (int) $assoc['f1101'] : null,
-                    'company_name' => $assoc['perusahaan'] ?? ($assoc['company_name'] ?? null),
+                    'company_name' => $assoc['perusahaan'] ?? ($assoc['f5b'] ?? ($assoc['company_name'] ?? null)),
                     'job_title' => $assoc['jabatan'] ?? ($assoc['job_title'] ?? null),
                     'f14' => is_numeric($assoc['f14'] ?? null) ? (int) $assoc['f14'] : null,
                     'f15' => is_numeric($assoc['f15'] ?? null) ? (int) $assoc['f15'] : null,
+                    'competencies' => $competencies,
+                    'extra_answers' => $extraAnswers,
+                    'suggestions' => $assoc['saran'] ?? ($assoc['suggestions'] ?? null),
                     'status' => 'approved',
                     'source' => 'import',
                     'verified_by' => $manager->id,

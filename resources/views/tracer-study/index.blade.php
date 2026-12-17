@@ -6,6 +6,12 @@
         x-data="{
             importModalOpen: false,
             detailItem: null,
+            copiedPublicLink: false,
+            copyPublicTracerLink() {
+                navigator.clipboard.writeText(@js($publicTracerUrl));
+                this.copiedPublicLink = true;
+                setTimeout(() => this.copiedPublicLink = false, 2000);
+            },
             openDetail(item) {
                 this.detailItem = item;
             }
@@ -121,6 +127,12 @@
 
                 <div class="flex flex-wrap items-center gap-2.5 shrink-0">
                     @if($canManage)
+                        <button type="button" @click="copyPublicTracerLink()"
+                                class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition">
+                            <svg class="w-4 h-4 text-orange-600 dark:text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                            <span x-text="copiedPublicLink ? 'Tautan Publik Disalin!' : 'Salin Link Publik Tracer'"></span>
+                        </button>
+
                         <a href="{{ route('tracer-study.employer-surveys') }}"
                            class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition">
                             <svg class="w-4 h-4 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
@@ -591,7 +603,7 @@
                     <form action="{{ route('tracer-study.import') }}" method="POST" enctype="multipart/form-data" class="p-6 space-y-4">
                         @csrf
                         <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 space-y-1.5">
-                            <p>Mendukung kode kolom standar Kemdiktisaintek (<code>nimhsmsmh</code>, <code>nmmhsmsmh</code>, <code>f8</code>, <code>f502</code>, <code>f505</code>, <code>f14</code>, <code>f15</code>). Data otomatis tersinkronisasi ke Direktori Alumni.</p>
+                            <p>Mendukung kode kolom lengkap standar Kemdiktisaintek (<code>nimhsmsmh</code>, <code>nik</code>, <code>nmmhsmsmh</code>, <code>f8</code>, <code>f504</code>, <code>f502</code>, <code>f505</code>, <code>f14</code>, <code>f15</code>, <code>f1761–f1774</code>, <code>f21–f27</code>, <code>f301–f1613</code>) beserta sheet <em>Panduan Kode F</em>. Data otomatis tersinkronisasi ke Direktori Alumni.</p>
                             <a href="{{ route('tracer-study.import-template') }}" class="inline-flex items-center gap-1.5 text-orange-600 dark:text-orange-400 font-semibold hover:underline">
                                 <span>Unduh Template Excel Kemdiktisaintek (.xlsx)</span>
                             </a>

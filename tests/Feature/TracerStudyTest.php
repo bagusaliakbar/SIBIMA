@@ -931,4 +931,98 @@ class TracerStudyTest extends TestCase
             ->assertSee('Input (SDM / dana / sarpras / informasi)')
             ->assertSee('Hasil / Manfaat');
     }
+
+    public function test_public_tracer_study_form_for_old_alumni_and_full_kemdikti_excel_import_export(): void
+    {
+        config([
+            'services.turnstile.site_key' => null,
+            'services.turnstile.secret_key' => null,
+        ]);
+
+        $kaprodi = $this->createUser('kaprodi');
+
+        $this->actingAs($kaprodi)
+            ->get('/tracer-study')
+            ->assertOk()
+            ->assertSee('Salin Link Publik Tracer');
+
+        $this->get('/tracer-study-publik')
+            ->assertOk()
+            ->assertSee('Kuesioner Tracer Study Alumni')
+            ->assertSee('angkatan sebelum tahun 2020');
+
+        $this->post('/tracer-study-publik', [
+            'nim' => 'D1A170055',
+            'nik' => '3213011705980001',
+            'npwp' => '098765432109876',
+            'name' => 'Alumni Angkatan 2017',
+            'study_program' => 'Sistem Informasi',
+            'graduation_year' => 2019,
+            'survey_year' => 2026,
+            'email' => 'alumni2017@example.com',
+            'phone_number' => '081299998888',
+            'f8' => 1,
+            'f502' => 1,
+            'f505' => 9000000,
+            'f5a1' => 'Jawa Barat',
+            'f5a2' => 'Subang',
+            'f1101' => 3,
+            'company_name' => 'PT Solusi Lama',
+            'job_title' => 'Tech Lead',
+            'f14' => 1,
+            'f15' => 2,
+            'competencies' => ['etika' => 5, 'keahlian' => 5],
+            'extra_answers' => [
+                'f504' => '1',
+                'f1201' => '1',
+                'f1762' => '5',
+                'f21' => '1',
+                'f301' => '1',
+                'f302' => '2',
+                'f404' => '1',
+                'f6' => '5',
+                'f7' => '2',
+                'f7a' => '2',
+                'f902' => '1',
+                'f1001' => '1',
+            ],
+            'suggestions' => 'Jejaring alumni 2017 sangat mendukung.',
+        ])->assertSessionHasNoErrors()->assertRedirect('/tracer-study-publik');
+
+        $this->assertDatabaseHas('tracer_study_responses', [
+            'nim' => 'D1A170055',
+            'nik' => '3213011705980001',
+            'user_id' => null,
+            'graduation_year' => 2019,
+            'source' => 'public',
+            'company_name' => 'PT Solusi Lama',
+        ]);
+
+        $this->assertDatabaseHas('alumni_profiles', [
+            'nim' => 'D1A170055',
+            'graduation_year' => 2019,
+            'company_name' => 'PT Solusi Lama',
+            'employment_status' => 'working',
+        ]);
+
+        // Full Kemdikti CSV import with extra F-codes
+        $csv = implode("\n", [
+            'tahun_survei,nimhsmsmh,nik,nmmhsmsmh,prodi,tahun_lulus,emailmsmh,telpomsmh,f8,f504,f502,f505,f5b,jabatan,f1201,f1761,f1762,f21,f301,f6,f7,f7a,f1001,saran',
+            '2026,D1A160010,3213011601970002,Alumni 2016,Sistem Informasi,2018,al16@example.com,081311112222,3,1,3,11000000,CV Karya Mandiri,Founder,1,5,5,2,3,0,0,0,1,Mantap',
+        ]);
+        $file = UploadedFile::fake()->createWithContent('full_kemdikti.csv', $csv);
+
+        $this->actingAs($kaprodi)
+            ->post('/tracer-study/import', ['file' => $file])
+            ->assertRedirect('/tracer-study');
+
+        $imported = TracerStudyResponse::where('nim', 'D1A160010')->firstOrFail();
+        $this->assertSame('3213011601970002', $imported->nik);
+        $this->assertSame('1', (string) ($imported->extra_answers['f504'] ?? ''));
+        $this->assertSame(5, $imported->competencies['etika'] ?? null);
+        $this->assertSame('Mantap', $imported->suggestions);
+
+        $this->actingAs($kaprodi)->get(route('tracer-study.import-template'))->assertOk();
+        $this->actingAs($kaprodi)->get(route('tracer-study.export-excel'))->assertOk();
+    }
 }
