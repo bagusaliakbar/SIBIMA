@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\SatisfactionSurveyExport;
+use App\Exports\SatisfactionSurveyTemplateExport;
 use App\Exports\TracerStudyImportTemplateExport;
 use App\Exports\TracerStudyKemdiktiExport;
 use App\Models\AcademicPeriod;
@@ -1615,6 +1617,243 @@ class TracerStudyController extends Controller
             'periods',
             'selectedPeriodId'
         ));
+    }
+
+    public function exportSatisfactionExcel(Request $request, string $category)
+    {
+        $this->ensureManager();
+        if (! array_key_exists($category, SatisfactionSurvey::CATEGORIES)) {
+            abort(404);
+        }
+
+        [, , $selectedPeriodId] = $this->resolveSelectedPeriod($request);
+        $questions = SatisfactionSurveyQuestion::groupedActiveForCategory($category)->flatten(1);
+
+        if ($category === 'pengguna_lulusan_kompetensi') {
+            $rows = EmployerSatisfactionSurvey::query()
+                ->when($selectedPeriodId !== null, fn ($q) => $q->where('academic_period_id', $selectedPeriodId))
+                ->orderByDesc('submitted_at')
+                ->orderByDesc('id')
+                ->get();
+        } else {
+            $rows = SatisfactionSurvey::query()
+                ->where('category', $category)
+                ->when($selectedPeriodId !== null, fn ($q) => $q->where('academic_period_id', $selectedPeriodId))
+                ->orderByDesc('submitted_at')
+                ->orderByDesc('id')
+                ->get();
+        }
+
+        return Excel::download(
+            new SatisfactionSurveyExport($category, $rows, $questions),
+            "survei-kepuasan-{$category}-" . date('Ymd') . '.xlsx'
+        );
+    }
+
+    public function downloadSatisfactionImportTemplate(string $category)
+    {
+        $this->ensureManager();
+        if (! array_key_exists($category, SatisfactionSurvey::CATEGORIES)) {
+            abort(404);
+        }
+
+        $questions = SatisfactionSurveyQuestion::groupedActiveForCategory($category)->flatten(1);
+
+        return Excel::download(
+            new SatisfactionSurveyTemplateExport($category, $questions),
+            "template-import-survei-{$category}.xlsx"
+        );
+    }
+
+    public function importSatisfactionExcel(Request $request, string $category)
+    {
+        $this->ensureManager();
+        if (! array_key_exists($category, SatisfactionSurvey::CATEGORIES)) {
+            abort(404);
+        }
+
+        $request->validate([
+            'file' => ['required', 'file', 'max:10240', 'mimes:xlsx,csv,txt'],
+        ], [
+            'file.required' => 'Pilih file Excel (.xlsx) atau CSV terlebih dahulu.',
+            'file.max' => 'Ukuran file import maksimal 10 MB.',
+            'file.mimes' => 'Format file harus .xlsx atau .csv.',
+        ]);
+
+        try {
+            $rows = $this->readImportRows($request->file('file'));
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Gagal membaca file import: ' . $e->getMessage());
+        }
+
+        if (count($rows) < 2) {
+            return back()->with('error', 'File import kosong atau hanya berisi header tanpa baris data.');
+        }
+
+        $rawHeaders = array_shift($rows);
+        $headers = array_map(function ($h) {
+            $clean = strtolower(trim((string) $h));
+
+            return preg_replace('/[^a-z0-9_]+/', '_', $clean);
+        }, $rawHeaders);
+
+        $questions = SatisfactionSurveyQuestion::groupedActiveForCategory($category)->flatten(1);
+        $questionKeys = $questions->pluck('question_key')->values()->all();
+        $activePeriod = AcademicPeriod::active();
+        $isEmployerCompetency = $category === 'pengguna_lulusan_kompetensi';
+
+        $created = 0;
+        $updated = 0;
+        $skipped = 0;
+        $rowErrors = [];
+
+        foreach ($rows as $idx => $row) {
+            $excelRow = $idx + 2;
+            $assoc = [];
+            foreach ($headers as $colIdx => $hName) {
+                if ($hName !== '') {
+                    $assoc[$hName] = isset($row[$colIdx]) ? trim((string) $row[$colIdx]) : '';
+                }
+            }
+
+            if ($isEmployerCompetency) {
+                $respondentName = $assoc['nama_responden'] ?? ($assoc['respondent_name'] ?? '');
+                $companyName = $assoc['perusahaan'] ?? ($assoc['company_name'] ?? '');
+                if ($respondentName === '' || $companyName === '') {
+                    $skipped++;
+                    $rowErrors[] = "Baris {$excelRow}: nama_responden dan perusahaan wajib diisi.";
+                    continue;
+                }
+
+                $answers = [];
+                foreach ($questionKeys as $qKey) {
+                    $score = $this->parseSatisfactionScore($assoc[$qKey] ?? null);
+                    if ($score !== null) {
+                        $answers[$qKey] = $score;
+                    }
+                }
+
+                $fallbackAvg = count($answers) > 0 ? (int) round(array_sum($answers) / count($answers)) : 3;
+                $aspectData = [];
+                foreach (array_keys(EmployerSatisfactionSurvey::ASPECTS) as $aspectCol) {
+                    $aspectData[$aspectCol] = $answers[$aspectCol] ?? $fallbackAvg;
+                }
+
+                EmployerSatisfactionSurvey::create(array_merge($aspectData, [
+                    'token' => Str::random(32),
+                    'academic_period_id' => $activePeriod?->id,
+                    'respondent_name' => $respondentName,
+                    'respondent_position' => $assoc['jabatan'] ?: null,
+                    'company_name' => $companyName,
+                    'company_sector' => $assoc['sektor'] ?: null,
+                    'respondent_email' => $assoc['email'] ?: null,
+                    'respondent_phone' => $assoc['no_hp'] ?: null,
+                    'alumni_name' => $assoc['nama_alumni'] ?: null,
+                    'alumni_nim' => $assoc['nim_alumni'] ?: null,
+                    'study_program' => $assoc['prodi'] ?: 'Sistem Informasi',
+                    'graduation_year' => is_numeric($assoc['tahun_lulus'] ?? null) ? (int) $assoc['tahun_lulus'] : null,
+                    'answers' => $answers,
+                    'feedback' => $assoc['saran_masukan'] ?: null,
+                    'submitted_at' => now(),
+                ]));
+                $created++;
+                continue;
+            }
+
+            $respondentName = $assoc['nama_responden'] ?? ($assoc['respondent_name'] ?? '');
+            if ($respondentName === '') {
+                $skipped++;
+                $rowErrors[] = "Baris {$excelRow}: nama_responden wajib diisi.";
+                continue;
+            }
+
+            $surveyYear = is_numeric($assoc['tahun_survei'] ?? null) ? (int) $assoc['tahun_survei'] : (int) date('Y');
+            $identifier = trim((string) ($assoc['identifier'] ?? ($assoc['nim'] ?? ($assoc['nidn'] ?? ''))));
+            $linkedUserId = $identifier !== ''
+                ? User::whereRaw("REPLACE(UPPER(TRIM(identifier)), ' ', '') = ?", [strtoupper(str_replace(' ', '', $identifier))])->value('id')
+                : null;
+
+            $answers = [];
+            foreach ($questionKeys as $qKey) {
+                $score = $this->parseSatisfactionScore($assoc[$qKey] ?? null);
+                if ($score !== null) {
+                    $answers[$qKey] = $score;
+                }
+            }
+
+            $avgInt = count($answers) > 0 ? max(1, min(4, (int) round(array_sum($answers) / count($answers)))) : 4;
+            $payload = [
+                'category' => $category,
+                'survey_year' => $surveyYear,
+                'academic_period_id' => $activePeriod?->id,
+                'user_id' => $linkedUserId,
+                'respondent_name' => $respondentName,
+                'respondent_identifier' => $identifier !== '' ? $identifier : null,
+                'faculty' => ($assoc['fakultas'] ?? '') !== '' ? $assoc['fakultas'] : 'Fakultas Ilmu Komputer',
+                'respondent_unit' => ($assoc['unit_instansi'] ?? '') !== '' ? $assoc['unit_instansi'] : 'Program Studi Sistem Informasi',
+                'score_reliability' => $avgInt,
+                'score_responsiveness' => $avgInt,
+                'score_assurance' => $avgInt,
+                'score_empathy' => $avgInt,
+                'score_tangibles' => $avgInt,
+                'answers' => $answers,
+                'feedback' => ($assoc['saran_masukan'] ?? '') !== '' ? $assoc['saran_masukan'] : null,
+                'submitted_at' => now(),
+            ];
+
+            if ($linkedUserId) {
+                $existing = SatisfactionSurvey::where('category', $category)
+                    ->where('user_id', $linkedUserId)
+                    ->when(
+                        $activePeriod,
+                        fn ($q) => $q->where('academic_period_id', $activePeriod->id),
+                        fn ($q) => $q->where('survey_year', $surveyYear)
+                    )
+                    ->first();
+                if ($existing) {
+                    $existing->update($payload);
+                    $updated++;
+                    continue;
+                }
+            }
+
+            SatisfactionSurvey::create($payload);
+            $created++;
+        }
+
+        $categoryTitle = SatisfactionSurvey::CATEGORIES[$category]['short_label'] ?? $category;
+        $msg = "Import {$categoryTitle} selesai: {$created} data baru ditambahkan, {$updated} diperbarui"
+            . ($skipped > 0 ? ", {$skipped} baris dilewati." : '.');
+
+        return back()
+            ->with('success', $msg)
+            ->with('import_errors', array_slice($rowErrors, 0, 20));
+    }
+
+    private function parseSatisfactionScore(mixed $raw): ?int
+    {
+        if ($raw === null) {
+            return null;
+        }
+        $str = trim((string) $raw);
+        if ($str === '') {
+            return null;
+        }
+        if (is_numeric($str)) {
+            $num = (int) round((float) $str);
+
+            return ($num >= 1 && $num <= 4) ? $num : null;
+        }
+
+        $lower = mb_strtolower($str);
+
+        return match (true) {
+            str_contains($lower, 'sangat puas'), str_contains($lower, 'sangat baik') => 4,
+            str_contains($lower, 'cukup') => 2,
+            str_contains($lower, 'kurang') => 1,
+            str_contains($lower, 'puas'), str_contains($lower, 'baik') => 3,
+            default => null,
+        };
     }
 
     public function satisfactionForm(string $category)

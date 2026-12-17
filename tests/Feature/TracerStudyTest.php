@@ -1453,4 +1453,64 @@ class TracerStudyTest extends TestCase
             ->assertSee('Sudah Mengisi (1)')
             ->assertSee('Belum Mengisi (0)');
     }
+
+    public function test_kaprodi_can_export_download_template_and_import_satisfaction_surveys_excel(): void
+    {
+        $kaprodi = $this->createUser('kaprodi');
+        $dosen = $this->createUser('dosen', [
+            'name' => 'Dosen Import',
+            'identifier' => '0411223344',
+        ]);
+
+        // Non-manager forbidden
+        $this->actingAs($dosen)->get('/tracer-study/survei-kepuasan/dosen/export-excel')->assertForbidden();
+        $this->actingAs($dosen)->get('/tracer-study/survei-kepuasan/dosen/import-template')->assertForbidden();
+
+        // Download template & export for dosen and pengguna_lulusan_kompetensi
+        $tplRes = $this->actingAs($kaprodi)->get('/tracer-study/survei-kepuasan/dosen/import-template')->assertOk();
+        expect($tplRes->headers->get('content-disposition'))->toContain('template-import-survei-dosen.xlsx');
+
+        $expDosen = $this->actingAs($kaprodi)->get('/tracer-study/survei-kepuasan/dosen/export-excel')->assertOk();
+        expect($expDosen->headers->get('content-disposition'))->toContain('survei-kepuasan-dosen-');
+
+        $expEmp = $this->actingAs($kaprodi)->get('/tracer-study/survei-kepuasan/pengguna_lulusan_kompetensi/export-excel')->assertOk();
+        expect($expEmp->headers->get('content-disposition'))->toContain('survei-kepuasan-pengguna_lulusan_kompetensi-');
+
+        // Import CSV for dosen (supports numeric + text scale & links user_id by identifier)
+        $dosenQuestions = SatisfactionSurveyQuestion::groupedActiveForCategory('dosen')->flatten(1);
+        $firstKey = $dosenQuestions->first()->question_key;
+        $csvDosen = "tahun_survei,nama_responden,identifier,fakultas,unit_instansi,{$firstKey},saran_masukan\n"
+            . date('Y') . ",Dosen Import,0411223344,Fakultas Ilmu Komputer,Program Studi Sistem Informasi,Sangat Puas,Layanan sangat baik.\n";
+        $dosenFile = \Illuminate\Http\UploadedFile::fake()->createWithContent('survei_dosen.csv', $csvDosen);
+
+        $this->actingAs($kaprodi)
+            ->post('/tracer-study/survei-kepuasan/dosen/import', ['file' => $dosenFile])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('satisfaction_surveys', [
+            'category' => 'dosen',
+            'user_id' => $dosen->id,
+            'respondent_name' => 'Dosen Import',
+            'feedback' => 'Layanan sangat baik.',
+        ]);
+
+        // Import CSV for pengguna_lulusan_kompetensi
+        $csvEmp = "nama_responden,jabatan,perusahaan,sektor,email,no_hp,nama_alumni,nim_alumni,prodi,tahun_lulus,score_ethics,score_expertise,saran_masukan\n"
+            . "HR Manager,Manager,PT Maju Jaya,TI,hr@majujaya.id,081234567890,Raka,D1A180001,Sistem Informasi,2022,4,Sangat Baik,Pertahankan kualitas.\n";
+        $empFile = \Illuminate\Http\UploadedFile::fake()->createWithContent('survei_pengguna.csv', $csvEmp);
+
+        $this->actingAs($kaprodi)
+            ->post('/tracer-study/survei-kepuasan/pengguna_lulusan_kompetensi/import', ['file' => $empFile])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('employer_satisfaction_surveys', [
+            'respondent_name' => 'HR Manager',
+            'company_name' => 'PT Maju Jaya',
+            'score_ethics' => 4,
+            'score_expertise' => 4,
+            'feedback' => 'Pertahankan kualitas.',
+        ]);
+    }
 }

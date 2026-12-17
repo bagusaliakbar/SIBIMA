@@ -11,6 +11,11 @@
         x-data="{
             activeTab: @js($selectedCategory === 'all' ? 'overview' : 'breakdown'),
             linkMenuOpen: false,
+            exportMenuOpen: false,
+            importModalOpen: false,
+            importCategory: @js($selectedCategory === 'all' ? 'dosen' : $selectedCategory),
+            templateBaseUrl: @js(route('tracer-study.satisfaction.import-template', ['category' => '__CAT__'])),
+            importBaseUrl: @js(route('tracer-study.satisfaction.import', ['category' => '__CAT__'])),
             copiedKey: '',
             copyLink(key, url) {
                 navigator.clipboard.writeText(url);
@@ -36,6 +41,17 @@
             <div class="rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 px-4 py-3 text-sm text-rose-800 dark:text-rose-200 flex items-center gap-2.5">
                 <svg class="w-5 h-5 shrink-0 text-rose-600 dark:text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                 <span>{{ session('error') }}</span>
+            </div>
+        @endif
+
+        @if(is_array(session('import_errors')) && count(session('import_errors')) > 0)
+            <div class="rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 px-4 py-3 text-xs text-amber-900 dark:text-amber-200 space-y-1">
+                <p class="font-bold">Detail baris yang dilewati saat import:</p>
+                <ul class="list-disc pl-5 space-y-0.5">
+                    @foreach(session('import_errors') as $err)
+                        <li>{{ $err }}</li>
+                    @endforeach
+                </ul>
             </div>
         @endif
 
@@ -108,6 +124,39 @@
                             @endforeach
                         </div>
                     </div>
+
+                    {{-- Dropdown Export Excel --}}
+                    <div class="relative" @click.away="exportMenuOpen = false">
+                        <button type="button"
+                                @click="exportMenuOpen = !exportMenuOpen"
+                                class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-2 cursor-pointer">
+                            <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                            <span>Export Excel</span>
+                            <svg class="w-3.5 h-3.5 text-slate-400 transition-transform" :class="exportMenuOpen ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                        </button>
+
+                        <div x-show="exportMenuOpen"
+                             x-cloak
+                             x-transition.opacity.duration.150ms
+                             class="absolute right-0 mt-2 w-80 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-lg p-2 z-30 space-y-1">
+                            <p class="px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Pilih Survei untuk Export (.xlsx)</p>
+                            @foreach($surveyCards as $card)
+                                <a href="{{ route('tracer-study.satisfaction.export-excel', ['category' => $card['key'], 'academic_period_id' => $selectedPeriodId ?? 'all']) }}"
+                                   class="w-full px-3 py-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-between gap-2 transition">
+                                    <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">{{ $card['number'] }}. {{ $card['short_label'] }}</span>
+                                    <span class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 shrink-0">.xlsx</span>
+                                </a>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    {{-- Tombol Import Excel --}}
+                    <button type="button"
+                            @click="importModalOpen = true"
+                            class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-2 cursor-pointer transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                        <span>Import Excel</span>
+                    </button>
                 </div>
             </div>
 
@@ -195,9 +244,8 @@
                                 'category' => $card['key'],
                             ]));
                         @endphp
-                        <a href="{{ $cardHref }}"
-                           class="group bg-white dark:bg-slate-900 border rounded-2xl p-4 shadow-sm flex flex-col justify-between gap-3 transition {{ $isSelected ? 'border-orange-300 dark:border-orange-700 bg-orange-50/40 dark:bg-orange-950/20' : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700' }}">
-                            <div class="flex items-start justify-between gap-3">
+                        <div class="group bg-white dark:bg-slate-900 border rounded-2xl p-4 shadow-sm flex flex-col justify-between gap-3 transition {{ $isSelected ? 'border-orange-300 dark:border-orange-700 bg-orange-50/40 dark:bg-orange-950/20' : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700' }}">
+                            <a href="{{ $cardHref }}" class="flex items-start justify-between gap-3">
                                 <div class="flex items-start gap-3 min-w-0">
                                     <span class="w-8 h-8 rounded-lg font-bold text-xs flex items-center justify-center shrink-0 {{ $isSelected ? 'bg-orange-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 group-hover:bg-orange-50 group-hover:text-orange-700 dark:group-hover:bg-orange-950/40 dark:group-hover:text-orange-300' }}">
                                         {{ $card['number'] }}
@@ -208,11 +256,19 @@
                                     </div>
                                 </div>
                                 <span class="text-sm font-bold text-orange-600 dark:text-orange-400 shrink-0">{{ number_format($card['avg_score'], 2) }}</span>
-                            </div>
+                            </a>
                             <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                                 <div class="h-full rounded-full bg-orange-600" style="width: {{ $pctWidth }}%"></div>
                             </div>
-                        </a>
+                            <div class="flex items-center justify-between gap-2 pt-0.5 text-[11px]">
+                                <a href="{{ $cardHref }}" class="font-semibold text-slate-500 hover:text-orange-600 dark:text-slate-400 dark:hover:text-orange-400">Lihat Rincian &rarr;</a>
+                                <a href="{{ route('tracer-study.satisfaction.export-excel', ['category' => $card['key'], 'academic_period_id' => $selectedPeriodId ?? 'all']) }}"
+                                   class="font-semibold text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300 inline-flex items-center gap-1">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                                    <span>Export Excel</span>
+                                </a>
+                            </div>
+                        </div>
                     @endforeach
                 </div>
 
@@ -694,6 +750,65 @@
                     @endif
                 </section>
             @endif
+        </div>
+
+        {{-- Modal Import Excel Survei Kepuasan --}}
+        <div x-show="importModalOpen" x-cloak @keydown.escape.window="importModalOpen = false"
+             class="fixed inset-0 !mt-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+             role="dialog" aria-modal="true" aria-labelledby="import-survey-modal-title">
+            <div @click.away="importModalOpen = false" class="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/70 dark:bg-slate-800/40">
+                    <div>
+                        <h3 id="import-survey-modal-title" class="text-base font-bold text-slate-800 dark:text-slate-100">Import Data Survei Kepuasan</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Pilih kategori survei, unduh template Excel, lalu unggah file (.xlsx / .csv).</p>
+                    </div>
+                    <button type="button" @click="importModalOpen = false" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+
+                <form :action="importBaseUrl.replace('__CAT__', importCategory)" method="POST" enctype="multipart/form-data" class="p-6 space-y-4">
+                    @csrf
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">Kategori Survei Kepuasan</label>
+                        <select x-model="importCategory"
+                                class="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-800 dark:text-slate-100">
+                            @foreach($surveyCards as $card)
+                                <option value="{{ $card['key'] }}">{{ $card['number'] }}. {{ $card['short_label'] }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="p-3.5 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/60 flex items-center justify-between gap-3">
+                        <div class="text-xs text-blue-900 dark:text-blue-200">
+                            <p class="font-bold">Template Excel Sesuai Pertanyaan Aktif</p>
+                            <p class="text-[11px] text-blue-700 dark:text-blue-300 mt-0.5">Kolom pertanyaan otomatis mengikuti kategori yang dipilih.</p>
+                        </div>
+                        <a :href="templateBaseUrl.replace('__CAT__', importCategory)"
+                           class="h-9 px-3.5 rounded-xl bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-blue-300 dark:border-blue-700 text-xs font-semibold inline-flex items-center gap-1.5 shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                            <span>Download Template</span>
+                        </a>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">File Excel / CSV <span class="text-rose-500">*</span></label>
+                        <input type="file" name="file" accept=".xlsx,.csv,.txt" required
+                               class="block w-full text-xs text-slate-600 dark:text-slate-300 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-orange-50 file:text-orange-700 hover:file:bg-orange-100 dark:file:bg-orange-950/40 dark:file:text-orange-300 border border-slate-200 dark:border-slate-700 rounded-xl p-1.5 bg-white dark:bg-slate-900">
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2 pt-2">
+                        <button type="button" @click="importModalOpen = false"
+                                class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer">
+                            Batal
+                        </button>
+                        <button type="submit"
+                                class="h-10 px-5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">
+                            Mulai Import
+                        </button>
+                    </div>
+                </form>
+            </div>
         </div>
     </div>
 

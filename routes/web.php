@@ -577,6 +577,9 @@ Route::middleware('auth')->group(function () {
     Route::patch('/tracer-study/kelola-survei/{question}/toggle', [App\Http\Controllers\SatisfactionSurveyQuestionController::class, 'toggle'])->name('tracer-study.manage-surveys.toggle');
     Route::delete('/tracer-study/kelola-survei/{question}', [App\Http\Controllers\SatisfactionSurveyQuestionController::class, 'destroy'])->name('tracer-study.manage-surveys.destroy');
     Route::get('/tracer-study/survei-kepuasan/{category}/isi', [App\Http\Controllers\TracerStudyController::class, 'satisfactionForm'])->name('tracer-study.satisfaction.form');
+    Route::get('/tracer-study/survei-kepuasan/{category}/export-excel', [App\Http\Controllers\TracerStudyController::class, 'exportSatisfactionExcel'])->name('tracer-study.satisfaction.export-excel');
+    Route::get('/tracer-study/survei-kepuasan/{category}/import-template', [App\Http\Controllers\TracerStudyController::class, 'downloadSatisfactionImportTemplate'])->name('tracer-study.satisfaction.import-template');
+    Route::post('/tracer-study/survei-kepuasan/{category}/import', [App\Http\Controllers\TracerStudyController::class, 'importSatisfactionExcel'])->name('tracer-study.satisfaction.import');
     Route::post('/tracer-study/survei-kepuasan/{category}', [App\Http\Controllers\TracerStudyController::class, 'submitSatisfactionSurvey'])->name('tracer-study.satisfaction.submit');
     Route::delete('/tracer-study/survei-pengguna/{survey}', [App\Http\Controllers\TracerStudyController::class, 'destroyEmployerSurvey'])->name('tracer-study.employer-surveys.destroy');
     Route::post('/tracer-study/import', [App\Http\Controllers\TracerStudyController::class, 'importExcel'])->name('tracer-study.import');
