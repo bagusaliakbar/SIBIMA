@@ -149,11 +149,63 @@ class PortalController extends Controller
             }
         }
 
+        $showMitraSurveyReminder = false;
+        if ($role === 'mitra') {
+            $mitraReminderEnabled = true;
+            try {
+                $mitraReminderEnabled = (string) Setting::get('mitra_survey_reminder_enabled', '1') === '1';
+            } catch (\Throwable $e) {
+                $mitraReminderEnabled = true;
+            }
+
+            if ($mitraReminderEnabled) {
+                try {
+                    $alreadySubmitted = SatisfactionSurvey::where('category', 'mitra')
+                        ->where('user_id', $user->id)
+                        ->when(
+                            $activePeriod,
+                            fn ($q) => $q->where('academic_period_id', $activePeriod->id),
+                            fn ($q) => $q->where('survey_year', (int) date('Y'))
+                        )
+                        ->exists();
+                    $showMitraSurveyReminder = ! $alreadySubmitted;
+                } catch (\Throwable $e) {
+                    $showMitraSurveyReminder = false;
+                }
+            }
+        }
+
         $whatsappMaintenance = false;
         try {
             $whatsappMaintenance = ! Setting::isWhatsAppEnabled() || Setting::isWhatsAppCircuitTripped();
         } catch (\Throwable $e) {
-            $whatsappMaintenance = false;
+            $showMitraSurveyReminder = false;
+        if ($role === 'mitra') {
+            $mitraReminderEnabled = true;
+            try {
+                $mitraReminderEnabled = (string) Setting::get('mitra_survey_reminder_enabled', '1') === '1';
+            } catch (\Throwable $e) {
+                $mitraReminderEnabled = true;
+            }
+
+            if ($mitraReminderEnabled) {
+                try {
+                    $alreadySubmitted = SatisfactionSurvey::where('category', 'mitra')
+                        ->where('user_id', $user->id)
+                        ->when(
+                            $activePeriod,
+                            fn ($q) => $q->where('academic_period_id', $activePeriod->id),
+                            fn ($q) => $q->where('survey_year', (int) date('Y'))
+                        )
+                        ->exists();
+                    $showMitraSurveyReminder = ! $alreadySubmitted;
+                } catch (\Throwable $e) {
+                    $showMitraSurveyReminder = false;
+                }
+            }
+        }
+
+        $whatsappMaintenance = false;
         }
 
         return view('portal.index', compact(
@@ -164,6 +216,7 @@ class PortalController extends Controller
             'showDosenSurveyReminder',
             'showMahasiswaSurveyReminder',
             'pendingMahasiswaSurveys',
+            'showMitraSurveyReminder',
             'whatsappMaintenance'
         ));
     }

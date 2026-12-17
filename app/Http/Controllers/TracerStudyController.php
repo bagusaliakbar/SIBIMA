@@ -1541,6 +1541,39 @@ class TracerStudyController extends Controller
                 'items' => $mhsItems,
             ];
 
+            $mitraSubmittedByUser = $allCategorySurveys->get('mitra', collect())->keyBy('user_id');
+            $allMitra = User::where('role', 'mitra')
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name', 'identifier', 'email', 'phone_number']);
+
+            $mitraItems = [];
+            $mitraSubmittedCount = 0;
+            foreach ($allMitra as $mt) {
+                $submission = $mitraSubmittedByUser->get($mt->id);
+                $isSubmitted = $submission !== null;
+                if ($isSubmitted) {
+                    $mitraSubmittedCount++;
+                }
+                $mitraItems[] = [
+                    'id' => $mt->id,
+                    'name' => $mt->name,
+                    'identifier' => $mt->identifier ?: '-',
+                    'email' => $mt->email,
+                    'has_phone' => ! empty($mt->phone_number),
+                    'submitted' => $isSubmitted,
+                    'submitted_at' => $submission?->submitted_at?->translatedFormat('d M Y H:i'),
+                ];
+            }
+            $mitraTotal = $allMitra->count();
+            $mitraParticipation = [
+                'total' => $mitraTotal,
+                'submitted_count' => $mitraSubmittedCount,
+                'pending_count' => max(0, $mitraTotal - $mitraSubmittedCount),
+                'rate' => $mitraTotal > 0 ? round(($mitraSubmittedCount / $mitraTotal) * 100, 1) : 0.0,
+                'items' => $mitraItems,
+            ];
+
             return view('tracer-study.satisfaction_results', compact(
                 'user',
                 'canManage',
@@ -1553,6 +1586,7 @@ class TracerStudyController extends Controller
                 'dosenBreakdown',
                 'dosenParticipation',
                 'mahasiswaParticipation',
+                'mitraParticipation',
                 'lkpsTable',
                 'surveys',
                 'publicEmployerUrl',

@@ -1381,4 +1381,76 @@ class TracerStudyTest extends TestCase
             'academic_year' => '2025-2026',
         ]);
     }
+
+    public function test_mitra_survey_reminder_on_portal_and_participation_monitoring(): void
+    {
+        AcademicPeriod::create([
+            'code' => '20261',
+            'name' => 'Ganjil 2026/2027',
+            'academic_year' => '2026/2027',
+            'semester' => 'ganjil',
+            'start_date' => '2026-09-01',
+            'end_date' => '2027-01-31',
+            'is_active' => true,
+        ]);
+
+        $mitra = $this->createUser('mitra', ['name' => 'Mitra DKUPP Subang']);
+        $kaprodi = $this->createUser('kaprodi');
+
+        // Mitra sees reminder banner on portal before filling
+        $this->actingAs($mitra)
+            ->get('/portal')
+            ->assertOk()
+            ->assertSee('Himbauan Pengisian Survei Kepuasan Mitra');
+
+        // Kaprodi turns reminder OFF -> hidden on portal
+        $this->actingAs($kaprodi)
+            ->post('/tracer-study/kelola-survei/toggle-mitra-reminder')
+            ->assertRedirect();
+
+        $this->actingAs($mitra)
+            ->get('/portal')
+            ->assertOk()
+            ->assertDontSee('Himbauan Pengisian Survei Kepuasan Mitra');
+
+        // Kaprodi turns reminder back ON -> visible again
+        $this->actingAs($kaprodi)
+            ->post('/tracer-study/kelola-survei/toggle-mitra-reminder')
+            ->assertRedirect();
+
+        // Kaprodi sees Mitra as Belum Mengisi on Hasil Survei Kepuasan
+        $this->actingAs($kaprodi)
+            ->get('/tracer-study/survei-pengguna')
+            ->assertOk()
+            ->assertSee('Monitoring Partisipasi Survei Kepuasan Mitra')
+            ->assertSee('Mitra DKUPP Subang')
+            ->assertSee('Belum Mengisi (1)');
+
+        // Mitra submits survey -> reminder disappears and status becomes Sudah Mengisi
+        $questions = SatisfactionSurveyQuestion::groupedActiveForCategory('mitra')->flatten(1);
+        $answers = [];
+        foreach ($questions as $q) {
+            $answers[$q->question_key] = 4;
+        }
+
+        $this->actingAs($mitra)
+            ->post('/tracer-study/survei-kepuasan/mitra', [
+                'respondent_name' => $mitra->name,
+                'respondent_institution' => 'DKUPP Kabupaten Subang',
+                'answers' => $answers,
+                'feedback' => 'Kerja sama berjalan sangat baik.',
+            ])
+            ->assertRedirect('/tracer-study/survei-pengguna');
+
+        $this->actingAs($mitra)
+            ->get('/portal')
+            ->assertOk()
+            ->assertDontSee('Himbauan Pengisian Survei Kepuasan Mitra');
+
+        $this->actingAs($kaprodi)
+            ->get('/tracer-study/survei-pengguna')
+            ->assertOk()
+            ->assertSee('Sudah Mengisi (1)')
+            ->assertSee('Belum Mengisi (0)');
+    }
 }

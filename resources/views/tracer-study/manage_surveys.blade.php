@@ -99,6 +99,14 @@
                             <span>Mahasiswa: {{ $mahasiswaReminderEnabled ? 'Aktif' : 'Nonaktif' }}</span>
                         </button>
                     </form>
+                    <form action="{{ route('tracer-study.manage-surveys.toggle-mitra-reminder') }}" method="POST" class="inline">
+                        @csrf
+                        <button type="submit"
+                                class="h-9 px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-2 transition cursor-pointer {{ $mitraReminderEnabled ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/60' : 'bg-white hover:bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-700' }}">
+                            <span class="w-2 h-2 rounded-full {{ $mitraReminderEnabled ? 'bg-emerald-500' : 'bg-slate-400' }}"></span>
+                            <span>Mitra: {{ $mitraReminderEnabled ? 'Aktif' : 'Nonaktif' }}</span>
+                        </button>
+                    </form>
                 </div>
             </div>
         </section>

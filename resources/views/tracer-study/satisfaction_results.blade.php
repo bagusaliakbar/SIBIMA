@@ -2,7 +2,7 @@
     @section('title', 'Hasil Survei Kepuasan')
 
     @php
-        $totalPending = $dosenParticipation['pending_count'] + $mahasiswaParticipation['pending_count'];
+        $totalPending = $dosenParticipation['pending_count'] + $mahasiswaParticipation['pending_count'] + ($mitraParticipation['pending_count'] ?? 0);
         $breakdownMeta = \App\Models\SatisfactionSurvey::CATEGORIES[$breakdownCategory] ?? \App\Models\SatisfactionSurvey::CATEGORIES['dosen'];
     @endphp
 
@@ -418,9 +418,89 @@
                 </section>
             @endif
 
-            @if(! in_array($selectedCategory, ['all', 'dosen', 'mahasiswa', 'mahasiswa_pendidikan'], true))
+            {{-- Monitoring Partisipasi Mitra --}}
+            @if(in_array($selectedCategory, ['all', 'mitra'], true))
+                <section x-data="{ filter: 'all', search: '' }" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+                    <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Monitoring Partisipasi Survei Kepuasan Mitra</h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                                <strong>{{ $mitraParticipation['submitted_count'] }}</strong> dari <strong>{{ $mitraParticipation['total'] }}</strong> akun mitra sudah mengisi ({{ $mitraParticipation['rate'] }}%) &middot;
+                                <span class="text-amber-700 dark:text-amber-300 font-semibold">{{ $mitraParticipation['pending_count'] }} belum mengisi</span>
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 shrink-0">
+                            <button type="button" @click="filter = 'all'"
+                                    :class="filter === 'all' ? 'bg-orange-600 text-white border-orange-600' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'"
+                                    class="h-8 px-3 rounded-lg border text-xs font-semibold cursor-pointer">
+                                Semua ({{ $mitraParticipation['total'] }})
+                            </button>
+                            <button type="button" @click="filter = 'pending'"
+                                    :class="filter === 'pending' ? 'bg-amber-600 text-white border-amber-600' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'"
+                                    class="h-8 px-3 rounded-lg border text-xs font-semibold cursor-pointer">
+                                Belum Mengisi ({{ $mitraParticipation['pending_count'] }})
+                            </button>
+                            <button type="button" @click="filter = 'submitted'"
+                                    :class="filter === 'submitted' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'"
+                                    class="h-8 px-3 rounded-lg border text-xs font-semibold cursor-pointer">
+                                Sudah Mengisi ({{ $mitraParticipation['submitted_count'] }})
+                            </button>
+                            <input type="text" x-model="search" placeholder="Cari mitra / instansi..." class="h-8 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200 w-44">
+                        </div>
+                    </div>
+                    <div class="px-5 py-2.5 bg-slate-50/70 dark:bg-slate-800/40 border-b border-slate-100 dark:border-slate-800">
+                        <div class="h-2 w-full rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                            <div class="h-full rounded-full bg-emerald-500 transition-all" style="width: {{ min(100, $mitraParticipation['rate']) }}%"></div>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto max-h-96">
+                        <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-left text-xs">
+                            <thead class="bg-slate-50/70 dark:bg-slate-800/50 sticky top-0">
+                                <tr>
+                                    <th class="px-5 py-2.5 font-bold uppercase text-[11px] text-slate-500 dark:text-slate-400">Nama Mitra / Pembimbing Lapangan</th>
+                                    <th class="px-4 py-2.5 font-bold uppercase text-[11px] text-slate-500 dark:text-slate-400">Username / Email</th>
+                                    <th class="px-4 py-2.5 font-bold uppercase text-[11px] text-slate-500 dark:text-slate-400 text-center">Status Pengisian</th>
+                                    <th class="px-5 py-2.5 font-bold uppercase text-[11px] text-slate-500 dark:text-slate-400 text-right">Waktu Isi</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                                @forelse($mitraParticipation['items'] as $mtItem)
+                                    <tr x-show="(filter === 'all' || (filter === 'submitted' && {{ $mtItem['submitted'] ? 'true' : 'false' }}) || (filter === 'pending' && {{ $mtItem['submitted'] ? 'false' : 'true' }})) && (@js(mb_strtolower($mtItem['name'] . ' ' . $mtItem['identifier'] . ' ' . ($mtItem['email'] ?? ''))).includes(search.toLowerCase()))"
+                                        class="hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
+                                        <td class="px-5 py-2.5 font-semibold text-slate-800 dark:text-slate-100">{{ $mtItem['name'] }}</td>
+                                        <td class="px-4 py-2.5 text-slate-600 dark:text-slate-300">
+                                            <span class="font-mono">{{ $mtItem['identifier'] }}</span>
+                                            @if(!empty($mtItem['email']))
+                                                <span class="text-slate-400"> &middot; {{ $mtItem['email'] }}</span>
+                                            @endif
+                                        </td>
+                                        <td class="px-4 py-2.5 text-center">
+                                            @if($mtItem['submitted'])
+                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60">
+                                                    Sudah Mengisi
+                                                </span>
+                                            @else
+                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">
+                                                    Belum Mengisi
+                                                </span>
+                                            @endif
+                                        </td>
+                                        <td class="px-5 py-2.5 text-right text-slate-500 dark:text-slate-400">{{ $mtItem['submitted_at'] ?? '—' }}</td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="4" class="px-5 py-8 text-center text-slate-500 dark:text-slate-400">Belum ada akun mitra aktif.</td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            @endif
+
+            @if(! in_array($selectedCategory, ['all', 'dosen', 'mahasiswa', 'mahasiswa_pendidikan', 'mitra'], true))
                 <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center text-xs text-slate-500 dark:text-slate-400">
-                    Monitoring akun wajib isi hanya berlaku untuk kategori <strong>Dosen</strong> dan <strong>Mahasiswa</strong>. Pilih <em>Semua Kategori</em> di filter atas untuk melihat seluruh monitoring partisipasi.
+                    Monitoring akun wajib isi hanya berlaku untuk kategori <strong>Dosen</strong>, <strong>Mahasiswa</strong>, dan <strong>Mitra</strong>. Pilih <em>Semua Kategori</em> di filter atas untuk melihat seluruh monitoring partisipasi.
                 </div>
             @endif
         </div>
