@@ -33,6 +33,7 @@ class User extends Authenticatable
         'password',
         'role',
         'identifier',
+        'nip_nik',
         'is_active',
         'pddikti_status',
         'avatar',

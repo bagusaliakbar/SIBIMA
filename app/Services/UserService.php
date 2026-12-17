@@ -50,6 +50,7 @@ class UserService
             'email' => $data['email'] ?? $user->email,
             'role' => $data['role'] ?? $user->role,
             'identifier' => $data['identifier'] ?? $user->identifier,
+            'nip_nik' => array_key_exists('nip_nik', $data) ? $data['nip_nik'] : $user->nip_nik,
             'entry_year' => $data['entry_year'] ?? $user->entry_year,
             'birth_date' => array_key_exists('birth_date', $data) ? $data['birth_date'] : $user->birth_date,
             'birth_place' => array_key_exists('birth_place', $data) ? $data['birth_place'] : $user->birth_place,

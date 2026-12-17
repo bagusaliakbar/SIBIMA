@@ -101,7 +101,8 @@ class ProfileTest extends TestCase
     {
         $mitra = User::factory()->create([
             'role' => 'mitra',
-            'identifier' => null,
+            'identifier' => 'mitradkupp3',
+            'nip_nik' => null,
         ]);
 
         $this->actingAs($mitra)
@@ -113,27 +114,29 @@ class ProfileTest extends TestCase
             ->patch('/profile', [
                 'name' => $mitra->name,
                 'email' => $mitra->email,
-                'identifier' => '198701012020121001',
+                'nip_nik' => '198701012020121001',
             ])
             ->assertSessionHasNoErrors()
             ->assertRedirect('/profile');
 
-        $this->assertSame('198701012020121001', $mitra->fresh()->identifier);
+        $this->assertSame('198701012020121001', $mitra->fresh()->nip_nik);
+        $this->assertSame('mitradkupp3', $mitra->fresh()->identifier);
 
         $mahasiswa = User::factory()->create([
             'role' => 'mahasiswa',
             'identifier' => 'D1A230001',
+            'nip_nik' => null,
         ]);
 
         $this->actingAs($mahasiswa)
             ->patch('/profile', [
                 'name' => $mahasiswa->name,
                 'email' => $mahasiswa->email,
-                'identifier' => 'HACKED999',
+                'nip_nik' => 'HACKED999',
             ])
             ->assertSessionHasNoErrors()
             ->assertRedirect('/profile');
 
-        $this->assertSame('D1A230001', $mahasiswa->fresh()->identifier);
+        $this->assertNull($mahasiswa->fresh()->nip_nik);
     }
 }

@@ -36,12 +36,7 @@ class ProfileUpdateRequest extends FormRequest
         ];
 
         if ($this->user()?->role === 'mitra') {
-            $rules['identifier'] = [
-                'nullable',
-                'string',
-                'max:50',
-                Rule::unique(User::class, 'identifier')->ignore($this->user()->id),
-            ];
+            $rules['nip_nik'] = ['nullable', 'string', 'max:50'];
         }
 
         return $rules;

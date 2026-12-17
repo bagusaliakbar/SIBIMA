@@ -1195,16 +1195,16 @@ class MbkmController extends Controller
             'academicPeriod',
             'student:id,name,identifier,study_program,entry_year',
             'supervisor:id,name,identifier',
-            'supervisor2:id,name,identifier,role',
-            'mitraUser:id,name,identifier',
+            'supervisor2:id,name,identifier,nip_nik,role',
+            'mitraUser:id,name,identifier,nip_nik',
         ]);
 
         $criteria = MbkmRegistration::MITRA_EVALUATION_CRITERIA;
         $scores = is_array($registration->mitra_evaluation_criteria) ? $registration->mitra_evaluation_criteria : [];
         $mentorName = $registration->partner_mentor_name
             ?: ($registration->mitraUser?->name ?: ($registration->supervisor2?->name ?: ''));
-        $mentorNip = $registration->mitraUser?->identifier
-            ?: ($registration->supervisor2?->identifier ?: '');
+        $mentorNip = trim((string) ($registration->mitraUser?->nip_nik
+            ?: ($registration->supervisor2?->nip_nik ?: '')));
         $kopAssets = $this->resolveKopAssets();
 
         $pdf = Pdf::loadView('mbkm.pdf_mitra_evaluation', [

@@ -249,8 +249,10 @@
             <div>Subang, {{ now()->translatedFormat('d / m / Y') }}</div>
             <div>Pembimbing Lapangan,</div>
             <div class="signature-space"></div>
-            <div>Nama : <strong>{{ $mentorName ?: '........................................' }}</strong></div>
-            <div>NIP/NIK : {{ $mentorNip ?: '........................................' }}</div>
+            <div><strong>{{ $mentorName ?: '........................................' }}</strong></div>
+            @if(!empty($mentorNip))
+                <div>NIP/NIK : {{ $mentorNip }}</div>
+            @endif
         </div>
     </div>
 </body>
