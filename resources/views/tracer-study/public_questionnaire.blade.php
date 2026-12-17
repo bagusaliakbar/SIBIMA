@@ -225,7 +225,7 @@
             <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
                 <div class="relative flex-1">
                     <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                    <input type="text" x-model="lookupNim" @keydown.enter.prevent="checkNim()" placeholder="Masukkan NPM / NIM Anda (contoh: D1A180001)"
+                    <input type="text" x-model="lookupNim" @keydown.enter.prevent="checkNim()" placeholder="Masukkan NPM"
                            class="w-full h-11 pl-10 pr-4 rounded-xl text-sm font-mono uppercase bg-white border border-slate-200 text-slate-800 focus:border-orange-500 focus:ring-orange-500">
                 </div>
                 <button type="button" @click="checkNim()" :disabled="lookupLoading"
@@ -298,7 +298,7 @@
                 <div class="p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1.5">NIM <span class="text-rose-500">*</span></label>
-                        <input type="text" name="nim" x-model="lookupNim" required placeholder="Contoh: D1A180001"
+                        <input type="text" name="nim" x-model="lookupNim" required placeholder="Contoh: D1A18xxxx"
                             class="w-full h-10 px-3 rounded-xl text-sm font-mono uppercase bg-white border border-slate-200 text-slate-800 focus:border-orange-500 focus:ring-orange-500">
                     </div>
                     <div>
