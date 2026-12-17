@@ -113,6 +113,22 @@
                         </div>
                     @endif
 
+                    @if($user->role === 'mitra')
+                        <div>
+                            <label for="identifier" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                                NIP / NIK <span class="font-normal text-slate-400">(Opsional)</span>
+                            </label>
+                            <input id="identifier" name="identifier" type="text"
+                                   value="{{ old('identifier', $user->identifier) }}"
+                                   placeholder="Masukkan NIP atau NIK (ditampilkan di dokumen penilaian MBKM)"
+                                   class="w-full h-10 px-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-700/80 text-sm font-mono text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 focus:outline-none transition-all">
+                            <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                                Nomor ini otomatis dicetak pada bagian tanda tangan Form Penilaian Pembimbing Lapangan MBKM.
+                            </p>
+                            <x-input-error class="mt-1.5" :messages="$errors->get('identifier')" />
+                        </div>
+                    @endif
+
                     @if ($user instanceof \Illuminate\Contracts\Auth\MustVerifyEmail && ! $user->hasVerifiedEmail())
                         <div class="p-3 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-900 dark:text-amber-200">
                             <p>

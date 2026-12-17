@@ -96,4 +96,44 @@ class ProfileTest extends TestCase
 
         $this->assertNotNull($user->fresh());
     }
+
+    public function test_mitra_can_update_nip_nik_identifier_while_non_mitra_cannot(): void
+    {
+        $mitra = User::factory()->create([
+            'role' => 'mitra',
+            'identifier' => null,
+        ]);
+
+        $this->actingAs($mitra)
+            ->get('/profile')
+            ->assertOk()
+            ->assertSee('NIP / NIK');
+
+        $this->actingAs($mitra)
+            ->patch('/profile', [
+                'name' => $mitra->name,
+                'email' => $mitra->email,
+                'identifier' => '198701012020121001',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/profile');
+
+        $this->assertSame('198701012020121001', $mitra->fresh()->identifier);
+
+        $mahasiswa = User::factory()->create([
+            'role' => 'mahasiswa',
+            'identifier' => 'D1A230001',
+        ]);
+
+        $this->actingAs($mahasiswa)
+            ->patch('/profile', [
+                'name' => $mahasiswa->name,
+                'email' => $mahasiswa->email,
+                'identifier' => 'HACKED999',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/profile');
+
+        $this->assertSame('D1A230001', $mahasiswa->fresh()->identifier);
+    }
 }

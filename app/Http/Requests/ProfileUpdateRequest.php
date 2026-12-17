@@ -16,7 +16,7 @@ class ProfileUpdateRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
+        $rules = [
             'name' => ['required', 'string', 'max:255'],
             'email' => [
                 'required',
@@ -34,5 +34,16 @@ class ProfileUpdateRequest extends FormRequest
             'address' => ['nullable', 'string', 'max:1000'],
             'research_interests' => ['nullable', 'string', 'max:1000'],
         ];
+
+        if ($this->user()?->role === 'mitra') {
+            $rules['identifier'] = [
+                'nullable',
+                'string',
+                'max:50',
+                Rule::unique(User::class, 'identifier')->ignore($this->user()->id),
+            ];
+        }
+
+        return $rules;
     }
 }
