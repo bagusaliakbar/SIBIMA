@@ -639,6 +639,7 @@
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Pilih File (.xlsx, .xls, .csv) *</label>
                             <input type="file" name="file" accept=".xlsx,.xls,.csv" required class="w-full text-xs text-slate-700 dark:text-slate-200 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-orange-50 file:text-orange-700 hover:file:bg-orange-100">
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">Maksimal 25 MB. Jika file <code>.xlsx</code> sangat besar, simpan ulang sebagai <code>.csv</code> (UTF-8) agar ukuran jauh lebih kecil dan proses import lebih cepat.</p>
                         </div>
                         <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-2">
                             <button type="button" @click="importModalOpen = false" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer">Batal</button>

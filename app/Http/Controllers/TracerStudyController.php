@@ -543,13 +543,16 @@ class TracerStudyController extends Controller
         $manager = $this->ensureManager();
 
         $request->validate([
-            'file' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:5120'],
+            'file' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:25600'],
         ], [
             'file.required' => 'Pilih file Excel atau CSV terlebih dahulu sebelum melakukan import.',
             'file.file' => 'Dokumen yang diunggah tidak valid.',
             'file.mimes' => 'Format file harus berupa .xlsx, .xls, atau .csv.',
-            'file.max' => 'Ukuran file import maksimal 5 MB.',
+            'file.max' => 'Ukuran file import maksimal 25 MB.',
         ]);
+
+        @ini_set('memory_limit', '512M');
+        @set_time_limit(180);
 
         try {
             $sheets = Excel::toArray(new class {}, $request->file('file'));
