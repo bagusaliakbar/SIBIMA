@@ -1025,4 +1025,44 @@ class TracerStudyTest extends TestCase
         $this->actingAs($kaprodi)->get(route('tracer-study.import-template'))->assertOk();
         $this->actingAs($kaprodi)->get(route('tracer-study.export-excel'))->assertOk();
     }
+
+    public function test_import_excel_reports_missing_headers_and_row_level_errors_clearly(): void
+    {
+        $kaprodi = $this->createUser('kaprodi');
+
+        // 1. Missing required header columns
+        $badHeaderCsv = implode("\n", [
+            'kolom_asal,tahun_lulus',
+            'abc,2020',
+        ]);
+        $badHeaderFile = UploadedFile::fake()->createWithContent('bad_header.csv', $badHeaderCsv);
+
+        $this->actingAs($kaprodi)
+            ->post('/tracer-study/import', ['file' => $badHeaderFile])
+            ->assertRedirect()
+            ->assertSessionHas('error');
+
+        // 2. Valid row + invalid row (missing NIM & invalid f8)
+        $mixedCsv = implode("\n", [
+            'tahun_survei,nimhsmsmh,nmmhsmsmh,f8',
+            '2026,D1A200777,Alumni Valid,1',
+            '2026,,Tanpa NIM,1',
+            '2026,D1A200888,Status Salah,99',
+        ]);
+        $mixedFile = UploadedFile::fake()->createWithContent('mixed.csv', $mixedCsv);
+
+        $this->actingAs($kaprodi)
+            ->post('/tracer-study/import', ['file' => $mixedFile])
+            ->assertRedirect('/tracer-study')
+            ->assertSessionHas('success')
+            ->assertSessionHas('import_errors');
+
+        $this->assertDatabaseHas('tracer_study_responses', [
+            'nim' => 'D1A200777',
+            'name' => 'Alumni Valid',
+        ]);
+        $this->assertDatabaseMissing('tracer_study_responses', [
+            'nim' => 'D1A200888',
+        ]);
+    }
 }

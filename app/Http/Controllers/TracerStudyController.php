@@ -544,134 +544,204 @@ class TracerStudyController extends Controller
 
         $request->validate([
             'file' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:5120'],
+        ], [
+            'file.required' => 'Pilih file Excel atau CSV terlebih dahulu sebelum melakukan import.',
+            'file.file' => 'Dokumen yang diunggah tidak valid.',
+            'file.mimes' => 'Format file harus berupa .xlsx, .xls, atau .csv.',
+            'file.max' => 'Ukuran file import maksimal 5 MB.',
         ]);
 
-        $sheets = Excel::toArray(new class {}, $request->file('file'));
+        try {
+            $sheets = Excel::toArray(new class {}, $request->file('file'));
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Gagal membaca file Excel/CSV: ' . $e->getMessage() . '. Pastikan file tidak rusak, tidak dikunci password, dan berformat .xlsx/.xls/.csv valid.');
+        }
+
         $rows = $sheets[0] ?? [];
 
         if (count($rows) < 2) {
-            return back()->with('error', 'File import kosong atau tidak memiliki baris data.');
+            return back()->with('error', 'File import kosong atau tidak memiliki baris data (minimal harus ada 1 baris header dan 1 baris data).');
         }
 
-        $headers = array_map(
-            fn ($h) => Str::of((string) $h)->trim()->lower()->replace([' ', '-', '/'], '_')->toString(),
-            $rows[0]
-        );
+        $headers = array_map(function ($h) {
+            $clean = str_replace("\xEF\xBB\xBF", '', (string) $h);
+
+            return Str::of($clean)->trim()->lower()->replace([' ', '-', '/'], '_')->toString();
+        }, $rows[0]);
+
+        $hasNimCol = count(array_intersect($headers, ['nimhsmsmh', 'nim', 'nim_mahasiswa'])) > 0;
+        $hasNameCol = count(array_intersect($headers, ['nmmhsmsmh', 'nama', 'name', 'nama_lengkap', 'nama_mahasiswa'])) > 0;
+
+        if (! $hasNimCol || ! $hasNameCol) {
+            $missing = [];
+            if (! $hasNimCol) {
+                $missing[] = 'nimhsmsmh (atau nim)';
+            }
+            if (! $hasNameCol) {
+                $missing[] = 'nmmhsmsmh (atau nama)';
+            }
+            $detected = implode(', ', array_filter($headers)) ?: '(kosong)';
+
+            return back()->with('error', 'Header kolom wajib tidak ditemukan: ' . implode(' dan ', $missing) . '. Kolom yang terbaca pada baris pertama: ' . $detected . '. Gunakan Template Excel Tracer Study yang tersedia.');
+        }
 
         $imported = 0;
         $updated = 0;
+        $skipped = 0;
+        $rowErrors = [];
         $activePeriod = AcademicPeriod::active();
 
-        DB::transaction(function () use ($rows, $headers, $manager, $activePeriod, &$imported, &$updated) {
-            foreach (array_slice($rows, 1) as $row) {
-                if (count(array_filter($row, fn ($v) => trim((string) $v) !== '')) === 0) {
-                    continue;
-                }
+        foreach (array_slice($rows, 1) as $index => $row) {
+            $excelRowNumber = $index + 2;
+            if (count(array_filter($row, fn ($v) => trim((string) $v) !== '')) === 0) {
+                continue;
+            }
 
-                $assoc = [];
-                foreach ($headers as $idx => $key) {
-                    if ($key !== '') {
-                        $assoc[$key] = isset($row[$idx]) ? trim((string) $row[$idx]) : null;
-                    }
-                }
-
-                $nim = $assoc['nimhsmsmh'] ?? ($assoc['nim'] ?? null);
-                $name = $assoc['nmmhsmsmh'] ?? ($assoc['nama'] ?? ($assoc['name'] ?? null));
-                if (! $nim || ! $name) {
-                    continue;
-                }
-
-                $surveyYear = is_numeric($assoc['tahun_survei'] ?? null) ? (int) $assoc['tahun_survei'] : (int) date('Y');
-                $f8 = is_numeric($assoc['f8'] ?? null) ? (int) $assoc['f8'] : 1;
-                if (! array_key_exists($f8, TracerStudyResponse::F8_OPTIONS)) {
-                    $f8 = 1;
-                }
-
-                $linkedUserId = User::where('identifier', $nim)->value('id');
-
-                $extraKeys = [
-                    'f504', 'f5c', 'f5d', 'f1102', 'f18a', 'f18b', 'f18c', 'f18d', 'f1201', 'f1202',
-                    'f1761', 'f1762', 'f1763', 'f1764', 'f1765', 'f1766', 'f1767', 'f1768',
-                    'f1769', 'f1770', 'f1771', 'f1772', 'f1773', 'f1774',
-                    'f21', 'f22', 'f23', 'f24', 'f25', 'f26', 'f27',
-                    'f301', 'f302', 'f303',
-                    'f401', 'f402', 'f403', 'f404', 'f405', 'f406', 'f407', 'f408',
-                    'f409', 'f410', 'f411', 'f412', 'f413', 'f414', 'f415', 'f416',
-                    'f6', 'f7', 'f7a',
-                    'f901', 'f902', 'f903', 'f904', 'f905', 'f906',
-                    'f1001', 'f1002',
-                    'f1601', 'f1602', 'f1603', 'f1604', 'f1605', 'f1606', 'f1607',
-                    'f1608', 'f1609', 'f1610', 'f1611', 'f1612', 'f1613', 'f1614',
-                ];
-                $extraAnswers = [];
-                foreach ($extraKeys as $ek) {
-                    if (isset($assoc[$ek]) && $assoc[$ek] !== null && $assoc[$ek] !== '') {
-                        $extraAnswers[$ek] = $assoc[$ek];
-                    }
-                }
-                $competencies = [];
-                foreach (TracerStudyResponse::F17_COMPETENCIES as $key => $meta) {
-                    $lulusCode = $meta['lulus_code'];
-                    if (isset($extraAnswers[$lulusCode]) && is_numeric($extraAnswers[$lulusCode])) {
-                        $competencies[$key] = (int) $extraAnswers[$lulusCode];
-                    }
-                }
-
-                $payload = [
-                    'user_id' => $linkedUserId,
-                    'academic_period_id' => $activePeriod?->id,
-                    'nik' => $assoc['nik'] ?? null,
-                    'name' => $name,
-                    'study_program' => $assoc['prodi'] ?? ($assoc['program_studi'] ?? ($assoc['kdpstmsmh'] ?? null)),
-                    'graduation_year' => is_numeric($assoc['tahun_lulus'] ?? null) ? (int) $assoc['tahun_lulus'] : null,
-                    'email' => $assoc['emailmsmh'] ?? ($assoc['email'] ?? null),
-                    'phone_number' => $assoc['telpomsmh'] ?? ($assoc['no_hp'] ?? null),
-                    'npwp' => $assoc['npwp'] ?? null,
-                    'f8' => $f8,
-                    'f502' => is_numeric($assoc['f502'] ?? null) ? (int) $assoc['f502'] : null,
-                    'f505' => is_numeric($assoc['f505'] ?? null) ? (int) $assoc['f505'] : null,
-                    'f5a1' => $assoc['f5a1'] ?? null,
-                    'f5a2' => $assoc['f5a2'] ?? null,
-                    'f1101' => is_numeric($assoc['f1101'] ?? null) ? (int) $assoc['f1101'] : null,
-                    'company_name' => $assoc['perusahaan'] ?? ($assoc['f5b'] ?? ($assoc['company_name'] ?? null)),
-                    'job_title' => $assoc['jabatan'] ?? ($assoc['job_title'] ?? null),
-                    'f14' => is_numeric($assoc['f14'] ?? null) ? (int) $assoc['f14'] : null,
-                    'f15' => is_numeric($assoc['f15'] ?? null) ? (int) $assoc['f15'] : null,
-                    'competencies' => $competencies,
-                    'extra_answers' => $extraAnswers,
-                    'suggestions' => $assoc['saran'] ?? ($assoc['suggestions'] ?? null),
-                    'status' => 'approved',
-                    'source' => 'import',
-                    'verified_by' => $manager->id,
-                    'verified_at' => now(),
-                ];
-
-                $existing = TracerStudyResponse::where('nim', $nim)
-                    ->when(
-                        $activePeriod,
-                        fn ($q) => $q->where('academic_period_id', $activePeriod->id),
-                        fn ($q) => $q->where('survey_year', $surveyYear)
-                    )
-                    ->first();
-
-                if ($existing) {
-                    $existing->update($payload);
-                    $existing->syncToAlumniProfile($manager->id);
-                    $updated++;
-                } else {
-                    $created = TracerStudyResponse::create(array_merge([
-                        'nim' => $nim,
-                        'survey_year' => $surveyYear,
-                    ], $payload));
-                    $created->syncToAlumniProfile($manager->id);
-                    $imported++;
+            $assoc = [];
+            foreach ($headers as $idx => $key) {
+                if ($key !== '') {
+                    $assoc[$key] = isset($row[$idx]) ? trim((string) $row[$idx]) : null;
                 }
             }
-        });
 
-        return redirect()
-            ->route('tracer-study.index')
-            ->with('success', "Import Tracer Study selesai: {$imported} data baru, {$updated} data diperbarui.");
+            $nim = $assoc['nimhsmsmh'] ?? ($assoc['nim'] ?? ($assoc['nim_mahasiswa'] ?? null));
+            $name = $assoc['nmmhsmsmh'] ?? ($assoc['nama'] ?? ($assoc['name'] ?? ($assoc['nama_lengkap'] ?? ($assoc['nama_mahasiswa'] ?? null))));
+
+            if (! $nim) {
+                $skipped++;
+                $rowErrors[] = "Baris {$excelRowNumber}: Kolom NIM (nimhsmsmh) kosong.";
+                continue;
+            }
+
+            if (! $name) {
+                $skipped++;
+                $rowErrors[] = "Baris {$excelRowNumber} (NIM {$nim}): Kolom Nama (nmmhsmsmh) kosong.";
+                continue;
+            }
+
+            $rawF8 = $assoc['f8'] ?? null;
+            if ($rawF8 !== null && $rawF8 !== '') {
+                if (! is_numeric($rawF8) || ! array_key_exists((int) $rawF8, TracerStudyResponse::F8_OPTIONS)) {
+                    $skipped++;
+                    $rowErrors[] = "Baris {$excelRowNumber} (NIM {$nim}): Nilai f8 '{$rawF8}' tidak valid (harus angka 1 sampai 5).";
+                    continue;
+                }
+                $f8 = (int) $rawF8;
+            } else {
+                $f8 = 1;
+            }
+
+            $rawSurveyYear = $assoc['tahun_survei'] ?? null;
+            $surveyYear = is_numeric($rawSurveyYear) ? (int) $rawSurveyYear : (int) date('Y');
+            if ($surveyYear < 2015 || $surveyYear > 2100) {
+                $skipped++;
+                $rowErrors[] = "Baris {$excelRowNumber} (NIM {$nim}): Nilai tahun_survei '{$rawSurveyYear}' tidak valid (2015–2100).";
+                continue;
+            }
+
+            $linkedUserId = User::where('identifier', $nim)->value('id');
+
+            $extraKeys = [
+                'f504', 'f5c', 'f5d', 'f1102', 'f18a', 'f18b', 'f18c', 'f18d', 'f1201', 'f1202',
+                'f1761', 'f1762', 'f1763', 'f1764', 'f1765', 'f1766', 'f1767', 'f1768',
+                'f1769', 'f1770', 'f1771', 'f1772', 'f1773', 'f1774',
+                'f21', 'f22', 'f23', 'f24', 'f25', 'f26', 'f27',
+                'f301', 'f302', 'f303',
+                'f401', 'f402', 'f403', 'f404', 'f405', 'f406', 'f407', 'f408',
+                'f409', 'f410', 'f411', 'f412', 'f413', 'f414', 'f415', 'f416',
+                'f6', 'f7', 'f7a',
+                'f901', 'f902', 'f903', 'f904', 'f905', 'f906',
+                'f1001', 'f1002',
+                'f1601', 'f1602', 'f1603', 'f1604', 'f1605', 'f1606', 'f1607',
+                'f1608', 'f1609', 'f1610', 'f1611', 'f1612', 'f1613', 'f1614',
+            ];
+            $extraAnswers = [];
+            foreach ($extraKeys as $ek) {
+                if (isset($assoc[$ek]) && $assoc[$ek] !== null && $assoc[$ek] !== '') {
+                    $extraAnswers[$ek] = $assoc[$ek];
+                }
+            }
+            $competencies = [];
+            foreach (TracerStudyResponse::F17_COMPETENCIES as $key => $meta) {
+                $lulusCode = $meta['lulus_code'];
+                if (isset($extraAnswers[$lulusCode]) && is_numeric($extraAnswers[$lulusCode])) {
+                    $competencies[$key] = (int) $extraAnswers[$lulusCode];
+                }
+            }
+
+            $payload = [
+                'user_id' => $linkedUserId,
+                'academic_period_id' => $activePeriod?->id,
+                'nik' => $assoc['nik'] ?? null,
+                'name' => $name,
+                'study_program' => $assoc['prodi'] ?? ($assoc['program_studi'] ?? ($assoc['kdpstmsmh'] ?? null)),
+                'graduation_year' => is_numeric($assoc['tahun_lulus'] ?? null) ? (int) $assoc['tahun_lulus'] : null,
+                'email' => $assoc['emailmsmh'] ?? ($assoc['email'] ?? null),
+                'phone_number' => $assoc['telpomsmh'] ?? ($assoc['no_hp'] ?? null),
+                'npwp' => $assoc['npwp'] ?? null,
+                'f8' => $f8,
+                'f502' => is_numeric($assoc['f502'] ?? null) ? (int) $assoc['f502'] : null,
+                'f505' => is_numeric($assoc['f505'] ?? null) ? (int) $assoc['f505'] : null,
+                'f5a1' => $assoc['f5a1'] ?? null,
+                'f5a2' => $assoc['f5a2'] ?? null,
+                'f1101' => is_numeric($assoc['f1101'] ?? null) ? (int) $assoc['f1101'] : null,
+                'company_name' => $assoc['perusahaan'] ?? ($assoc['f5b'] ?? ($assoc['company_name'] ?? null)),
+                'job_title' => $assoc['jabatan'] ?? ($assoc['job_title'] ?? null),
+                'f14' => is_numeric($assoc['f14'] ?? null) ? (int) $assoc['f14'] : null,
+                'f15' => is_numeric($assoc['f15'] ?? null) ? (int) $assoc['f15'] : null,
+                'competencies' => $competencies,
+                'extra_answers' => $extraAnswers,
+                'suggestions' => $assoc['saran'] ?? ($assoc['suggestions'] ?? null),
+                'status' => 'approved',
+                'source' => 'import',
+                'verified_by' => $manager->id,
+                'verified_at' => now(),
+            ];
+
+            try {
+                DB::transaction(function () use ($nim, $surveyYear, $payload, $activePeriod, $manager, &$imported, &$updated) {
+                    $existing = TracerStudyResponse::where('nim', $nim)
+                        ->when(
+                            $activePeriod,
+                            fn ($q) => $q->where('academic_period_id', $activePeriod->id),
+                            fn ($q) => $q->where('survey_year', $surveyYear)
+                        )
+                        ->first();
+
+                    if ($existing) {
+                        $existing->update($payload);
+                        $existing->syncToAlumniProfile($manager->id);
+                        $updated++;
+                    } else {
+                        $created = TracerStudyResponse::create(array_merge([
+                            'nim' => $nim,
+                            'survey_year' => $surveyYear,
+                        ], $payload));
+                        $created->syncToAlumniProfile($manager->id);
+                        $imported++;
+                    }
+                });
+            } catch (\Throwable $e) {
+                $skipped++;
+                $rowErrors[] = "Baris {$excelRowNumber} (NIM {$nim}): Gagal menyimpan data ({$e->getMessage()}).";
+            }
+        }
+
+        if ($imported === 0 && $updated === 0) {
+            return redirect()
+                ->route('tracer-study.index')
+                ->with('error', "Import gagal: tidak ada data yang berhasil disimpan ({$skipped} baris dilewati). Periksa rincian error di bawah.")
+                ->with('import_errors', array_slice($rowErrors, 0, 25));
+        }
+
+        $message = "Import Tracer Study selesai: {$imported} data baru, {$updated} data diperbarui" . ($skipped > 0 ? ", {$skipped} baris dilewati." : '.');
+        $redirect = redirect()->route('tracer-study.index')->with('success', $message);
+
+        if ($rowErrors !== []) {
+            $redirect->with('import_errors', array_slice($rowErrors, 0, 25));
+        }
+
+        return $redirect;
     }
 
     public function employerSurveys(Request $request)
