@@ -1065,4 +1065,48 @@ class TracerStudyTest extends TestCase
             'nim' => 'D1A200888',
         ]);
     }
+
+    public function test_import_real_xlsx_template_streams_successfully(): void
+    {
+        $kaprodi = $this->createUser('kaprodi');
+
+        $binary = \Maatwebsite\Excel\Facades\Excel::raw(
+            new \App\Exports\TracerStudyImportTemplateExport(),
+            \Maatwebsite\Excel\Excel::XLSX
+        );
+        $tmpPath = tempnam(sys_get_temp_dir(), 'tracer_xlsx_') . '.xlsx';
+        file_put_contents($tmpPath, $binary);
+
+        $xlsxFile = new UploadedFile(
+            $tmpPath,
+            'template_tracer_study.xlsx',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            null,
+            true
+        );
+
+        try {
+            $res = $this->actingAs($kaprodi)
+                ->post('/tracer-study/import', ['file' => $xlsxFile]);
+            $this->assertNull(session('error'), (string) session('error'));
+            $res->assertSessionHasNoErrors()
+                ->assertRedirect('/tracer-study')
+                ->assertSessionHas('success');
+        } finally {
+            @unlink($tmpPath);
+        }
+
+        $this->assertDatabaseHas('tracer_study_responses', [
+            'nim' => 'D1A180001',
+            'nik' => '3213010101990001',
+            'graduation_year' => 2019,
+            'company_name' => 'PT Nusantara Digital',
+            'source' => 'import',
+        ]);
+
+        $raka = TracerStudyResponse::where('nim', 'D1A180001')->firstOrFail();
+        $this->assertSame('1', (string) ($raka->extra_answers['f504'] ?? ''));
+        $this->assertSame(5, $raka->competencies['etika'] ?? null);
+        $this->assertSame('8', (string) ($raka->extra_answers['f6'] ?? ''));
+    }
 }

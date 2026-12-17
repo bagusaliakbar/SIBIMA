@@ -717,28 +717,26 @@ class TracerStudyController extends Controller
             ];
 
             try {
-                DB::transaction(function () use ($nim, $surveyYear, $payload, $activePeriod, $manager, &$imported, &$updated) {
-                    $existing = TracerStudyResponse::where('nim', $nim)
-                        ->when(
-                            $activePeriod,
-                            fn ($q) => $q->where('academic_period_id', $activePeriod->id),
-                            fn ($q) => $q->where('survey_year', $surveyYear)
-                        )
-                        ->first();
+                $existing = TracerStudyResponse::where('nim', $nim)
+                    ->when(
+                        $activePeriod,
+                        fn ($q) => $q->where('academic_period_id', $activePeriod->id),
+                        fn ($q) => $q->where('survey_year', $surveyYear)
+                    )
+                    ->first();
 
-                    if ($existing) {
-                        $existing->update($payload);
-                        $existing->syncToAlumniProfile($manager->id);
-                        $updated++;
-                    } else {
-                        $created = TracerStudyResponse::create(array_merge([
-                            'nim' => $nim,
-                            'survey_year' => $surveyYear,
-                        ], $payload));
-                        $created->syncToAlumniProfile($manager->id);
-                        $imported++;
-                    }
-                });
+                if ($existing) {
+                    $existing->update($payload);
+                    $existing->syncToAlumniProfile($manager->id);
+                    $updated++;
+                } else {
+                    $created = TracerStudyResponse::create(array_merge([
+                        'nim' => $nim,
+                        'survey_year' => $surveyYear,
+                    ], $payload));
+                    $created->syncToAlumniProfile($manager->id);
+                    $imported++;
+                }
             } catch (\Throwable $e) {
                 $skipped++;
                 $rowErrors[] = "Baris {$excelRowNumber} (NIM {$nim}): Gagal menyimpan data ({$e->getMessage()}).";
@@ -804,6 +802,18 @@ class TracerStudyController extends Controller
             return $rows;
         }
 
+        if ($ext === 'xlsx' && class_exists(\XMLReader::class)) {
+            if (! class_exists(\ZipArchive::class) && ! class_exists(\PclZip::class)) {
+                $pclZipPath = base_path('vendor/phpoffice/phpword/src/PhpWord/Shared/PCLZip/pclzip.lib.php');
+                if (is_file($pclZipPath)) {
+                    require_once $pclZipPath;
+                }
+            }
+            if (class_exists(\ZipArchive::class) || class_exists(\PclZip::class)) {
+                return $this->readXlsxStreaming($path);
+            }
+        }
+
         $reader = \PhpOffice\PhpSpreadsheet\IOFactory::createReaderForFile($path);
         if (method_exists($reader, 'setReadDataOnly')) {
             $reader->setReadDataOnly(true);
@@ -851,6 +861,201 @@ class TracerStudyController extends Controller
         unset($spreadsheet);
 
         return $rows;
+    }
+
+    /**
+     * Stream-parse .xlsx files using ZipArchive + XMLReader so large files never trigger PHP OOM / 503.
+     *
+     * @return array<int, array<int, string|null>>
+     */
+    private function readXlsxStreaming(string $path): array
+    {
+        $tmpDir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'sibima_xlsx_' . uniqid('', true);
+        @mkdir($tmpDir, 0755, true);
+
+        try {
+            if (class_exists(\ZipArchive::class)) {
+                $zip = new \ZipArchive();
+                if ($zip->open($path) !== true) {
+                    throw new \RuntimeException('File .xlsx tidak dapat dibuka sebagai arsip ZIP.');
+                }
+
+                $sheetEntry = 'xl/worksheets/sheet1.xml';
+                if ($zip->locateName($sheetEntry) === false) {
+                    $sheetEntry = null;
+                    for ($i = 0; $i < $zip->numFiles; $i++) {
+                        $name = $zip->getNameIndex($i);
+                        if (is_string($name) && preg_match('#^xl/worksheets/sheet\d+\.xml$#i', $name)) {
+                            $sheetEntry = $name;
+                            break;
+                        }
+                    }
+                }
+
+                if (! $sheetEntry) {
+                    $zip->close();
+                    throw new \RuntimeException('Worksheet pertama tidak ditemukan di dalam file .xlsx.');
+                }
+
+                $toExtract = [$sheetEntry];
+                if ($zip->locateName('xl/sharedStrings.xml') !== false) {
+                    $toExtract[] = 'xl/sharedStrings.xml';
+                }
+                $zip->extractTo($tmpDir, $toExtract);
+                $zip->close();
+
+                $sharedPath = $tmpDir . DIRECTORY_SEPARATOR . 'xl' . DIRECTORY_SEPARATOR . 'sharedStrings.xml';
+                $sheetPath = $tmpDir . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $sheetEntry);
+            } else {
+                $pcl = new \PclZip($path);
+                $list = $pcl->listContent();
+                if (! is_array($list) || $list === []) {
+                    throw new \RuntimeException('File .xlsx tidak dapat dibaca oleh PclZip.');
+                }
+
+                $sheetEntry = null;
+                $hasShared = false;
+                foreach ($list as $entry) {
+                    $fn = $entry['filename'] ?? '';
+                    if ($fn === 'xl/sharedStrings.xml') {
+                        $hasShared = true;
+                    } elseif ($fn === 'xl/worksheets/sheet1.xml' || ($sheetEntry === null && preg_match('#^xl/worksheets/sheet\d+\.xml$#i', $fn))) {
+                        $sheetEntry = $fn;
+                    }
+                }
+
+                if (! $sheetEntry) {
+                    throw new \RuntimeException('Worksheet pertama tidak ditemukan di dalam file .xlsx.');
+                }
+
+                $toExtract = $hasShared ? [$sheetEntry, 'xl/sharedStrings.xml'] : [$sheetEntry];
+                $pcl->extract(\PCLZIP_OPT_BY_NAME, $toExtract, \PCLZIP_OPT_PATH, $tmpDir);
+
+                $sharedPath = $tmpDir . DIRECTORY_SEPARATOR . 'xl' . DIRECTORY_SEPARATOR . 'sharedStrings.xml';
+                $sheetPath = $tmpDir . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $sheetEntry);
+            }
+
+            $sharedStrings = [];
+            if (is_file($sharedPath)) {
+                $reader = new \XMLReader();
+                if ($reader->open($sharedPath)) {
+                    $inSi = false;
+                    $inT = false;
+                    $currentText = '';
+                    while ($reader->read()) {
+                        if ($reader->nodeType === \XMLReader::ELEMENT) {
+                            if ($reader->localName === 'si') {
+                                $inSi = true;
+                                $currentText = '';
+                            } elseif ($inSi && $reader->localName === 't') {
+                                $inT = true;
+                            }
+                        } elseif (($reader->nodeType === \XMLReader::TEXT || $reader->nodeType === \XMLReader::CDATA || $reader->nodeType === \XMLReader::SIGNIFICANT_WHITESPACE) && $inSi && $inT) {
+                            $currentText .= $reader->value;
+                        } elseif ($reader->nodeType === \XMLReader::END_ELEMENT) {
+                            if ($reader->localName === 't') {
+                                $inT = false;
+                            } elseif ($reader->localName === 'si') {
+                                $sharedStrings[] = $currentText;
+                                $inSi = false;
+                                $inT = false;
+                            }
+                        }
+                    }
+                    $reader->close();
+                }
+            }
+
+            if (! is_file($sheetPath)) {
+                throw new \RuntimeException('File XML worksheet tidak ditemukan setelah ekstraksi.');
+            }
+
+            $rows = [];
+            $reader = new \XMLReader();
+            if (! $reader->open($sheetPath)) {
+                throw new \RuntimeException('Gagal membaca XML worksheet .xlsx.');
+            }
+
+            $currentRow = [];
+            $hasValue = false;
+            $nextColIdx = 0;
+            $inRow = false;
+            $inCell = false;
+            $cellType = '';
+            $cellColIdx = 0;
+            $cellValue = '';
+            $captureValue = false;
+
+            while ($reader->read()) {
+                if ($reader->nodeType === \XMLReader::ELEMENT) {
+                    $tag = $reader->localName;
+                    if ($tag === 'row') {
+                        $inRow = true;
+                        $currentRow = [];
+                        $hasValue = false;
+                        $nextColIdx = 0;
+                    } elseif ($inRow && $tag === 'c') {
+                        $inCell = true;
+                        $cellType = (string) $reader->getAttribute('t');
+                        $ref = (string) $reader->getAttribute('r');
+                        if ($ref !== '' && preg_match('/^([A-Z]+)/i', $ref, $m)) {
+                            $cellColIdx = $this->colLettersToIndex(strtoupper($m[1]));
+                            $nextColIdx = $cellColIdx + 1;
+                        } else {
+                            $cellColIdx = $nextColIdx++;
+                        }
+                        $cellValue = '';
+                        $captureValue = false;
+                    } elseif ($inCell && ($tag === 'v' || $tag === 't')) {
+                        $captureValue = true;
+                    }
+                } elseif (($reader->nodeType === \XMLReader::TEXT || $reader->nodeType === \XMLReader::CDATA || $reader->nodeType === \XMLReader::SIGNIFICANT_WHITESPACE) && $inCell && $captureValue) {
+                    $cellValue .= $reader->value;
+                } elseif ($reader->nodeType === \XMLReader::END_ELEMENT) {
+                    $tag = $reader->localName;
+                    if ($inCell && ($tag === 'v' || $tag === 't')) {
+                        $captureValue = false;
+                    } elseif ($tag === 'c' && $inCell) {
+                        $resolved = $cellValue;
+                        if ($cellType === 's' && $cellValue !== '' && is_numeric($cellValue)) {
+                            $resolved = $sharedStrings[(int) $cellValue] ?? '';
+                        }
+                        if ($resolved !== null && trim((string) $resolved) !== '') {
+                            $hasValue = true;
+                            $currentRow[$cellColIdx] = (string) $resolved;
+                        }
+                        $inCell = false;
+                    } elseif ($tag === 'row' && $inRow) {
+                        if ($hasValue && $currentRow !== []) {
+                            $maxIdx = max(array_keys($currentRow));
+                            $normalized = [];
+                            for ($i = 0; $i <= $maxIdx; $i++) {
+                                $normalized[] = $currentRow[$i] ?? null;
+                            }
+                            $rows[] = $normalized;
+                        }
+                        $inRow = false;
+                    }
+                }
+            }
+
+            $reader->close();
+
+            return $rows;
+        } finally {
+            \Illuminate\Support\Facades\File::deleteDirectory($tmpDir);
+        }
+    }
+
+    private function colLettersToIndex(string $letters): int
+    {
+        $index = 0;
+        $len = strlen($letters);
+        for ($i = 0; $i < $len; $i++) {
+            $index = $index * 26 + (ord($letters[$i]) - ord('A') + 1);
+        }
+
+        return $index - 1;
     }
 
     public function employerSurveys(Request $request)
