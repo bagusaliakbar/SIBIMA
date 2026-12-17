@@ -1185,10 +1185,22 @@ class TracerStudyTest extends TestCase
             'services.turnstile.secret_key' => null,
         ]);
 
-        // 1. Existing tracer response
+        AcademicPeriod::create([
+            'code' => '20261',
+            'name' => 'Ganjil 2026/2027',
+            'academic_year' => '2026/2027',
+            'semester' => 'ganjil',
+            'start_date' => '2026-09-01',
+            'end_date' => '2027-01-31',
+            'is_active' => true,
+        ]);
+
+        // 1. Existing tracer response with spaces in NIM & null academic_period_id (e.g. from import)
         TracerStudyResponse::create([
+            'academic_period_id' => null,
             'survey_year' => (int) date('Y'),
-            'nim' => 'D1A180001',
+            'academic_year' => '2024-2025',
+            'nim' => ' D1A 180001 ',
             'nik' => '3213019999990001',
             'npwp' => '998877665544332',
             'name' => 'Raka Pratama',
@@ -1197,7 +1209,12 @@ class TracerStudyTest extends TestCase
             'email' => 'raka.pratama@example.com',
             'phone_number' => '081234567890',
             'f8' => 1,
+            'f502' => 2,
             'f505' => 9500000,
+            'company_name' => 'PT Nusantara',
+            'competencies' => ['etika' => 5],
+            'extra_answers' => ['f21' => 2, 'f1761' => 5],
+            'suggestions' => 'Mantap',
             'status' => 'approved',
         ]);
 
@@ -1219,12 +1236,21 @@ class TracerStudyTest extends TestCase
         $alreadyRes = $this->getJson('/tracer-study-publik/cek-npm?nim=d1a180001')
             ->assertOk()
             ->assertJsonPath('status', 'already_filled')
-            ->assertJsonPath('nim', 'D1A180001')
-            ->assertJsonPath('name', 'Raka Pratama');
+            ->assertJsonPath('name', 'Raka Pratama')
+            ->assertJsonPath('existing_meta.academic_year', '2024-2025')
+            ->assertJsonPath('answers.f8', 1)
+            ->assertJsonPath('answers.f502', 2)
+            ->assertJsonPath('answers.company_name', 'PT Nusantara')
+            ->assertJsonPath('answers.competencies.etika', 5)
+            ->assertJsonPath('answers.extra_answers.f21', 2)
+            ->assertJsonPath('answers.suggestions', 'Mantap');
         $alreadyJson = $alreadyRes->json();
         $this->assertArrayNotHasKey('nik', $alreadyJson);
         $this->assertArrayNotHasKey('npwp', $alreadyJson);
         $this->assertArrayNotHasKey('f505', $alreadyJson);
+        $this->assertArrayNotHasKey('email', $alreadyJson);
+        $this->assertArrayNotHasKey('phone_number', $alreadyJson);
+        $this->assertArrayNotHasKey('f505', $alreadyJson['answers']);
         $this->assertSame('ra***@example.com', $alreadyJson['masked_email']);
         $this->assertSame('0812****7890', $alreadyJson['masked_phone']);
 
@@ -1239,7 +1265,7 @@ class TracerStudyTest extends TestCase
             ->assertJsonPath('status', 'not_found')
             ->assertJsonPath('nim', 'D1A120001');
 
-        // Submitting lowercase d1a180001 updates existing D1A180001 without creating a duplicate row
+        // Submitting lowercase d1a180001 without re-entering sensitive fields updates existing record & preserves sensitive values
         $this->post('/tracer-study-publik', [
             'nim' => 'd1a180001',
             'name' => 'Raka Pratama Updated',
@@ -1247,16 +1273,19 @@ class TracerStudyTest extends TestCase
             'graduation_year' => 2022,
             'survey_year' => (int) date('Y'),
             'academic_year' => '2025-2026',
-            'email' => 'raka.pratama@example.com',
-            'phone_number' => '081234567890',
             'f8' => 3,
-        ])->assertRedirect('/tracer-study-publik');
+        ])->assertSessionHasNoErrors()->assertRedirect('/tracer-study-publik');
 
         $this->assertSame(1, TracerStudyResponse::where('nim', 'D1A180001')->count());
         $this->assertDatabaseHas('tracer_study_responses', [
             'nim' => 'D1A180001',
             'name' => 'Raka Pratama Updated',
             'academic_year' => '2025-2026',
+            'email' => 'raka.pratama@example.com',
+            'phone_number' => '081234567890',
+            'nik' => '3213019999990001',
+            'npwp' => '998877665544332',
+            'f505' => 9500000,
             'f8' => 3,
         ]);
     }

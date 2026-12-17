@@ -459,12 +459,13 @@ class TracerStudyController extends Controller
         };
 
         $existingResponse = TracerStudyResponse::query()
-            ->whereRaw('UPPER(nim) = ?', [$nim])
+            ->whereRaw("REPLACE(UPPER(TRIM(nim)), ' ', '') = ?", [$nim])
             ->when(
                 $activePeriod,
-                fn ($q) => $q->where('academic_period_id', $activePeriod->id),
-                fn ($q) => $q->orderByDesc('survey_year')
+                fn ($q) => $q->orderByRaw('CASE WHEN academic_period_id = ? THEN 0 ELSE 1 END', [$activePeriod->id])
             )
+            ->orderByDesc('survey_year')
+            ->orderByDesc('updated_at')
             ->first();
 
         if ($existingResponse) {
@@ -478,15 +479,32 @@ class TracerStudyController extends Controller
                 'masked_phone' => $maskPhone($existingResponse->phone_number),
                 'existing_meta' => [
                     'survey_year' => $existingResponse->survey_year,
+                    'academic_year' => $existingResponse->academic_year,
                     'status_label' => $existingResponse->status === 'approved' ? 'Disetujui' : 'Menunggu Verifikasi',
                     'f8_label' => $existingResponse->f8Label(),
                     'updated_at' => $existingResponse->updated_at?->timezone(config('app.timezone', 'Asia/Jakarta'))->format('d M Y H:i'),
+                ],
+                'answers' => [
+                    'survey_year' => $existingResponse->survey_year,
+                    'academic_year' => $existingResponse->academic_year,
+                    'f8' => $existingResponse->f8,
+                    'f502' => $existingResponse->f502,
+                    'f5a1' => $existingResponse->f5a1,
+                    'f5a2' => $existingResponse->f5a2,
+                    'f1101' => $existingResponse->f1101,
+                    'company_name' => $existingResponse->company_name,
+                    'job_title' => $existingResponse->job_title,
+                    'f14' => $existingResponse->f14,
+                    'f15' => $existingResponse->f15,
+                    'competencies' => is_array($existingResponse->competencies) ? $existingResponse->competencies : [],
+                    'extra_answers' => is_array($existingResponse->extra_answers) ? $existingResponse->extra_answers : [],
+                    'suggestions' => $existingResponse->suggestions,
                 ],
             ]);
         }
 
         $alumniProfile = AlumniProfile::query()
-            ->whereRaw('UPPER(nim) = ?', [$nim])
+            ->whereRaw("REPLACE(UPPER(TRIM(nim)), ' ', '') = ?", [$nim])
             ->first();
 
         if ($alumniProfile) {
@@ -504,7 +522,7 @@ class TracerStudyController extends Controller
 
         $user = User::query()
             ->where('role', 'mahasiswa')
-            ->whereRaw('UPPER(identifier) = ?', [$nim])
+            ->whereRaw("REPLACE(UPPER(TRIM(identifier)), ' ', '') = ?", [$nim])
             ->first();
 
         if ($user) {
@@ -539,6 +557,20 @@ class TracerStudyController extends Controller
 
     public function submitPublicQuestionnaire(Request $request)
     {
+        $activePeriod = AcademicPeriod::active();
+        $rawNim = strtoupper((string) preg_replace('/\s+/', '', trim((string) $request->input('nim', ''))));
+        $existingPreview = $rawNim !== ''
+            ? TracerStudyResponse::query()
+                ->whereRaw("REPLACE(UPPER(TRIM(nim)), ' ', '') = ?", [$rawNim])
+                ->when(
+                    $activePeriod,
+                    fn ($q) => $q->orderByRaw('CASE WHEN academic_period_id = ? THEN 0 ELSE 1 END', [$activePeriod->id])
+                )
+                ->orderByDesc('survey_year')
+                ->orderByDesc('updated_at')
+                ->first()
+            : null;
+
         $rules = [
             'nim' => ['required', 'string', 'max:50'],
             'nik' => ['nullable', 'string', 'max:20'],
@@ -547,8 +579,8 @@ class TracerStudyController extends Controller
             'graduation_year' => ['required', 'integer', 'min:1990', 'max:2100'],
             'survey_year' => ['required', 'integer', 'min:2015', 'max:2100'],
             'academic_year' => ['nullable', 'string', 'regex:/^\d{4}-\d{4}$/'],
-            'email' => ['required', 'email', 'max:180'],
-            'phone_number' => ['required', 'string', 'max:40'],
+            'email' => [$existingPreview && ! empty($existingPreview->email) ? 'nullable' : 'required', 'email', 'max:180'],
+            'phone_number' => [$existingPreview && ! empty($existingPreview->phone_number) ? 'nullable' : 'required', 'string', 'max:40'],
             'npwp' => ['nullable', 'string', 'max:30'],
             'f8' => ['required', Rule::in(array_keys(TracerStudyResponse::F8_OPTIONS))],
             'f502' => ['nullable', 'integer', 'min:0', 'max:120'],
@@ -575,20 +607,20 @@ class TracerStudyController extends Controller
         unset($validated['cf-turnstile-response'], $validated['nim']);
         $validated = $this->normalizeQuestionnaireAnswers($validated);
 
-        $linkedUserId = User::whereRaw('UPPER(identifier) = ?', [$nim])->value('id');
-        $activePeriod = AcademicPeriod::active();
+        $linkedUserId = User::whereRaw("REPLACE(UPPER(TRIM(identifier)), ' ', '') = ?", [$nim])->value('id');
         if (empty($validated['academic_year'])) {
             $validated['academic_year'] = TracerStudyResponse::defaultAcademicYear($activePeriod);
         }
 
         $response = DB::transaction(function () use ($validated, $nim, $linkedUserId, $activePeriod) {
             $existing = TracerStudyResponse::query()
-                ->whereRaw('UPPER(nim) = ?', [$nim])
+                ->whereRaw("REPLACE(UPPER(TRIM(nim)), ' ', '') = ?", [$nim])
                 ->when(
                     $activePeriod,
-                    fn ($q) => $q->where('academic_period_id', $activePeriod->id),
-                    fn ($q) => $q->where('survey_year', (int) $validated['survey_year'])
+                    fn ($q) => $q->orderByRaw('CASE WHEN academic_period_id = ? THEN 0 ELSE 1 END', [$activePeriod->id])
                 )
+                ->orderByDesc('survey_year')
+                ->orderByDesc('updated_at')
                 ->first();
 
             $payload = array_merge($validated, [
@@ -600,6 +632,11 @@ class TracerStudyController extends Controller
             ]);
 
             if ($existing) {
+                foreach (['email', 'phone_number', 'nik', 'npwp', 'f505'] as $sensitiveField) {
+                    if (! array_key_exists($sensitiveField, $payload) || $payload[$sensitiveField] === null || $payload[$sensitiveField] === '') {
+                        $payload[$sensitiveField] = $existing->{$sensitiveField};
+                    }
+                }
                 $existing->update($payload);
                 $record = $existing;
             } else {

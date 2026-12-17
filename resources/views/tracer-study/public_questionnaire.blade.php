@@ -72,6 +72,12 @@
                     if (data.name) this.formName = data.name;
                     if (data.study_program) this.formProdi = data.study_program;
                     if (data.graduation_year) this.formGradYear = String(data.graduation_year);
+                    if (data.answers) {
+                        this.applyAnswerState(data.answers);
+                        this.$nextTick(() => this.prefillAnswers(data.answers));
+                    } else {
+                        this.$nextTick(() => this.resetAnswers());
+                    }
                     this.showForm = data.status !== 'already_filled';
                 } catch (e) {
                     this.lookupError = 'Terjadi gangguan jaringan saat memeriksa NPM. Silakan coba lagi.';
@@ -79,7 +85,75 @@
                     this.lookupLoading = false;
                 }
             },
-            isWorking() { return ['1', '3'].includes(String(this.f8)); }
+            isWorking() { return ['1', '3'].includes(String(this.f8)); },
+            applyAnswerState(answers) {
+                const extra = answers.extra_answers || {};
+                this.f8 = String(answers.f8 ?? '1');
+                this.f1101 = String(answers.f1101 ?? '');
+                this.f1201 = String(extra.f1201 ?? '');
+                this.f301 = String(extra.f301 ?? '');
+                this.f1001 = String(extra.f1001 ?? '');
+                this.f415 = Boolean(extra.f415);
+                this.f905 = Boolean(extra.f905);
+                this.f1613 = Boolean(extra.f1613);
+            },
+            resetAnswers() {
+                const form = this.$refs.tracerForm;
+                if (!form) return;
+                this.f8 = '1';
+                this.f1101 = '';
+                this.f1201 = '';
+                this.f301 = '';
+                this.f1001 = '';
+                this.f415 = false;
+                this.f905 = false;
+                this.f1613 = false;
+                form.querySelectorAll('input[name^="competencies["], input[name^="extra_answers["], input[name="f1101"], input[name="f14"], input[name="f15"]').forEach((el) => {
+                    if (el.type === 'radio' || el.type === 'checkbox') {
+                        el.checked = false;
+                    } else {
+                        el.value = '';
+                    }
+                });
+                ['f502', 'f505', 'f5a1', 'f5a2', 'company_name', 'job_title', 'suggestions'].forEach((name) => {
+                    const el = form.querySelector(`[name="${name}"]`);
+                    if (el) el.value = '';
+                });
+            },
+            prefillAnswers(answers) {
+                const form = this.$refs.tracerForm;
+                if (!form || !answers) return;
+                this.resetAnswers();
+                this.applyAnswerState(answers);
+
+                const setScalar = (name, val) => {
+                    if (val === null || val === undefined || val === '') return;
+                    const els = form.querySelectorAll(`[name="${name}"]`);
+                    els.forEach((el) => {
+                        if (el.type === 'radio') {
+                            el.checked = String(el.value) === String(val);
+                        } else if (el.type === 'checkbox') {
+                            el.checked = Boolean(val);
+                        } else {
+                            el.value = String(val);
+                        }
+                    });
+                };
+
+                ['survey_year', 'academic_year', 'f8', 'f502', 'f5a1', 'f5a2', 'f1101', 'company_name', 'job_title', 'f14', 'f15', 'suggestions'].forEach((field) => {
+                    setScalar(field, answers[field]);
+                });
+
+                const competencies = answers.competencies || {};
+                Object.entries(competencies).forEach(([key, val]) => {
+                    setScalar(`competencies[${key}]`, val);
+                });
+
+                const extra = answers.extra_answers || {};
+                Object.entries(extra).forEach(([code, val]) => {
+                    setScalar(`extra_answers[${code}]`, val);
+                });
+            }
         }"
     >
         {{-- Header Card --}}
@@ -164,7 +238,7 @@
                         <div class="font-bold text-sm">Data Tracer Study Sudah Tercatat</div>
                         <p>
                             Atas nama <strong x-text="lookupResult.name"></strong> (NIM <span class="font-mono font-semibold" x-text="lookupResult.nim"></span>)
-                            sudah mengisi untuk tahun survei <strong x-text="lookupResult.existing_meta?.survey_year"></strong>.
+                            sudah mengisi untuk tahun survei <strong x-text="lookupResult.existing_meta?.survey_year"></strong><template x-if="lookupResult.existing_meta?.academic_year"><span> (TA <strong x-text="lookupResult.existing_meta.academic_year"></strong>)</span></template>.
                         </p>
                         <p class="text-[11px] text-emerald-700">
                             Status: <strong x-text="lookupResult.existing_meta?.status_label"></strong>
@@ -205,7 +279,7 @@
             </template>
         </section>
 
-        <form x-show="showForm" x-cloak action="{{ route('tracer-study.public.submit') }}" method="POST" class="space-y-6">
+        <form x-ref="tracerForm" x-show="showForm" x-cloak action="{{ route('tracer-study.public.submit') }}" method="POST" class="space-y-6">
             @csrf
 
             {{-- IDENTITAS ALUMNI --}}
@@ -257,24 +331,36 @@
                         </div>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nomor HP / WhatsApp <span class="text-rose-500">*</span></label>
-                        <input type="text" name="phone_number" value="{{ old('phone_number') }}" required placeholder="08xxxxxxxxxx"
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nomor HP / WhatsApp <span x-show="!(lookupResult && lookupResult.status === 'already_filled')" class="text-rose-500">*</span></label>
+                        <input type="text" name="phone_number" value="{{ old('phone_number') }}" :required="!(lookupResult && lookupResult.status === 'already_filled')" placeholder="08xxxxxxxxxx"
                             class="w-full h-10 px-3 rounded-xl text-sm bg-white border border-slate-200 text-slate-800 focus:border-orange-500 focus:ring-orange-500">
+                        <p x-show="lookupResult && lookupResult.status === 'already_filled' && lookupResult.masked_phone" x-cloak class="mt-1 text-[11px] text-slate-500">
+                            Tersimpan: <span class="font-mono font-semibold" x-text="lookupResult?.masked_phone"></span> (kosongkan jika tidak diubah)
+                        </p>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Email Aktif <span class="text-rose-500">*</span></label>
-                        <input type="email" name="email" value="{{ old('email') }}" required placeholder="alumni@email.com"
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Email Aktif <span x-show="!(lookupResult && lookupResult.status === 'already_filled')" class="text-rose-500">*</span></label>
+                        <input type="email" name="email" value="{{ old('email') }}" :required="!(lookupResult && lookupResult.status === 'already_filled')" placeholder="alumni@email.com"
                             class="w-full h-10 px-3 rounded-xl text-sm bg-white border border-slate-200 text-slate-800 focus:border-orange-500 focus:ring-orange-500">
+                        <p x-show="lookupResult && lookupResult.status === 'already_filled' && lookupResult.masked_email" x-cloak class="mt-1 text-[11px] text-slate-500">
+                            Tersimpan: <span class="font-mono font-semibold" x-text="lookupResult?.masked_email"></span> (kosongkan jika tidak diubah)
+                        </p>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1.5">NIK <span class="text-[11px] font-normal text-slate-400">(16 digit, Opsional)</span></label>
                         <input type="text" name="nik" maxlength="20" value="{{ old('nik') }}" placeholder="32xxxxxxxxxxxxxx"
                             class="w-full h-10 px-3 rounded-xl text-sm bg-white border border-slate-200 text-slate-800 focus:border-orange-500 focus:ring-orange-500">
+                        <p x-show="lookupResult && lookupResult.status === 'already_filled'" x-cloak class="mt-1 text-[11px] text-slate-400">
+                            Disembunyikan demi privasi (kosongkan jika tidak diubah)
+                        </p>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1.5">NPWP <span class="text-[11px] font-normal text-slate-400">(Opsional)</span></label>
                         <input type="text" name="npwp" maxlength="30" value="{{ old('npwp') }}" placeholder="Nomor NPWP"
                             class="w-full h-10 px-3 rounded-xl text-sm bg-white border border-slate-200 text-slate-800 focus:border-orange-500 focus:ring-orange-500">
+                        <p x-show="lookupResult && lookupResult.status === 'already_filled'" x-cloak class="mt-1 text-[11px] text-slate-400">
+                            Disembunyikan demi privasi (kosongkan jika tidak diubah)
+                        </p>
                     </div>
                 </div>
             </section>
@@ -335,6 +421,9 @@
                                     <input type="number" name="f505" min="0" step="50000" value="{{ old('f505') }}" placeholder="4500000"
                                         class="w-full h-10 pl-9 pr-3 rounded-xl text-sm bg-white border border-slate-200 text-slate-800 focus:border-orange-500 focus:ring-orange-500">
                                 </div>
+                                <p x-show="lookupResult && lookupResult.status === 'already_filled'" x-cloak class="mt-1 text-[11px] text-slate-400">
+                                    Disembunyikan demi privasi (kosongkan jika tidak diubah)
+                                </p>
                             </div>
                         </div>
                     </section>
