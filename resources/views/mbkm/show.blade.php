@@ -1217,20 +1217,34 @@
                                 <td class="px-4 py-3 text-center"><x-status-badge :type="$att->verification_badge['type']" :label="$att->verification_badge['label']" /></td>
                                 @if(in_array($user->role, ['admin', 'kaprodi', 'dosen', 'mitra'], true))
                                     <td class="px-5 py-3 text-right whitespace-nowrap">
-                                        @if($att->verification_status === 'pending')
-                                            <form action="{{ route('mbkm.attendance.verify', $att) }}" method="POST" class="inline">
-                                                @csrf
-                                                <input type="hidden" name="verification_status" value="approved">
-                                                <button type="submit" class="h-7 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold cursor-pointer">Setujui</button>
-                                            </form>
-                                            <form action="{{ route('mbkm.attendance.verify', $att) }}" method="POST" class="inline">
-                                                @csrf
-                                                <input type="hidden" name="verification_status" value="rejected">
-                                                <button type="submit" class="h-7 px-2.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold cursor-pointer">Tolak</button>
-                                            </form>
-                                        @else
-                                            <span class="text-[11px] text-slate-400">&mdash;</span>
-                                        @endif
+                                        <div class="inline-flex items-center justify-end gap-1.5">
+                                            @if($att->verification_status === 'pending')
+                                                <form action="{{ route('mbkm.attendance.verify', $att) }}" method="POST" class="inline">
+                                                    @csrf
+                                                    <input type="hidden" name="verification_status" value="approved">
+                                                    <button type="submit" class="h-7 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold cursor-pointer">Setujui</button>
+                                                </form>
+                                                <form action="{{ route('mbkm.attendance.verify', $att) }}" method="POST" class="inline">
+                                                    @csrf
+                                                    <input type="hidden" name="verification_status" value="rejected">
+                                                    <button type="submit" class="h-7 px-2.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold cursor-pointer">Tolak</button>
+                                                </form>
+                                            @elseif(! $isManager)
+                                                <span class="text-[11px] text-slate-400">&mdash;</span>
+                                            @endif
+                                            @if($isManager)
+                                                <form action="{{ route('mbkm.attendance.destroy', $att) }}" method="POST" class="inline"
+                                                      onsubmit="return confirm('Hapus catatan absensi ini?')">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" title="Hapus absensi"
+                                                            class="h-7 px-2.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 dark:text-rose-300 dark:border-rose-800/60 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer">
+                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                                                        <span>Hapus</span>
+                                                    </button>
+                                                </form>
+                                            @endif
+                                        </div>
                                     </td>
                                 @endif
                             </tr>

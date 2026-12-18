@@ -231,6 +231,24 @@ class MbkmAttendanceController extends Controller
         return back()->with('success', 'Status verifikasi absensi berhasil diperbarui.');
     }
 
+    public function destroy(MbkmAttendance $attendance): RedirectResponse
+    {
+        $user = Auth::user();
+        if (! $user || ! in_array($user->role, ['admin', 'kaprodi'], true)) {
+            abort(403);
+        }
+
+        foreach (['check_in_photo_path', 'check_out_photo_path', 'proof_path'] as $column) {
+            if (! empty($attendance->{$column})) {
+                Storage::disk('public')->delete($attendance->{$column});
+            }
+        }
+
+        $attendance->delete();
+
+        return back()->with('success', 'Catatan absensi berhasil dihapus.');
+    }
+
     public function updateAttendanceMode(Request $request, MbkmRegistration $registration): RedirectResponse
     {
         $user = Auth::user();

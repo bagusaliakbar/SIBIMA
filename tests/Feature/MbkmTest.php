@@ -2207,4 +2207,15 @@ test('mbkm attendance supports geofence for magang, flexible mode for studi inde
         ->get(route('mbkm.registrations.attendance-pdf', $magangReg))
         ->assertOk();
     expect($pdfRes->headers->get('Content-Type'))->toContain('application/pdf');
+
+    // 4. Non-manager (mahasiswa) cannot delete attendance, while kaprodi/admin can
+    $this->actingAs($siStudent)
+        ->delete(route('mbkm.attendance.destroy', $siAtt))
+        ->assertForbidden();
+
+    $this->actingAs($kaprodi)
+        ->delete(route('mbkm.attendance.destroy', $siAtt))
+        ->assertRedirect();
+
+    $this->assertDatabaseMissing('mbkm_attendances', ['id' => $siAtt->id]);
 });
