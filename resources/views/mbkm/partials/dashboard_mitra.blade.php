@@ -266,7 +266,7 @@
                                     <input type="hidden" name="return_to" value="dashboard">
                                     <button type="submit"
                                             class="h-7 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold cursor-pointer transition-colors">
-                                        Setujui Cepat
+                                        Setujui
                                     </button>
                                 </form>
                                 <a href="{{ route('mbkm.registrations.show', $log->mbkm_registration_id) }}"
