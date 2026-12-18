@@ -386,25 +386,23 @@
                             <input type="text" name="activity_title" x-model="editForm.activity_title" required class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
                         </div>
 
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Tautkan Data Mitra (Untuk Koordinat Geofence Absensi)</label>
-                            <select name="mbkm_partner_id" x-model="editForm.mbkm_partner_id"
-                                    @change="const opt = $event.target.selectedOptions[0]; if (opt && opt.value) { editForm.partner_name = opt.dataset.name || editForm.partner_name; if (opt.dataset.city) editForm.partner_location = opt.dataset.city; }"
-                                    class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
-                                <option value="">— Tidak ditautkan / Input Manual —</option>
-                                @foreach(($partners ?? collect()) as $pt)
-                                    <option value="{{ $pt->id }}" data-name="{{ $pt->name }}" data-city="{{ $pt->city ?? '' }}">
-                                        {{ $pt->name }}{{ $pt->hasGeofence() ? ' (Geofence ' . ($pt->geofence_radius_m ?? 200) . ' m)' : ' (Koordinat belum diset)' }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Memilih mitra otomatis mengisi nama &amp; kota serta mengaktifkan radius lokasi absensi.</p>
-                        </div>
-
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Instansi / Mitra *</label>
-                                <input type="text" name="partner_name" x-model="editForm.partner_name" required class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
+                                <select name="mbkm_partner_id" x-model="editForm.mbkm_partner_id"
+                                        @change="const opt = $event.target.selectedOptions[0]; if (opt && opt.value) { editForm.partner_name = opt.dataset.name || editForm.partner_name; if (opt.dataset.city) editForm.partner_location = opt.dataset.city; }"
+                                        class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
+                                    <option value="">— Lainnya (Input Manual) —</option>
+                                    @foreach(($partners ?? collect()) as $pt)
+                                        <option value="{{ $pt->id }}" data-name="{{ $pt->name }}" data-city="{{ $pt->city ?? '' }}">
+                                            {{ $pt->name }}{{ $pt->hasGeofence() ? ' (Geofence ' . ($pt->geofence_radius_m ?? 200) . ' m)' : ' (Koordinat belum diset)' }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                                <input type="text" name="partner_name" x-model="editForm.partner_name" x-show="!editForm.mbkm_partner_id" x-cloak required
+                                       placeholder="Ketik nama instansi/mitra..."
+                                       class="mt-2 w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
+                                <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Pilih dari Data Mitra untuk menautkan geofence absensi, atau pilih Lainnya untuk input manual.</p>
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Lokasi Mitra</label>
