@@ -100,7 +100,7 @@
             $showAttendanceMap = !$todayAttendance || ($todayAttendance->check_in_at && !$todayAttendance->check_out_at);
         @endphp
         @push('styles')
-            <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="" />
+            <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="" />
             <style>
                 #mbkmAttendanceMap { z-index: 10; }
                 .mbkm-pulse-dot {
@@ -131,7 +131,7 @@
             </style>
         @endpush
         @push('scripts')
-            <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin=""></script>
+            <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin=""></script>
         @endpush
         <script>
             window.mbkmAttendanceWidget = function () {
@@ -425,7 +425,7 @@
                                 </span>
                             @endif
                             <select x-model="mapStyle" @change="changeMapStyle($event.target.value)"
-                                    class="h-7 px-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
+                                    class="h-7 py-0 pl-2.5 pr-7 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] leading-tight font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
                                 <option value="liberty">Style: Liberty (3D)</option>
                                 <option value="bright">Style: Bright</option>
                                 <option value="positron">Style: Positron</option>

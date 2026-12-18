@@ -61,6 +61,7 @@ class ContentSecurityPolicy
                 "img-src 'self' data: blob: https:{$localDevOrigins}",
                 "font-src 'self' data: https://fonts.bunny.net https://cdnjs.cloudflare.com{$localDevOrigins}",
                 "connect-src 'self' https: wss: ws:{$localDevOrigins}",
+                "worker-src 'self' blob:",
                 "frame-src 'self' https://challenges.cloudflare.com https://drive.google.com https://docs.google.com blob: data:",
                 "frame-ancestors 'self'",
                 "object-src 'none'",
