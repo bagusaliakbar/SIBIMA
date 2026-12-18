@@ -116,7 +116,7 @@
                     @if($user->role === 'mitra')
                         <div>
                             <label for="nip_nik" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                                NIP / NIK <span class="font-normal text-slate-400">(Opsional)</span>
+                                NIP / NIK 
                             </label>
                             <input id="nip_nik" name="nip_nik" type="text"
                                    value="{{ old('nip_nik', $user->nip_nik) }}"

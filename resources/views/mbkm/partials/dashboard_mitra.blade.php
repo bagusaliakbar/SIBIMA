@@ -20,7 +20,7 @@
     <div class="px-4 py-3 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-900 dark:text-amber-200 shadow-sm">
         <div class="flex items-center gap-2.5">
             <svg class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-            <span><strong>Lengkapi NIP / NIK di Profil</strong> agar otomatis tercetak pada bagian tanda tangan Form Penilaian Pembimbing Lapangan (PDF).</span>
+            <span><strong>Lengkapi profile</strong></span>
         </div>
         <a href="{{ route('profile.edit') }}" class="h-8 px-3.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold inline-flex items-center transition-colors shrink-0">
             Lengkapi Profil &rarr;
