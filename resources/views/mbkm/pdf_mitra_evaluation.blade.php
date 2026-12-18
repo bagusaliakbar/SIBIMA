@@ -251,7 +251,7 @@
             <div class="signature-space"></div>
             <div><strong>{{ $mentorName ?: '........................................' }}</strong></div>
             @if(!empty($mentorNip))
-                <div>NIP/NIK : {{ $mentorNip }}</div>
+                <div>{{ $mentorNip }}</div>
             @endif
         </div>
     </div>
