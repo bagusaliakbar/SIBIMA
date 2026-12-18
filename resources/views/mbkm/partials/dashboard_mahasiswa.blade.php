@@ -1,5 +1,7 @@
 @php
     $primary = $dashboardData['primary'] ?? null;
+    $todayAttendance = $dashboardData['today_attendance'] ?? null;
+    $attendanceSummary = $dashboardData['attendance_summary'] ?? ['present' => 0, 'total' => 0];
     $approvedLogbooks = (int) ($dashboardData['approved_logbooks'] ?? 0);
     $recentLogbooks = $dashboardData['recent_logbooks'] ?? collect();
 @endphp
@@ -89,6 +91,190 @@
             </div>
         </div>
     </section>
+
+    {{-- Absensi Harian MBKM (Dual-Mode: Geofence / Fleksibel) --}}
+    @if(in_array($primary->status, [\App\Models\MbkmRegistration::STATUS_APPROVED, \App\Models\MbkmRegistration::STATUS_COMPLETED], true))
+        @php
+            $usesGeofence = $primary->usesGeofenceAttendance();
+            $hasPartnerCoords = $primary->partner && $primary->partner->hasGeofence();
+        @endphp
+        <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4"
+                 x-data="{
+                     status: 'present',
+                     lat: '',
+                     lng: '',
+                     gpsStatus: 'Mengambil lokasi GPS...',
+                     gpsLoading: false,
+                     photoData: '',
+                     photoPreview: '',
+                     createLogbook: true,
+                     init() {
+                         this.fetchGps();
+                     },
+                     fetchGps() {
+                         if (!navigator.geolocation) {
+                             this.gpsStatus = 'Browser tidak mendukung GPS.';
+                             return;
+                         }
+                         this.gpsLoading = true;
+                         this.gpsStatus = 'Mendeteksi koordinat GPS...';
+                         navigator.geolocation.getCurrentPosition(
+                             (pos) => {
+                                 this.lat = pos.coords.latitude.toFixed(7);
+                                 this.lng = pos.coords.longitude.toFixed(7);
+                                 this.gpsStatus = 'GPS siap (' + this.lat + ', ' + this.lng + ')';
+                                 this.gpsLoading = false;
+                             },
+                             () => {
+                                 this.gpsStatus = 'Izin lokasi ditolak / GPS tidak aktif.';
+                                 this.gpsLoading = false;
+                             },
+                             { enableHighAccuracy: true, timeout: 10000 }
+                         );
+                     },
+                     compressPhoto(e) {
+                         const file = e.target.files[0];
+                         if (!file) return;
+                         const reader = new FileReader();
+                         reader.onload = (ev) => {
+                             const img = new Image();
+                             img.onload = () => {
+                                 const maxW = 720;
+                                 const scale = img.width > maxW ? (maxW / img.width) : 1;
+                                 const canvas = document.createElement('canvas');
+                                 canvas.width = Math.round(img.width * scale);
+                                 canvas.height = Math.round(img.height * scale);
+                                 const ctx = canvas.getContext('2d');
+                                 ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                                 const compressed = canvas.toDataURL('image/jpeg', 0.72);
+                                 this.photoData = compressed;
+                                 this.photoPreview = compressed;
+                             };
+                             img.src = ev.target.result;
+                         };
+                         reader.readAsDataURL(file);
+                     }
+                 }">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h3 class="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100">Absensi Harian MBKM</h3>
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {{ $usesGeofence ? 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60' : 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' }}">
+                            {{ $usesGeofence ? 'Mode Lokasi Mitra' . ($hasPartnerCoords ? ' (' . ($primary->partner->geofence_radius_m ?? 200) . ' m)' : '') : 'Mode Fleksibel (Anywhere)' }}
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        {{ now()->translatedFormat('l, d F Y') }} &middot; Total hadir: <strong class="tabular-nums">{{ $attendanceSummary['present'] }}</strong> hari
+                    </p>
+                </div>
+
+                <a href="{{ route('mbkm.registrations.attendance-pdf', $primary) }}" target="_blank"
+                   class="h-9 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5">
+                    <svg class="w-4 h-4 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
+                    <span>Cetak Daftar Hadir (PDF)</span>
+                </a>
+            </div>
+
+            @if(!$todayAttendance)
+                <form action="{{ route('mbkm.attendance.check-in', $primary) }}" method="POST" enctype="multipart/form-data" class="space-y-4">
+                    @csrf
+                    <input type="hidden" name="latitude" :value="lat">
+                    <input type="hidden" name="longitude" :value="lng">
+                    <input type="hidden" name="photo_data" :value="photoData">
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        @foreach([\App\Models\MbkmAttendance::STATUS_PRESENT => 'Hadir', \App\Models\MbkmAttendance::STATUS_WFH => 'WFH / Dinas Luar', \App\Models\MbkmAttendance::STATUS_PERMISSION => 'Izin', \App\Models\MbkmAttendance::STATUS_SICK => 'Sakit'] as $stKey => $stLabel)
+                            <label :class="status === '{{ $stKey }}' ? 'border-orange-500 bg-orange-50/70 dark:bg-orange-950/30 ring-1 ring-orange-500' : 'border-slate-200 dark:border-slate-700'"
+                                   class="flex items-center gap-2 p-2.5 rounded-xl border cursor-pointer text-xs font-semibold">
+                                <input type="radio" name="status" value="{{ $stKey }}" x-model="status" class="text-orange-600 focus:ring-orange-500">
+                                <span>{{ $stLabel }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                        <div class="p-3 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+                            <span class="text-slate-600 dark:text-slate-300 truncate" x-text="gpsStatus"></span>
+                            <button type="button" @click="fetchGps()" class="h-7 px-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold shrink-0 cursor-pointer">
+                                Refresh GPS
+                            </button>
+                        </div>
+
+                        <div x-show="status === 'present' || status === 'wfh'" class="p-3 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+                            <label class="text-slate-600 dark:text-slate-300 font-semibold cursor-pointer inline-flex items-center gap-2">
+                                <input type="file" accept="image/*" capture="user" @change="compressPhoto($event)" class="hidden">
+                                <span class="h-7 px-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold inline-flex items-center">
+                                    Ambil Foto Kamera
+                                </span>
+                                <span x-show="photoPreview" class="text-emerald-600 dark:text-emerald-400 text-[11px]">Foto siap</span>
+                            </label>
+                        </div>
+
+                        <div x-show="status === 'permission' || status === 'sick'" x-cloak class="p-3 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700">
+                            <label class="block text-[11px] font-semibold mb-1">Bukti Surat Izin / Dokter (Opsional)</label>
+                            <input type="file" name="proof_file" accept=".jpg,.jpeg,.png,.webp,.pdf" class="text-[11px] w-full">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <input type="text" name="location_note" placeholder="Keterangan lokasi (cth: Kantor DPMPTSP / Rumah / Coworking)"
+                               class="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3.5">
+                        <input type="text" name="notes" placeholder="Catatan singkat kehadiran / alasan izin..."
+                               class="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3.5">
+                    </div>
+
+                    <button type="submit" class="h-10 px-5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">
+                        Catat Absen Masuk
+                    </button>
+                </form>
+            @elseif($todayAttendance->check_in_at && ! $todayAttendance->check_out_at)
+                <form action="{{ route('mbkm.attendance.check-out', $primary) }}" method="POST" class="space-y-3">
+                    @csrf
+                    <input type="hidden" name="latitude" :value="lat">
+                    <input type="hidden" name="longitude" :value="lng">
+                    <input type="hidden" name="photo_data" :value="photoData">
+
+                    <div class="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div>
+                            <strong class="text-emerald-800 dark:text-emerald-300">Sudah Absen Masuk pukul {{ $todayAttendance->check_in_at->format('H:i') }}</strong>
+                            @if($todayAttendance->check_in_distance_m !== null)
+                                <span class="text-emerald-700 dark:text-emerald-400">&middot; Jarak {{ number_format($todayAttendance->check_in_distance_m) }} m dari lokasi mitra</span>
+                            @endif
+                        </div>
+                        <x-status-badge :type="$todayAttendance->verification_badge['type']" :label="$todayAttendance->verification_badge['label']" />
+                    </div>
+
+                    <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
+                        <input type="checkbox" name="create_logbook" value="1" x-model="createLogbook" class="rounded border-slate-300 text-orange-600 focus:ring-orange-500">
+                        <span>Sekalian simpan sebagai entri Logbook hari ini (jam masuk &amp; pulang otomatis terisi)</span>
+                    </label>
+
+                    <textarea x-show="createLogbook" name="activity_summary" rows="2" placeholder="Tuliskan ringkasan kegiatan hari ini untuk Logbook..."
+                              class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs p-3"></textarea>
+
+                    <div class="flex flex-wrap items-center gap-3">
+                        <button type="submit" class="h-10 px-5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">
+                            Absen Pulang Sekarang
+                        </button>
+                        <span class="text-[11px] text-slate-500 dark:text-slate-400" x-text="gpsStatus"></span>
+                    </div>
+                </form>
+            @else
+                <div class="p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div>
+                        <span class="font-bold text-slate-800 dark:text-slate-100">Absensi hari ini selesai ({{ $todayAttendance->status_badge['label'] }})</span>
+                        @if($todayAttendance->check_in_at && $todayAttendance->check_out_at)
+                            <span class="text-slate-500 dark:text-slate-400">
+                                &middot; Masuk {{ $todayAttendance->check_in_at->format('H:i') }} &ndash; Pulang {{ $todayAttendance->check_out_at->format('H:i') }}
+                                ({{ number_format((float) $todayAttendance->work_hours, 2) }} jam)
+                            </span>
+                        @endif
+                    </div>
+                    <x-status-badge :type="$todayAttendance->verification_badge['type']" :label="$todayAttendance->verification_badge['label']" />
+                </div>
+            @endif
+        </section>
+    @endif
 
     {{-- Connected 4-Metric Horizontal Strip --}}
     <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">

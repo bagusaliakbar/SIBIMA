@@ -651,6 +651,9 @@ class MbkmPhase2Controller extends Controller
             'category' => ['required', 'string', Rule::in(MbkmPartner::CATEGORIES)],
             'city' => ['nullable', 'string', 'max:120'],
             'address' => ['nullable', 'string', 'max:1000'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'geofence_radius_m' => ['nullable', 'integer', 'min:25', 'max:5000'],
             'contact_person' => ['nullable', 'string', 'max:150'],
             'contact_phone' => ['nullable', 'string', 'max:60'],
             'contact_email' => ['nullable', 'email', 'max:150'],
@@ -662,6 +665,9 @@ class MbkmPhase2Controller extends Controller
         ]);
 
         $validated['is_active'] = $request->boolean('is_active', true);
+        if (empty($validated['geofence_radius_m'])) {
+            $validated['geofence_radius_m'] = 200;
+        }
 
         return $validated;
     }

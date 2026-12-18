@@ -9,6 +9,8 @@
     $pendingByRegistration = $dashboardData['pending_by_registration'] ?? [];
     $pendingLogbooksCount = (int) ($dashboardData['pending_logbooks_count'] ?? 0);
     $pendingLogbooks = $dashboardData['pending_logbooks'] ?? collect();
+    $todayAttendances = $dashboardData['today_attendances'] ?? collect();
+    $pendingAttendances = $dashboardData['pending_attendances'] ?? collect();
     $hasActiveFilter = $filters['period_id'] !== '' || $filters['program_type'] !== '' || $filters['status'] !== '' || $filters['search'] !== '';
 
     $logbookPct = $totalLogbooksCount > 0 ? (int) min(100, round(($approvedLogbooksCount / $totalLogbooksCount) * 100)) : 0;
@@ -283,5 +285,67 @@
                 <p class="text-xs font-semibold text-slate-700 dark:text-slate-200">Tidak ada logbook yang menunggu validasi.</p>
             </div>
         @endif
+
+        {{-- Kehadiran Hari Ini & Verifikasi Absensi --}}
+        <div class="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+                <div>
+                    <h3 class="text-xs font-bold text-slate-800 dark:text-slate-100">Kehadiran Hari Ini</h3>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">{{ now()->translatedFormat('d M Y') }}</p>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-800 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60 tabular-nums">
+                    {{ $todayAttendances->count() }} Tercatat
+                </span>
+            </div>
+
+            @if($todayAttendances->isNotEmpty())
+                <div class="space-y-2">
+                    @foreach($todayAttendances as $att)
+                        <div class="p-2.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 flex items-center justify-between gap-2 text-xs">
+                            <div class="min-w-0">
+                                <div class="font-bold text-slate-800 dark:text-slate-100 truncate">{{ $att->student?->name ?? '-' }}</div>
+                                <div class="text-[11px] text-slate-500 dark:text-slate-400">
+                                    {{ $att->status_badge['label'] }}
+                                    @if($att->check_in_at) &middot; Masuk {{ $att->check_in_at->format('H:i') }} @endif
+                                    @if($att->check_in_distance_m !== null) &middot; {{ number_format($att->check_in_distance_m) }} m @endif
+                                </div>
+                            </div>
+                            <x-status-badge :type="$att->verification_badge['type']" :label="$att->verification_badge['label']" />
+                        </div>
+                    @endforeach
+                </div>
+            @else
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Belum ada peserta yang mencatat kehadiran hari ini.</p>
+            @endif
+
+            @if($pendingAttendances->isNotEmpty())
+                <div class="pt-2 space-y-2">
+                    <p class="text-[11px] font-bold text-amber-700 dark:text-amber-300">Perlu Verifikasi Mitra ({{ $pendingAttendances->count() }})</p>
+                    @foreach($pendingAttendances as $pAtt)
+                        <div class="p-2.5 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/60 flex items-center justify-between gap-2 text-xs">
+                            <div class="min-w-0">
+                                <div class="font-bold text-slate-800 dark:text-slate-100">{{ $pAtt->student?->name }} &middot; {{ $pAtt->attendance_date?->format('d M') }}</div>
+                                <div class="text-[11px] text-slate-600 dark:text-slate-300">
+                                    {{ $pAtt->status_badge['label'] }}
+                                    @if($pAtt->check_in_distance_m !== null) &middot; Jarak {{ number_format($pAtt->check_in_distance_m) }} m @endif
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <form action="{{ route('mbkm.attendance.verify', $pAtt) }}" method="POST" class="inline">
+                                    @csrf
+                                    <input type="hidden" name="verification_status" value="approved">
+                                    <button type="submit" class="h-7 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold cursor-pointer">Setujui</button>
+                                </form>
+                                <form action="{{ route('mbkm.attendance.verify', $pAtt) }}" method="POST" class="inline">
+                                    @csrf
+                                    <input type="hidden" name="verification_status" value="rejected">
+                                    <button type="submit" class="h-7 px-2.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold cursor-pointer">Tolak</button>
+                                </form>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+        </div>
     </div>
 </section>

@@ -2087,3 +2087,124 @@ test('dosen prodi p1 and p2 evaluate via conversion courses with 50/50 average a
     expect((float) $conv->numeric_score)->toBe(78.0);
     expect($conv->grade_letter)->toBe('B');
 });
+
+test('mbkm attendance supports geofence for magang, flexible mode for studi independen, auto logbook on checkout, and pdf export', function () {
+    $period = AcademicPeriod::create([
+        'code' => '20261',
+        'name' => 'Ganjil 2026/2027',
+        'academic_year' => '2026/2027',
+        'semester' => 'ganjil',
+        'start_date' => '2026-09-01',
+        'end_date' => '2027-01-31',
+        'is_active' => true,
+    ]);
+
+    $kaprodi = User::factory()->create(['role' => 'kaprodi', 'is_active' => true]);
+    $mitra = User::factory()->create(['role' => 'mitra', 'is_active' => true]);
+    $magangStudent = User::factory()->create(['identifier' => 'D1A239920', 'role' => 'mahasiswa', 'is_active' => true]);
+    $siStudent = User::factory()->create(['identifier' => 'D1A239921', 'role' => 'mahasiswa', 'is_active' => true]);
+
+    // Kaprodi sets partner coordinates via Leaflet geofence form
+    $this->actingAs($kaprodi)
+        ->post(route('mbkm.partners.store'), [
+            'name' => 'PT Lokasi Kantor',
+            'category' => 'Perusahaan/Industri',
+            'latitude' => -6.5715000,
+            'longitude' => 107.7587000,
+            'geofence_radius_m' => 200,
+            'is_active' => true,
+        ])
+        ->assertRedirect(route('mbkm.partners.index'));
+
+    $partner = \App\Models\MbkmPartner::where('name', 'PT Lokasi Kantor')->firstOrFail();
+    expect($partner->hasGeofence())->toBeTrue();
+
+    $magangReg = MbkmRegistration::create([
+        'academic_period_id' => $period->id,
+        'student_id' => $magangStudent->id,
+        'mitra_user_id' => $mitra->id,
+        'mbkm_partner_id' => $partner->id,
+        'program_type' => 'magang',
+        'partner_name' => $partner->name,
+        'activity_title' => 'Magang Geofence',
+        'start_date' => '2026-09-01',
+        'end_date' => '2026-12-31',
+        'status' => MbkmRegistration::STATUS_APPROVED,
+    ]);
+
+    $siReg = MbkmRegistration::create([
+        'academic_period_id' => $period->id,
+        'student_id' => $siStudent->id,
+        'mbkm_partner_id' => $partner->id,
+        'program_type' => 'studi_independen',
+        'partner_name' => 'Dicoding Academy',
+        'activity_title' => 'Studi Independen Remote',
+        'start_date' => '2026-09-01',
+        'end_date' => '2026-12-31',
+        'status' => MbkmRegistration::STATUS_APPROVED,
+    ]);
+
+    expect($magangReg->usesGeofenceAttendance())->toBeTrue();
+    expect($siReg->usesGeofenceAttendance())->toBeFalse();
+
+    // 1. Magang check-in OUTSIDE radius -> pending verification
+    $this->actingAs($magangStudent)
+        ->post(route('mbkm.attendance.check-in', $magangReg), [
+            'status' => 'present',
+            'latitude' => -6.5850000,
+            'longitude' => 107.7587000,
+            'location_note' => 'Dinas luar kota',
+        ])
+        ->assertRedirect();
+
+    $magangAtt = \App\Models\MbkmAttendance::where('mbkm_registration_id', $magangReg->id)->firstOrFail();
+    expect($magangAtt->verification_status)->toBe('pending');
+    expect($magangAtt->check_in_distance_m)->toBeGreaterThan(200);
+
+    // Mitra approves pending attendance
+    $this->actingAs($mitra)
+        ->post(route('mbkm.attendance.verify', $magangAtt), [
+            'verification_status' => 'approved',
+        ])
+        ->assertRedirect();
+    expect($magangAtt->fresh()->verification_status)->toBe('approved');
+
+    // 2. Studi Independen check-in anywhere -> auto-approved, check-out auto-creates logbook
+    $this->actingAs($siStudent)
+        ->post(route('mbkm.attendance.check-in', $siReg), [
+            'status' => 'present',
+            'latitude' => -6.2000000,
+            'longitude' => 106.8000000,
+            'location_note' => 'Coworking Space Jakarta',
+        ])
+        ->assertRedirect();
+
+    $siAtt = \App\Models\MbkmAttendance::where('mbkm_registration_id', $siReg->id)->firstOrFail();
+    expect($siAtt->verification_status)->toBe('approved');
+
+    $this->actingAs($siStudent)
+        ->post(route('mbkm.attendance.check-out', $siReg), [
+            'latitude' => -6.2000000,
+            'longitude' => 106.8000000,
+            'create_logbook' => 1,
+            'activity_summary' => 'Mengerjakan capstone project modul REST API',
+        ])
+        ->assertRedirect();
+
+    expect($siAtt->fresh()->check_out_at)->not->toBeNull();
+    $this->assertDatabaseHas('mbkm_logbooks', [
+        'mbkm_registration_id' => $siReg->id,
+        'activity_summary' => 'Mengerjakan capstone project modul REST API',
+    ]);
+
+    // 3. Kaprodi can override attendance mode & stream attendance PDF
+    $this->actingAs($kaprodi)
+        ->post(route('mbkm.attendance.mode', $magangReg), ['attendance_mode' => 'flexible'])
+        ->assertRedirect();
+    expect($magangReg->fresh()->usesGeofenceAttendance())->toBeFalse();
+
+    $pdfRes = $this->actingAs($kaprodi)
+        ->get(route('mbkm.registrations.attendance-pdf', $magangReg))
+        ->assertOk();
+    expect($pdfRes->headers->get('Content-Type'))->toContain('application/pdf');
+});

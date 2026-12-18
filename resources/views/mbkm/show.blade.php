@@ -140,6 +140,14 @@
                     <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 tabular-nums">{{ $registration->logbooks->count() }}</span>
                 </button>
 
+                <button type="button" @click="tab = 'attendances'"
+                        :class="tab === 'attendances' ? 'border-orange-600 text-orange-600 dark:text-orange-400 font-bold' : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-semibold'"
+                        class="py-3.5 border-b-2 text-xs inline-flex items-center gap-2 whitespace-nowrap transition-colors cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    <span>Absensi</span>
+                    <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 tabular-nums">{{ $registration->attendances->count() }}</span>
+                </button>
+
                 <button type="button" @click="tab = 'evaluation'"
                         :class="tab === 'evaluation' ? 'border-orange-600 text-orange-600 dark:text-orange-400 font-bold' : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-semibold'"
                         class="py-3.5 border-b-2 text-xs inline-flex items-center gap-2 whitespace-nowrap transition-colors cursor-pointer">
@@ -1135,6 +1143,103 @@
                             </tr>
                         </tfoot>
                     @endif
+                </table>
+            </div>
+        </section>
+
+        {{-- Tab: Attendances --}}
+        <section x-show="tab === 'attendances'" x-cloak class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+            <div class="px-5 py-4 sm:px-6 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Riwayat Absensi Peserta MBKM</h2>
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {{ $registration->usesGeofenceAttendance() ? 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60' : 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' }}">
+                            {{ $registration->usesGeofenceAttendance() ? 'Mode Lokasi Mitra (Geofence)' : 'Mode Fleksibel (Anywhere)' }}
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        Total {{ $registration->attendances->count() }} hari tercatat.
+                    </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    @if($isManager)
+                        <form action="{{ route('mbkm.attendance.mode', $registration) }}" method="POST" class="inline-flex items-center gap-1.5">
+                            @csrf
+                            <select name="attendance_mode" onchange="this.form.submit()" class="h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold px-3">
+                                <option value="auto" @selected(($registration->attendance_mode ?? 'auto') === 'auto')>Mode: Otomatis ({{ $registration->usesGeofenceAttendance() ? 'Geofence' : 'Fleksibel' }})</option>
+                                <option value="geofence" @selected($registration->attendance_mode === 'geofence')>Mode: Wajib Lokasi Mitra</option>
+                                <option value="flexible" @selected($registration->attendance_mode === 'flexible')>Mode: Fleksibel (Anywhere)</option>
+                            </select>
+                        </form>
+                    @endif
+                    <a href="{{ route('mbkm.registrations.attendance-pdf', $registration) }}" target="_blank"
+                       class="h-9 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5">
+                        <svg class="w-4 h-4 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
+                        <span>Cetak Daftar Hadir (PDF)</span>
+                    </a>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-left text-xs">
+                    <thead class="bg-slate-50/70 dark:bg-slate-800/50">
+                        <tr>
+                            <th class="px-5 py-3 font-bold uppercase text-[11px] text-slate-500 dark:text-slate-400">Tanggal</th>
+                            <th class="px-4 py-3 font-bold uppercase text-[11px] text-slate-500 dark:text-slate-400">Status</th>
+                            <th class="px-4 py-3 font-bold uppercase text-[11px] text-slate-500 dark:text-slate-400 text-center">Masuk &ndash; Pulang</th>
+                            <th class="px-4 py-3 font-bold uppercase text-[11px] text-slate-500 dark:text-slate-400">Lokasi / Jarak</th>
+                            <th class="px-4 py-3 font-bold uppercase text-[11px] text-slate-500 dark:text-slate-400 text-center">Verifikasi</th>
+                            @if(in_array($user->role, ['admin', 'kaprodi', 'dosen', 'mitra'], true))
+                                <th class="px-5 py-3 font-bold uppercase text-[11px] text-slate-500 dark:text-slate-400 text-right">Aksi</th>
+                            @endif
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                        @forelse($registration->attendances as $att)
+                            <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
+                                <td class="px-5 py-3 font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap">{{ $att->attendance_date?->translatedFormat('d M Y') }}</td>
+                                <td class="px-4 py-3"><x-status-badge :type="$att->status_badge['type']" :label="$att->status_badge['label']" /></td>
+                                <td class="px-4 py-3 text-center tabular-nums whitespace-nowrap">
+                                    {{ $att->check_in_at?->format('H:i') ?? '-' }} &ndash; {{ $att->check_out_at?->format('H:i') ?? '-' }}
+                                    @if($att->work_hours !== null)
+                                        <span class="text-slate-500 dark:text-slate-400">({{ number_format($att->work_hours, 2) }} j)</span>
+                                    @endif
+                                </td>
+                                <td class="px-4 py-3 text-slate-600 dark:text-slate-300">
+                                    <div>{{ $att->check_in_location_note ?: ($att->notes ?: '-') }}</div>
+                                    @if($att->check_in_distance_m !== null)
+                                        <div class="text-[11px] text-slate-500 dark:text-slate-400">Jarak: {{ number_format($att->check_in_distance_m) }} m</div>
+                                    @endif
+                                    @if($att->check_in_photo_path)
+                                        <a href="{{ asset('storage/' . $att->check_in_photo_path) }}" target="_blank" class="text-[11px] font-semibold text-orange-600 hover:underline">Lihat Foto</a>
+                                    @endif
+                                </td>
+                                <td class="px-4 py-3 text-center"><x-status-badge :type="$att->verification_badge['type']" :label="$att->verification_badge['label']" /></td>
+                                @if(in_array($user->role, ['admin', 'kaprodi', 'dosen', 'mitra'], true))
+                                    <td class="px-5 py-3 text-right whitespace-nowrap">
+                                        @if($att->verification_status === 'pending')
+                                            <form action="{{ route('mbkm.attendance.verify', $att) }}" method="POST" class="inline">
+                                                @csrf
+                                                <input type="hidden" name="verification_status" value="approved">
+                                                <button type="submit" class="h-7 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold cursor-pointer">Setujui</button>
+                                            </form>
+                                            <form action="{{ route('mbkm.attendance.verify', $att) }}" method="POST" class="inline">
+                                                @csrf
+                                                <input type="hidden" name="verification_status" value="rejected">
+                                                <button type="submit" class="h-7 px-2.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold cursor-pointer">Tolak</button>
+                                            </form>
+                                        @else
+                                            <span class="text-[11px] text-slate-400">&mdash;</span>
+                                        @endif
+                                    </td>
+                                @endif
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="6" class="px-6 py-8 text-center text-xs text-slate-500 dark:text-slate-400">Belum ada catatan absensi.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
                 </table>
             </div>
         </section>

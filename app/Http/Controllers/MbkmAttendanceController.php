@@ -1,0 +1,326 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\ActivityLog;
+use App\Models\MbkmAttendance;
+use App\Models\MbkmLogbook;
+use App\Models\MbkmRegistration;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+
+class MbkmAttendanceController extends Controller
+{
+    public function checkIn(Request $request, MbkmRegistration $registration): RedirectResponse
+    {
+        $user = Auth::user();
+        if (! $user || $user->role !== 'mahasiswa' || (int) $registration->student_id !== (int) $user->id) {
+            abort(403);
+        }
+
+        if (! in_array($registration->status, [MbkmRegistration::STATUS_APPROVED, MbkmRegistration::STATUS_COMPLETED], true)) {
+            return back()->with('error', 'Absensi hanya tersedia untuk peserta MBKM yang sudah disetujui.');
+        }
+
+        $validated = $request->validate([
+            'status' => ['required', Rule::in([
+                MbkmAttendance::STATUS_PRESENT,
+                MbkmAttendance::STATUS_WFH,
+                MbkmAttendance::STATUS_PERMISSION,
+                MbkmAttendance::STATUS_SICK,
+            ])],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'location_note' => ['nullable', 'string', 'max:255'],
+            'notes' => ['nullable', 'string', 'max:1500'],
+            'photo_data' => ['nullable', 'string', 'max:2000000'],
+            'proof_file' => ['nullable', 'file', 'max:5120', 'mimes:jpg,jpeg,png,webp,pdf'],
+        ]);
+
+        $today = now()->toDateString();
+        $existing = MbkmAttendance::where('mbkm_registration_id', $registration->id)
+            ->whereDate('attendance_date', $today)
+            ->first();
+
+        if ($existing) {
+            return back()->with('error', 'Anda sudah mencatat absensi hari ini.');
+        }
+
+        $registration->loadMissing('partner');
+        $lat = isset($validated['latitude']) && $validated['latitude'] !== null ? (float) $validated['latitude'] : null;
+        $lng = isset($validated['longitude']) && $validated['longitude'] !== null ? (float) $validated['longitude'] : null;
+
+        $distanceMeters = null;
+        $withinGeofence = true;
+        $partner = $registration->partner;
+        if ($registration->usesGeofenceAttendance() && $partner && $partner->hasGeofence()) {
+            if ($lat !== null && $lng !== null) {
+                $distanceMeters = MbkmAttendance::haversineDistanceMeters(
+                    $lat,
+                    $lng,
+                    (float) $partner->latitude,
+                    (float) $partner->longitude
+                );
+                $radius = max(25, (int) ($partner->geofence_radius_m ?: 200));
+                $withinGeofence = $distanceMeters <= $radius;
+            } else {
+                $withinGeofence = false;
+            }
+        }
+
+        $status = $validated['status'];
+        $verificationStatus = ($status === MbkmAttendance::STATUS_PRESENT && ($withinGeofence || ! $registration->usesGeofenceAttendance()))
+            ? MbkmAttendance::VERIFICATION_APPROVED
+            : MbkmAttendance::VERIFICATION_PENDING;
+
+        $photoPath = $this->storeBase64Photo($validated['photo_data'] ?? null, 'mbkm/attendance/photos');
+        $proofPath = $request->hasFile('proof_file')
+            ? $request->file('proof_file')->store('mbkm/attendance/proofs', 'public')
+            : null;
+
+        $attendance = MbkmAttendance::create([
+            'mbkm_registration_id' => $registration->id,
+            'student_id' => $user->id,
+            'attendance_date' => $today,
+            'status' => $status,
+            'check_in_at' => in_array($status, [MbkmAttendance::STATUS_PRESENT, MbkmAttendance::STATUS_WFH], true) ? now() : null,
+            'check_in_lat' => $lat,
+            'check_in_lng' => $lng,
+            'check_in_distance_m' => $distanceMeters,
+            'check_in_photo_path' => $photoPath,
+            'check_in_location_note' => isset($validated['location_note']) ? trim((string) $validated['location_note']) : null,
+            'notes' => isset($validated['notes']) ? trim((string) $validated['notes']) : null,
+            'proof_path' => $proofPath,
+            'verification_status' => $verificationStatus,
+            'verified_at' => $verificationStatus === MbkmAttendance::VERIFICATION_APPROVED ? now() : null,
+        ]);
+
+        ActivityLog::log(
+            'Absensi MBKM',
+            "Mahasiswa {$user->name} mencatat {$attendance->status_badge['label']} ({$today}).",
+            'MBKM',
+            $attendance
+        );
+
+        $msg = $verificationStatus === MbkmAttendance::VERIFICATION_APPROVED
+            ? 'Absensi masuk berhasil dicatat dan terverifikasi.'
+            : 'Absensi berhasil dicatat dan menunggu verifikasi pembimbing/mitra.';
+
+        return back()->with('success', $msg);
+    }
+
+    public function checkOut(Request $request, MbkmRegistration $registration): RedirectResponse
+    {
+        $user = Auth::user();
+        if (! $user || $user->role !== 'mahasiswa' || (int) $registration->student_id !== (int) $user->id) {
+            abort(403);
+        }
+
+        $today = now()->toDateString();
+        $attendance = MbkmAttendance::where('mbkm_registration_id', $registration->id)
+            ->whereDate('attendance_date', $today)
+            ->first();
+
+        if (! $attendance || ! $attendance->check_in_at) {
+            return back()->with('error', 'Anda belum melakukan Absen Masuk hari ini.');
+        }
+
+        if ($attendance->check_out_at) {
+            return back()->with('error', 'Absen Pulang hari ini sudah tercatat.');
+        }
+
+        $validated = $request->validate([
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'notes' => ['nullable', 'string', 'max:1500'],
+            'photo_data' => ['nullable', 'string', 'max:2000000'],
+            'create_logbook' => ['nullable', 'boolean'],
+            'activity_summary' => ['nullable', 'string', 'min:5', 'max:3000'],
+        ]);
+
+        $registration->loadMissing('partner');
+        $lat = isset($validated['latitude']) && $validated['latitude'] !== null ? (float) $validated['latitude'] : null;
+        $lng = isset($validated['longitude']) && $validated['longitude'] !== null ? (float) $validated['longitude'] : null;
+
+        $distanceMeters = null;
+        $partner = $registration->partner;
+        if ($registration->usesGeofenceAttendance() && $partner && $partner->hasGeofence() && $lat !== null && $lng !== null) {
+            $distanceMeters = MbkmAttendance::haversineDistanceMeters(
+                $lat,
+                $lng,
+                (float) $partner->latitude,
+                (float) $partner->longitude
+            );
+        }
+
+        $checkOutAt = now();
+        $minutes = max(1, (int) $attendance->check_in_at->diffInMinutes($checkOutAt));
+        $workHours = round($minutes / 60, 2);
+        $photoPath = $this->storeBase64Photo($validated['photo_data'] ?? null, 'mbkm/attendance/photos');
+
+        $attendance->update([
+            'check_out_at' => $checkOutAt,
+            'check_out_lat' => $lat,
+            'check_out_lng' => $lng,
+            'check_out_distance_m' => $distanceMeters,
+            'check_out_photo_path' => $photoPath,
+            'work_hours' => $workHours,
+            'notes' => ! empty($validated['notes']) ? trim((string) $validated['notes']) : $attendance->notes,
+        ]);
+
+        if ($request->boolean('create_logbook') && ! empty(trim((string) ($validated['activity_summary'] ?? '')))) {
+            $weekNumber = 1;
+            if ($registration->start_date) {
+                $days = (int) $registration->start_date->copy()->startOfDay()->diffInDays($checkOutAt->copy()->startOfDay(), false);
+                $weekNumber = $days < 0 ? 1 : min(52, (int) floor($days / 7) + 1);
+            }
+
+            MbkmLogbook::create([
+                'mbkm_registration_id' => $registration->id,
+                'student_id' => $user->id,
+                'log_date' => $today,
+                'start_time' => $attendance->check_in_at->format('H:i'),
+                'end_time' => $checkOutAt->format('H:i'),
+                'week_number' => $weekNumber,
+                'hours' => max(0.25, min(24, $workHours)),
+                'activity_summary' => trim((string) $validated['activity_summary']),
+                'status' => MbkmLogbook::STATUS_PENDING,
+                'supervisor1_status' => MbkmLogbook::STATUS_PENDING,
+                'supervisor2_status' => MbkmLogbook::STATUS_PENDING,
+            ]);
+        }
+
+        return back()->with('success', 'Absen pulang berhasil dicatat.');
+    }
+
+    public function verify(Request $request, MbkmAttendance $attendance): RedirectResponse
+    {
+        $user = Auth::user();
+        $registration = $attendance->registration;
+        $isAllowed = $user && (
+            in_array($user->role, ['admin', 'kaprodi'], true)
+            || (int) $registration->supervisor_id === (int) $user->id
+            || (int) $registration->supervisor2_id === (int) $user->id
+            || (int) $registration->mitra_user_id === (int) $user->id
+        );
+
+        if (! $isAllowed) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'verification_status' => ['required', Rule::in([
+                MbkmAttendance::VERIFICATION_APPROVED,
+                MbkmAttendance::VERIFICATION_REJECTED,
+            ])],
+            'verification_notes' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $attendance->update([
+            'verification_status' => $validated['verification_status'],
+            'verification_notes' => isset($validated['verification_notes']) ? trim((string) $validated['verification_notes']) : null,
+            'verified_by' => $user->id,
+            'verified_at' => now(),
+        ]);
+
+        return back()->with('success', 'Status verifikasi absensi berhasil diperbarui.');
+    }
+
+    public function updateAttendanceMode(Request $request, MbkmRegistration $registration): RedirectResponse
+    {
+        $user = Auth::user();
+        if (! $user || ! in_array($user->role, ['admin', 'kaprodi'], true)) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'attendance_mode' => ['required', Rule::in(['auto', 'geofence', 'flexible'])],
+        ]);
+
+        $registration->update(['attendance_mode' => $validated['attendance_mode']]);
+
+        return back()->with('success', 'Mode absensi peserta berhasil diperbarui.');
+    }
+
+    public function printAttendancePdf(MbkmRegistration $registration)
+    {
+        $user = Auth::user();
+        $isAllowed = $user && (
+            in_array($user->role, ['admin', 'kaprodi'], true)
+            || (int) $registration->student_id === (int) $user->id
+            || (int) $registration->supervisor_id === (int) $user->id
+            || (int) $registration->supervisor2_id === (int) $user->id
+            || (int) $registration->mitra_user_id === (int) $user->id
+        );
+
+        if (! $isAllowed) {
+            abort(403);
+        }
+
+        $registration->load([
+            'academicPeriod',
+            'student:id,name,identifier,study_program,entry_year',
+            'supervisor:id,name,identifier',
+            'supervisor2:id,name,identifier,role',
+            'mitraUser:id,name,identifier',
+            'partner',
+            'attendances' => fn ($q) => $q->orderBy('attendance_date')->orderBy('id'),
+        ]);
+
+        $kopAssets = $this->resolveKopAssets();
+        $pdf = Pdf::loadView('mbkm.pdf_attendance', [
+            'registration' => $registration,
+            'kopBase64' => $kopAssets['kopBase64'],
+            'logoBase64' => $kopAssets['logoBase64'],
+        ])->setPaper('a4', 'portrait');
+
+        $npm = preg_replace('/[^a-zA-Z0-9_-]/', '', (string) ($registration->student?->identifier ?? 'mahasiswa'));
+
+        return $pdf->stream("daftar-hadir-mbkm-{$npm}.pdf");
+    }
+
+    private function storeBase64Photo(?string $dataUri, string $directory): ?string
+    {
+        if (! $dataUri || ! str_starts_with($dataUri, 'data:image/')) {
+            return null;
+        }
+
+        if (! preg_match('/^data:image\/(jpeg|jpg|png|webp);base64,(.+)$/i', $dataUri, $matches)) {
+            return null;
+        }
+
+        $binary = base64_decode($matches[2], true);
+        if ($binary === false || strlen($binary) > 2 * 1024 * 1024) {
+            return null;
+        }
+
+        $ext = strtolower($matches[1]) === 'jpeg' ? 'jpg' : strtolower($matches[1]);
+        $path = $directory . '/' . now()->format('Y/m') . '/' . Str::uuid() . '.' . $ext;
+        Storage::disk('public')->put($path, $binary);
+
+        return $path;
+    }
+
+    private function resolveKopAssets(): array
+    {
+        if (! extension_loaded('gd')) {
+            return [
+                'kopBase64' => null,
+                'logoBase64' => null,
+            ];
+        }
+
+        $kopPath = public_path('images/kop_fasilkom.png');
+        $logoPath = public_path('logo_unsub.png');
+
+        return [
+            'kopBase64' => file_exists($kopPath) ? base64_encode((string) file_get_contents($kopPath)) : null,
+            'logoBase64' => file_exists($logoPath) ? base64_encode((string) file_get_contents($logoPath)) : null,
+        ];
+    }
+}

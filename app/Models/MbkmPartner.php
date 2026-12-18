@@ -21,6 +21,9 @@ class MbkmPartner extends Model
         'category',
         'city',
         'address',
+        'latitude',
+        'longitude',
+        'geofence_radius_m',
         'contact_person',
         'contact_phone',
         'contact_email',
@@ -35,7 +38,15 @@ class MbkmPartner extends Model
         'mou_start_date' => 'date',
         'mou_end_date' => 'date',
         'is_active' => 'boolean',
+        'latitude' => 'float',
+        'longitude' => 'float',
+        'geofence_radius_m' => 'integer',
     ];
+
+    public function hasGeofence(): bool
+    {
+        return $this->latitude !== null && $this->longitude !== null;
+    }
 
     public function registrations()
     {

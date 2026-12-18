@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AcademicPeriod;
 use App\Models\ActivityLog;
+use App\Models\MbkmAttendance;
 use App\Models\MbkmCourseConversion;
 use App\Models\MbkmLogbook;
 use App\Models\MbkmPartner;
@@ -95,6 +96,7 @@ class MbkmController extends Controller
                     'supervisor:id,name,identifier',
                     'supervisor2:id,name,identifier,role',
                     'mitraUser:id,name',
+                    'partner',
                 ])
                 ->withCount('logbooks')
                 ->withSum('logbooks as total_hours', 'hours')
@@ -109,8 +111,22 @@ class MbkmController extends Controller
                 ->orderByDesc('created_at')
                 ->first() ?? (clone $baseStudentQuery)->orderByDesc('created_at')->first();
 
+            $todayAttendance = $primary
+                ? MbkmAttendance::where('mbkm_registration_id', $primary->id)
+                    ->whereDate('attendance_date', now()->toDateString())
+                    ->first()
+                : null;
+            $attendanceSummary = $primary
+                ? [
+                    'present' => MbkmAttendance::where('mbkm_registration_id', $primary->id)->whereIn('status', [MbkmAttendance::STATUS_PRESENT, MbkmAttendance::STATUS_WFH])->count(),
+                    'total' => MbkmAttendance::where('mbkm_registration_id', $primary->id)->count(),
+                ]
+                : ['present' => 0, 'total' => 0];
+
             $dashboardData = [
                 'primary' => $primary,
+                'today_attendance' => $todayAttendance,
+                'attendance_summary' => $attendanceSummary,
                 'approved_logbooks' => $primary
                     ? MbkmLogbook::where('mbkm_registration_id', $primary->id)
                         ->where('status', MbkmLogbook::STATUS_APPROVED)
@@ -220,6 +236,22 @@ class MbkmController extends Controller
                     ->all()
                 : [];
 
+            $todayAttendances = $scopedIds
+                ? MbkmAttendance::whereIn('mbkm_registration_id', $scopedIds)
+                    ->whereDate('attendance_date', now()->toDateString())
+                    ->with(['student:id,name,identifier', 'registration:id,activity_title'])
+                    ->orderByDesc('check_in_at')
+                    ->get()
+                : collect();
+            $pendingAttendances = $scopedIds
+                ? MbkmAttendance::whereIn('mbkm_registration_id', $scopedIds)
+                    ->where('verification_status', MbkmAttendance::VERIFICATION_PENDING)
+                    ->with(['student:id,name,identifier', 'registration:id,activity_title'])
+                    ->orderByDesc('attendance_date')
+                    ->limit(8)
+                    ->get()
+                : collect();
+
             $dashboardData = [
                 'total_hours' => $scopedIds
                     ? (float) MbkmLogbook::whereIn('mbkm_registration_id', $scopedIds)->sum('hours')
@@ -232,6 +264,8 @@ class MbkmController extends Controller
                 'hours_by_registration' => $hoursByRegistration,
                 'pending_by_registration' => $pendingByRegistration,
                 'pending_logbooks_count' => (clone $pendingQuery)->count(),
+                'today_attendances' => $todayAttendances,
+                'pending_attendances' => $pendingAttendances,
                 'pending_logbooks' => (clone $pendingQuery)
                     ->with(['student:id,name,identifier', 'registration:id,activity_title,partner_name'])
                     ->orderByDesc('log_date')
@@ -530,10 +564,12 @@ class MbkmController extends Controller
             'supervisor:id,name,identifier',
             'supervisor2:id,name,identifier,role',
             'mitraUser:id,name,email',
+            'partner',
             'reviewer:id,name',
             'logbooks.reviewer:id,name',
             'logbooks.supervisor1Reviewer:id,name',
             'logbooks.supervisor2Reviewer:id,name',
+            'attendances.verifier:id,name',
             'conversions.approver:id,name',
         ]);
 

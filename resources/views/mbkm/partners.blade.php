@@ -1,4 +1,11 @@
 <x-app-layout>
+    @push('styles')
+        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+        <style>
+            #partnerGeofenceMap { z-index: 10; }
+        </style>
+    @endpush
+
     <x-slot name="header">
         <div class="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
@@ -21,12 +28,19 @@
         modalOpen: false,
         isEdit: false,
         syncing: false,
+        mapQuery: '',
+        mapInstance: null,
+        mapMarker: null,
+        mapCircle: null,
         formAction: '{{ route('mbkm.partners.store') }}',
         form: {
             name: '',
             category: '{{ \App\Models\MbkmPartner::CATEGORIES[0] }}',
             city: '',
             address: '',
+            latitude: '',
+            longitude: '',
+            geofence_radius_m: 200,
             contact_person: '',
             contact_phone: '',
             contact_email: '',
@@ -39,8 +53,10 @@
         openCreate() {
             this.isEdit = false;
             this.formAction = '{{ route('mbkm.partners.store') }}';
-            this.form = { name: '', category: '{{ \App\Models\MbkmPartner::CATEGORIES[0] }}', city: '', address: '', contact_person: '', contact_phone: '', contact_email: '', mou_number: '', mou_start_date: '', mou_end_date: '', is_active: true, notes: '' };
+            this.form = { name: '', category: '{{ \App\Models\MbkmPartner::CATEGORIES[0] }}', city: '', address: '', latitude: '', longitude: '', geofence_radius_m: 200, contact_person: '', contact_phone: '', contact_email: '', mou_number: '', mou_start_date: '', mou_end_date: '', is_active: true, notes: '' };
+            this.mapQuery = '';
             this.modalOpen = true;
+            this.$nextTick(() => this.initMap());
         },
         openEdit(p) {
             this.isEdit = true;
@@ -50,6 +66,9 @@
                 category: p.category || '{{ \App\Models\MbkmPartner::CATEGORIES[0] }}',
                 city: p.city || '',
                 address: p.address || '',
+                latitude: p.latitude !== null && p.latitude !== undefined ? String(p.latitude) : '',
+                longitude: p.longitude !== null && p.longitude !== undefined ? String(p.longitude) : '',
+                geofence_radius_m: p.geofence_radius_m || 200,
                 contact_person: p.contact_person || '',
                 contact_phone: p.contact_phone || '',
                 contact_email: p.contact_email || '',
@@ -59,7 +78,80 @@
                 is_active: !!p.is_active,
                 notes: p.notes || '',
             };
+            this.mapQuery = '';
             this.modalOpen = true;
+            this.$nextTick(() => this.initMap());
+        },
+        initMap() {
+            if (typeof L === 'undefined') return;
+            const lat = parseFloat(this.form.latitude) || -6.5715;
+            const lng = parseFloat(this.form.longitude) || 107.7587;
+            const radius = Math.max(25, parseInt(this.form.geofence_radius_m || 200, 10));
+
+            if (!this.mapInstance) {
+                this.mapInstance = L.map('partnerGeofenceMap').setView([lat, lng], this.form.latitude ? 16 : 13);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '&copy; OpenStreetMap',
+                    maxZoom: 19,
+                }).addTo(this.mapInstance);
+
+                this.mapMarker = L.marker([lat, lng], { draggable: true }).addTo(this.mapInstance);
+                this.mapCircle = L.circle([lat, lng], {
+                    radius: radius,
+                    color: '#ea580c',
+                    fillColor: '#ea580c',
+                    fillOpacity: 0.15,
+                    weight: 2,
+                }).addTo(this.mapInstance);
+
+                this.mapMarker.on('dragend', (e) => {
+                    const pos = e.target.getLatLng();
+                    this.setMapCoords(pos.lat, pos.lng, false);
+                });
+                this.mapInstance.on('click', (e) => {
+                    this.setMapCoords(e.latlng.lat, e.latlng.lng, false);
+                });
+            } else {
+                this.setMapCoords(lat, lng, true);
+            }
+            setTimeout(() => this.mapInstance && this.mapInstance.invalidateSize(), 200);
+        },
+        setMapCoords(lat, lng, pan = true) {
+            this.form.latitude = Number(lat).toFixed(7);
+            this.form.longitude = Number(lng).toFixed(7);
+            const radius = Math.max(25, parseInt(this.form.geofence_radius_m || 200, 10));
+            if (this.mapMarker && this.mapCircle && this.mapInstance) {
+                this.mapMarker.setLatLng([lat, lng]);
+                this.mapCircle.setLatLng([lat, lng]);
+                this.mapCircle.setRadius(radius);
+                if (pan) this.mapInstance.setView([lat, lng], 16);
+            }
+        },
+        syncRadius() {
+            const radius = Math.max(25, parseInt(this.form.geofence_radius_m || 200, 10));
+            if (this.mapCircle) this.mapCircle.setRadius(radius);
+        },
+        async searchLocation() {
+            const q = (this.mapQuery || '').trim();
+            if (!q) return;
+            const coordMatch = q.match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/);
+            if (coordMatch) {
+                this.setMapCoords(parseFloat(coordMatch[1]), parseFloat(coordMatch[2]), true);
+                return;
+            }
+            try {
+                const res = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(q));
+                const data = await res.json();
+                if (Array.isArray(data) && data.length > 0) {
+                    this.setMapCoords(parseFloat(data[0].lat), parseFloat(data[0].lon), true);
+                }
+            } catch (e) {}
+        },
+        useCurrentLocation() {
+            if (!navigator.geolocation) return;
+            navigator.geolocation.getCurrentPosition((pos) => {
+                this.setMapCoords(pos.coords.latitude, pos.coords.longitude, true);
+            });
         }
     }">
         @if(session('success'))
@@ -169,6 +261,9 @@
                                     'category' => $p->category,
                                     'city' => $p->city,
                                     'address' => $p->address,
+                                    'latitude' => $p->latitude,
+                                    'longitude' => $p->longitude,
+                                    'geofence_radius_m' => $p->geofence_radius_m ?? 200,
                                     'contact_person' => $p->contact_person,
                                     'contact_phone' => $p->contact_phone,
                                     'contact_email' => $p->contact_email,
@@ -182,7 +277,14 @@
                             <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
                                 <td class="px-5 py-3.5">
                                     <div class="font-bold text-slate-800 dark:text-slate-100">{{ $p->name }}</div>
-                                    <div class="text-[11px] text-slate-500 dark:text-slate-400">{{ $p->category }}</div>
+                                    <div class="text-[11px] text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-1.5 mt-0.5">
+                                        <span>{{ $p->category }}</span>
+                                        @if($p->hasGeofence())
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60">
+                                                Geofence {{ $p->geofence_radius_m ?? 200 }} m
+                                            </span>
+                                        @endif
+                                    </div>
                                 </td>
                                 <td class="px-4 py-3.5">
                                     <div class="text-slate-700 dark:text-slate-200">{{ $p->city ?: '-' }}</div>
@@ -273,6 +375,48 @@
                             </div>
                         </div>
                     </div>
+
+                    {{-- Peta Lokasi & Geofence Absensi --}}
+                    <div class="p-4 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h4 class="text-xs font-bold text-slate-800 dark:text-slate-100">Titik Lokasi &amp; Radius Absensi (Geofence)</h4>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400">Klik atau geser pin di peta, cari nama instansi, atau tempel koordinat Google Maps.</p>
+                            </div>
+                            <button type="button" @click="useCurrentLocation()" class="h-8 px-3 rounded-lg bg-white hover:bg-slate-100 dark:bg-slate-900 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold cursor-pointer">
+                                Lokasi Saat Ini
+                            </button>
+                        </div>
+
+                        <div class="flex flex-wrap gap-2">
+                            <input type="text" x-model="mapQuery" @keydown.enter.prevent="searchLocation()"
+                                   placeholder="Cari instansi/alamat atau tempel koordinat (-6.5715, 107.7587)..."
+                                   class="flex-1 min-w-[200px] h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3">
+                            <button type="button" @click="searchLocation()" class="h-9 px-3.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold cursor-pointer">
+                                Cari di Peta
+                            </button>
+                        </div>
+
+                        <div id="partnerGeofenceMap" class="w-full h-56 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden bg-slate-100"></div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-semibold mb-1">Latitude</label>
+                                <input type="text" name="latitude" x-model="form.latitude" placeholder="-6.5715000"
+                                       class="w-full h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono px-3">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold mb-1">Longitude</label>
+                                <input type="text" name="longitude" x-model="form.longitude" placeholder="107.7587000"
+                                       class="w-full h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono px-3">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold mb-1">Radius Absensi (meter)</label>
+                                <input type="number" name="geofence_radius_m" min="25" max="5000" x-model="form.geofence_radius_m" @input="syncRadius()"
+                                       class="w-full h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold tabular-nums px-3">
+                            </div>
+                        </div>
+                    </div>
                     <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
                         <input type="checkbox" name="is_active" value="1" x-model="form.is_active" class="rounded border-slate-300 text-orange-600 focus:ring-orange-500">
                         <span>Mitra Aktif (dapat dipilih mahasiswa)</span>
@@ -285,4 +429,7 @@
             </div>
         </div>
     </div>
+    @push('scripts')
+        <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    @endpush
 </x-app-layout>

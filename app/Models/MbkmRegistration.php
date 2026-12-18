@@ -28,6 +28,12 @@ class MbkmRegistration extends Model
         'penyelesaian_ti' => 'Penyelesaian masalah berbasis Teknologi Informasi',
     ];
 
+    public const FLEXIBLE_ATTENDANCE_PROGRAMS = [
+        'studi_independen',
+        'wirausaha',
+        'riset',
+    ];
+
     protected $fillable = [
         'academic_period_id',
         'student_id',
@@ -36,6 +42,7 @@ class MbkmRegistration extends Model
         'mitra_user_id',
         'mbkm_partner_id',
         'program_type',
+        'attendance_mode',
         'partner_name',
         'partner_location',
         'partner_mentor_name',
@@ -125,6 +132,11 @@ class MbkmRegistration extends Model
         return $this->hasMany(MbkmLogbook::class, 'mbkm_registration_id')->orderByDesc('log_date')->orderByDesc('id');
     }
 
+    public function attendances()
+    {
+        return $this->hasMany(MbkmAttendance::class, 'mbkm_registration_id')->orderByDesc('attendance_date')->orderByDesc('id');
+    }
+
     public function conversions()
     {
         return $this->hasMany(MbkmCourseConversion::class, 'mbkm_registration_id')->orderBy('course_code');
@@ -182,6 +194,22 @@ class MbkmRegistration extends Model
     public function isSupervisor2Mitra(): bool
     {
         return (bool) $this->mitra_user_id || $this->supervisor2?->role === 'mitra';
+    }
+
+    public function effectiveAttendanceMode(): string
+    {
+        if (in_array($this->attendance_mode, ['geofence', 'flexible'], true)) {
+            return $this->attendance_mode;
+        }
+
+        return in_array($this->program_type, self::FLEXIBLE_ATTENDANCE_PROGRAMS, true)
+            ? 'flexible'
+            : 'geofence';
+    }
+
+    public function usesGeofenceAttendance(): bool
+    {
+        return $this->effectiveAttendanceMode() === 'geofence';
     }
 
     public static function scoreToGrade(float $score): string
