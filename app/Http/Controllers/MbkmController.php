@@ -441,6 +441,9 @@ class MbkmController extends Controller
         $secondSupervisors = $isManager
             ? User::whereIn('role', ['dosen', 'kaprodi', 'mitra'])->where('is_active', true)->orderBy('role')->orderBy('name')->get(['id', 'name', 'identifier', 'role'])
             : collect();
+        $partners = $isManager
+            ? MbkmPartner::orderBy('name')->get(['id', 'name', 'city', 'latitude', 'longitude', 'geofence_radius_m'])
+            : collect();
 
         return view('mbkm.students', compact(
             'user',
@@ -452,7 +455,8 @@ class MbkmController extends Controller
             'registrations',
             'hasActiveSemesterRegistration',
             'supervisors',
-            'secondSupervisors'
+            'secondSupervisors',
+            'partners'
         ));
     }
 
@@ -673,6 +677,7 @@ class MbkmController extends Controller
             'academic_period_id' => ['required', 'integer', 'exists:academic_periods,id'],
             'program_type' => ['required', 'string', Rule::in($programCodes)],
             'activity_title' => ['required', 'string', 'max:255'],
+            'mbkm_partner_id' => ['nullable', 'integer', 'exists:mbkm_partners,id'],
             'partner_name' => ['required', 'string', 'max:200'],
             'partner_location' => ['nullable', 'string', 'max:255'],
             'start_date' => ['required', 'date'],
@@ -696,6 +701,7 @@ class MbkmController extends Controller
             'academic_period_id' => (int) $validated['academic_period_id'],
             'program_type' => $validated['program_type'],
             'activity_title' => trim($validated['activity_title']),
+            'mbkm_partner_id' => $validated['mbkm_partner_id'] ?? null,
             'partner_name' => trim($validated['partner_name']),
             'partner_location' => isset($validated['partner_location']) ? trim($validated['partner_location']) : null,
             'start_date' => $validated['start_date'],
