@@ -97,64 +97,217 @@
         @php
             $usesGeofence = $primary->usesGeofenceAttendance();
             $hasPartnerCoords = $primary->partner && $primary->partner->hasGeofence();
+            $showAttendanceMap = !$todayAttendance || ($todayAttendance->check_in_at && !$todayAttendance->check_out_at);
         @endphp
+        @push('styles')
+            <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+            <style>
+                #mbkmAttendanceMap { z-index: 10; }
+            </style>
+        @endpush
+        @push('scripts')
+            <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+        @endpush
+        <script>
+            window.mbkmAttendanceWidget = function () {
+                const cfg = {
+                    usesGeofence: @json((bool) $usesGeofence),
+                    hasPartnerCoords: @json((bool) $hasPartnerCoords),
+                    partnerName: @json($primary->partner?->name ?? $primary->partner_name ?? 'Lokasi Mitra'),
+                    partnerLat: @json($hasPartnerCoords ? (float) $primary->partner->latitude : null),
+                    partnerLng: @json($hasPartnerCoords ? (float) $primary->partner->longitude : null),
+                    partnerRadius: @json($hasPartnerCoords ? (int) ($primary->partner->geofence_radius_m ?? 200) : 200),
+                    showMap: @json((bool) $showAttendanceMap),
+                };
+
+                return {
+                    status: 'present',
+                    lat: '',
+                    lng: '',
+                    accuracy: null,
+                    distanceMeters: null,
+                    partnerRadius: cfg.partnerRadius,
+                    gpsStatus: 'Mengambil lokasi GPS...',
+                    gpsLoading: false,
+                    photoData: '',
+                    photoPreview: '',
+                    createLogbook: true,
+                    mapInstance: null,
+                    userMarker: null,
+                    userAccuracyCircle: null,
+                    partnerMarker: null,
+                    partnerCircle: null,
+                    mapRetryCount: 0,
+                    init() {
+                        this.fetchGps();
+                        if (cfg.showMap) {
+                            this.$nextTick(() => this.initMap());
+                        }
+                    },
+                    initMap() {
+                        if (!cfg.showMap) return;
+                        const mapEl = document.getElementById('mbkmAttendanceMap');
+                        if (!mapEl) return;
+
+                        if (typeof L === 'undefined') {
+                            if (this.mapRetryCount < 25) {
+                                this.mapRetryCount++;
+                                setTimeout(() => this.initMap(), 150);
+                            }
+                            return;
+                        }
+
+                        if (!this.mapInstance) {
+                            const centerLat = cfg.hasPartnerCoords ? cfg.partnerLat : -6.5715;
+                            const centerLng = cfg.hasPartnerCoords ? cfg.partnerLng : 107.7587;
+                            this.mapInstance = L.map('mbkmAttendanceMap').setView([centerLat, centerLng], cfg.hasPartnerCoords ? 16 : 13);
+
+                            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                                attribution: '&copy; OpenStreetMap',
+                                maxZoom: 19,
+                            }).addTo(this.mapInstance);
+
+                            if (cfg.hasPartnerCoords) {
+                                this.partnerMarker = L.marker([cfg.partnerLat, cfg.partnerLng])
+                                    .addTo(this.mapInstance)
+                                    .bindPopup(cfg.partnerName);
+                                this.partnerCircle = L.circle([cfg.partnerLat, cfg.partnerLng], {
+                                    radius: cfg.partnerRadius,
+                                    color: '#ea580c',
+                                    fillColor: '#ea580c',
+                                    fillOpacity: 0.15,
+                                    weight: 2,
+                                }).addTo(this.mapInstance);
+                            }
+
+                            setTimeout(() => {
+                                if (this.mapInstance) this.mapInstance.invalidateSize();
+                            }, 150);
+                        }
+
+                        if (this.lat && this.lng) {
+                            this.updateUserOnMap();
+                        }
+                    },
+                    calcDistance(lat1, lon1, lat2, lon2) {
+                        const toRad = (deg) => (deg * Math.PI) / 180;
+                        const R = 6371000;
+                        const dLat = toRad(lat2 - lat1);
+                        const dLon = toRad(lon2 - lon1);
+                        const a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+                            + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2))
+                            * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+                        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+                        return Math.round(R * c);
+                    },
+                    updateUserOnMap() {
+                        const uLat = parseFloat(this.lat);
+                        const uLng = parseFloat(this.lng);
+                        if (Number.isNaN(uLat) || Number.isNaN(uLng)) return;
+
+                        if (cfg.hasPartnerCoords) {
+                            this.distanceMeters = this.calcDistance(uLat, uLng, cfg.partnerLat, cfg.partnerLng);
+                        }
+
+                        if (!this.mapInstance) {
+                            this.initMap();
+                            if (!this.mapInstance) return;
+                        }
+
+                        if (this.userMarker) {
+                            this.userMarker.setLatLng([uLat, uLng]);
+                        } else {
+                            this.userMarker = L.circleMarker([uLat, uLng], {
+                                radius: 8,
+                                color: '#ffffff',
+                                weight: 2.5,
+                                fillColor: '#2563eb',
+                                fillOpacity: 1,
+                            }).addTo(this.mapInstance).bindPopup('Posisi GPS Anda');
+                        }
+
+                        if (this.accuracy) {
+                            const accRadius = Math.min(this.accuracy, 500);
+                            if (this.userAccuracyCircle) {
+                                this.userAccuracyCircle.setLatLng([uLat, uLng]).setRadius(accRadius);
+                            } else {
+                                this.userAccuracyCircle = L.circle([uLat, uLng], {
+                                    radius: accRadius,
+                                    color: '#3b82f6',
+                                    fillColor: '#3b82f6',
+                                    fillOpacity: 0.12,
+                                    weight: 1,
+                                }).addTo(this.mapInstance);
+                            }
+                        }
+
+                        this.fitMapView();
+                    },
+                    fitMapView() {
+                        if (!this.mapInstance) return;
+                        const uLat = parseFloat(this.lat);
+                        const uLng = parseFloat(this.lng);
+                        const hasUser = !Number.isNaN(uLat) && !Number.isNaN(uLng) && !!this.userMarker;
+
+                        if (hasUser && cfg.hasPartnerCoords) {
+                            const bounds = L.latLngBounds([[uLat, uLng], [cfg.partnerLat, cfg.partnerLng]]);
+                            this.mapInstance.fitBounds(bounds, { padding: [36, 36], maxZoom: 17 });
+                        } else if (hasUser) {
+                            this.mapInstance.setView([uLat, uLng], 16);
+                        } else if (cfg.hasPartnerCoords) {
+                            this.mapInstance.setView([cfg.partnerLat, cfg.partnerLng], 16);
+                        }
+                    },
+                    fetchGps() {
+                        if (!navigator.geolocation) {
+                            this.gpsStatus = 'Browser tidak mendukung GPS.';
+                            return;
+                        }
+                        this.gpsLoading = true;
+                        this.gpsStatus = 'Mendeteksi koordinat GPS...';
+                        navigator.geolocation.getCurrentPosition(
+                            (pos) => {
+                                this.lat = pos.coords.latitude.toFixed(7);
+                                this.lng = pos.coords.longitude.toFixed(7);
+                                this.accuracy = pos.coords.accuracy || null;
+                                this.gpsStatus = 'GPS siap (' + this.lat + ', ' + this.lng + ')';
+                                this.gpsLoading = false;
+                                this.updateUserOnMap();
+                            },
+                            () => {
+                                this.gpsStatus = 'Izin lokasi ditolak / GPS tidak aktif.';
+                                this.gpsLoading = false;
+                            },
+                            { enableHighAccuracy: true, timeout: 10000 }
+                        );
+                    },
+                    compressPhoto(e) {
+                        const file = e.target.files[0];
+                        if (!file) return;
+                        const reader = new FileReader();
+                        reader.onload = (ev) => {
+                            const img = new Image();
+                            img.onload = () => {
+                                const maxW = 720;
+                                const scale = img.width > maxW ? (maxW / img.width) : 1;
+                                const canvas = document.createElement('canvas');
+                                canvas.width = Math.round(img.width * scale);
+                                canvas.height = Math.round(img.height * scale);
+                                const ctx = canvas.getContext('2d');
+                                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                                const compressed = canvas.toDataURL('image/jpeg', 0.72);
+                                this.photoData = compressed;
+                                this.photoPreview = compressed;
+                            };
+                            img.src = ev.target.result;
+                        };
+                        reader.readAsDataURL(file);
+                    },
+                };
+            };
+        </script>
         <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4"
-                 x-data="{
-                     status: 'present',
-                     lat: '',
-                     lng: '',
-                     gpsStatus: 'Mengambil lokasi GPS...',
-                     gpsLoading: false,
-                     photoData: '',
-                     photoPreview: '',
-                     createLogbook: true,
-                     init() {
-                         this.fetchGps();
-                     },
-                     fetchGps() {
-                         if (!navigator.geolocation) {
-                             this.gpsStatus = 'Browser tidak mendukung GPS.';
-                             return;
-                         }
-                         this.gpsLoading = true;
-                         this.gpsStatus = 'Mendeteksi koordinat GPS...';
-                         navigator.geolocation.getCurrentPosition(
-                             (pos) => {
-                                 this.lat = pos.coords.latitude.toFixed(7);
-                                 this.lng = pos.coords.longitude.toFixed(7);
-                                 this.gpsStatus = 'GPS siap (' + this.lat + ', ' + this.lng + ')';
-                                 this.gpsLoading = false;
-                             },
-                             () => {
-                                 this.gpsStatus = 'Izin lokasi ditolak / GPS tidak aktif.';
-                                 this.gpsLoading = false;
-                             },
-                             { enableHighAccuracy: true, timeout: 10000 }
-                         );
-                     },
-                     compressPhoto(e) {
-                         const file = e.target.files[0];
-                         if (!file) return;
-                         const reader = new FileReader();
-                         reader.onload = (ev) => {
-                             const img = new Image();
-                             img.onload = () => {
-                                 const maxW = 720;
-                                 const scale = img.width > maxW ? (maxW / img.width) : 1;
-                                 const canvas = document.createElement('canvas');
-                                 canvas.width = Math.round(img.width * scale);
-                                 canvas.height = Math.round(img.height * scale);
-                                 const ctx = canvas.getContext('2d');
-                                 ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                                 const compressed = canvas.toDataURL('image/jpeg', 0.72);
-                                 this.photoData = compressed;
-                                 this.photoPreview = compressed;
-                             };
-                             img.src = ev.target.result;
-                         };
-                         reader.readAsDataURL(file);
-                     }
-                 }">
+                 x-data="window.mbkmAttendanceWidget()">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
                 <div>
                     <div class="flex flex-wrap items-center gap-2">
@@ -174,6 +327,42 @@
                     <span>Cetak Daftar Hadir (PDF)</span>
                 </a>
             </div>
+
+            @if($showAttendanceMap)
+                <div class="rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden bg-slate-50/60 dark:bg-slate-800/40">
+                    <div class="px-3 py-2 border-b border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                        <div class="flex flex-wrap items-center gap-3 text-slate-600 dark:text-slate-300">
+                            <span class="inline-flex items-center gap-1.5">
+                                <span class="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block"></span>
+                                <span>Posisi Anda</span>
+                            </span>
+                            @if($hasPartnerCoords)
+                                <span class="inline-flex items-center gap-1.5">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-orange-500 inline-block"></span>
+                                    <span>Area Mitra ({{ $primary->partner->name }}, {{ $primary->partner->geofence_radius_m ?? 200 }} m)</span>
+                                </span>
+                            @endif
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            @if($hasPartnerCoords)
+                                <span x-show="distanceMeters !== null" x-cloak
+                                      :class="distanceMeters <= partnerRadius
+                                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60'
+                                          : 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60'"
+                                      class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border"
+                                      x-text="distanceMeters <= partnerRadius ? ('Dalam Radius (' + distanceMeters + ' m)') : ('Di Luar Radius (' + distanceMeters + ' m)')">
+                                </span>
+                            @endif
+                            <button type="button" @click="fitMapView()"
+                                    class="h-7 px-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold cursor-pointer">
+                                Pusatkan
+                            </button>
+                        </div>
+                    </div>
+                    <div id="mbkmAttendanceMap" class="w-full h-56 sm:h-64"></div>
+                </div>
+            @endif
 
             @if(!$todayAttendance)
                 <form action="{{ route('mbkm.attendance.check-in', $primary) }}" method="POST" enctype="multipart/form-data" class="space-y-4">
