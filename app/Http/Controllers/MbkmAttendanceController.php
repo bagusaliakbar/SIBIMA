@@ -249,6 +249,78 @@ class MbkmAttendanceController extends Controller
         return back()->with('success', 'Catatan absensi berhasil dihapus.');
     }
 
+    public function syncFromLogbooks(MbkmRegistration $registration): RedirectResponse
+    {
+        $user = Auth::user();
+        if (! $user || ! in_array($user->role, ['admin', 'kaprodi'], true)) {
+            abort(403);
+        }
+
+        $logbooks = MbkmLogbook::where('mbkm_registration_id', $registration->id)
+            ->orderBy('log_date')
+            ->orderBy('id')
+            ->get();
+
+        $existingDates = MbkmAttendance::where('mbkm_registration_id', $registration->id)
+            ->pluck('attendance_date')
+            ->map(fn ($date) => \Carbon\Carbon::parse($date)->toDateString())
+            ->flip()
+            ->all();
+
+        $created = 0;
+        $skipped = 0;
+
+        foreach ($logbooks as $logbook) {
+            if (! $logbook->log_date) {
+                $skipped++;
+                continue;
+            }
+
+            $dateStr = \Carbon\Carbon::parse($logbook->log_date)->toDateString();
+            if (isset($existingDates[$dateStr])) {
+                $skipped++;
+                continue;
+            }
+
+            $startTime = ! empty($logbook->start_time) ? substr((string) $logbook->start_time, 0, 5) : '08:00';
+            $checkInAt = \Carbon\Carbon::parse($dateStr . ' ' . $startTime);
+
+            if (! empty($logbook->end_time)) {
+                $endTime = substr((string) $logbook->end_time, 0, 5);
+                $checkOutAt = \Carbon\Carbon::parse($dateStr . ' ' . $endTime);
+                if ($checkOutAt->lessThanOrEqualTo($checkInAt)) {
+                    $checkOutAt = $checkInAt->copy()->addMinutes((int) round(max(0.25, (float) ($logbook->hours ?: 8)) * 60));
+                }
+            } else {
+                $checkOutAt = $checkInAt->copy()->addMinutes((int) round(max(0.25, (float) ($logbook->hours ?: 8)) * 60));
+            }
+
+            $workHours = (float) ($logbook->hours ?: round($checkInAt->diffInMinutes($checkOutAt) / 60, 2));
+            $isApproved = $logbook->status === MbkmLogbook::STATUS_APPROVED;
+
+            MbkmAttendance::create([
+                'mbkm_registration_id' => $registration->id,
+                'student_id' => $registration->student_id,
+                'attendance_date' => $dateStr,
+                'status' => MbkmAttendance::STATUS_PRESENT,
+                'check_in_at' => $checkInAt,
+                'check_out_at' => $checkOutAt,
+                'work_hours' => max(0.25, min(24, $workHours)),
+                'check_in_location_note' => 'Sinkronisasi dari Logbook',
+                'notes' => Str::limit(trim((string) $logbook->activity_summary), 180),
+                'verification_status' => $isApproved ? MbkmAttendance::VERIFICATION_APPROVED : MbkmAttendance::VERIFICATION_PENDING,
+                'verified_by' => $isApproved ? ($logbook->reviewed_by ?? $user->id) : null,
+                'verified_at' => $isApproved ? ($logbook->reviewed_at ?? now()) : null,
+                'verification_notes' => 'Disinkronkan dari Logbook #' . $logbook->id,
+            ]);
+
+            $existingDates[$dateStr] = true;
+            $created++;
+        }
+
+        return back()->with('success', "Sinkronisasi logbook ke absensi selesai: {$created} absensi dibuat, {$skipped} dilewati (sudah ada/tidak valid).");
+    }
+
     public function updateAttendanceMode(Request $request, MbkmRegistration $registration): RedirectResponse
     {
         $user = Auth::user();

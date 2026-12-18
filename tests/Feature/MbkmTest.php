@@ -2218,4 +2218,82 @@ test('mbkm attendance supports geofence for magang, flexible mode for studi inde
         ->assertRedirect();
 
     $this->assertDatabaseMissing('mbkm_attendances', ['id' => $siAtt->id]);
+
+    // 5. Kaprodi can sync existing logbooks to attendance idempotently (Option 1)
+    MbkmLogbook::create([
+        'mbkm_registration_id' => $magangReg->id,
+        'student_id' => $magangStudent->id,
+        'log_date' => '2026-10-05',
+        'start_time' => '08:00',
+        'end_time' => '16:00',
+        'week_number' => 1,
+        'hours' => 8,
+        'activity_summary' => 'Membuat rancangan antarmuka modul layanan publik',
+        'status' => MbkmLogbook::STATUS_APPROVED,
+        'reviewed_by' => $kaprodi->id,
+        'reviewed_at' => now(),
+    ]);
+
+    $this->actingAs($magangStudent)
+        ->post(route('mbkm.attendance.sync-logbooks', $magangReg))
+        ->assertForbidden();
+
+    $this->actingAs($kaprodi)
+        ->post(route('mbkm.attendance.sync-logbooks', $magangReg))
+        ->assertRedirect();
+
+    $this->assertDatabaseHas('mbkm_attendances', [
+        'mbkm_registration_id' => $magangReg->id,
+        'attendance_date' => '2026-10-05 00:00:00',
+        'check_in_location_note' => 'Sinkronisasi dari Logbook',
+        'verification_status' => \App\Models\MbkmAttendance::VERIFICATION_APPROVED,
+    ]);
+
+    // Running sync a second time must not duplicate
+    $countBefore = \App\Models\MbkmAttendance::where('mbkm_registration_id', $magangReg->id)->count();
+    $this->actingAs($kaprodi)
+        ->post(route('mbkm.attendance.sync-logbooks', $magangReg))
+        ->assertRedirect();
+    expect(\App\Models\MbkmAttendance::where('mbkm_registration_id', $magangReg->id)->count())->toBe($countBefore);
+
+    // 6. Mahasiswa must check-in before submitting today's logbook (Option 2)
+    $today = now()->toDateString();
+    $this->actingAs($siStudent)
+        ->post(route('mbkm.logbooks.store', $siReg), [
+            'log_date' => $today,
+            'start_time' => '08:00',
+            'end_time' => '12:00',
+            'activity_summary' => 'Mencoba isi logbook hari ini tanpa absen masuk',
+        ])
+        ->assertRedirect(route('mbkm.registrations.show', $siReg))
+        ->assertSessionHas('error');
+
+    $this->assertDatabaseMissing('mbkm_logbooks', [
+        'mbkm_registration_id' => $siReg->id,
+        'activity_summary' => 'Mencoba isi logbook hari ini tanpa absen masuk',
+    ]);
+
+    // After check-in today, submitting today's logbook succeeds
+    $this->actingAs($siStudent)
+        ->post(route('mbkm.attendance.check-in', $siReg), [
+            'status' => \App\Models\MbkmAttendance::STATUS_PRESENT,
+            'latitude' => -6.2000000,
+            'longitude' => 106.8000000,
+        ])
+        ->assertRedirect();
+
+    $this->actingAs($siStudent)
+        ->post(route('mbkm.logbooks.store', $siReg), [
+            'log_date' => $today,
+            'start_time' => '08:00',
+            'end_time' => '12:00',
+            'activity_summary' => 'Logbook hari ini setelah absen masuk berhasil',
+        ])
+        ->assertRedirect(route('mbkm.registrations.show', $siReg))
+        ->assertSessionHas('success');
+
+    $this->assertDatabaseHas('mbkm_logbooks', [
+        'mbkm_registration_id' => $siReg->id,
+        'activity_summary' => 'Logbook hari ini setelah absen masuk berhasil',
+    ]);
 });

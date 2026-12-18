@@ -359,6 +359,23 @@
                         <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Tambah Catatan Logbook Kegiatan</h2>
                         <span class="text-[11px] text-slate-500 dark:text-slate-400">Durasi jam terhitung otomatis dari Jam Mulai &amp; Jam Selesai.</span>
                     </div>
+                    @php
+                        $hasTodayAttendance = $registration->attendances->contains(function ($att) {
+                            return $att->attendance_date && $att->attendance_date->isToday()
+                                && in_array($att->status, [\App\Models\MbkmAttendance::STATUS_PRESENT, \App\Models\MbkmAttendance::STATUS_WFH], true);
+                        });
+                    @endphp
+                    @if(! $hasTodayAttendance)
+                        <div class="mb-4 p-3.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60 flex flex-wrap items-center justify-between gap-3 text-xs">
+                            <div class="flex items-start gap-2.5">
+                                <svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86l-7.5 13A1 1 0 003.65 18.5h16.7a1 1 0 00.86-1.5l-7.5-13a1 1 0 00-1.72 0z" /></svg>
+                                <span>Untuk mengisi logbook <strong>hari ini</strong>, Anda wajib melakukan <strong>Absen Masuk</strong> terlebih dahulu. Pengisian logbook untuk tanggal lampau tetap dapat dilakukan.</span>
+                            </div>
+                            <a href="{{ route('mbkm.index') }}" class="h-8 px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-semibold inline-flex items-center shrink-0">
+                                Isi Absensi Sekarang
+                            </a>
+                        </div>
+                    @endif
                     <form action="{{ route('mbkm.logbooks.store', $registration) }}" method="POST" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                         @csrf
                         <div>
@@ -1163,6 +1180,14 @@
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     @if($isManager)
+                        <form action="{{ route('mbkm.attendance.sync-logbooks', $registration) }}" method="POST" class="inline"
+                              onsubmit="return confirm('Tarik riwayat logbook yang belum memiliki absensi ke daftar hadir?')">
+                            @csrf
+                            <button type="submit" class="h-9 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
+                                <svg class="w-4 h-4 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                                <span>Tarik dari Logbook</span>
+                            </button>
+                        </form>
                         <form action="{{ route('mbkm.attendance.mode', $registration) }}" method="POST" class="inline-flex items-center gap-1.5">
                             @csrf
                             <select name="attendance_mode" onchange="this.form.submit()" class="h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold px-3">

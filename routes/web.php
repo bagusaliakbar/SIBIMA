@@ -121,6 +121,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/mbkm/registrations/{registration}/attendance-mode', [App\Http\Controllers\MbkmAttendanceController::class, 'updateAttendanceMode'])->name('mbkm.attendance.mode');
     Route::post('/mbkm/attendances/{attendance}/verify', [App\Http\Controllers\MbkmAttendanceController::class, 'verify'])->name('mbkm.attendance.verify');
     Route::delete('/mbkm/attendances/{attendance}', [App\Http\Controllers\MbkmAttendanceController::class, 'destroy'])->name('mbkm.attendance.destroy');
+    Route::post('/mbkm/registrations/{registration}/attendance/sync-logbooks', [App\Http\Controllers\MbkmAttendanceController::class, 'syncFromLogbooks'])->name('mbkm.attendance.sync-logbooks');
     Route::get('/mbkm/registrations/{registration}/logbook-pdf', [App\Http\Controllers\MbkmController::class, 'printLogbookPdf'])->name('mbkm.registrations.logbook-pdf');
     Route::get('/mbkm/mitra', [App\Http\Controllers\MbkmPhase2Controller::class, 'partners'])->name('mbkm.partners.index');
     Route::post('/mbkm/mitra', [App\Http\Controllers\MbkmPhase2Controller::class, 'storePartner'])->name('mbkm.partners.store');

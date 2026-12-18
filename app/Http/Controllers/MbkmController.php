@@ -760,6 +760,20 @@ class MbkmController extends Controller
             'attachment_file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
         ]);
 
+        $logDate = \Carbon\Carbon::parse($validated['log_date'])->startOfDay();
+        if ($logDate->isToday()) {
+            $hasTodayAttendance = MbkmAttendance::where('mbkm_registration_id', $registration->id)
+                ->whereDate('attendance_date', $logDate->toDateString())
+                ->whereIn('status', [MbkmAttendance::STATUS_PRESENT, MbkmAttendance::STATUS_WFH])
+                ->exists();
+
+            if (! $hasTodayAttendance) {
+                return redirect()->route('mbkm.registrations.show', $registration)
+                    ->withInput()
+                    ->with('error', 'Anda belum melakukan Absen Masuk hari ini. Silakan catat absensi terlebih dahulu di Dashboard MBKM sebelum mengisi logbook hari ini.');
+            }
+        }
+
         $hours = $validated['hours'] ?? 0;
         if (! empty($validated['start_time']) && ! empty($validated['end_time'])) {
             [$sh, $sm] = array_map('intval', explode(':', $validated['start_time']));
