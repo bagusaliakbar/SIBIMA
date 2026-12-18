@@ -1170,9 +1170,13 @@
                 <div>
                     <div class="flex flex-wrap items-center gap-2">
                         <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Riwayat Absensi Peserta MBKM</h2>
-                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {{ $registration->usesGeofenceAttendance() ? 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60' : 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' }}">
-                            {{ $registration->usesGeofenceAttendance() ? 'Mode Lokasi Mitra (Geofence)' : 'Mode Fleksibel (Anywhere)' }}
-                        </span>
+                        @if($user->role !== 'mahasiswa')
+                            @php $usesGeo = $registration->usesGeofenceAttendance(); @endphp
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {{ $usesGeo ? 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60' : 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' }}">
+                                <span class="w-1.5 h-1.5 rounded-full {{ $usesGeo ? 'bg-blue-500' : 'bg-emerald-500' }}"></span>
+                                <span>{{ $usesGeo ? 'Lokasi Mitra (Geofence)' : 'Fleksibel (Anywhere)' }}</span>
+                            </span>
+                        @endif
                     </div>
                     <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                         Total {{ $registration->attendances->count() }} hari tercatat.
