@@ -66,19 +66,6 @@
                 <p class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">{{ $unscoredCount }} peserta menunggu nilai</p>
             </div>
         </div>
-
-        <div class="flex flex-wrap items-center gap-2 pt-0.5">
-            <a href="{{ route('mbkm.seminars.index') }}"
-               class="h-9 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
-                <svg class="w-4 h-4 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                <span>Jadwal Seminar</span>
-            </a>
-            <a href="{{ route('profile.edit') }}"
-               class="h-9 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
-                <svg class="w-4 h-4 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
-                <span>Profil &amp; NIP/NIK</span>
-            </a>
-        </div>
     </div>
 
     {{-- Right: 4 Icon KPI Cards (Sample 1) (7 cols) --}}
