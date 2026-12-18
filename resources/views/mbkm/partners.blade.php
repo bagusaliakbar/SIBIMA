@@ -1,8 +1,20 @@
 <x-app-layout>
     @push('styles')
-        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+        <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="" />
         <style>
             #partnerGeofenceMap { z-index: 10; }
+            .mbkm-partner-pin {
+                width: 24px;
+                height: 24px;
+                border-radius: 9999px;
+                background: #ea580c;
+                border: 3px solid #ffffff;
+                box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                cursor: grab;
+            }
         </style>
     @endpush
 
@@ -34,7 +46,8 @@
                 mapStatus: '',
                 mapInstance: null,
                 mapMarker: null,
-                mapCircle: null,
+                mapLoaded: false,
+                mapRetryCount: 0,
                 formAction: @json(route('mbkm.partners.store')),
                 form: {
                     name: '',
@@ -87,54 +100,107 @@
                     this.modalOpen = true;
                     this.$nextTick(() => setTimeout(() => this.initMap(), 120));
                 },
+                createCircleGeoJSON(centerLng, centerLat, radiusMeters, steps = 64) {
+                    const coords = [];
+                    const earthRadius = 6378137;
+                    const latRad = (centerLat * Math.PI) / 180;
+                    for (let i = 0; i <= steps; i++) {
+                        const angle = (i / steps) * 2 * Math.PI;
+                        const dLat = (radiusMeters * Math.cos(angle)) / earthRadius;
+                        const dLng = (radiusMeters * Math.sin(angle)) / (earthRadius * Math.cos(latRad));
+                        coords.push([centerLng + (dLng * 180) / Math.PI, centerLat + (dLat * 180) / Math.PI]);
+                    }
+                    return {
+                        type: 'Feature',
+                        geometry: { type: 'Polygon', coordinates: [coords] },
+                    };
+                },
+                updateGeofenceSource(lng, lat, radius) {
+                    if (!this.mapInstance || !this.mapLoaded) return;
+                    const geojson = this.createCircleGeoJSON(lng, lat, radius);
+                    const src = this.mapInstance.getSource('partner-geofence');
+                    if (src) {
+                        src.setData(geojson);
+                    } else {
+                        this.mapInstance.addSource('partner-geofence', { type: 'geojson', data: geojson });
+                        this.mapInstance.addLayer({
+                            id: 'partner-geofence-fill',
+                            type: 'fill',
+                            source: 'partner-geofence',
+                            paint: { 'fill-color': '#ea580c', 'fill-opacity': 0.16 },
+                        });
+                        this.mapInstance.addLayer({
+                            id: 'partner-geofence-line',
+                            type: 'line',
+                            source: 'partner-geofence',
+                            paint: { 'line-color': '#ea580c', 'line-width': 2 },
+                        });
+                    }
+                },
                 initMap() {
-                    if (typeof L === 'undefined') return;
+                    if (typeof maplibregl === 'undefined') {
+                        if (this.mapRetryCount < 25) {
+                            this.mapRetryCount++;
+                            setTimeout(() => this.initMap(), 150);
+                        }
+                        return;
+                    }
                     const lat = parseFloat(this.form.latitude) || -6.5715;
                     const lng = parseFloat(this.form.longitude) || 107.7587;
                     const radius = Math.max(25, parseInt(this.form.geofence_radius_m || 200, 10));
 
                     if (!this.mapInstance) {
-                        this.mapInstance = L.map('partnerGeofenceMap').setView([lat, lng], this.form.latitude ? 16 : 13);
-                        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                            attribution: '&copy; OpenStreetMap',
-                            maxZoom: 19,
-                        }).addTo(this.mapInstance);
+                        this.mapInstance = new maplibregl.Map({
+                            container: 'partnerGeofenceMap',
+                            style: 'https://tiles.openfreemap.org/styles/liberty',
+                            center: [lng, lat],
+                            zoom: this.form.latitude ? 16 : 13,
+                        });
+                        this.mapInstance.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'bottom-right');
 
-                        this.mapMarker = L.marker([lat, lng], { draggable: true }).addTo(this.mapInstance);
-                        this.mapCircle = L.circle([lat, lng], {
-                            radius: radius,
-                            color: '#ea580c',
-                            fillColor: '#ea580c',
-                            fillOpacity: 0.15,
-                            weight: 2,
-                        }).addTo(this.mapInstance);
+                        const pinEl = document.createElement('div');
+                        pinEl.className = 'mbkm-partner-pin';
+                        pinEl.innerHTML = '<span style="width:8px;height:8px;border-radius:9999px;background:#ffffff;display:block;"></span>';
+                        this.mapMarker = new maplibregl.Marker({ element: pinEl, draggable: true })
+                            .setLngLat([lng, lat])
+                            .addTo(this.mapInstance);
 
-                        this.mapMarker.on('dragend', (e) => {
-                            const pos = e.target.getLatLng();
+                        this.mapMarker.on('dragend', () => {
+                            const pos = this.mapMarker.getLngLat();
                             this.setMapCoords(pos.lat, pos.lng, false);
                         });
                         this.mapInstance.on('click', (e) => {
-                            this.setMapCoords(e.latlng.lat, e.latlng.lng, false);
+                            this.setMapCoords(e.lngLat.lat, e.lngLat.lng, false);
+                        });
+                        this.mapInstance.on('load', () => {
+                            this.mapLoaded = true;
+                            const curLat = parseFloat(this.form.latitude) || lat;
+                            const curLng = parseFloat(this.form.longitude) || lng;
+                            const curRad = Math.max(25, parseInt(this.form.geofence_radius_m || 200, 10));
+                            this.updateGeofenceSource(curLng, curLat, curRad);
                         });
                     } else {
                         this.setMapCoords(lat, lng, true);
                     }
-                    setTimeout(() => this.mapInstance && this.mapInstance.invalidateSize(), 200);
+                    setTimeout(() => this.mapInstance && this.mapInstance.resize(), 200);
                 },
                 setMapCoords(lat, lng, pan = true) {
                     this.form.latitude = Number(lat).toFixed(7);
                     this.form.longitude = Number(lng).toFixed(7);
                     const radius = Math.max(25, parseInt(this.form.geofence_radius_m || 200, 10));
-                    if (this.mapMarker && this.mapCircle && this.mapInstance) {
-                        this.mapMarker.setLatLng([lat, lng]);
-                        this.mapCircle.setLatLng([lat, lng]);
-                        this.mapCircle.setRadius(radius);
-                        if (pan) this.mapInstance.setView([lat, lng], 16);
+                    if (this.mapMarker && this.mapInstance) {
+                        this.mapMarker.setLngLat([lng, lat]);
+                        this.updateGeofenceSource(lng, lat, radius);
+                        if (pan) {
+                            this.mapInstance.easeTo({ center: [lng, lat], zoom: 16, duration: 500 });
+                        }
                     }
                 },
                 syncRadius() {
+                    const lat = parseFloat(this.form.latitude) || -6.5715;
+                    const lng = parseFloat(this.form.longitude) || 107.7587;
                     const radius = Math.max(25, parseInt(this.form.geofence_radius_m || 200, 10));
-                    if (this.mapCircle) this.mapCircle.setRadius(radius);
+                    this.updateGeofenceSource(lng, lat, radius);
                 },
                 async searchLocation() {
                     const q = (this.mapQuery || '').trim();
@@ -447,6 +513,6 @@
         </div>
     </div>
     @push('scripts')
-        <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+        <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin=""></script>
     @endpush
 </x-app-layout>

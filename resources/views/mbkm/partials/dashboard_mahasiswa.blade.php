@@ -100,13 +100,38 @@
             $showAttendanceMap = !$todayAttendance || ($todayAttendance->check_in_at && !$todayAttendance->check_out_at);
         @endphp
         @push('styles')
-            <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+            <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="" />
             <style>
                 #mbkmAttendanceMap { z-index: 10; }
+                .mbkm-pulse-dot {
+                    width: 16px;
+                    height: 16px;
+                    border-radius: 9999px;
+                    background: #2563eb;
+                    border: 3px solid #ffffff;
+                    box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.55);
+                    animation: mbkmPulseRing 2s infinite;
+                }
+                @keyframes mbkmPulseRing {
+                    0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.55); }
+                    70% { box-shadow: 0 0 0 12px rgba(37, 99, 235, 0); }
+                    100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+                }
+                .mbkm-partner-pin {
+                    width: 24px;
+                    height: 24px;
+                    border-radius: 9999px;
+                    background: #ea580c;
+                    border: 3px solid #ffffff;
+                    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                }
             </style>
         @endpush
         @push('scripts')
-            <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+            <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin=""></script>
         @endpush
         <script>
             window.mbkmAttendanceWidget = function () {
@@ -134,9 +159,10 @@
                     createLogbook: true,
                     mapInstance: null,
                     userMarker: null,
-                    userAccuracyCircle: null,
                     partnerMarker: null,
-                    partnerCircle: null,
+                    mapStyle: 'liberty',
+                    mapPitch: 0,
+                    mapLoaded: false,
                     mapRetryCount: 0,
                     init() {
                         this.fetchGps();
@@ -144,12 +170,47 @@
                             this.$nextTick(() => this.initMap());
                         }
                     },
+                    createCircleGeoJSON(centerLng, centerLat, radiusMeters, steps = 64) {
+                        const coords = [];
+                        const earthRadius = 6378137;
+                        const latRad = (centerLat * Math.PI) / 180;
+                        for (let i = 0; i <= steps; i++) {
+                            const angle = (i / steps) * 2 * Math.PI;
+                            const dLat = (radiusMeters * Math.cos(angle)) / earthRadius;
+                            const dLng = (radiusMeters * Math.sin(angle)) / (earthRadius * Math.cos(latRad));
+                            coords.push([centerLng + (dLng * 180) / Math.PI, centerLat + (dLat * 180) / Math.PI]);
+                        }
+                        return {
+                            type: 'Feature',
+                            geometry: { type: 'Polygon', coordinates: [coords] },
+                        };
+                    },
+                    addGeofenceLayers() {
+                        if (!this.mapInstance || !cfg.hasPartnerCoords) return;
+                        if (this.mapInstance.getSource('partner-geofence')) return;
+                        this.mapInstance.addSource('partner-geofence', {
+                            type: 'geojson',
+                            data: this.createCircleGeoJSON(cfg.partnerLng, cfg.partnerLat, cfg.partnerRadius),
+                        });
+                        this.mapInstance.addLayer({
+                            id: 'partner-geofence-fill',
+                            type: 'fill',
+                            source: 'partner-geofence',
+                            paint: { 'fill-color': '#ea580c', 'fill-opacity': 0.16 },
+                        });
+                        this.mapInstance.addLayer({
+                            id: 'partner-geofence-line',
+                            type: 'line',
+                            source: 'partner-geofence',
+                            paint: { 'line-color': '#ea580c', 'line-width': 2 },
+                        });
+                    },
                     initMap() {
                         if (!cfg.showMap) return;
                         const mapEl = document.getElementById('mbkmAttendanceMap');
                         if (!mapEl) return;
 
-                        if (typeof L === 'undefined') {
+                        if (typeof maplibregl === 'undefined') {
                             if (this.mapRetryCount < 25) {
                                 this.mapRetryCount++;
                                 setTimeout(() => this.initMap(), 150);
@@ -160,28 +221,37 @@
                         if (!this.mapInstance) {
                             const centerLat = cfg.hasPartnerCoords ? cfg.partnerLat : -6.5715;
                             const centerLng = cfg.hasPartnerCoords ? cfg.partnerLng : 107.7587;
-                            this.mapInstance = L.map('mbkmAttendanceMap').setView([centerLat, centerLng], cfg.hasPartnerCoords ? 16 : 13);
-
-                            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                                attribution: '&copy; OpenStreetMap',
-                                maxZoom: 19,
-                            }).addTo(this.mapInstance);
+                            this.mapInstance = new maplibregl.Map({
+                                container: 'mbkmAttendanceMap',
+                                style: 'https://tiles.openfreemap.org/styles/' + this.mapStyle,
+                                center: [centerLng, centerLat],
+                                zoom: cfg.hasPartnerCoords ? 16 : 13,
+                                pitch: this.mapPitch,
+                            });
+                            this.mapInstance.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'bottom-right');
 
                             if (cfg.hasPartnerCoords) {
-                                this.partnerMarker = L.marker([cfg.partnerLat, cfg.partnerLng])
-                                    .addTo(this.mapInstance)
-                                    .bindPopup(cfg.partnerName);
-                                this.partnerCircle = L.circle([cfg.partnerLat, cfg.partnerLng], {
-                                    radius: cfg.partnerRadius,
-                                    color: '#ea580c',
-                                    fillColor: '#ea580c',
-                                    fillOpacity: 0.15,
-                                    weight: 2,
-                                }).addTo(this.mapInstance);
+                                const partnerEl = document.createElement('div');
+                                partnerEl.className = 'mbkm-partner-pin';
+                                partnerEl.innerHTML = '<span style="width:8px;height:8px;border-radius:9999px;background:#ffffff;display:block;"></span>';
+                                this.partnerMarker = new maplibregl.Marker({ element: partnerEl })
+                                    .setLngLat([cfg.partnerLng, cfg.partnerLat])
+                                    .setPopup(new maplibregl.Popup({ offset: 18 }).setText(cfg.partnerName))
+                                    .addTo(this.mapInstance);
                             }
 
+                            this.mapInstance.on('load', () => {
+                                this.mapLoaded = true;
+                                this.addGeofenceLayers();
+                                this.fitMapView();
+                            });
+
+                            this.mapInstance.on('style.load', () => {
+                                this.addGeofenceLayers();
+                            });
+
                             setTimeout(() => {
-                                if (this.mapInstance) this.mapInstance.invalidateSize();
+                                if (this.mapInstance) this.mapInstance.resize();
                             }, 150);
                         }
 
@@ -215,33 +285,29 @@
                         }
 
                         if (this.userMarker) {
-                            this.userMarker.setLatLng([uLat, uLng]);
+                            this.userMarker.setLngLat([uLng, uLat]);
                         } else {
-                            this.userMarker = L.circleMarker([uLat, uLng], {
-                                radius: 8,
-                                color: '#ffffff',
-                                weight: 2.5,
-                                fillColor: '#2563eb',
-                                fillOpacity: 1,
-                            }).addTo(this.mapInstance).bindPopup('Posisi GPS Anda');
-                        }
-
-                        if (this.accuracy) {
-                            const accRadius = Math.min(this.accuracy, 500);
-                            if (this.userAccuracyCircle) {
-                                this.userAccuracyCircle.setLatLng([uLat, uLng]).setRadius(accRadius);
-                            } else {
-                                this.userAccuracyCircle = L.circle([uLat, uLng], {
-                                    radius: accRadius,
-                                    color: '#3b82f6',
-                                    fillColor: '#3b82f6',
-                                    fillOpacity: 0.12,
-                                    weight: 1,
-                                }).addTo(this.mapInstance);
-                            }
+                            const userEl = document.createElement('div');
+                            userEl.className = 'mbkm-pulse-dot';
+                            this.userMarker = new maplibregl.Marker({ element: userEl })
+                                .setLngLat([uLng, uLat])
+                                .setPopup(new maplibregl.Popup({ offset: 14 }).setText('Posisi GPS Anda'))
+                                .addTo(this.mapInstance);
                         }
 
                         this.fitMapView();
+                    },
+                    changeMapStyle(style) {
+                        this.mapStyle = style;
+                        if (this.mapInstance) {
+                            this.mapInstance.setStyle('https://tiles.openfreemap.org/styles/' + style);
+                        }
+                    },
+                    toggleMapPitch() {
+                        this.mapPitch = this.mapPitch === 0 ? 50 : 0;
+                        if (this.mapInstance) {
+                            this.mapInstance.easeTo({ pitch: this.mapPitch, duration: 500 });
+                        }
                     },
                     fitMapView() {
                         if (!this.mapInstance) return;
@@ -250,12 +316,14 @@
                         const hasUser = !Number.isNaN(uLat) && !Number.isNaN(uLng) && !!this.userMarker;
 
                         if (hasUser && cfg.hasPartnerCoords) {
-                            const bounds = L.latLngBounds([[uLat, uLng], [cfg.partnerLat, cfg.partnerLng]]);
-                            this.mapInstance.fitBounds(bounds, { padding: [36, 36], maxZoom: 17 });
+                            const bounds = new maplibregl.LngLatBounds();
+                            bounds.extend([uLng, uLat]);
+                            bounds.extend([cfg.partnerLng, cfg.partnerLat]);
+                            this.mapInstance.fitBounds(bounds, { padding: 50, maxZoom: 17, duration: 600 });
                         } else if (hasUser) {
-                            this.mapInstance.setView([uLat, uLng], 16);
+                            this.mapInstance.easeTo({ center: [uLng, uLat], zoom: 16, duration: 600 });
                         } else if (cfg.hasPartnerCoords) {
-                            this.mapInstance.setView([cfg.partnerLat, cfg.partnerLng], 16);
+                            this.mapInstance.easeTo({ center: [cfg.partnerLng, cfg.partnerLat], zoom: 16, duration: 600 });
                         }
                     },
                     fetchGps() {
@@ -346,7 +414,7 @@
                             @endif
                         </div>
 
-                        <div class="flex items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-1.5">
                             @if($hasPartnerCoords)
                                 <span x-show="distanceMeters !== null" x-cloak
                                       :class="distanceMeters <= partnerRadius
@@ -356,6 +424,16 @@
                                       x-text="distanceMeters <= partnerRadius ? ('Dalam Radius (' + distanceMeters + ' m)') : ('Di Luar Radius (' + distanceMeters + ' m)')">
                                 </span>
                             @endif
+                            <select x-model="mapStyle" @change="changeMapStyle($event.target.value)"
+                                    class="h-7 px-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
+                                <option value="liberty">Style: Liberty (3D)</option>
+                                <option value="bright">Style: Bright</option>
+                                <option value="positron">Style: Positron</option>
+                            </select>
+                            <button type="button" @click="toggleMapPitch()"
+                                    class="h-7 px-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold cursor-pointer"
+                                    x-text="mapPitch === 0 ? '3D Tilt' : '2D Datar'">
+                            </button>
                             <button type="button" @click="fitMapView()"
                                     class="h-7 px-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold cursor-pointer">
                                 Pusatkan
