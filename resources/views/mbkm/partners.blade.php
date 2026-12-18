@@ -1,6 +1,6 @@
 <x-app-layout>
     @push('styles')
-        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
         <style>
             #partnerGeofenceMap { z-index: 10; }
         </style>
@@ -29,6 +29,7 @@
         isEdit: false,
         syncing: false,
         mapQuery: '',
+        mapStatus: '',
         mapInstance: null,
         mapMarker: null,
         mapCircle: null,
@@ -55,8 +56,9 @@
             this.formAction = '{{ route('mbkm.partners.store') }}';
             this.form = { name: '', category: '{{ \App\Models\MbkmPartner::CATEGORIES[0] }}', city: '', address: '', latitude: '', longitude: '', geofence_radius_m: 200, contact_person: '', contact_phone: '', contact_email: '', mou_number: '', mou_start_date: '', mou_end_date: '', is_active: true, notes: '' };
             this.mapQuery = '';
+            this.mapStatus = '';
             this.modalOpen = true;
-            this.$nextTick(() => this.initMap());
+            this.$nextTick(() => setTimeout(() => this.initMap(), 120));
         },
         openEdit(p) {
             this.isEdit = true;
@@ -79,8 +81,9 @@
                 notes: p.notes || '',
             };
             this.mapQuery = '';
+            this.mapStatus = '';
             this.modalOpen = true;
-            this.$nextTick(() => this.initMap());
+            this.$nextTick(() => setTimeout(() => this.initMap(), 120));
         },
         initMap() {
             if (typeof L === 'undefined') return;
@@ -134,9 +137,11 @@
         async searchLocation() {
             const q = (this.mapQuery || '').trim();
             if (!q) return;
+            this.mapStatus = 'Mencari lokasi...';
             const coordMatch = q.match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/);
             if (coordMatch) {
                 this.setMapCoords(parseFloat(coordMatch[1]), parseFloat(coordMatch[2]), true);
+                this.mapStatus = 'Koordinat diterapkan ke peta.';
                 return;
             }
             try {
@@ -144,8 +149,13 @@
                 const data = await res.json();
                 if (Array.isArray(data) && data.length > 0) {
                     this.setMapCoords(parseFloat(data[0].lat), parseFloat(data[0].lon), true);
+                    this.mapStatus = 'Ditemukan: ' + (data[0].display_name || q);
+                } else {
+                    this.mapStatus = 'Lokasi tidak ditemukan. Coba tambahkan nama kota (mis. "Bawaslu Subang") atau tempel koordinat Google Maps.';
                 }
-            } catch (e) {}
+            } catch (e) {
+                this.mapStatus = 'Gagal menghubungi layanan pencarian peta.';
+            }
         },
         useCurrentLocation() {
             if (!navigator.geolocation) return;
@@ -396,6 +406,7 @@
                                 Cari di Peta
                             </button>
                         </div>
+                        <p x-show="mapStatus" x-cloak class="text-[11px] text-slate-600 dark:text-slate-300" x-text="mapStatus"></p>
 
                         <div id="partnerGeofenceMap" class="w-full h-56 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden bg-slate-100"></div>
 
@@ -430,6 +441,6 @@
         </div>
     </div>
     @push('scripts')
-        <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+        <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
     @endpush
 </x-app-layout>
