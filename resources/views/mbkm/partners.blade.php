@@ -24,146 +24,152 @@
         </div>
     </x-slot>
 
-    <div class="space-y-6 pb-12" x-data="{
-        modalOpen: false,
-        isEdit: false,
-        syncing: false,
-        mapQuery: '',
-        mapStatus: '',
-        mapInstance: null,
-        mapMarker: null,
-        mapCircle: null,
-        formAction: '{{ route('mbkm.partners.store') }}',
-        form: {
-            name: '',
-            category: '{{ \App\Models\MbkmPartner::CATEGORIES[0] }}',
-            city: '',
-            address: '',
-            latitude: '',
-            longitude: '',
-            geofence_radius_m: 200,
-            contact_person: '',
-            contact_phone: '',
-            contact_email: '',
-            mou_number: '',
-            mou_start_date: '',
-            mou_end_date: '',
-            is_active: true,
-            notes: '',
-        },
-        openCreate() {
-            this.isEdit = false;
-            this.formAction = '{{ route('mbkm.partners.store') }}';
-            this.form = { name: '', category: '{{ \App\Models\MbkmPartner::CATEGORIES[0] }}', city: '', address: '', latitude: '', longitude: '', geofence_radius_m: 200, contact_person: '', contact_phone: '', contact_email: '', mou_number: '', mou_start_date: '', mou_end_date: '', is_active: true, notes: '' };
-            this.mapQuery = '';
-            this.mapStatus = '';
-            this.modalOpen = true;
-            this.$nextTick(() => setTimeout(() => this.initMap(), 120));
-        },
-        openEdit(p) {
-            this.isEdit = true;
-            this.formAction = p.update_url;
-            this.form = {
-                name: p.name || '',
-                category: p.category || '{{ \App\Models\MbkmPartner::CATEGORIES[0] }}',
-                city: p.city || '',
-                address: p.address || '',
-                latitude: p.latitude !== null && p.latitude !== undefined ? String(p.latitude) : '',
-                longitude: p.longitude !== null && p.longitude !== undefined ? String(p.longitude) : '',
-                geofence_radius_m: p.geofence_radius_m || 200,
-                contact_person: p.contact_person || '',
-                contact_phone: p.contact_phone || '',
-                contact_email: p.contact_email || '',
-                mou_number: p.mou_number || '',
-                mou_start_date: p.mou_start_date || '',
-                mou_end_date: p.mou_end_date || '',
-                is_active: !!p.is_active,
-                notes: p.notes || '',
-            };
-            this.mapQuery = '';
-            this.mapStatus = '';
-            this.modalOpen = true;
-            this.$nextTick(() => setTimeout(() => this.initMap(), 120));
-        },
-        initMap() {
-            if (typeof L === 'undefined') return;
-            const lat = parseFloat(this.form.latitude) || -6.5715;
-            const lng = parseFloat(this.form.longitude) || 107.7587;
-            const radius = Math.max(25, parseInt(this.form.geofence_radius_m || 200, 10));
+    <script>
+        window.mbkmPartnersPage = function () {
+            return {
+                modalOpen: false,
+                isEdit: false,
+                syncing: false,
+                mapQuery: '',
+                mapStatus: '',
+                mapInstance: null,
+                mapMarker: null,
+                mapCircle: null,
+                formAction: @js(route('mbkm.partners.store')),
+                form: {
+                    name: '',
+                    category: @js(\App\Models\MbkmPartner::CATEGORIES[0]),
+                    city: '',
+                    address: '',
+                    latitude: '',
+                    longitude: '',
+                    geofence_radius_m: 200,
+                    contact_person: '',
+                    contact_phone: '',
+                    contact_email: '',
+                    mou_number: '',
+                    mou_start_date: '',
+                    mou_end_date: '',
+                    is_active: true,
+                    notes: '',
+                },
+                openCreate() {
+                    this.isEdit = false;
+                    this.formAction = @js(route('mbkm.partners.store'));
+                    this.form = { name: '', category: @js(\App\Models\MbkmPartner::CATEGORIES[0]), city: '', address: '', latitude: '', longitude: '', geofence_radius_m: 200, contact_person: '', contact_phone: '', contact_email: '', mou_number: '', mou_start_date: '', mou_end_date: '', is_active: true, notes: '' };
+                    this.mapQuery = '';
+                    this.mapStatus = '';
+                    this.modalOpen = true;
+                    this.$nextTick(() => setTimeout(() => this.initMap(), 120));
+                },
+                openEdit(p) {
+                    this.isEdit = true;
+                    this.formAction = p.update_url;
+                    this.form = {
+                        name: p.name || '',
+                        category: p.category || @js(\App\Models\MbkmPartner::CATEGORIES[0]),
+                        city: p.city || '',
+                        address: p.address || '',
+                        latitude: p.latitude !== null && p.latitude !== undefined ? String(p.latitude) : '',
+                        longitude: p.longitude !== null && p.longitude !== undefined ? String(p.longitude) : '',
+                        geofence_radius_m: p.geofence_radius_m || 200,
+                        contact_person: p.contact_person || '',
+                        contact_phone: p.contact_phone || '',
+                        contact_email: p.contact_email || '',
+                        mou_number: p.mou_number || '',
+                        mou_start_date: p.mou_start_date || '',
+                        mou_end_date: p.mou_end_date || '',
+                        is_active: !!p.is_active,
+                        notes: p.notes || '',
+                    };
+                    this.mapQuery = '';
+                    this.mapStatus = '';
+                    this.modalOpen = true;
+                    this.$nextTick(() => setTimeout(() => this.initMap(), 120));
+                },
+                initMap() {
+                    if (typeof L === 'undefined') return;
+                    const lat = parseFloat(this.form.latitude) || -6.5715;
+                    const lng = parseFloat(this.form.longitude) || 107.7587;
+                    const radius = Math.max(25, parseInt(this.form.geofence_radius_m || 200, 10));
 
-            if (!this.mapInstance) {
-                this.mapInstance = L.map('partnerGeofenceMap').setView([lat, lng], this.form.latitude ? 16 : 13);
-                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                    attribution: '&copy; OpenStreetMap',
-                    maxZoom: 19,
-                }).addTo(this.mapInstance);
+                    if (!this.mapInstance) {
+                        this.mapInstance = L.map('partnerGeofenceMap').setView([lat, lng], this.form.latitude ? 16 : 13);
+                        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                            attribution: '&copy; OpenStreetMap',
+                            maxZoom: 19,
+                        }).addTo(this.mapInstance);
 
-                this.mapMarker = L.marker([lat, lng], { draggable: true }).addTo(this.mapInstance);
-                this.mapCircle = L.circle([lat, lng], {
-                    radius: radius,
-                    color: '#ea580c',
-                    fillColor: '#ea580c',
-                    fillOpacity: 0.15,
-                    weight: 2,
-                }).addTo(this.mapInstance);
+                        this.mapMarker = L.marker([lat, lng], { draggable: true }).addTo(this.mapInstance);
+                        this.mapCircle = L.circle([lat, lng], {
+                            radius: radius,
+                            color: '#ea580c',
+                            fillColor: '#ea580c',
+                            fillOpacity: 0.15,
+                            weight: 2,
+                        }).addTo(this.mapInstance);
 
-                this.mapMarker.on('dragend', (e) => {
-                    const pos = e.target.getLatLng();
-                    this.setMapCoords(pos.lat, pos.lng, false);
-                });
-                this.mapInstance.on('click', (e) => {
-                    this.setMapCoords(e.latlng.lat, e.latlng.lng, false);
-                });
-            } else {
-                this.setMapCoords(lat, lng, true);
-            }
-            setTimeout(() => this.mapInstance && this.mapInstance.invalidateSize(), 200);
-        },
-        setMapCoords(lat, lng, pan = true) {
-            this.form.latitude = Number(lat).toFixed(7);
-            this.form.longitude = Number(lng).toFixed(7);
-            const radius = Math.max(25, parseInt(this.form.geofence_radius_m || 200, 10));
-            if (this.mapMarker && this.mapCircle && this.mapInstance) {
-                this.mapMarker.setLatLng([lat, lng]);
-                this.mapCircle.setLatLng([lat, lng]);
-                this.mapCircle.setRadius(radius);
-                if (pan) this.mapInstance.setView([lat, lng], 16);
-            }
-        },
-        syncRadius() {
-            const radius = Math.max(25, parseInt(this.form.geofence_radius_m || 200, 10));
-            if (this.mapCircle) this.mapCircle.setRadius(radius);
-        },
-        async searchLocation() {
-            const q = (this.mapQuery || '').trim();
-            if (!q) return;
-            this.mapStatus = 'Mencari lokasi...';
-            const coordMatch = q.match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/);
-            if (coordMatch) {
-                this.setMapCoords(parseFloat(coordMatch[1]), parseFloat(coordMatch[2]), true);
-                this.mapStatus = 'Koordinat diterapkan ke peta.';
-                return;
-            }
-            try {
-                const res = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(q));
-                const data = await res.json();
-                if (Array.isArray(data) && data.length > 0) {
-                    this.setMapCoords(parseFloat(data[0].lat), parseFloat(data[0].lon), true);
-                    this.mapStatus = 'Ditemukan: ' + (data[0].display_name || q);
-                } else {
-                    this.mapStatus = 'Lokasi tidak ditemukan. Coba tambahkan nama kota (mis. "Bawaslu Subang") atau tempel koordinat Google Maps.';
+                        this.mapMarker.on('dragend', (e) => {
+                            const pos = e.target.getLatLng();
+                            this.setMapCoords(pos.lat, pos.lng, false);
+                        });
+                        this.mapInstance.on('click', (e) => {
+                            this.setMapCoords(e.latlng.lat, e.latlng.lng, false);
+                        });
+                    } else {
+                        this.setMapCoords(lat, lng, true);
+                    }
+                    setTimeout(() => this.mapInstance && this.mapInstance.invalidateSize(), 200);
+                },
+                setMapCoords(lat, lng, pan = true) {
+                    this.form.latitude = Number(lat).toFixed(7);
+                    this.form.longitude = Number(lng).toFixed(7);
+                    const radius = Math.max(25, parseInt(this.form.geofence_radius_m || 200, 10));
+                    if (this.mapMarker && this.mapCircle && this.mapInstance) {
+                        this.mapMarker.setLatLng([lat, lng]);
+                        this.mapCircle.setLatLng([lat, lng]);
+                        this.mapCircle.setRadius(radius);
+                        if (pan) this.mapInstance.setView([lat, lng], 16);
+                    }
+                },
+                syncRadius() {
+                    const radius = Math.max(25, parseInt(this.form.geofence_radius_m || 200, 10));
+                    if (this.mapCircle) this.mapCircle.setRadius(radius);
+                },
+                async searchLocation() {
+                    const q = (this.mapQuery || '').trim();
+                    if (!q) return;
+                    this.mapStatus = 'Mencari lokasi...';
+                    const coordMatch = q.match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/);
+                    if (coordMatch) {
+                        this.setMapCoords(parseFloat(coordMatch[1]), parseFloat(coordMatch[2]), true);
+                        this.mapStatus = 'Koordinat diterapkan ke peta.';
+                        return;
+                    }
+                    try {
+                        const res = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(q));
+                        const data = await res.json();
+                        if (Array.isArray(data) && data.length > 0) {
+                            this.setMapCoords(parseFloat(data[0].lat), parseFloat(data[0].lon), true);
+                            this.mapStatus = 'Ditemukan: ' + (data[0].display_name || q);
+                        } else {
+                            this.mapStatus = 'Lokasi tidak ditemukan. Coba tambahkan nama kota (mis. "Bawaslu Subang") atau tempel koordinat Google Maps.';
+                        }
+                    } catch (e) {
+                        this.mapStatus = 'Gagal menghubungi layanan pencarian peta.';
+                    }
+                },
+                useCurrentLocation() {
+                    if (!navigator.geolocation) return;
+                    navigator.geolocation.getCurrentPosition((pos) => {
+                        this.setMapCoords(pos.coords.latitude, pos.coords.longitude, true);
+                    });
                 }
-            } catch (e) {
-                this.mapStatus = 'Gagal menghubungi layanan pencarian peta.';
-            }
-        },
-        useCurrentLocation() {
-            if (!navigator.geolocation) return;
-            navigator.geolocation.getCurrentPosition((pos) => {
-                this.setMapCoords(pos.coords.latitude, pos.coords.longitude, true);
-            });
-        }
-    }">
+            };
+        };
+    </script>
+
+    <div class="space-y-6 pb-12" x-data="mbkmPartnersPage()">
         @if(session('success'))
             <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-xs sm:text-sm font-semibold text-emerald-800 dark:text-emerald-200">
                 {{ session('success') }}
