@@ -34,22 +34,22 @@
     <script>
         window.publicTracerForm = function () {
             return {
-                f8: @js($initialF8),
-                f1201: @js($initialF1201),
-                f1101: @js($initialF1101),
-                f301: @js($initialF301),
-                f1001: @js($initialF1001),
-                f415: @js($hasF415),
-                f905: @js($hasF905),
-                f1613: @js($hasF1613),
-                lookupNim: @js((string) old('nim', '')),
-                formName: @js((string) old('name', '')),
-                formProdi: @js((string) old('study_program', 'Sistem Informasi')),
-                formGradYear: @js((string) old('graduation_year', '')),
+                f8: @json($initialF8),
+                f1201: @json($initialF1201),
+                f1101: @json($initialF1101),
+                f301: @json($initialF301),
+                f1001: @json($initialF1001),
+                f415: @json($hasF415),
+                f905: @json($hasF905),
+                f1613: @json($hasF1613),
+                lookupNim: @json((string) old('nim', '')),
+                formName: @json((string) old('name', '')),
+                formProdi: @json((string) old('study_program', 'Sistem Informasi')),
+                formGradYear: @json((string) old('graduation_year', '')),
                 lookupLoading: false,
                 lookupError: '',
                 lookupResult: null,
-                showForm: @js($errors->any() || old('nim') !== null),
+                showForm: @json($errors->any() || old('nim') !== null),
                 async checkNim() {
                     const cleaned = (this.lookupNim || '').replace(/\s+/g, '').toUpperCase();
                     this.lookupError = '';
@@ -60,7 +60,7 @@
                     this.lookupNim = cleaned;
                     this.lookupLoading = true;
                     try {
-                        const url = @js(route('tracer-study.public.lookup')) + '?nim=' + encodeURIComponent(cleaned);
+                        const url = @json(route('tracer-study.public.lookup')) + '?nim=' + encodeURIComponent(cleaned);
                         const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
                         const data = await res.json();
                         if (!res.ok) {

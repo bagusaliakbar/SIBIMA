@@ -35,10 +35,10 @@
                 mapInstance: null,
                 mapMarker: null,
                 mapCircle: null,
-                formAction: @js(route('mbkm.partners.store')),
+                formAction: @json(route('mbkm.partners.store')),
                 form: {
                     name: '',
-                    category: @js(\App\Models\MbkmPartner::CATEGORIES[0]),
+                    category: @json(\App\Models\MbkmPartner::CATEGORIES[0]),
                     city: '',
                     address: '',
                     latitude: '',
@@ -55,8 +55,8 @@
                 },
                 openCreate() {
                     this.isEdit = false;
-                    this.formAction = @js(route('mbkm.partners.store'));
-                    this.form = { name: '', category: @js(\App\Models\MbkmPartner::CATEGORIES[0]), city: '', address: '', latitude: '', longitude: '', geofence_radius_m: 200, contact_person: '', contact_phone: '', contact_email: '', mou_number: '', mou_start_date: '', mou_end_date: '', is_active: true, notes: '' };
+                    this.formAction = @json(route('mbkm.partners.store'));
+                    this.form = { name: '', category: @json(\App\Models\MbkmPartner::CATEGORIES[0]), city: '', address: '', latitude: '', longitude: '', geofence_radius_m: 200, contact_person: '', contact_phone: '', contact_email: '', mou_number: '', mou_start_date: '', mou_end_date: '', is_active: true, notes: '' };
                     this.mapQuery = '';
                     this.mapStatus = '';
                     this.modalOpen = true;
@@ -67,7 +67,7 @@
                     this.formAction = p.update_url;
                     this.form = {
                         name: p.name || '',
-                        category: p.category || @js(\App\Models\MbkmPartner::CATEGORIES[0]),
+                        category: p.category || @json(\App\Models\MbkmPartner::CATEGORIES[0]),
                         city: p.city || '',
                         address: p.address || '',
                         latitude: p.latitude !== null && p.latitude !== undefined ? String(p.latitude) : '',
