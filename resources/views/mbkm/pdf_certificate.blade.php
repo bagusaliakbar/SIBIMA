@@ -459,25 +459,6 @@
             </tfoot>
         </table>
 
-        <table class="p2-footer">
-            <tr>
-                <td style="width: 60%; font-size: 9.5px; color: #475569; vertical-align: bottom;">
-                    Pembimbing 1 (Dosen Prodi):
-                    <strong>{{ $registration->supervisor?->name ?? 'Belum ditetapkan' }}</strong><br>
-                    Pembimbing 2 (Dosen/Mitra):
-                    <strong>{{ $registration->second_supervisor_name !== '-' ? $registration->second_supervisor_name : 'Belum ditetapkan' }}</strong><br>
-                    Verifikasi Digital: <strong>{{ $verifyUrl }}</strong>
-                </td>
-                <td class="sign-box" style="width: 40%; text-align: right;">
-                    <div style="display: inline-block; text-align: center;">
-                        <div>Subang, {{ now()->locale('id')->translatedFormat('d F Y') }}</div>
-                        <div>Ketua Program Studi Sistem Informasi</div>
-                        <div class="sign-space" style="height: 36px;"></div>
-                        <div class="sign-name">{{ $kaprodiName }}</div>
-                    </div>
-                </td>
-            </tr>
-        </table>
     </div>
 </body>
 
