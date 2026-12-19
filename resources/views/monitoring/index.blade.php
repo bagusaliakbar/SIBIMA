@@ -103,122 +103,131 @@
             </a>
         </div>
 
-        <x-table-card 
-            title="Status Progres Mahasiswa"
-            :footer="$theses->links()">
-            
-            <x-slot name="headerActions">
-                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 w-full">
-                    <!-- Segmented Filter Status Kelulusan (Left) -->
-                    <div class="inline-flex p-1 bg-slate-100 dark:bg-slate-900/80 rounded-xl border border-slate-200/80 dark:border-slate-700/80 text-xs font-bold w-fit">
+        <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+            {{-- Tier 1: Title & Primary Controls (Status Segmented + Export) --}}
+            <div class="px-5 py-4 sm:px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div class="min-w-0">
+                    <h3 class="text-base font-bold text-slate-800 dark:text-slate-100 leading-tight">
+                        Status Progres Mahasiswa
+                    </h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                        Pantau progres bimbingan, dosen pembimbing, dan status ACC seminar/sidang mahasiswa.
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                    <!-- Segmented Filter Status Kelulusan -->
+                    <div class="inline-flex h-10 items-center p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200/80 dark:border-slate-700/80 text-xs font-semibold shrink-0">
                         <a href="{{ route('monitoring.index', array_merge(request()->query(), ['graduation_status' => 'active'])) }}"
-                           class="px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 {{ ($graduationStatus ?? 'active') === 'active' ? 'bg-white dark:bg-slate-800 text-orange-600 dark:text-orange-400 shadow-2xs font-black' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white' }}">
-                            <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+                           class="h-8 px-3 rounded-lg transition-all inline-flex items-center gap-1.5 whitespace-nowrap {{ ($graduationStatus ?? 'active') === 'active' ? 'bg-white dark:bg-slate-900 text-orange-600 dark:text-orange-400 shadow-sm font-bold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white' }}">
+                            <span class="w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0"></span>
                             <span>Belum Lulus</span>
-                            <span class="px-1.5 py-0.5 rounded-full text-[11px] {{ ($graduationStatus ?? 'active') === 'active' ? 'bg-orange-100 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300' : 'bg-slate-200/70 dark:bg-slate-800 text-slate-500' }}">{{ $graduationCounts['active'] ?? 0 }}</span>
+                            <span class="px-1.5 py-0.5 rounded-full text-[11px] tabular-nums {{ ($graduationStatus ?? 'active') === 'active' ? 'bg-orange-100 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300' : 'bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-300' }}">{{ $graduationCounts['active'] ?? 0 }}</span>
                         </a>
                         <a href="{{ route('monitoring.index', array_merge(request()->query(), ['graduation_status' => 'graduated'])) }}"
-                           class="px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 {{ ($graduationStatus ?? 'active') === 'graduated' ? 'bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-2xs font-black' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white' }}">
-                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                           class="h-8 px-3 rounded-lg transition-all inline-flex items-center gap-1.5 whitespace-nowrap {{ ($graduationStatus ?? 'active') === 'graduated' ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm font-bold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white' }}">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
                             <span>Sudah Lulus</span>
-                            <span class="px-1.5 py-0.5 rounded-full text-[11px] {{ ($graduationStatus ?? 'active') === 'graduated' ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300' : 'bg-slate-200/70 dark:bg-slate-800 text-slate-500' }}">{{ $graduationCounts['graduated'] ?? 0 }}</span>
+                            <span class="px-1.5 py-0.5 rounded-full text-[11px] tabular-nums {{ ($graduationStatus ?? 'active') === 'graduated' ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300' : 'bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-300' }}">{{ $graduationCounts['graduated'] ?? 0 }}</span>
                         </a>
                         <a href="{{ route('monitoring.index', array_merge(request()->query(), ['graduation_status' => 'all'])) }}"
-                           class="px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 {{ ($graduationStatus ?? 'active') === 'all' ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-2xs font-black' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white' }}">
+                           class="h-8 px-3 rounded-lg transition-all inline-flex items-center gap-1.5 whitespace-nowrap {{ ($graduationStatus ?? 'active') === 'all' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm font-bold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white' }}">
                             <span>Semua</span>
-                            <span class="px-1.5 py-0.5 rounded-full text-[11px] {{ ($graduationStatus ?? 'active') === 'all' ? 'bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200' : 'bg-slate-200/70 dark:bg-slate-800 text-slate-500' }}">{{ $graduationCounts['all'] ?? 0 }}</span>
+                            <span class="px-1.5 py-0.5 rounded-full text-[11px] tabular-nums {{ ($graduationStatus ?? 'active') === 'all' ? 'bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200' : 'bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-300' }}">{{ $graduationCounts['all'] ?? 0 }}</span>
                         </a>
                     </div>
 
-                    <!-- Right Controls: Search, Dropdown ACC, Reset, Export -->
-                    <div class="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
-                        <!-- Search Input -->
-                        <div class="w-full sm:w-56">
-                            <x-search-input 
-                                name="search" 
-                                :value="$search ?? ''" 
-                                placeholder="Cari mahasiswa, judul..." 
-                                route="monitoring.index"
-                                :params="['pembimbing_id' => $pembimbingId ?? '', 'entry_year' => $entryYear ?? '', 'acc_status' => $accStatus ?? 'all', 'graduation_status' => $graduationStatus ?? 'active']" />
-                        </div>
+                    <!-- Export Data Button -->
+                    <a href="{{ route('monitoring.export', array_merge(request()->query(), [
+                        'type' => 'akademik',
+                        'graduation_status' => $graduationStatus ?? request('graduation_status', 'active'),
+                        'acc_status' => $accStatus ?? request('acc_status', 'all'),
+                        'pembimbing_id' => $pembimbingId ?? request('pembimbing_id', ''),
+                        'entry_year' => $entryYear ?? request('entry_year', ''),
+                        'search' => $search ?? request('search', '')
+                    ])) }}"
+                       class="h-10 inline-flex items-center px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl shadow-sm transition-colors whitespace-nowrap gap-1.5 shrink-0"
+                       title="Export Excel data bimbingan">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                        <span>Export Data ({{ ($graduationStatus ?? 'active') === 'graduated' ? 'Lulus' : (($graduationStatus ?? 'active') === 'all' ? 'Semua' : 'Aktif') }})</span>
+                    </a>
+                </div>
+            </div>
 
-                        <!-- Dropdown Filters: Angkatan, Dosen Pembimbing, & ACC Status -->
-                        <form action="{{ route('monitoring.index') }}" method="GET" class="flex flex-wrap items-center gap-2">
-                            @if($search)
-                                <input type="hidden" name="search" value="{{ $search }}">
-                            @endif
-                            @if(($graduationStatus ?? 'active') !== 'active')
-                                <input type="hidden" name="graduation_status" value="{{ $graduationStatus }}">
-                            @endif
+            {{-- Tier 2: Filter & Search Toolbar --}}
+            <div class="px-5 py-3.5 sm:px-6 border-t border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
+                <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 flex-1">
+                    <!-- Search Input -->
+                    <div class="w-full sm:w-64 shrink-0">
+                        <x-search-input
+                            name="search"
+                            :value="$search ?? ''"
+                            placeholder="Cari mahasiswa, judul..."
+                            route="monitoring.index"
+                            :params="['pembimbing_id' => $pembimbingId ?? '', 'entry_year' => $entryYear ?? '', 'acc_status' => $accStatus ?? 'all', 'graduation_status' => $graduationStatus ?? 'active']" />
+                    </div>
 
-                            <!-- Filter Angkatan -->
-                            <select name="entry_year" onchange="this.form.submit()"
-                                    style="padding-right: 2.25rem !important; padding-left: 0.875rem !important;"
-                                    class="h-10 border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 text-xs font-semibold shadow-2xs cursor-pointer">
-                                <option value="">-- Semua Angkatan --</option>
-                                @foreach($entryYears as $year)
-                                    <option value="{{ $year }}" {{ ($entryYear ?? '') == $year ? 'selected' : '' }}>Angkatan {{ $year }}</option>
-                                @endforeach
-                            </select>
-
-                            <!-- Filter Dosen Pembimbing -->
-                            <select name="pembimbing_id" onchange="this.form.submit()"
-                                    style="padding-right: 2.25rem !important; padding-left: 0.875rem !important;"
-                                    class="h-10 border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 text-xs font-semibold shadow-2xs cursor-pointer">
-                                <option value="">-- Semua Dosen Pembimbing --</option>
-                                @foreach($dosens as $dosen)
-                                    <option value="{{ $dosen->id }}" {{ ($pembimbingId ?? '') == $dosen->id ? 'selected' : '' }}>{{ $dosen->name }}</option>
-                                @endforeach
-                            </select>
-
-                            <!-- Filter ACC Status -->
-                            <select name="acc_status" onchange="this.form.submit()"
-                                    style="padding-right: 2.25rem !important; padding-left: 0.875rem !important;"
-                                    class="h-10 border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 text-xs font-semibold shadow-2xs cursor-pointer">
-                                <option value="all" {{ ($accStatus ?? 'all') === 'all' ? 'selected' : '' }}>
-                                    Semua Status ACC ({{ $accCounts['all'] ?? 0 }})
-                                </option>
-                                <option value="ready_seminar" {{ ($accStatus ?? '') === 'ready_seminar' ? 'selected' : '' }}>
-                                    Siap Seminar UP ({{ $accCounts['ready_seminar'] ?? 0 }})
-                                </option>
-                                <option value="ready_defense" {{ ($accStatus ?? '') === 'ready_defense' ? 'selected' : '' }}>
-                                    Siap Sidang Akhir ({{ $accCounts['ready_defense'] ?? 0 }})
-                                </option>
-                                <option value="partial_acc" {{ ($accStatus ?? '') === 'partial_acc' ? 'selected' : '' }}>
-                                    ACC Parsial 1/2 ({{ $accCounts['partial_acc'] ?? 0 }})
-                                </option>
-                                <option value="in_mentoring" {{ ($accStatus ?? '') === 'in_mentoring' ? 'selected' : '' }}>
-                                    Dalam Bimbingan ({{ $accCounts['in_mentoring'] ?? 0 }})
-                                </option>
-                            </select>
-                        </form>
-
-                        @if(request('entry_year') || request('pembimbing_id') || ($accStatus ?? 'all') !== 'all' || (request('graduation_status') && request('graduation_status') !== 'active') || request('search'))
-                            <a href="{{ route('monitoring.index') }}"
-                               class="h-10 inline-flex items-center gap-1 px-3 rounded-xl text-xs font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 border border-rose-200/80 dark:border-rose-800/60 hover:bg-rose-100 dark:hover:bg-rose-950/60 transition-colors"
-                               title="Reset semua filter">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                                <span>Reset Filter</span>
-                            </a>
+                    <!-- Dropdown Filters: Angkatan, Dosen Pembimbing, & ACC Status -->
+                    <form action="{{ route('monitoring.index') }}" method="GET" class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5">
+                        @if($search)
+                            <input type="hidden" name="search" value="{{ $search }}">
+                        @endif
+                        @if(($graduationStatus ?? 'active') !== 'active')
+                            <input type="hidden" name="graduation_status" value="{{ $graduationStatus }}">
                         @endif
 
-                        <!-- Export Data Button -->
-                        <a href="{{ route('monitoring.export', array_merge(request()->query(), [
-                            'type' => 'akademik',
-                            'graduation_status' => $graduationStatus ?? request('graduation_status', 'active'),
-                            'acc_status' => $accStatus ?? request('acc_status', 'all'),
-                            'pembimbing_id' => $pembimbingId ?? request('pembimbing_id', ''),
-                            'entry_year' => $entryYear ?? request('entry_year', ''),
-                            'search' => $search ?? request('search', '')
-                        ])) }}" 
-                           class="inline-flex items-center px-3.5 py-2 bg-emerald-600 text-white text-xs font-bold rounded-xl hover:bg-emerald-700 active:scale-95 transition-all shadow-2xs whitespace-nowrap gap-1.5 group"
-                           title="Export Excel data bimbingan">
-                            <svg class="w-3.5 h-3.5 text-emerald-100 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
-                            <span>Export Data ({{ ($graduationStatus ?? 'active') === 'graduated' ? 'Lulus' : (($graduationStatus ?? 'active') === 'all' ? 'Semua' : 'Aktif') }})</span>
-                        </a>
-                    </div>
+                        <!-- Filter Angkatan -->
+                        <select name="entry_year" onchange="this.form.submit()"
+                                style="padding-right: 2.25rem !important; padding-left: 0.875rem !important;"
+                                class="h-10 border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 text-xs font-medium shadow-2xs cursor-pointer">
+                            <option value="">Semua Angkatan</option>
+                            @foreach($entryYears as $year)
+                                <option value="{{ $year }}" {{ ($entryYear ?? '') == $year ? 'selected' : '' }}>Angkatan {{ $year }}</option>
+                            @endforeach
+                        </select>
+
+                        <!-- Filter Dosen Pembimbing -->
+                        <select name="pembimbing_id" onchange="this.form.submit()"
+                                style="padding-right: 2.25rem !important; padding-left: 0.875rem !important;"
+                                class="h-10 sm:max-w-[230px] border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 text-xs font-medium shadow-2xs cursor-pointer">
+                            <option value="">Semua Dosen Pembimbing</option>
+                            @foreach($dosens as $dosen)
+                                <option value="{{ $dosen->id }}" {{ ($pembimbingId ?? '') == $dosen->id ? 'selected' : '' }}>{{ $dosen->name }}</option>
+                            @endforeach
+                        </select>
+
+                        <!-- Filter ACC Status -->
+                        <select name="acc_status" onchange="this.form.submit()"
+                                style="padding-right: 2.25rem !important; padding-left: 0.875rem !important;"
+                                class="h-10 border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 text-xs font-medium shadow-2xs cursor-pointer">
+                            <option value="all" {{ ($accStatus ?? 'all') === 'all' ? 'selected' : '' }}>
+                                Semua Status ACC ({{ $accCounts['all'] ?? 0 }})
+                            </option>
+                            <option value="ready_seminar" {{ ($accStatus ?? '') === 'ready_seminar' ? 'selected' : '' }}>
+                                Siap Seminar UP ({{ $accCounts['ready_seminar'] ?? 0 }})
+                            </option>
+                            <option value="ready_defense" {{ ($accStatus ?? '') === 'ready_defense' ? 'selected' : '' }}>
+                                Siap Sidang Akhir ({{ $accCounts['ready_defense'] ?? 0 }})
+                            </option>
+                            <option value="partial_acc" {{ ($accStatus ?? '') === 'partial_acc' ? 'selected' : '' }}>
+                                ACC Parsial 1/2 ({{ $accCounts['partial_acc'] ?? 0 }})
+                            </option>
+                            <option value="in_mentoring" {{ ($accStatus ?? '') === 'in_mentoring' ? 'selected' : '' }}>
+                                Dalam Bimbingan ({{ $accCounts['in_mentoring'] ?? 0 }})
+                            </option>
+                        </select>
+                    </form>
                 </div>
-            </x-slot>
+
+                @if(request('entry_year') || request('pembimbing_id') || ($accStatus ?? 'all') !== 'all' || (request('graduation_status') && request('graduation_status') !== 'active') || request('search'))
+                    <a href="{{ route('monitoring.index') }}"
+                       class="h-10 inline-flex items-center justify-center gap-1.5 px-3.5 rounded-xl text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 hover:bg-rose-100 dark:hover:bg-rose-950/60 transition-colors shrink-0 whitespace-nowrap"
+                       title="Reset semua filter">
+                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                        <span>Reset Filter</span>
+                    </a>
+                @endif
+            </div>
 
             {{-- Desktop Table View --}}
             <div class="hidden md:block overflow-x-auto">
@@ -547,7 +556,12 @@
                     </div>
                 @endforelse
             </div>
-        </x-table-card>
+            @if($theses->hasPages())
+                <div class="px-5 py-4 sm:px-6 border-t border-slate-100 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-800/30">
+                    {{ $theses->links() }}
+                </div>
+            @endif
+        </section>
 
         <!-- Hidden Form for Kaprodi ACC Submission -->
         <form id="kaprodi-acc-form" method="POST" class="hidden">
