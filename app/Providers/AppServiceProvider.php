@@ -57,7 +57,14 @@ class AppServiceProvider extends ServiceProvider
 
             $resolvedActiveModule = 'skripsi';
 
-            if ($request->routeIs('perwalian.*') && ! $request->routeIs('perwalian.neo-feeder.*')) {
+            $isManager = in_array($request->user()?->role, ['admin', 'kaprodi'], true);
+
+            if ($isManager && ($request->routeIs('perwalian.map.*') || $request->routeIs('perwalian.analytics.*') || $request->routeIs('mbkm.analytics.*'))) {
+                $resolvedActiveModule = 'executive';
+                if ($request->hasSession()) {
+                    $request->session()->put('active_module', 'executive');
+                }
+            } elseif ($request->routeIs('perwalian.*') && ! $request->routeIs('perwalian.neo-feeder.*')) {
                 $resolvedActiveModule = 'perwalian';
                 if ($request->hasSession()) {
                     $request->session()->put('active_module', 'perwalian');

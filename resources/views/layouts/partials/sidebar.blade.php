@@ -566,12 +566,14 @@
                                     <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('perwalian.students.*') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
                                     <span class="sidebar-text">Mahasiswa Perwalian</span>
                                 </a>
-                                <a href="{{ route('perwalian.map.index') }}"
-                                   data-tooltip="Peta Sebaran" title="Peta Sebaran"
-                                   class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('perwalian.map.*') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                    <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('perwalian.map.*') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-                                    <span class="sidebar-text">Peta Sebaran</span>
-                                </a>
+                                @if(Auth::user()->role === 'dosen')
+                                    <a href="{{ route('perwalian.map.index') }}"
+                                       data-tooltip="Peta Sebaran" title="Peta Sebaran"
+                                       class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('perwalian.map.*') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
+                                        <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('perwalian.map.*') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                                        <span class="sidebar-text">Peta Sebaran</span>
+                                    </a>
+                                @endif
                             @endif
                             @if(Auth::user()->role === 'mahasiswa')
                                 <a href="{{ route('perwalian.academic-history') }}"
@@ -593,18 +595,6 @@
                                    class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('perwalian.monitoring.*') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
                                     <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('perwalian.monitoring.*') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
                                     <span class="sidebar-text">Rekap &amp; Early Warning</span>
-                                </a>
-                                <a href="{{ route('perwalian.analytics.index') }}"
-                                   data-tooltip="Grafik Perwalian" title="Grafik Perwalian"
-                                   class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('perwalian.analytics.*') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                    <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('perwalian.analytics.*') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" /></svg>
-                                    <span class="sidebar-text">Grafik Perwalian</span>
-                                </a>
-                                <a href="{{ route('perwalian.neo-feeder.index') }}"
-                                   data-tooltip="Integrasi Neo Feeder" title="Integrasi Neo Feeder"
-                                   class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('perwalian.neo-feeder.*') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                    <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('perwalian.neo-feeder.*') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
-                                    <span class="sidebar-text">Integrasi Neo Feeder</span>
                                 </a>
                             @endif
                         </nav>
@@ -682,8 +672,8 @@
                     @elseif($activeModule === 'executive' && in_array(Auth::user()->role, ['admin', 'kaprodi'], true))
                         @php
                             $execTaActive = request()->routeIs('executive.ta.*') || request()->routeIs('analytics.*') || request()->routeIs('monitoring.advanced-reporting');
-                            $execMbkmActive = request()->routeIs('executive.mbkm.*');
-                            $execPerwalianActive = request()->routeIs('executive.perwalian.*');
+                            $execMbkmActive = request()->routeIs('executive.mbkm.*') || request()->routeIs('mbkm.analytics.*');
+                            $execPerwalianActive = request()->routeIs('executive.perwalian.*') || request()->routeIs('perwalian.analytics.*') || request()->routeIs('perwalian.map.*');
                             $execPbmActive = request()->routeIs('executive.pbm.*');
                             $execAlumniActive = request()->routeIs('executive.alumni.*');
                             $execTaSection = request()->route('section') ?? 'funnel';
@@ -797,6 +787,10 @@
                                     <a href="{{ route('perwalian.analytics.index') }}"
                                        class="block px-3 py-2 rounded-lg text-xs transition-colors {{ request()->routeIs('perwalian.analytics.*') ? 'bg-orange-600 text-white font-bold' : 'text-slate-400 hover:text-white hover:bg-white/5' }}">
                                         Grafik Perwalian
+                                    </a>
+                                    <a href="{{ route('perwalian.map.index') }}"
+                                       class="block px-3 py-2 rounded-lg text-xs transition-colors {{ request()->routeIs('perwalian.map.*') ? 'bg-orange-600 text-white font-bold' : 'text-slate-400 hover:text-white hover:bg-white/5' }}">
+                                        Peta Sebaran
                                     </a>
                                 </div>
                             </div>
