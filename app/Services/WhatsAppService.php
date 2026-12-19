@@ -33,6 +33,22 @@ class WhatsAppService
             return false;
         }
 
+        // 2b. Enforce safe hourly & daily hard caps to prevent account bans
+        $maxHourly = max(1, (int) config('services.whatsapp.max_hourly', 35));
+        $maxDaily = max(1, (int) config('services.whatsapp.max_daily', 120));
+        $hourlyCount = (int) Cache::get('wa_hourly_sent_count_' . now()->format('YmdH'), 0);
+        $dailyCount = (int) Cache::get('wa_daily_sent_count_' . now()->format('Ymd'), 0);
+
+        if ($hourlyCount >= $maxHourly) {
+            Log::warning("WhatsApp Service: Hourly safety cap reached ({$hourlyCount}/{$maxHourly}). Message paused.");
+            return false;
+        }
+
+        if ($dailyCount >= $maxDaily) {
+            Log::warning("WhatsApp Service: Daily safety cap reached ({$dailyCount}/{$maxDaily}). Message paused.");
+            return false;
+        }
+
         $token = config('services.whatsapp.token');
         $baseUrl = config('services.whatsapp.base_url', 'https://api.fonnte.com/send');
 
@@ -49,8 +65,8 @@ class WhatsAppService
             $scheduleTimestamp = $delaySec > 0 ? now()->timestamp + $delaySec : 0;
         } else {
             $slot = $isBulk
-                ? $this->reserveNextDispatchSlot(30, 55)
-                : $this->reserveNextDispatchSlot(15, 30);
+                ? $this->reserveNextDispatchSlot(75, 150)
+                : $this->reserveNextDispatchSlot(20, 45);
             $scheduleTimestamp = $slot['schedule'];
         }
 
@@ -59,7 +75,7 @@ class WhatsAppService
         $payload = [
             'target' => $this->formatPhoneNumber($to),
             'message' => $decoratedMessage,
-            'delay' => '2-5',
+            'delay' => ($customDelay !== null && (int) $customDelay === 0) ? '0' : '2-5',
             'typing' => $typing,
             'countryCode' => '62', // Default Indonesia
         ];
@@ -105,7 +121,7 @@ class WhatsAppService
      *
      * @return array{schedule: int, delay: int}
      */
-    protected function reserveNextDispatchSlot(int $minInterval = 18, int $maxInterval = 35): array
+    protected function reserveNextDispatchSlot(int $minInterval = 20, int $maxInterval = 45): array
     {
         try {
             $now = now()->timestamp;
@@ -119,9 +135,9 @@ class WhatsAppService
                 $interval = rand($minInterval, $maxInterval);
                 $batchCount++;
 
-                // Add a 3-5 minute cooling-off pause every 15 consecutive messages
-                if ($batchCount > 0 && $batchCount % 15 === 0) {
-                    $interval += rand(180, 300);
+                // Add a 5-8 minute cooling-off pause every 10 consecutive messages
+                if ($batchCount > 0 && $batchCount % 10 === 0) {
+                    $interval += rand(300, 480);
                 }
 
                 $targetTimestamp = max($now, $lastScheduled) + $interval;
@@ -186,14 +202,16 @@ class WhatsAppService
      */
     protected function recordSentMessage(): void
     {
-        $key = 'wa_hourly_sent_count_' . now()->format('YmdH');
-        $count = Cache::increment($key);
-        if ($count === 1) {
-            Cache::put($key, 1, now()->addHours(2));
+        $hourKey = 'wa_hourly_sent_count_' . now()->format('YmdH');
+        $hourCount = Cache::increment($hourKey);
+        if ($hourCount === 1) {
+            Cache::put($hourKey, 1, now()->addHours(2));
         }
 
-        if ($count > 80) {
-            Log::warning("WhatsApp safety limit: {$count} messages sent in current hour.");
+        $dayKey = 'wa_daily_sent_count_' . now()->format('Ymd');
+        $dayCount = Cache::increment($dayKey);
+        if ($dayCount === 1) {
+            Cache::put($dayKey, 1, now()->addHours(26));
         }
     }
 

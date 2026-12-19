@@ -19,7 +19,7 @@ class SendMbkmReminders extends Command
      */
     protected $signature = 'app:send-mbkm-reminders
                             {--logbook-days=7 : Jumlah hari tanpa logbook untuk pengingat}
-                            {--limit=30 : Maksimal pengiriman pengingat logbook per eksekusi}';
+                            {--limit=15 : Maksimal pengiriman pengingat logbook per eksekusi}';
 
     /**
      * The console command description.

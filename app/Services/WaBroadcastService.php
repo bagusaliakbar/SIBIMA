@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Setting;
 use App\Models\User;
 use App\Models\Thesis;
 use App\Models\MentoringSession;
@@ -1053,6 +1054,11 @@ class WaBroadcastService
 
         try {
             foreach ($targets as $index => $item) {
+                if (Setting::isWhatsAppCircuitTripped()) {
+                    Log::warning('WaBroadcastService: Circuit breaker tripped; stopping remaining broadcast batch.');
+                    break;
+                }
+
                 $renderedMsg = $this->renderPersonalizedMessage($broadcast->message_template, $item['context'] ?? []);
                 $phone = $item['phone'] ?? null;
 
@@ -1077,10 +1083,8 @@ class WaBroadcastService
                 }
 
                 try {
-                    // Beri jeda halus antar panggilan HTTP ke server Fonnte (0.6 detik)
-                    // Sementara jeda antar pesan sebenarnya ditangani secara terjadwal oleh parameter delay Fonnte
-                    // Gunakan smart queue staggering agar setiap pesan siaran otomatis mendapatkan jeda berantai yang aman
-                    $isSent = $this->whatsAppService->sendMessage($phone, $renderedMsg);
+                    // Gunakan smart queue staggering mode bulk (75-150 detik + cooling-off tiap 10 pesan)
+                    $isSent = $this->whatsAppService->sendMessage($phone, $renderedMsg, null, true);
 
                     if ($isSent) {
                         $log->update([

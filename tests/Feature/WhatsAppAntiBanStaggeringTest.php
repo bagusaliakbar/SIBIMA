@@ -27,6 +27,8 @@ class WhatsAppAntiBanStaggeringTest extends TestCase
         Setting::resetWhatsAppCircuit();
         Cache::forget('wa_next_dispatch_timestamp');
         Cache::forget('wa_dispatch_batch_counter');
+        Cache::forget('wa_hourly_sent_count_' . now()->format('YmdH'));
+        Cache::forget('wa_daily_sent_count_' . now()->format('Ymd'));
     }
 
     public function test_bulk_whatsapp_messages_use_staggered_fonnte_schedule_timestamps(): void
@@ -54,17 +56,17 @@ class WhatsAppAntiBanStaggeringTest extends TestCase
             $schedules[] = $data['schedule'];
         }
 
-        $this->assertGreaterThanOrEqual($now + 28, $schedules[0]);
+        $this->assertGreaterThanOrEqual($now + 70, $schedules[0]);
         $gap1 = $schedules[1] - $schedules[0];
         $gap2 = $schedules[2] - $schedules[1];
 
-        $this->assertGreaterThanOrEqual(30, $gap1);
-        $this->assertLessThanOrEqual(55, $gap1);
-        $this->assertGreaterThanOrEqual(30, $gap2);
-        $this->assertLessThanOrEqual(55, $gap2);
+        $this->assertGreaterThanOrEqual(75, $gap1);
+        $this->assertLessThanOrEqual(150, $gap1);
+        $this->assertGreaterThanOrEqual(75, $gap2);
+        $this->assertLessThanOrEqual(150, $gap2);
     }
 
-    public function test_bulk_whatsapp_adds_cooling_off_pause_every_15_messages(): void
+    public function test_bulk_whatsapp_adds_cooling_off_pause_every_10_messages(): void
     {
         Http::fake([
             'https://api.fonnte.com/send' => Http::response(['status' => true], 200),
@@ -72,20 +74,36 @@ class WhatsAppAntiBanStaggeringTest extends TestCase
 
         $wa = new WhatsAppService();
 
-        for ($i = 1; $i <= 15; $i++) {
+        for ($i = 1; $i <= 10; $i++) {
             $this->assertTrue($wa->sendMessage('0812000000' . str_pad((string) $i, 2, '0', STR_PAD_LEFT), "Pesan {$i}", null, true));
         }
 
         $recorded = Http::recorded();
-        $this->assertCount(15, $recorded);
+        $this->assertCount(10, $recorded);
 
-        $schedule14 = $recorded[13][0]->data()['schedule'];
-        $schedule15 = $recorded[14][0]->data()['schedule'];
-        $pauseGap = $schedule15 - $schedule14;
+        $schedule9 = $recorded[8][0]->data()['schedule'];
+        $schedule10 = $recorded[9][0]->data()['schedule'];
+        $pauseGap = $schedule10 - $schedule9;
 
-        // 30-55s base interval + 180-300s cooling-off pause = 210-355s
-        $this->assertGreaterThanOrEqual(210, $pauseGap);
-        $this->assertLessThanOrEqual(355, $pauseGap);
+        // 75-150s base interval + 300-480s cooling-off pause = 375-630s
+        $this->assertGreaterThanOrEqual(375, $pauseGap);
+        $this->assertLessThanOrEqual(630, $pauseGap);
+    }
+
+    public function test_whatsapp_enforces_hourly_hard_cap(): void
+    {
+        config()->set('services.whatsapp.max_hourly', 2);
+
+        Http::fake([
+            'https://api.fonnte.com/send' => Http::response(['status' => true], 200),
+        ]);
+
+        $wa = new WhatsAppService();
+
+        $this->assertTrue($wa->sendMessage('081200000001', 'Pesan 1'));
+        $this->assertTrue($wa->sendMessage('081200000002', 'Pesan 2'));
+        $this->assertFalse($wa->sendMessage('081200000003', 'Pesan 3 melebihi batas'));
+        Http::assertSentCount(2);
     }
 
     public function test_fonnte_http_200_with_status_false_trips_circuit_breaker(): void
