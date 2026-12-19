@@ -91,7 +91,7 @@ class ExecutiveMonitoringTest extends TestCase
             'status' => MbkmRegistration::STATUS_APPROVED,
         ]);
 
-        foreach (['funnel', 'bimbingan', 'kritis', 'seminar-sidang', 'kelulusan', 'beban'] as $section) {
+        foreach (['funnel', 'bimbingan', 'kritis', 'seminar-sidang', 'kelulusan', 'beban', 'masa-studi', 'belum-judul'] as $section) {
             $this->actingAs($admin)
                 ->get(route('executive.ta.index', $section))
                 ->assertOk();

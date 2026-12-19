@@ -7,6 +7,8 @@
             'seminar-sidang' => ['title' => 'Monitoring Seminar UP & Sidang Skripsi', 'desc' => 'Rekap status pengajuan berkas Seminar UP dan Sidang Skripsi mahasiswa.'],
             'kelulusan' => ['title' => 'Rekap Nilai, Yudisium & Repositori', 'desc' => 'Daftar kelulusan yudisium, IPK akhir, nomor SKL, serta kepatuhan unggah repositori.'],
             'beban' => ['title' => 'Beban Pembimbing & Penguji TA', 'desc' => 'Distribusi jumlah mahasiswa bimbingan P1, P2, dan penugasan penguji per dosen.'],
+            'masa-studi' => ['title' => 'Monitoring Masa Studi', 'desc' => 'Mahasiswa yang telah memasuki semester kritis masa studi dan memerlukan percepatan penyelesaian tugas akhir.'],
+            'belum-judul' => ['title' => 'Belum Mengajukan Judul', 'desc' => 'Daftar mahasiswa aktif yang belum mengajukan judul tugas akhir.'],
         ];
         $meta = $sectionMeta[$section] ?? $sectionMeta['funnel'];
     @endphp
@@ -315,6 +317,101 @@
                                 </tr>
                             @empty
                                 <tr><td colspan="6" class="px-6 py-8 text-center text-slate-500 dark:text-slate-400">Belum ada data dosen.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+        @elseif($section === 'masa-studi')
+            <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Monitoring Masa Studi (Semester Kritis)</h2>
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60 tabular-nums">{{ $masaStudiRows->count() }} mahasiswa</span>
+                    </div>
+                    <a href="{{ route('monitoring.critical') }}" class="text-xs font-semibold text-orange-600 dark:text-orange-400 hover:underline">Buka Halaman Lengkap &rarr;</a>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-xs">
+                        <thead class="bg-slate-50/70 dark:bg-slate-800/40">
+                            <tr class="text-left font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-[10px]">
+                                <th class="px-6 py-3">Mahasiswa</th>
+                                <th class="px-4 py-3 text-center">Semester</th>
+                                <th class="px-4 py-3">Judul Tugas Akhir</th>
+                                <th class="px-6 py-3">Pembimbing</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                            @forelse($masaStudiRows as $m)
+                                <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
+                                    <td class="px-6 py-3.5">
+                                        <p class="font-bold text-slate-800 dark:text-slate-100">{{ $m['name'] }}</p>
+                                        <p class="text-[11px] text-slate-500 font-mono">{{ $m['nim'] }} &middot; Angk. {{ $m['entry_year'] }}</p>
+                                    </td>
+                                    <td class="px-4 py-3.5 text-center">
+                                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60">Sem. {{ $m['current_semester'] }}</span>
+                                    </td>
+                                    <td class="px-4 py-3.5 max-w-md text-slate-600 dark:text-slate-300">
+                                        @if($m['has_thesis'])
+                                            <span class="line-clamp-2">{{ $m['thesis_title'] }}</span>
+                                        @else
+                                            <span class="text-amber-700 dark:text-amber-300 font-semibold">Belum mengajukan judul</span>
+                                        @endif
+                                    </td>
+                                    <td class="px-6 py-3.5 text-slate-600 dark:text-slate-300">
+                                        <p>P1: {{ $m['p1_name'] }}</p>
+                                        <p class="text-[11px] text-slate-500">P2: {{ $m['p2_name'] }}</p>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="4" class="px-6 py-8 text-center text-slate-500 dark:text-slate-400">Tidak ada mahasiswa pada semester kritis masa studi.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+        @elseif($section === 'belum-judul')
+            <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Mahasiswa Belum Mengajukan Judul</h2>
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60 tabular-nums">{{ $belumJudulRows->count() }} mahasiswa</span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <a href="{{ route('theses.unsubmitted-students.export-excel') }}" class="h-8 px-3 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60 text-xs font-semibold inline-flex items-center">Export Excel</a>
+                        <a href="{{ route('theses.unsubmitted-students.export-pdf') }}" target="_blank" class="h-8 px-3 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60 text-xs font-semibold inline-flex items-center">Export PDF</a>
+                        <a href="{{ route('theses.unsubmitted-students') }}" class="text-xs font-semibold text-orange-600 dark:text-orange-400 hover:underline ml-1">Buka Halaman Lengkap &rarr;</a>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-xs">
+                        <thead class="bg-slate-50/70 dark:bg-slate-800/40">
+                            <tr class="text-left font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-[10px]">
+                                <th class="px-6 py-3">Mahasiswa</th>
+                                <th class="px-4 py-3">Program Studi</th>
+                                <th class="px-4 py-3 text-center">Angkatan</th>
+                                <th class="px-6 py-3 text-right">Semester</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                            @forelse($belumJudulRows as $bj)
+                                <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
+                                    <td class="px-6 py-3.5">
+                                        <p class="font-bold text-slate-800 dark:text-slate-100">{{ $bj['name'] }}</p>
+                                        <p class="text-[11px] text-slate-500 font-mono">{{ $bj['nim'] }}</p>
+                                    </td>
+                                    <td class="px-4 py-3.5 text-slate-600 dark:text-slate-300">{{ $bj['study_program'] }}</td>
+                                    <td class="px-4 py-3.5 text-center tabular-nums text-slate-700 dark:text-slate-200">{{ $bj['entry_year'] }}</td>
+                                    <td class="px-6 py-3.5 text-right">
+                                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {{ $bj['is_critical'] ? 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300' : 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300' }}">
+                                            Sem. {{ $bj['current_semester'] }}
+                                        </span>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="4" class="px-6 py-8 text-center text-slate-500 dark:text-slate-400">Seluruh mahasiswa aktif telah mengajukan judul tugas akhir.</td></tr>
                             @endforelse
                         </tbody>
                     </table>

@@ -431,37 +431,17 @@
                         <div class="sidebar-section-divider"></div>
                     </div>
                     <nav class="space-y-1 mb-10">
-                        <!-- Dropdown 1: Monitoring Mahasiswa -->
                         @php 
-                            $isMonitoringMhsActive = request()->routeIs('monitoring.index') || request()->routeIs('monitoring.weekly') || request()->routeIs('monitoring.activity*') || request()->routeIs('monitoring.uncompleted-mentoring*') || request()->routeIs('monitoring.critical') || request()->routeIs('theses.unsubmitted-students'); 
+                            $isMonitoringBimbinganActive = request()->routeIs('monitoring.index') || request()->routeIs('monitoring.weekly') || request()->routeIs('monitoring.activity*') || request()->routeIs('monitoring.uncompleted-mentoring*'); 
                         @endphp
-                        <div x-data="{ open: {{ $isMonitoringMhsActive ? 'true' : 'false' }} }">
-                            <button type="button" @click="if (sidebarCollapsed) { sidebarCollapsed = false; } open = !open" 
-                                    data-tooltip="Monitoring Mahasiswa" title="Monitoring Mahasiswa"
-                                    class="sidebar-link group w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ $isMonitoringMhsActive ? 'text-white bg-white/10 font-bold' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                <div class="flex items-center">
-                                    <svg class="w-5 h-5 mr-3 transition-colors {{ $isMonitoringMhsActive ? 'text-orange-400' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
-                                    </svg>
-                                    <span class="sidebar-text">Monitoring Mahasiswa</span>
-                                </div>
-                                <svg class="sidebar-arrow w-4 h-4 transition-transform duration-200" :class="{ 'rotate-90': open }" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
-                            </button>
-                            <div x-show="open" x-cloak class="sidebar-dropdown-content pl-12 pr-2 py-1.5 space-y-1">
-                                <a href="{{ route('monitoring.index') }}" 
-                                   class="flex items-center px-3 py-2 rounded-lg text-xs transition-all {{ (request()->routeIs('monitoring.index') || request()->routeIs('monitoring.weekly') || request()->routeIs('monitoring.activity*') || request()->routeIs('monitoring.uncompleted-mentoring*')) ? 'text-orange-400 font-black bg-orange-500/10' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                    • Monitoring Bimbingan
-                                </a>
-                                <a href="{{ route('monitoring.critical') }}" 
-                                   class="flex items-center px-3 py-2 rounded-lg text-xs transition-all {{ request()->routeIs('monitoring.critical') ? 'text-orange-400 font-black bg-orange-500/10' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                    • Monitoring Masa Studi
-                                </a>
-                                <a href="{{ route('theses.unsubmitted-students') }}" 
-                                   class="flex items-center px-3 py-2 rounded-lg text-xs transition-all {{ request()->routeIs('theses.unsubmitted-students') ? 'text-orange-400 font-black bg-orange-500/10' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                    • Belum Mengajukan Judul
-                                </a>
-                            </div>
-                        </div>
+                        <a href="{{ route('monitoring.index') }}"
+                           data-tooltip="Monitoring Bimbingan" title="Monitoring Bimbingan"
+                           class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ $isMonitoringBimbinganActive ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
+                            <svg class="w-5 h-5 mr-3 transition-colors {{ $isMonitoringBimbinganActive ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                            </svg>
+                            <span class="sidebar-text">Monitoring Bimbingan</span>
+                        </a>
                     </nav>
                     @endif
 
@@ -664,7 +644,7 @@
                         </nav>
                     @elseif($activeModule === 'executive' && in_array(Auth::user()->role, ['admin', 'kaprodi'], true))
                         @php
-                            $execTaActive = request()->routeIs('executive.ta.*') || request()->routeIs('analytics.*') || request()->routeIs('monitoring.advanced-reporting');
+                            $execTaActive = request()->routeIs('executive.ta.*') || request()->routeIs('analytics.*') || request()->routeIs('monitoring.advanced-reporting') || request()->routeIs('monitoring.critical') || request()->routeIs('theses.unsubmitted-students*');
                             $execMbkmActive = request()->routeIs('executive.mbkm.*') || request()->routeIs('mbkm.analytics.*');
                             $execPerwalianActive = request()->routeIs('executive.perwalian.*') || request()->routeIs('perwalian.analytics.*') || request()->routeIs('perwalian.map.*') || request()->routeIs('perwalian.monitoring.*');
                             $execPbmActive = request()->routeIs('executive.pbm.*');

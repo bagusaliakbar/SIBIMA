@@ -36,7 +36,7 @@ class ExecutiveMonitoringController extends Controller
     public function tugasAkhir(Request $request, string $section = 'funnel')
     {
         $this->authorizeManager();
-        $allowed = ['funnel', 'bimbingan', 'kritis', 'seminar-sidang', 'kelulusan', 'beban'];
+        $allowed = ['funnel', 'bimbingan', 'kritis', 'seminar-sidang', 'kelulusan', 'beban', 'masa-studi', 'belum-judul'];
         if (! in_array($section, $allowed, true)) {
             abort(404);
         }

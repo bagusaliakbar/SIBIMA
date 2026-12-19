@@ -348,6 +348,51 @@ class ExecutiveMonitoringService
             'rejected' => $defenseApps->where('status', 'rejected')->count(),
         ];
 
+        $masaStudiRows = collect();
+        try {
+            $critStudents = app(MonitoringService::class)->getCriticalStudentsQuery()->get();
+            if (! empty($ctx['filters']['entry_year'])) {
+                $critStudents = $critStudents->where('entry_year', $ctx['filters']['entry_year']);
+            }
+            if (! empty($ctx['filters']['study_program'])) {
+                $critStudents = $critStudents->where('study_program', $ctx['filters']['study_program']);
+            }
+            $masaStudiRows = $critStudents->map(function (User $u) {
+                return [
+                    'name' => $u->name,
+                    'nim' => $u->identifier ?? '-',
+                    'entry_year' => $u->entry_year ?? '-',
+                    'current_semester' => $u->current_semester ?? '-',
+                    'thesis_title' => $u->thesis?->display_title ?? 'Belum mengajukan judul',
+                    'p1_name' => $u->thesis?->pembimbing1?->name ?? '-',
+                    'p2_name' => $u->thesis?->pembimbing2?->name ?? '-',
+                    'has_thesis' => (bool) $u->thesis,
+                ];
+            })->values();
+        } catch (\Throwable $e) {
+            // Keep graceful empty fallback
+        }
+
+        $belumJudulRows = Schema::hasTable('users') && Schema::hasTable('theses')
+            ? User::where('role', 'mahasiswa')
+                ->where('is_active', true)
+                ->whereDoesntHave('thesis')
+                ->when($ctx['filters']['study_program'] !== '', fn ($q) => $q->where('study_program', $ctx['filters']['study_program']))
+                ->when($ctx['filters']['entry_year'] !== '', fn ($q) => $q->where('entry_year', $ctx['filters']['entry_year']))
+                ->orderBy('entry_year')
+                ->orderBy('name')
+                ->get(['id', 'name', 'identifier', 'entry_year', 'study_program', 'phone_number'])
+                ->map(fn (User $u) => [
+                    'name' => $u->name,
+                    'nim' => $u->identifier ?? '-',
+                    'entry_year' => $u->entry_year ?? '-',
+                    'study_program' => $u->study_program ?? '-',
+                    'current_semester' => $u->current_semester ?? '-',
+                    'is_critical' => (bool) $u->is_critical_semester,
+                ])
+                ->values()
+            : collect();
+
         return array_merge($ctx, [
             'section' => $section,
             'kpis' => [
@@ -360,6 +405,8 @@ class ExecutiveMonitoringService
                 'graduated_count' => $graduatedCount,
                 'repo_count' => count($repoIdentifiers),
                 'avg_gpa' => $avgGpa,
+                'masa_studi_count' => $masaStudiRows->count(),
+                'belum_judul_count' => $belumJudulRows->count(),
             ],
             'stageCounts' => $stageCounts,
             'cohortRows' => array_values($cohortRows),
@@ -371,6 +418,8 @@ class ExecutiveMonitoringService
             'defenseApps' => $defenseApps->take(20),
             'kelulusanRows' => $kelulusanRows,
             'bebanRows' => $bebanRows,
+            'masaStudiRows' => $masaStudiRows,
+            'belumJudulRows' => $belumJudulRows,
         ]);
     }
 
