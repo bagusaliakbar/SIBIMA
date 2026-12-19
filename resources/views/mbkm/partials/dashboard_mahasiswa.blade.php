@@ -438,7 +438,7 @@
                             </button>
                         </div>
                     </div>
-                    <div id="mbkmAttendanceMap" class="w-full h-56 sm:h-64"></div>
+                    <div id="mbkmAttendanceMap" class="w-full h-72 sm:h-96"></div>
                 </div>
             @endif
 

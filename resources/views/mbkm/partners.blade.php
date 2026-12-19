@@ -480,7 +480,7 @@
                         </div>
                         <p x-show="mapStatus" x-cloak class="text-[11px] text-slate-600 dark:text-slate-300" x-text="mapStatus"></p>
 
-                        <div id="partnerGeofenceMap" class="w-full h-56 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden bg-slate-100"></div>
+                        <div id="partnerGeofenceMap" class="w-full h-72 sm:h-80 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden bg-slate-100"></div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div>
