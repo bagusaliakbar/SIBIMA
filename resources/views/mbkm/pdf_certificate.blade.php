@@ -24,7 +24,6 @@
             background: #ffffff;
         }
 
-        /* ===== PAGE 1: SERTIFIKAT KLASIK AKADEMIK (SAMPLE 1) ===== */
         .cert-outer {
             height: 174mm;
             background: #fffdf8;
@@ -348,17 +347,17 @@
                 <tr>
                     <td class="sign-box" style="width: 50%;">
                         <div>Ketua Program Studi Sistem Informasi</div>
-                        <div class="sign-space" style="height: 58px;"></div>
+                        <div class="sign-space" style="height: 100px;"></div>
                         <div class="sign-name">{{ $kaprodiName }}</div>
                     </td>
                     <td class="sign-box" style="width: 50%;">
                         <div>Dekan Fakultas Ilmu Komputer</div>
-                        <div class="sign-space" style="height: 58px;"></div>
+                        <div class="sign-space" style="height: 100px;"></div>
                         <div class="sign-name">{{ $dekanName }}</div>
                     </td>
                 </tr>
             </table>
-
+            <br><br>
             <div class="verify-bar">
                 <table style="border-collapse: collapse;">
                     <tr>
