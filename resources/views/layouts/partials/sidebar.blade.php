@@ -640,7 +640,7 @@
                             $execMbkmActive = request()->routeIs('executive.mbkm.*') || request()->routeIs('mbkm.analytics.*');
                             $execPerwalianActive = request()->routeIs('executive.perwalian.*') || request()->routeIs('perwalian.analytics.*') || request()->routeIs('perwalian.map.*') || request()->routeIs('perwalian.monitoring.*');
                             $execPbmActive = request()->routeIs('executive.pbm.*');
-                            $execAlumniActive = request()->routeIs('executive.alumni.*');
+                            $execAlumniActive = request()->routeIs('executive.alumni.*') || request()->routeIs('alumni.analytics');
                             $execTaSection = request()->route('section') ?? 'funnel';
                             $execMbkmSection = request()->route('section') ?? 'ringkasan';
                             $execPerwalianSection = request()->route('section') ?? 'cakupan';
@@ -790,12 +790,26 @@
 
                             {{-- 5. Monitoring Alumni, Tracer & Kepuasan --}}
                             <div>
-                                <a href="{{ route('executive.alumni.index', 'alumni') }}"
-                                   data-tooltip="Alumni & Kepuasan" title="Alumni & Kepuasan"
-                                   class="sidebar-link w-full group flex items-center px-4 py-2.5 rounded-xl text-sm transition-all duration-300 {{ $execAlumniActive ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                    <svg class="w-5 h-5 mr-3 shrink-0 {{ $execAlumniActive ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" /></svg>
-                                    <span class="sidebar-text truncate">5. Alumni &amp; Kepuasan</span>
-                                </a>
+                                <button type="button"
+                                        @click="openAlumni = !openAlumni"
+                                        data-tooltip="Alumni & Kepuasan" title="Alumni & Kepuasan"
+                                        class="sidebar-link w-full group flex items-center justify-between px-4 py-2.5 rounded-xl text-sm transition-all duration-300 cursor-pointer {{ $execAlumniActive ? 'bg-white/10 text-white font-bold' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
+                                    <span class="flex items-center min-w-0">
+                                        <svg class="w-5 h-5 mr-3 shrink-0 {{ $execAlumniActive ? 'text-orange-400' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" /></svg>
+                                        <span class="sidebar-text truncate">5. Alumni &amp; Kepuasan</span>
+                                    </span>
+                                    <svg class="sidebar-text w-4 h-4 text-slate-400 transition-transform shrink-0" :class="openAlumni ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+                                </button>
+                                <div x-show="openAlumni" x-collapse class="sidebar-text mt-1 ml-4 pl-3 border-l border-white/10 space-y-0.5">
+                                    <a href="{{ route('executive.alumni.index', 'alumni') }}"
+                                       class="block px-3 py-2 rounded-lg text-xs transition-colors {{ request()->routeIs('executive.alumni.*') ? 'bg-orange-600 text-white font-bold' : 'text-slate-400 hover:text-white hover:bg-white/5' }}">
+                                        Ringkasan Alumni &amp; Kepuasan
+                                    </a>
+                                    <a href="{{ route('alumni.analytics') }}"
+                                       class="block px-3 py-2 rounded-lg text-xs transition-colors {{ request()->routeIs('alumni.analytics') ? 'bg-orange-600 text-white font-bold' : 'text-slate-400 hover:text-white hover:bg-white/5' }}">
+                                        Analitik &amp; LKPS
+                                    </a>
+                                </div>
                             </div>
                         </nav>
                     @elseif($activeModule === 'alumni')
@@ -820,25 +834,12 @@
                                 </a>
                             @endif
 
-                            <a href="{{ route('alumni.analytics') }}"
-                               data-tooltip="Analitik & LKPS" title="Analitik & LKPS"
-                               class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('alumni.analytics') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('alumni.analytics') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
-                                <span class="sidebar-text">Analitik &amp; LKPS</span>
-                            </a>
-
-                            @if(in_array(Auth::user()->role, ['admin', 'kaprodi'], true))
-                                <a href="{{ route('alumni.export-excel', request()->query()) }}"
-                                   data-tooltip="Export Excel" title="Export Excel"
-                                   class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium">
-                                    <svg class="w-5 h-5 mr-3 transition-colors text-slate-500 group-hover:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
-                                    <span class="sidebar-text">Export Excel</span>
-                                </a>
-                                <a href="{{ route('alumni.export-pdf', request()->query()) }}"
-                                   data-tooltip="Export PDF" title="Export PDF"
-                                   class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium">
-                                    <svg class="w-5 h-5 mr-3 transition-colors text-slate-500 group-hover:text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
-                                    <span class="sidebar-text">Export PDF</span>
+                            @if(!in_array(Auth::user()->role, ['admin', 'kaprodi'], true))
+                                <a href="{{ route('alumni.analytics') }}"
+                                   data-tooltip="Analitik & LKPS" title="Analitik & LKPS"
+                                   class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('alumni.analytics') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
+                                    <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('alumni.analytics') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
+                                    <span class="sidebar-text">Analitik &amp; LKPS</span>
                                 </a>
                             @endif
                         </nav>
