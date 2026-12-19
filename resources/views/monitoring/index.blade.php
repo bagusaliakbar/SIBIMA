@@ -115,25 +115,25 @@
                     </p>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full lg:w-auto shrink-0">
                     <!-- Segmented Filter Status Kelulusan -->
-                    <div class="inline-flex h-10 items-center p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200/80 dark:border-slate-700/80 text-xs font-semibold shrink-0">
+                    <div class="flex sm:inline-flex h-10 items-center p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200/80 dark:border-slate-700/80 text-[11px] sm:text-xs font-semibold w-full sm:w-auto max-w-full overflow-x-auto">
                         <a href="{{ route('monitoring.index', array_merge(request()->query(), ['graduation_status' => 'active'])) }}"
-                           class="h-8 px-3 rounded-lg transition-all inline-flex items-center gap-1.5 whitespace-nowrap {{ ($graduationStatus ?? 'active') === 'active' ? 'bg-white dark:bg-slate-900 text-orange-600 dark:text-orange-400 shadow-sm font-bold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white' }}">
-                            <span class="w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0"></span>
+                           class="h-8 flex-1 sm:flex-none justify-center px-2 sm:px-3 rounded-lg transition-all inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap {{ ($graduationStatus ?? 'active') === 'active' ? 'bg-white dark:bg-slate-900 text-orange-600 dark:text-orange-400 shadow-sm font-bold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white' }}">
+                            <span class="hidden sm:inline-block w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0"></span>
                             <span>Belum Lulus</span>
-                            <span class="px-1.5 py-0.5 rounded-full text-[11px] tabular-nums {{ ($graduationStatus ?? 'active') === 'active' ? 'bg-orange-100 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300' : 'bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-300' }}">{{ $graduationCounts['active'] ?? 0 }}</span>
+                            <span class="px-1.5 py-0.5 rounded-full text-[10px] sm:text-[11px] tabular-nums {{ ($graduationStatus ?? 'active') === 'active' ? 'bg-orange-100 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300' : 'bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-300' }}">{{ $graduationCounts['active'] ?? 0 }}</span>
                         </a>
                         <a href="{{ route('monitoring.index', array_merge(request()->query(), ['graduation_status' => 'graduated'])) }}"
-                           class="h-8 px-3 rounded-lg transition-all inline-flex items-center gap-1.5 whitespace-nowrap {{ ($graduationStatus ?? 'active') === 'graduated' ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm font-bold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white' }}">
-                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
+                           class="h-8 flex-1 sm:flex-none justify-center px-2 sm:px-3 rounded-lg transition-all inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap {{ ($graduationStatus ?? 'active') === 'graduated' ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm font-bold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white' }}">
+                            <span class="hidden sm:inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
                             <span>Sudah Lulus</span>
-                            <span class="px-1.5 py-0.5 rounded-full text-[11px] tabular-nums {{ ($graduationStatus ?? 'active') === 'graduated' ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300' : 'bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-300' }}">{{ $graduationCounts['graduated'] ?? 0 }}</span>
+                            <span class="px-1.5 py-0.5 rounded-full text-[10px] sm:text-[11px] tabular-nums {{ ($graduationStatus ?? 'active') === 'graduated' ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300' : 'bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-300' }}">{{ $graduationCounts['graduated'] ?? 0 }}</span>
                         </a>
                         <a href="{{ route('monitoring.index', array_merge(request()->query(), ['graduation_status' => 'all'])) }}"
-                           class="h-8 px-3 rounded-lg transition-all inline-flex items-center gap-1.5 whitespace-nowrap {{ ($graduationStatus ?? 'active') === 'all' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm font-bold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white' }}">
+                           class="h-8 flex-1 sm:flex-none justify-center px-2 sm:px-3 rounded-lg transition-all inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap {{ ($graduationStatus ?? 'active') === 'all' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm font-bold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white' }}">
                             <span>Semua</span>
-                            <span class="px-1.5 py-0.5 rounded-full text-[11px] tabular-nums {{ ($graduationStatus ?? 'active') === 'all' ? 'bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200' : 'bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-300' }}">{{ $graduationCounts['all'] ?? 0 }}</span>
+                            <span class="px-1.5 py-0.5 rounded-full text-[10px] sm:text-[11px] tabular-nums {{ ($graduationStatus ?? 'active') === 'all' ? 'bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200' : 'bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-300' }}">{{ $graduationCounts['all'] ?? 0 }}</span>
                         </a>
                     </div>
 
@@ -146,7 +146,7 @@
                         'entry_year' => $entryYear ?? request('entry_year', ''),
                         'search' => $search ?? request('search', '')
                     ])) }}"
-                       class="h-10 inline-flex items-center px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl shadow-sm transition-colors whitespace-nowrap gap-1.5 shrink-0"
+                       class="h-10 w-full sm:w-auto inline-flex items-center justify-center px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl shadow-sm transition-colors whitespace-nowrap gap-1.5 shrink-0"
                        title="Export Excel data bimbingan">
                         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
                         <span>Export Data ({{ ($graduationStatus ?? 'active') === 'graduated' ? 'Lulus' : (($graduationStatus ?? 'active') === 'all' ? 'Semua' : 'Aktif') }})</span>
