@@ -1,39 +1,41 @@
 <x-app-layout>
     @push('styles')
-        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="" />
         <style>
-            .leaflet-container {
+            #student-distribution-map {
                 font-family: 'Inter', sans-serif;
                 z-index: 0;
             }
-            .leaflet-popup-content-wrapper {
+            .maplibregl-popup-content {
                 border-radius: 14px;
-                padding: 2px;
+                padding: 12px 14px;
                 box-shadow: 0 12px 28px -8px rgba(15, 23, 42, 0.25);
             }
-            .dark .leaflet-popup-content-wrapper,
-            .dark .leaflet-popup-tip {
+            .dark .maplibregl-popup-content {
                 background-color: #0f172a;
                 color: #e2e8f0;
                 border: 1px solid #1e293b;
             }
-            .dark .leaflet-control-zoom a {
-                background-color: #0f172a;
-                color: #e2e8f0;
-                border-color: #334155;
+            .dark .maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color: #0f172a; }
+            .dark .maplibregl-popup-anchor-top .maplibregl-popup-tip { border-bottom-color: #0f172a; }
+            .dark .maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: #0f172a; }
+            .dark .maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: #0f172a; }
+            .dark .maplibregl-popup-close-button { color: #94a3b8; }
+            .region-bubble-marker {
+                border-radius: 9999px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: #ffffff;
+                font-weight: 700;
+                font-size: 11px;
+                cursor: pointer;
+                transition: transform 0.15s ease, box-shadow 0.15s ease;
+                box-shadow: 0 4px 12px rgba(15, 23, 42, 0.22);
             }
-            .dark .leaflet-control-zoom a:hover {
-                background-color: #1e293b;
-            }
-            .dark .leaflet-tile-pane {
-                filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
-            }
-            .dark .leaflet-control-attribution {
-                background: rgba(15, 23, 42, 0.8);
-                color: #94a3b8;
-            }
-            .dark .leaflet-control-attribution a {
-                color: #fb923c;
+            .region-bubble-marker:hover {
+                transform: scale(1.1);
+                box-shadow: 0 6px 16px rgba(15, 23, 42, 0.32);
             }
         </style>
     @endpush
@@ -249,7 +251,7 @@
 
     {{-- Main 12-Col Grid: Interactive Map + Region Ranking --}}
     <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
-        {{-- Left: Leaflet Map --}}
+        {{-- Left: MapLibre GL Map --}}
         <div class="xl:col-span-8 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden flex flex-col">
             <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
                 <div class="flex flex-wrap items-center gap-4 text-xs">
@@ -264,7 +266,17 @@
                     </span>
                 </div>
 
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="dist-map-style"
+                            class="h-8 py-0 pl-2.5 pr-7 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs leading-tight font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
+                        <option value="liberty">Style: Liberty (3D)</option>
+                        <option value="bright">Style: Bright</option>
+                        <option value="positron">Style: Positron</option>
+                    </select>
+                    <button type="button" id="btn-toggle-pitch"
+                            class="h-8 px-3 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold transition-colors cursor-pointer">
+                        3D Tilt
+                    </button>
                     <button type="button" id="btn-focus-subang"
                             class="h-8 px-3 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold transition-colors cursor-pointer">
                         Fokus Subang
@@ -445,12 +457,12 @@
 </div>
 
 @push('scripts')
-<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin=""></script>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
     const regions = @json($regions);
     const mapContainer = document.getElementById('student-distribution-map');
-    if (!mapContainer || typeof L === 'undefined') return;
+    if (!mapContainer || typeof maplibregl === 'undefined') return;
 
     const escapeHtml = (str) => String(str ?? '')
         .replace(/&/g, '&amp;')
@@ -459,27 +471,33 @@ document.addEventListener('DOMContentLoaded', () => {
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
 
-    const subangCenter = [-6.5715, 107.7587];
-    const map = L.map(mapContainer, {
+    const subangCenter = [107.7587, -6.5715]; // [lng, lat]
+    let currentPitch = 0;
+
+    const map = new maplibregl.Map({
+        container: mapContainer,
+        style: 'https://tiles.openfreemap.org/styles/liberty',
         center: subangCenter,
         zoom: 10,
-        scrollWheelZoom: true,
+        pitch: 0,
     });
-
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-        maxZoom: 19,
-    }).addTo(map);
+    map.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'bottom-right');
 
     const maxCount = regions.reduce((max, r) => Math.max(max, r.count), 1);
     const markersByKey = {};
-    const allLatLngs = [];
+    const allLngLats = [];
+
+    const closeAllPopups = () => {
+        Object.values(markersByKey).forEach(({ popup }) => {
+            if (popup && popup.isOpen()) popup.remove();
+        });
+    };
 
     regions.forEach((region) => {
         const ratio = region.count / maxCount;
-        const radius = 9 + Math.sqrt(ratio) * 22;
-        const color = region.is_subang ? '#ea580c' : '#2563eb';
-        const fillColor = region.is_subang ? '#f97316' : '#3b82f6';
+        const size = Math.round((9 + Math.sqrt(ratio) * 22) * 2);
+        const borderColor = region.is_subang ? '#ea580c' : '#2563eb';
+        const bgColor = region.is_subang ? 'rgba(249, 115, 22, 0.86)' : 'rgba(59, 130, 246, 0.86)';
 
         const cohortBadges = Object.entries(region.cohorts || {})
             .map(([year, cnt]) => `<span style="display:inline-block;padding:2px 7px;border-radius:9999px;font-size:11px;font-weight:600;background:rgba(234,88,12,0.12);color:#c2410c;margin:2px 4px 2px 0;">${escapeHtml(year)}: ${escapeHtml(cnt)}</span>`)
@@ -510,39 +528,54 @@ document.addEventListener('DOMContentLoaded', () => {
             </div>
         `;
 
-        const marker = L.circleMarker([region.lat, region.lng], {
-            radius,
-            color,
-            weight: 2,
-            opacity: 0.9,
-            fillColor,
-            fillOpacity: 0.55,
-        }).addTo(map);
+        const el = document.createElement('div');
+        el.className = 'region-bubble-marker';
+        el.style.width = `${size}px`;
+        el.style.height = `${size}px`;
+        el.style.backgroundColor = bgColor;
+        el.style.border = `2.5px solid ${borderColor}`;
+        el.title = `${region.label} (${region.count} mahasiswa)`;
+        el.textContent = region.count;
 
-        marker.bindTooltip(`<strong>${escapeHtml(region.label)}</strong><br>${escapeHtml(region.count)} mahasiswa`, {
-            direction: 'top',
-            offset: [0, -6],
-        });
-        marker.bindPopup(popupHtml);
+        const popup = new maplibregl.Popup({ offset: Math.round(size / 2) + 4, maxWidth: '320px' })
+            .setHTML(popupHtml);
 
-        markersByKey[region.key] = { marker, region };
-        allLatLngs.push([region.lat, region.lng]);
+        const marker = new maplibregl.Marker({ element: el })
+            .setLngLat([region.lng, region.lat])
+            .setPopup(popup)
+            .addTo(map);
+
+        markersByKey[region.key] = { marker, popup, region };
+        allLngLats.push([region.lng, region.lat]);
     });
 
     const fitAllRegions = () => {
-        if (allLatLngs.length === 0) {
-            map.setView(subangCenter, 10);
+        if (allLngLats.length === 0) {
+            map.flyTo({ center: subangCenter, zoom: 10, duration: 700 });
             return;
         }
-        if (allLatLngs.length === 1) {
-            map.setView(allLatLngs[0], 12);
+        if (allLngLats.length === 1) {
+            map.flyTo({ center: allLngLats[0], zoom: 12, duration: 700 });
             return;
         }
-        map.fitBounds(L.latLngBounds(allLatLngs), { padding: [40, 40], maxZoom: 12 });
+        const bounds = new maplibregl.LngLatBounds();
+        allLngLats.forEach((coord) => bounds.extend(coord));
+        map.fitBounds(bounds, { padding: 50, maxZoom: 12, duration: 700 });
     };
 
+    document.getElementById('dist-map-style')?.addEventListener('change', (e) => {
+        const style = e.target.value || 'liberty';
+        map.setStyle(`https://tiles.openfreemap.org/styles/${style}`);
+    });
+
+    document.getElementById('btn-toggle-pitch')?.addEventListener('click', (e) => {
+        currentPitch = currentPitch === 0 ? 45 : 0;
+        map.easeTo({ pitch: currentPitch, duration: 500 });
+        e.currentTarget.textContent = currentPitch === 0 ? '3D Tilt' : '2D Datar';
+    });
+
     document.getElementById('btn-focus-subang')?.addEventListener('click', () => {
-        map.flyTo(subangCenter, 10, { duration: 0.7 });
+        map.flyTo({ center: subangCenter, zoom: 10, duration: 700 });
     });
 
     document.getElementById('btn-fit-all')?.addEventListener('click', () => {
@@ -554,8 +587,13 @@ document.addEventListener('DOMContentLoaded', () => {
             const key = btn.getAttribute('data-region-key');
             const entry = markersByKey[key];
             if (!entry) return;
-            map.flyTo([entry.region.lat, entry.region.lng], 12, { duration: 0.7 });
-            setTimeout(() => entry.marker.openPopup(), 450);
+            closeAllPopups();
+            map.flyTo({ center: [entry.region.lng, entry.region.lat], zoom: 12, duration: 700 });
+            setTimeout(() => {
+                if (!entry.popup.isOpen()) {
+                    entry.marker.togglePopup();
+                }
+            }, 450);
         });
     });
 
