@@ -38,8 +38,10 @@ class MbkmAttendanceController extends Controller
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'location_note' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string', 'max:1500'],
-            'photo_data' => ['nullable', 'string', 'max:2000000'],
+            'photo_data' => ['required_if:status,present,wfh', 'nullable', 'string', 'max:2000000'],
             'proof_file' => ['nullable', 'file', 'max:5120', 'mimes:jpg,jpeg,png,webp,pdf'],
+        ], [
+            'photo_data.required_if' => 'Foto kehadiran wajib diunggah (buka kamera atau pilih galeri).',
         ]);
 
         $today = now()->toDateString();
@@ -79,6 +81,9 @@ class MbkmAttendanceController extends Controller
             : MbkmAttendance::VERIFICATION_PENDING;
 
         $photoPath = $this->storeBase64Photo($validated['photo_data'] ?? null, 'mbkm/attendance/photos');
+        if (in_array($status, [MbkmAttendance::STATUS_PRESENT, MbkmAttendance::STATUS_WFH], true) && ! $photoPath) {
+            return back()->withInput()->with('error', 'Foto kehadiran tidak valid. Silakan ambil foto dari kamera atau pilih dari galeri.');
+        }
         $proofPath = $request->hasFile('proof_file')
             ? $request->file('proof_file')->store('mbkm/attendance/proofs', 'public')
             : null;

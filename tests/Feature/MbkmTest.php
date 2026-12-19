@@ -2147,6 +2147,17 @@ test('mbkm attendance supports geofence for magang, flexible mode for studi inde
     expect($magangReg->usesGeofenceAttendance())->toBeTrue();
     expect($siReg->usesGeofenceAttendance())->toBeFalse();
 
+    $samplePhoto = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+    // Check-in present without photo is rejected
+    $this->actingAs($magangStudent)
+        ->post(route('mbkm.attendance.check-in', $magangReg), [
+            'status' => 'present',
+            'latitude' => -6.5850000,
+            'longitude' => 107.7587000,
+        ])
+        ->assertSessionHasErrors('photo_data');
+
     // 1. Magang check-in OUTSIDE radius -> pending verification
     $this->actingAs($magangStudent)
         ->post(route('mbkm.attendance.check-in', $magangReg), [
@@ -2154,6 +2165,7 @@ test('mbkm attendance supports geofence for magang, flexible mode for studi inde
             'latitude' => -6.5850000,
             'longitude' => 107.7587000,
             'location_note' => 'Dinas luar kota',
+            'photo_data' => $samplePhoto,
         ])
         ->assertRedirect();
 
@@ -2176,6 +2188,7 @@ test('mbkm attendance supports geofence for magang, flexible mode for studi inde
             'latitude' => -6.2000000,
             'longitude' => 106.8000000,
             'location_note' => 'Coworking Space Jakarta',
+            'photo_data' => $samplePhoto,
         ])
         ->assertRedirect();
 
@@ -2279,6 +2292,7 @@ test('mbkm attendance supports geofence for magang, flexible mode for studi inde
             'status' => \App\Models\MbkmAttendance::STATUS_PRESENT,
             'latitude' => -6.2000000,
             'longitude' => 106.8000000,
+            'photo_data' => $samplePhoto,
         ])
         ->assertRedirect();
 

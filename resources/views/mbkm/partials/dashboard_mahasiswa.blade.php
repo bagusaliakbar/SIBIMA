@@ -156,6 +156,7 @@
                     gpsLoading: false,
                     photoData: '',
                     photoPreview: '',
+                    photoError: '',
                     createLogbook: true,
                     mapInstance: null,
                     userMarker: null,
@@ -366,6 +367,7 @@
                                 const compressed = canvas.toDataURL('image/jpeg', 0.72);
                                 this.photoData = compressed;
                                 this.photoPreview = compressed;
+                                this.photoError = '';
                             };
                             img.src = ev.target.result;
                         };
@@ -447,7 +449,8 @@
             @endif
 
             @if(!$todayAttendance)
-                <form action="{{ route('mbkm.attendance.check-in', $primary) }}" method="POST" enctype="multipart/form-data" class="space-y-4">
+                <form action="{{ route('mbkm.attendance.check-in', $primary) }}" method="POST" enctype="multipart/form-data" class="space-y-4"
+                      @submit="if ((status === 'present' || status === 'wfh') && !photoData) { $event.preventDefault(); photoError = 'Foto kehadiran wajib diunggah (buka kamera atau pilih galeri).'; }">
                     @csrf
                     <input type="hidden" name="latitude" :value="lat">
                     <input type="hidden" name="longitude" :value="lng">
@@ -486,26 +489,37 @@
                             </button>
                         </div>
 
-                        <div x-show="status === 'present' || status === 'wfh'" class="p-3 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <label class="h-7 px-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer">
-                                    <input type="file" accept="image/*" capture="user" @change="compressPhoto($event)" class="hidden">
-                                    <svg class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-                                    <span>Buka Kamera</span>
-                                </label>
-                                <label class="h-7 px-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer">
-                                    <input type="file" accept="image/*" @change="compressPhoto($event)" class="hidden">
-                                    <svg class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
-                                    <span>Pilih Galeri</span>
-                                </label>
+                        <div x-show="status === 'present' || status === 'wfh'"
+                             :class="photoError ? 'border-rose-400 dark:border-rose-700 bg-rose-50/40 dark:bg-rose-950/20' : 'border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40'"
+                             class="p-3 rounded-xl border space-y-1.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+                                        Foto <span class="text-rose-600">*</span>
+                                    </span>
+                                    <label class="h-7 px-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer">
+                                        <input type="file" accept="image/*" capture="user" @change="compressPhoto($event)" class="hidden">
+                                        <svg class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                                        <span>Buka Kamera</span>
+                                    </label>
+                                    <label class="h-7 px-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer">
+                                        <input type="file" accept="image/*" @change="compressPhoto($event)" class="hidden">
+                                        <svg class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                                        <span>Pilih Galeri</span>
+                                    </label>
+                                </div>
+                                <div x-show="photoPreview" x-cloak class="inline-flex items-center gap-2">
+                                    <img :src="photoPreview" alt="Preview foto absensi" class="w-7 h-7 rounded-lg object-cover border border-slate-200 dark:border-slate-700">
+                                    <span class="text-emerald-600 dark:text-emerald-400 text-[11px] font-semibold">Foto siap</span>
+                                    <button type="button" @click="clearPhoto()" class="text-rose-600 dark:text-rose-400 hover:underline text-[11px] font-semibold cursor-pointer">
+                                        Hapus
+                                    </button>
+                                </div>
                             </div>
-                            <div x-show="photoPreview" x-cloak class="inline-flex items-center gap-2">
-                                <img :src="photoPreview" alt="Preview foto absensi" class="w-7 h-7 rounded-lg object-cover border border-slate-200 dark:border-slate-700">
-                                <span class="text-emerald-600 dark:text-emerald-400 text-[11px] font-semibold">Foto siap</span>
-                                <button type="button" @click="clearPhoto()" class="text-rose-600 dark:text-rose-400 hover:underline text-[11px] font-semibold cursor-pointer">
-                                    Hapus
-                                </button>
-                            </div>
+                            <p x-show="photoError" x-cloak class="text-[11px] font-semibold text-rose-600 dark:text-rose-400" x-text="photoError"></p>
+                            @error('photo_data')
+                                <p class="text-[11px] font-semibold text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                            @enderror
                         </div>
 
                         <div x-show="status === 'permission' || status === 'sick'" x-cloak class="p-3 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700">
