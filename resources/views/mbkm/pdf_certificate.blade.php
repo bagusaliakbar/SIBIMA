@@ -62,11 +62,11 @@
 
         .cert-title {
             font-family: 'DejaVu Serif', Georgia, serif;
-            font-size: 32px;
+            font-size: 30px;
             font-weight: 700;
             letter-spacing: 5px;
             color: #1e3a5f;
-            margin-top: 6px;
+            margin-top: 4px;
         }
 
         .cert-number {
@@ -81,7 +81,7 @@
             width: 140px;
             height: 2px;
             background: #c59b27;
-            margin: 8px auto 12px;
+            margin: 6px auto 10px;
         }
 
         .intro-text {
@@ -91,10 +91,10 @@
 
         .student-name {
             font-family: 'DejaVu Serif', Georgia, serif;
-            font-size: 26px;
+            font-size: 25px;
             font-weight: 700;
             color: #0f172a;
-            margin-top: 4px;
+            margin-top: 3px;
         }
 
         .student-npm {
@@ -102,25 +102,40 @@
             font-weight: 600;
             color: #475569;
             margin-top: 2px;
-            margin-bottom: 12px;
+            margin-bottom: 10px;
         }
 
         .cert-desc {
-            font-size: 11.5px;
+            font-size: 11.2px;
             color: #1e293b;
-            line-height: 1.6;
+            line-height: 1.55;
             width: 88%;
             margin: 0 auto;
         }
 
+        .sign-date {
+            text-align: center;
+            font-size: 10px;
+            color: #334155;
+            margin-top: 12px;
+            margin-bottom: 2px;
+        }
+
         .footer-table {
-            width: 100%;
+            width: 74%;
             border-collapse: collapse;
-            margin-top: 18px;
+            margin: 0 auto;
         }
 
         .footer-table td {
-            vertical-align: bottom;
+            vertical-align: top;
+        }
+
+        .verify-bar {
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px solid #e5dcc5;
+            text-align: center;
         }
 
         .qr-wrap {
@@ -328,41 +343,40 @@
                 </div>
             </div>
 
+            <div class="sign-date">Subang, {{ now()->locale('id')->translatedFormat('d F Y') }}</div>
             <table class="footer-table">
                 <tr>
-                    <td style="width: 34%;">
-                        <table style="border-collapse: collapse;">
-                            <tr>
-                                <td style="vertical-align: middle;">
-                                    <div class="qr-wrap">
-                                        @if(!empty($qrBase64))
-                                            <img src="{{ $qrBase64 }}" alt="QR Verifikasi"
-                                                style="width: 54px; height: 54px; display: block;">
-                                        @endif
-                                    </div>
-                                </td>
-                                <td class="qr-meta" style="vertical-align: middle;">
-                                    <strong>Verifikasi Keaslian</strong><br>
-                                    Scan QR untuk validasi resmi<br>
-                                    Kode: <strong>{{ $certificateToken }}</strong>
-                                </td>
-                            </tr>
-                        </table>
-                    </td>
-                    <td class="sign-box" style="width: 33%;">
-                        <div>Subang, {{ now()->locale('id')->translatedFormat('d F Y') }}</div>
+                    <td class="sign-box" style="width: 50%;">
                         <div>Ketua Program Studi Sistem Informasi</div>
-                        <div class="sign-space"></div><br><br>
+                        <div class="sign-space" style="height: 36px;"></div>
                         <div class="sign-name">{{ $kaprodiName }}</div>
                     </td>
-                    <td class="sign-box" style="width: 33%;">
-                        <div>&nbsp;</div>
+                    <td class="sign-box" style="width: 50%;">
                         <div>Dekan Fakultas Ilmu Komputer</div>
-                        <div class="sign-space"></div><br><br>
+                        <div class="sign-space" style="height: 36px;"></div>
                         <div class="sign-name">{{ $dekanName }}</div>
                     </td>
                 </tr>
             </table>
+
+            <div class="verify-bar">
+                <table style="border-collapse: collapse; margin: 0 auto;">
+                    <tr>
+                        <td style="vertical-align: middle;">
+                            <div class="qr-wrap">
+                                @if(!empty($qrBase64))
+                                    <img src="{{ $qrBase64 }}" alt="QR Verifikasi"
+                                        style="width: 42px; height: 42px; display: block;">
+                                @endif
+                            </div>
+                        </td>
+                        <td class="qr-meta" style="vertical-align: middle; text-align: left;">
+                            <strong>Verifikasi Keaslian Sertifikat</strong> &middot; Kode: <strong>{{ $certificateToken }}</strong><br>
+                            Scan QR atau kunjungi: <span style="color: #1e3a5f;">{{ $verifyUrl }}</span>
+                        </td>
+                    </tr>
+                </table>
+            </div>
         </div>
     </div>
 
