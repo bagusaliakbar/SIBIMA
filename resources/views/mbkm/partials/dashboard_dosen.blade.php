@@ -143,6 +143,22 @@
                                         &middot; <span class="text-emerald-600 dark:text-emerald-400 font-semibold">Laporan tersedia</span>
                                     @endif
                                 </p>
+                                @php
+                                    $lbCount = (int) ($item->logbooks_count ?? 0);
+                                    $attCount = (int) ($item->present_attendances_count ?? 0);
+                                    $sksCount = (int) ($item->total_sks ?? 0);
+                                @endphp
+                                <div class="flex flex-wrap items-center gap-1 mt-1">
+                                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold border tabular-nums bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">
+                                        {{ $lbCount }} Logbook
+                                    </span>
+                                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold border tabular-nums bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60">
+                                        {{ $attCount }} Hadir
+                                    </span>
+                                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold border tabular-nums bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60">
+                                        {{ $sksCount }} SKS
+                                    </span>
+                                </div>
                             </div>
                             <a href="{{ route('mbkm.registrations.show', $item) }}"
                                class="h-8 px-3 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-semibold inline-flex items-center shrink-0 transition-colors">

@@ -54,7 +54,13 @@ class MbkmController extends Controller
                 'supervisor2:id,name,identifier,role',
                 'mitraUser:id,name',
             ])
-            ->withCount('logbooks')
+            ->withCount([
+                'logbooks',
+                'attendances as present_attendances_count' => fn ($q) => $q->whereIn('status', [
+                    MbkmAttendance::STATUS_PRESENT,
+                    MbkmAttendance::STATUS_WFH,
+                ]),
+            ])
             ->withSum('conversions as total_sks', 'sks');
 
         $this->applyRoleScope($scopedQuery, $user);
@@ -375,7 +381,13 @@ class MbkmController extends Controller
                 'supervisor2:id,name,identifier,role',
                 'mitraUser:id,name',
             ])
-            ->withCount('logbooks')
+            ->withCount([
+                'logbooks',
+                'attendances as present_attendances_count' => fn ($q) => $q->whereIn('status', [
+                    MbkmAttendance::STATUS_PRESENT,
+                    MbkmAttendance::STATUS_WFH,
+                ]),
+            ])
             ->withSum('conversions as total_sks', 'sks');
 
         $this->applyRoleScope($scopedQuery, $user);

@@ -177,11 +177,30 @@
                                     {{ $reg->program_label }} &middot; {{ $reg->activity_title }}
                                 </p>
                                 <p class="text-[11px] text-slate-500 dark:text-slate-400">
-                                    Pembimbing 1: {{ $reg->supervisor?->name ?? 'Belum ditetapkan' }} &middot; {{ $reg->logbooks_count }} logbook
-                                    @if($regPendingCount > 0)
-                                        <span class="text-amber-600 dark:text-amber-400 font-semibold">({{ $regPendingCount }} pending)</span>
-                                    @endif
+                                    Pembimbing 1: {{ $reg->supervisor?->name ?? 'Belum ditetapkan' }}
                                 </p>
+                                @php
+                                    $lbCount = (int) ($reg->logbooks_count ?? 0);
+                                    $attCount = (int) ($reg->present_attendances_count ?? 0);
+                                    $sksCount = (int) ($reg->total_sks ?? 0);
+                                @endphp
+                                <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border tabular-nums {{ $lbCount > 0 ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60' : 'bg-slate-50 text-slate-500 border-slate-200 dark:bg-slate-800/60 dark:text-slate-400 dark:border-slate-700' }}">
+                                        <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                                        <span>{{ $lbCount }} Logbook</span>
+                                        @if($regPendingCount > 0)
+                                            <span class="text-amber-700 dark:text-amber-200">({{ $regPendingCount }} pending)</span>
+                                        @endif
+                                    </span>
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border tabular-nums {{ $attCount > 0 ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : 'bg-slate-50 text-slate-500 border-slate-200 dark:bg-slate-800/60 dark:text-slate-400 dark:border-slate-700' }}">
+                                        <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                                        <span>{{ $attCount }} Hadir</span>
+                                    </span>
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border tabular-nums {{ $sksCount > 0 ? 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60' : 'bg-slate-50 text-slate-500 border-slate-200 dark:bg-slate-800/60 dark:text-slate-400 dark:border-slate-700' }}">
+                                        <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
+                                        <span>{{ $sksCount }} SKS</span>
+                                    </span>
+                                </div>
                             </div>
                         </div>
 
