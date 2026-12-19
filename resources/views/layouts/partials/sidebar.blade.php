@@ -68,7 +68,7 @@
                             default => request()->routeIs('dashboard'),
                         };
                         $hideGeneralMenu = $activeModule === 'tracer_study' && in_array($sidebarUserRole, ['dosen', 'mitra', 'mahasiswa'], true);
-                        $hideGeneralUtilityLinks = $activeModule === 'executive' || ($activeModule === 'perwalian' && in_array($sidebarUserRole, ['admin', 'kaprodi'], true));
+                        $hideGeneralUtilityLinks = $activeModule === 'executive' || (in_array($activeModule, ['perwalian', 'mbkm'], true) && in_array($sidebarUserRole, ['admin', 'kaprodi'], true));
                     @endphp
 
                     @if(! $hideGeneralMenu)
@@ -77,7 +77,7 @@
                         <p class="sidebar-section-title text-[11px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-[0.18em]">Menu Utama</p>
                         <div class="sidebar-section-divider hidden w-6 h-0.5 bg-white/10 rounded-full mx-auto my-2" title="Menu Utama"></div>
                     </div>
-                    <nav class="space-y-1 {{ $activeModule === 'perwalian' && in_array($sidebarUserRole, ['admin', 'kaprodi'], true) ? 'mb-1' : ($hideGeneralUtilityLinks ? 'mb-4' : 'mb-10') }}">
+                    <nav class="space-y-1 {{ in_array($activeModule, ['perwalian', 'mbkm'], true) && in_array($sidebarUserRole, ['admin', 'kaprodi'], true) ? 'mb-1' : ($hideGeneralUtilityLinks ? 'mb-4' : 'mb-10') }}">
                         <a href="{{ route($moduleHomeRoute) }}" 
                            data-tooltip="Dashboard" title="Dashboard"
                            class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ $isModuleHomeActive ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
@@ -596,10 +596,12 @@
                             @endif
                         </nav>
                     @elseif($activeModule === 'mbkm')
+                        @if(! $hideGeneralUtilityLinks)
                         <div class="sidebar-section-header px-4 pt-12 pb-4 border-t border-white/[0.05] mt-10">
                             <p class="sidebar-section-title text-[11px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-[0.18em]">MBKM &amp; Praktik Kerja</p>
                             <div class="sidebar-section-divider hidden w-6 h-0.5 bg-white/10 rounded-full mx-auto my-2" title="MBKM & Praktik Kerja"></div>
                         </div>
+                        @endif
                         <nav class="space-y-1 mb-10">
                             @php
                                 $mbkmStudentsLabel = match (Auth::user()->role) {
@@ -657,12 +659,6 @@
                                    class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('mbkm.partners.*') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
                                     <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('mbkm.partners.*') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
                                     <span class="sidebar-text">Data Mitra &amp; MoU</span>
-                                </a>
-                                <a href="{{ route('mbkm.analytics.index') }}"
-                                   data-tooltip="Grafik Analitik MBKM" title="Grafik Analitik MBKM"
-                                   class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('mbkm.analytics.*') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                    <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('mbkm.analytics.*') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" /></svg>
-                                    <span class="sidebar-text">Grafik Analitik MBKM</span>
                                 </a>
                             @endif
                         </nav>
