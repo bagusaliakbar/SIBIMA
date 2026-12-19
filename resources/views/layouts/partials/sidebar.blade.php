@@ -706,11 +706,18 @@
                             @endif
                         </nav>
                     @elseif($activeModule === 'executive' && in_array(Auth::user()->role, ['admin', 'kaprodi'], true))
-                        <div class="sidebar-section-header px-4 pt-12 pb-4 border-t border-white/[0.05] mt-10">
-                            <p class="sidebar-section-title text-[11px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-[0.18em]">Analisis Eksekutif</p>
-                            <div class="sidebar-section-divider hidden w-6 h-0.5 bg-white/10 rounded-full mx-auto my-2" title="Analisis Eksekutif"></div>
+                        @php
+                            $execTaActive = request()->routeIs('executive.ta.*');
+                            $execMbkmActive = request()->routeIs('executive.mbkm.*');
+                            $execTaSection = request()->route('section') ?? 'funnel';
+                            $execMbkmSection = request()->route('section') ?? 'ringkasan';
+                        @endphp
+
+                        <div class="sidebar-section-header px-4 pt-10 pb-4 border-t border-white/[0.05] mt-8">
+                            <p class="sidebar-section-title text-[11px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-[0.18em]">Ringkasan &amp; Akreditasi</p>
+                            <div class="sidebar-section-divider hidden w-6 h-0.5 bg-white/10 rounded-full mx-auto my-2" title="Ringkasan & Akreditasi"></div>
                         </div>
-                        <nav class="space-y-1 mb-10">
+                        <nav class="space-y-1 mb-6">
                             <a href="{{ route('executive.workload') }}"
                                data-tooltip="Beban Kerja Dosen" title="Beban Kerja Dosen"
                                class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('executive.workload') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
@@ -723,19 +730,133 @@
                                 <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('executive.accreditation') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
                                 <span class="sidebar-text">Laporan AMI &amp; Akreditasi</span>
                             </a>
-                            <a href="{{ route('executive.export.pdf', request()->query()) }}"
-                               target="_blank"
-                               data-tooltip="Export Laporan PDF" title="Export Laporan PDF"
-                               class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium">
-                                <svg class="w-5 h-5 mr-3 transition-colors text-slate-500 group-hover:text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
-                                <span class="sidebar-text">Export Laporan PDF</span>
-                            </a>
-                            <a href="{{ route('executive.export.excel', request()->query()) }}"
-                               data-tooltip="Export Rekap Excel" title="Export Rekap Excel"
-                               class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium">
-                                <svg class="w-5 h-5 mr-3 transition-colors text-slate-500 group-hover:text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
-                                <span class="sidebar-text">Export Rekap Excel</span>
-                            </a>
+                        </nav>
+
+                        <div class="sidebar-section-header px-4 pt-6 pb-3 border-t border-white/[0.05]">
+                            <p class="sidebar-section-title text-[11px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-[0.18em]">Pilar Monitoring</p>
+                            <div class="sidebar-section-divider hidden w-6 h-0.5 bg-white/10 rounded-full mx-auto my-2" title="Pilar Monitoring"></div>
+                        </div>
+
+                        <nav class="space-y-1.5 mb-10"
+                             x-data="{
+                                openTa: @js($execTaActive),
+                                openMbkm: @js($execMbkmActive),
+                                openPerwalian: false,
+                                openPbm: false,
+                                openAlumni: false,
+                             }">
+                            {{-- 1. Monitoring Tugas Akhir --}}
+                            <div>
+                                <button type="button"
+                                        @click="openTa = !openTa"
+                                        data-tooltip="Monitoring Tugas Akhir" title="Monitoring Tugas Akhir"
+                                        class="sidebar-link w-full group flex items-center justify-between px-4 py-2.5 rounded-xl text-sm transition-all duration-300 cursor-pointer {{ $execTaActive ? 'bg-white/10 text-white font-bold' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
+                                    <span class="flex items-center min-w-0">
+                                        <svg class="w-5 h-5 mr-3 shrink-0 {{ $execTaActive ? 'text-orange-400' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" /></svg>
+                                        <span class="sidebar-text truncate">1. Tugas Akhir</span>
+                                    </span>
+                                    <svg class="sidebar-text w-4 h-4 text-slate-400 transition-transform shrink-0" :class="openTa ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+                                </button>
+                                <div x-show="openTa" x-collapse class="sidebar-text mt-1 ml-4 pl-3 border-l border-white/10 space-y-0.5">
+                                    @foreach([
+                                        'funnel' => 'Ringkasan & Funnel TA',
+                                        'bimbingan' => 'Keaktifan Bimbingan',
+                                        'kritis' => 'Radar Skripsi Kritis',
+                                        'seminar-sidang' => 'Seminar UP & Sidang',
+                                        'kelulusan' => 'Yudisium & Repositori',
+                                        'beban' => 'Beban Pembimbing TA',
+                                    ] as $taKey => $taLabel)
+                                        <a href="{{ route('executive.ta.index', $taKey) }}"
+                                           class="block px-3 py-2 rounded-lg text-xs transition-colors {{ $execTaActive && $execTaSection === $taKey ? 'bg-orange-600 text-white font-bold' : 'text-slate-400 hover:text-white hover:bg-white/5' }}">
+                                            {{ $taLabel }}
+                                        </a>
+                                    @endforeach
+                                </div>
+                            </div>
+
+                            {{-- 2. Monitoring MBKM --}}
+                            <div>
+                                <button type="button"
+                                        @click="openMbkm = !openMbkm"
+                                        data-tooltip="Monitoring MBKM" title="Monitoring MBKM"
+                                        class="sidebar-link w-full group flex items-center justify-between px-4 py-2.5 rounded-xl text-sm transition-all duration-300 cursor-pointer {{ $execMbkmActive ? 'bg-white/10 text-white font-bold' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
+                                    <span class="flex items-center min-w-0">
+                                        <svg class="w-5 h-5 mr-3 shrink-0 {{ $execMbkmActive ? 'text-emerald-400' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
+                                        <span class="sidebar-text truncate">2. MBKM / PDPS</span>
+                                    </span>
+                                    <svg class="sidebar-text w-4 h-4 text-slate-400 transition-transform shrink-0" :class="openMbkm ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+                                </button>
+                                <div x-show="openMbkm" x-collapse class="sidebar-text mt-1 ml-4 pl-3 border-l border-white/10 space-y-0.5">
+                                    @foreach([
+                                        'ringkasan' => 'Sebaran 8 BKP',
+                                        'logbook-absensi' => 'Logbook & Absensi',
+                                        'bimbingan-seminar' => 'Bimbingan & Seminar',
+                                        'nilai-konversi' => 'Nilai & Konversi SKS',
+                                        'mitra-mou' => 'Mitra & Status MoU',
+                                        'beban' => 'Beban Pembimbing MBKM',
+                                    ] as $mbkmKey => $mbkmLabel)
+                                        <a href="{{ route('executive.mbkm.index', $mbkmKey) }}"
+                                           class="block px-3 py-2 rounded-lg text-xs transition-colors {{ $execMbkmActive && $execMbkmSection === $mbkmKey ? 'bg-orange-600 text-white font-bold' : 'text-slate-400 hover:text-white hover:bg-white/5' }}">
+                                            {{ $mbkmLabel }}
+                                        </a>
+                                    @endforeach
+                                </div>
+                            </div>
+
+                            {{-- 3. Monitoring Perwalian --}}
+                            <div>
+                                <button type="button"
+                                        @click="openPerwalian = !openPerwalian"
+                                        data-tooltip="Monitoring Perwalian" title="Monitoring Perwalian"
+                                        class="sidebar-link w-full group flex items-center justify-between px-4 py-2.5 rounded-xl text-sm transition-all duration-300 cursor-pointer text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium">
+                                    <span class="flex items-center min-w-0">
+                                        <svg class="w-5 h-5 mr-3 shrink-0 text-slate-500 group-hover:text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
+                                        <span class="sidebar-text truncate">3. Perwalian (PA)</span>
+                                    </span>
+                                    <svg class="sidebar-text w-4 h-4 text-slate-400 transition-transform shrink-0" :class="openPerwalian ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+                                </button>
+                                <div x-show="openPerwalian" x-collapse class="sidebar-text mt-1 ml-4 pl-3 border-l border-white/10 space-y-0.5">
+                                    <a href="{{ route('perwalian.analytics.index') }}" class="block px-3 py-2 rounded-lg text-xs text-slate-400 hover:text-white hover:bg-white/5">Grafik &amp; Cakupan PA</a>
+                                    <a href="{{ route('perwalian.students.index') }}" class="block px-3 py-2 rounded-lg text-xs text-slate-400 hover:text-white hover:bg-white/5">Mahasiswa &amp; Status LMS</a>
+                                    <a href="{{ route('perwalian.map.index') }}" class="block px-3 py-2 rounded-lg text-xs text-slate-400 hover:text-white hover:bg-white/5">Sebaran Wilayah</a>
+                                </div>
+                            </div>
+
+                            {{-- 4. Monitoring Perkuliahan (LMS) --}}
+                            <div>
+                                <button type="button"
+                                        @click="openPbm = !openPbm"
+                                        data-tooltip="Monitoring Perkuliahan" title="Monitoring Perkuliahan"
+                                        class="sidebar-link w-full group flex items-center justify-between px-4 py-2.5 rounded-xl text-sm transition-all duration-300 cursor-pointer text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium">
+                                    <span class="flex items-center min-w-0">
+                                        <svg class="w-5 h-5 mr-3 shrink-0 text-slate-500 group-hover:text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
+                                        <span class="sidebar-text truncate">4. Perkuliahan (LMS)</span>
+                                    </span>
+                                    <svg class="sidebar-text w-4 h-4 text-slate-400 transition-transform shrink-0" :class="openPbm ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+                                </button>
+                                <div x-show="openPbm" x-collapse class="sidebar-text mt-1 ml-4 pl-3 border-l border-white/10 space-y-0.5">
+                                    <a href="{{ route('system-management.lms.index') }}" class="block px-3 py-2 rounded-lg text-xs text-slate-400 hover:text-white hover:bg-white/5">Explorer &amp; Audit LMS</a>
+                                </div>
+                            </div>
+
+                            {{-- 5. Monitoring Alumni, Tracer & Kepuasan --}}
+                            <div>
+                                <button type="button"
+                                        @click="openAlumni = !openAlumni"
+                                        data-tooltip="Alumni, Tracer & Kepuasan" title="Alumni, Tracer & Kepuasan"
+                                        class="sidebar-link w-full group flex items-center justify-between px-4 py-2.5 rounded-xl text-sm transition-all duration-300 cursor-pointer text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium">
+                                    <span class="flex items-center min-w-0">
+                                        <svg class="w-5 h-5 mr-3 shrink-0 text-slate-500 group-hover:text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" /></svg>
+                                        <span class="sidebar-text truncate">5. Alumni &amp; Kepuasan</span>
+                                    </span>
+                                    <svg class="sidebar-text w-4 h-4 text-slate-400 transition-transform shrink-0" :class="openAlumni ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+                                </button>
+                                <div x-show="openAlumni" x-collapse class="sidebar-text mt-1 ml-4 pl-3 border-l border-white/10 space-y-0.5">
+                                    <a href="{{ route('alumni.analytics') }}" class="block px-3 py-2 rounded-lg text-xs text-slate-400 hover:text-white hover:bg-white/5">Analitik Alumni &amp; Karier</a>
+                                    <a href="{{ route('tracer-study.index') }}" class="block px-3 py-2 rounded-lg text-xs text-slate-400 hover:text-white hover:bg-white/5">Tracer Study &amp; IKU 1</a>
+                                    <a href="{{ route('executive.accreditation') }}" class="block px-3 py-2 rounded-lg text-xs text-slate-400 hover:text-white hover:bg-white/5">Indeks Kepuasan (IKM)</a>
+                                </div>
+                            </div>
                         </nav>
                     @elseif($activeModule === 'alumni')
                         <div class="sidebar-section-header px-4 pt-10 pb-4 border-t border-white/[0.05] mt-8">

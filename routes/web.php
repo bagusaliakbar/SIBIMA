@@ -523,6 +523,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/eksekutif/akreditasi', [App\Http\Controllers\ExecutiveDashboardController::class, 'accreditation'])->name('executive.accreditation');
         Route::get('/eksekutif/export/pdf', [App\Http\Controllers\ExecutiveDashboardController::class, 'exportPdf'])->name('executive.export.pdf');
         Route::get('/eksekutif/export/excel', [App\Http\Controllers\ExecutiveDashboardController::class, 'exportExcel'])->name('executive.export.excel');
+        Route::get('/eksekutif/tugas-akhir/{section?}', [App\Http\Controllers\ExecutiveMonitoringController::class, 'tugasAkhir'])->name('executive.ta.index');
+        Route::get('/eksekutif/mbkm/{section?}', [App\Http\Controllers\ExecutiveMonitoringController::class, 'mbkm'])->name('executive.mbkm.index');
 
         // System Maintenance Mode (Admin & Kaprodi)
         Route::get('/admin/maintenance', [App\Http\Controllers\MaintenanceModeController::class, 'index'])->name('admin.maintenance.index');
