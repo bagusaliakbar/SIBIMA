@@ -8,130 +8,6 @@
     <div class="w-full" x-data="monitoringAccModal()">
         @include('monitoring.partials.tabs')
 
-        <!-- Chart Section -->
-        <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-100 dark:border-slate-700 mb-6">
-            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-                <div>
-                    <h3 class="text-base font-black text-slate-800 dark:text-slate-100 uppercase tracking-tight flex items-center gap-2">
-                        <svg class="w-5 h-5 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
-                        Grafik Distribusi Bimbingan per Dosen
-                    </h3>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                        Pemetaan tahapan mahasiswa 
-                        <span class="font-bold text-orange-600 dark:text-orange-400">
-                            {{ ($graduationStatus ?? 'active') === 'graduated' ? 'yang sudah lulus' : (($graduationStatus ?? 'active') === 'all' ? 'seluruh angkatan (aktif & lulus)' : 'aktif (belum lulus)') }}
-                        </span> 
-                        disaring berdasarkan Dosen & Angkatan.
-                    </p>
-                </div>
-
-                <!-- Combined Filters for Chart & Table -->
-                <form action="{{ route('monitoring.index') }}" method="GET" class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-                    @if(request('search'))
-                        <input type="hidden" name="search" value="{{ request('search') }}">
-                    @endif
-                    @if(request('graduation_status'))
-                        <input type="hidden" name="graduation_status" value="{{ request('graduation_status') }}">
-                    @endif
-                    @if(request('acc_status'))
-                        <input type="hidden" name="acc_status" value="{{ request('acc_status') }}">
-                    @endif
-
-                    <!-- Filter Angkatan -->
-                    <select name="entry_year" 
-                            onchange="this.form.submit()" 
-                            style="padding-right: 2.25rem !important; padding-left: 0.875rem !important;"
-                            class="py-2 border border-slate-200 dark:border-slate-700 rounded-xl leading-5 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 text-xs font-semibold shadow-sm cursor-pointer">
-                        <option value="">-- Semua Angkatan --</option>
-                        @foreach($entryYears as $year)
-                            <option value="{{ $year }}" {{ ($entryYear ?? '') == $year ? 'selected' : '' }}>Angkatan {{ $year }}</option>
-                        @endforeach
-                    </select>
-
-                    <!-- Filter Dosen Pembimbing -->
-                    <select name="pembimbing_id" 
-                            onchange="this.form.submit()" 
-                            style="padding-right: 2.25rem !important; padding-left: 0.875rem !important;"
-                            class="py-2 border border-slate-200 dark:border-slate-700 rounded-xl leading-5 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 text-xs font-semibold shadow-sm cursor-pointer">
-                        <option value="">-- Semua Dosen Pembimbing --</option>
-                        @foreach($dosens as $dosen)
-                            <option value="{{ $dosen->id }}" {{ ($pembimbingId ?? '') == $dosen->id ? 'selected' : '' }}>{{ $dosen->name }}</option>
-                        @endforeach
-                    </select>
-
-                    @if(request('entry_year') || request('pembimbing_id') || request('acc_status') || (request('graduation_status') && request('graduation_status') !== 'active') || request('search'))
-                        <a href="{{ route('monitoring.index') }}" class="px-3 py-2 text-xs font-bold text-red-500 hover:text-red-700 transition-colors">Reset Filter</a>
-                    @endif
-                </form>
-            </div>
-
-            <!-- Canvas Container -->
-            <div class="h-64 sm:h-80 w-full relative">
-                @if(count($chartData['labels']) > 0)
-                    <canvas id="monitoringSupervisorChart"></canvas>
-                @else
-                    <div class="h-full w-full flex flex-col items-center justify-center text-slate-500 dark:text-slate-400 py-12">
-                        <svg class="w-12 h-12 mb-3 text-slate-300 dark:text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
-                        <p class="text-xs font-semibold">Tidak ada data bimbingan aktif yang sesuai dengan filter.</p>
-                    </div>
-                @endif
-            </div>
-        </div>
-
-        <script src="{{ asset('assets/vendor/chartjs/chart.umd.min.js') }}"></script>
-        <x-chart-animations />
-        @if(count($chartData['labels']) > 0)
-        <script>
-            document.addEventListener('DOMContentLoaded', function () {
-                const ctx = document.getElementById('monitoringSupervisorChart');
-                if (!ctx) return;
-
-                const rawData = @json($chartData);
-
-                const isDark = document.documentElement.classList.contains('dark');
-                window.sibimaCreateAnimatedChart(ctx, {
-                    type: 'bar',
-                    data: rawData,
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: {
-                            legend: {
-                                display: true,
-                                position: 'top',
-                                labels: {
-                                    boxWidth: 12,
-                                    usePointStyle: true,
-                                    font: { family: 'Inter', size: 11, weight: '600' }
-                                }
-                            },
-                            tooltip: {
-                                backgroundColor: '#0f172a',
-                                titleFont: { family: 'Inter', size: 12, weight: '700' },
-                                bodyFont: { family: 'Inter', size: 11 },
-                                padding: 10,
-                                cornerRadius: 8
-                            }
-                        },
-                        scales: {
-                            x: {
-                                stacked: true,
-                                grid: { display: false },
-                                ticks: { font: { family: 'Inter', size: 10, weight: '600' } }
-                            },
-                            y: {
-                                stacked: true,
-                                beginAtZero: true,
-                                grid: { color: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(226, 232, 240, 0.6)' },
-                                ticks: { stepSize: 1, color: isDark ? '#94a3b8' : '#64748b', font: { family: 'Inter', size: 10 } }
-                            }
-                        }
-                    }
-                });
-            });
-        </script>
-        @endif
-
         <!-- Interactive KPI Summary Cards for ACC Status -->
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
             <!-- 1. Siap Seminar UP -->
@@ -266,23 +142,39 @@
                                 :params="['pembimbing_id' => $pembimbingId ?? '', 'entry_year' => $entryYear ?? '', 'acc_status' => $accStatus ?? 'all', 'graduation_status' => $graduationStatus ?? 'active']" />
                         </div>
 
-                        <!-- Dropdown Filter ACC Status -->
-                        <form action="{{ route('monitoring.index') }}" method="GET" class="relative">
+                        <!-- Dropdown Filters: Angkatan, Dosen Pembimbing, & ACC Status -->
+                        <form action="{{ route('monitoring.index') }}" method="GET" class="flex flex-wrap items-center gap-2">
                             @if($search)
                                 <input type="hidden" name="search" value="{{ $search }}">
-                            @endif
-                            @if($pembimbingId)
-                                <input type="hidden" name="pembimbing_id" value="{{ $pembimbingId }}">
-                            @endif
-                            @if($entryYear)
-                                <input type="hidden" name="entry_year" value="{{ $entryYear }}">
                             @endif
                             @if(($graduationStatus ?? 'active') !== 'active')
                                 <input type="hidden" name="graduation_status" value="{{ $graduationStatus }}">
                             @endif
-                            <select name="acc_status" onchange="this.form.submit()" 
+
+                            <!-- Filter Angkatan -->
+                            <select name="entry_year" onchange="this.form.submit()"
                                     style="padding-right: 2.25rem !important; padding-left: 0.875rem !important;"
-                                    class="py-2 border border-slate-200 dark:border-slate-700 rounded-xl leading-5 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 text-xs font-bold shadow-2xs cursor-pointer">
+                                    class="h-10 border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 text-xs font-semibold shadow-2xs cursor-pointer">
+                                <option value="">-- Semua Angkatan --</option>
+                                @foreach($entryYears as $year)
+                                    <option value="{{ $year }}" {{ ($entryYear ?? '') == $year ? 'selected' : '' }}>Angkatan {{ $year }}</option>
+                                @endforeach
+                            </select>
+
+                            <!-- Filter Dosen Pembimbing -->
+                            <select name="pembimbing_id" onchange="this.form.submit()"
+                                    style="padding-right: 2.25rem !important; padding-left: 0.875rem !important;"
+                                    class="h-10 border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 text-xs font-semibold shadow-2xs cursor-pointer">
+                                <option value="">-- Semua Dosen Pembimbing --</option>
+                                @foreach($dosens as $dosen)
+                                    <option value="{{ $dosen->id }}" {{ ($pembimbingId ?? '') == $dosen->id ? 'selected' : '' }}>{{ $dosen->name }}</option>
+                                @endforeach
+                            </select>
+
+                            <!-- Filter ACC Status -->
+                            <select name="acc_status" onchange="this.form.submit()"
+                                    style="padding-right: 2.25rem !important; padding-left: 0.875rem !important;"
+                                    class="h-10 border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 text-xs font-semibold shadow-2xs cursor-pointer">
                                 <option value="all" {{ ($accStatus ?? 'all') === 'all' ? 'selected' : '' }}>
                                     Semua Status ACC ({{ $accCounts['all'] ?? 0 }})
                                 </option>
@@ -301,12 +193,12 @@
                             </select>
                         </form>
 
-                        @if(($accStatus ?? 'all') !== 'all')
-                            <a href="{{ route('monitoring.index', array_merge(request()->query(), ['acc_status' => 'all'])) }}" 
-                               class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/40 border border-orange-200/80 dark:border-orange-800/60 hover:bg-orange-100 transition-colors"
-                               title="Reset filter status ACC">
+                        @if(request('entry_year') || request('pembimbing_id') || ($accStatus ?? 'all') !== 'all' || (request('graduation_status') && request('graduation_status') !== 'active') || request('search'))
+                            <a href="{{ route('monitoring.index') }}"
+                               class="h-10 inline-flex items-center gap-1 px-3 rounded-xl text-xs font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 border border-rose-200/80 dark:border-rose-800/60 hover:bg-rose-100 dark:hover:bg-rose-950/60 transition-colors"
+                               title="Reset semua filter">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                                <span>Reset ACC</span>
+                                <span>Reset Filter</span>
                             </a>
                         @endif
 
