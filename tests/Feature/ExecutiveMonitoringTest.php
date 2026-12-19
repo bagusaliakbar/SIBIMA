@@ -6,6 +6,7 @@ use App\Models\AcademicPeriod;
 use App\Models\LmsCourseAudit;
 use App\Models\MbkmPartner;
 use App\Models\MbkmRegistration;
+use App\Models\MentoringSession;
 use App\Models\Thesis;
 use App\Models\User;
 use App\Services\MoodleLmsService;
@@ -55,11 +56,20 @@ class ExecutiveMonitoringTest extends TestCase
             'is_active' => true,
         ]);
 
-        Thesis::create([
+        $thesis = Thesis::create([
             'student_id' => $student->id,
             'pembimbing1_id' => $dosen->id,
             'title' => 'Implementasi Dashboard Eksekutif SIBIMA',
             'status' => 'active',
+        ]);
+
+        MentoringSession::create([
+            'thesis_id' => $thesis->id,
+            'dosen_id' => $dosen->id,
+            'scheduled_at' => now()->subDays(5),
+            'topic' => 'Bimbingan Bab 1',
+            'status' => 'completed',
+            'is_absent' => false,
         ]);
 
         $partner = MbkmPartner::create([

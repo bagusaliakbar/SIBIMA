@@ -94,7 +94,7 @@ class ExecutiveMonitoringService
                 'student:id,name,identifier,entry_year,study_program',
                 'pembimbing1:id,name',
                 'pembimbing2:id,name',
-                'mentoringSessions:id,thesis_id,dosen_id,status,is_absent,scheduled_date,created_at',
+                'mentoringSessions:id,thesis_id,dosen_id,status,is_absent,scheduled_at,created_at',
                 'logbooks:id,thesis_id,date,is_approved,created_at',
                 'graduation:id,thesis_id,student_id,status,gpa,predicate,graduation_date,skl_number',
             ])
@@ -216,7 +216,7 @@ class ExecutiveMonitoringService
             $logbooksPending = $thesis->logbooks->where('is_approved', false)->count();
 
             $latestSessionDate = $thesis->mentoringSessions
-                ->map(fn ($s) => $s->scheduled_date ? Carbon::parse($s->scheduled_date) : $s->created_at)
+                ->map(fn ($s) => $s->scheduled_at ? Carbon::parse($s->scheduled_at) : $s->created_at)
                 ->filter()
                 ->max();
             $latestLogbookDate = $thesis->logbooks
