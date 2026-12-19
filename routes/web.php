@@ -507,6 +507,15 @@ Route::middleware('auth')->group(function () {
         Route::get('/manajemen-sistem', [App\Http\Controllers\SystemManagementController::class, 'index'])->name('system-management.index');
         Route::get('/manajemen-sistem/online-users', [App\Http\Controllers\SystemManagementController::class, 'onlineUsers'])->name('system-management.online-users');
 
+        // LMS Unsub (Moodle) Integration (Admin & Kaprodi)
+        Route::get('/manajemen-sistem/integrasi-lms', [App\Http\Controllers\LmsIntegrationController::class, 'index'])->name('system-management.lms.index');
+        Route::put('/manajemen-sistem/integrasi-lms', [App\Http\Controllers\LmsIntegrationController::class, 'update'])->name('system-management.lms.update');
+        Route::post('/manajemen-sistem/integrasi-lms/generate-token', [App\Http\Controllers\LmsIntegrationController::class, 'generateToken'])->name('system-management.lms.generate-token');
+        Route::post('/manajemen-sistem/integrasi-lms/test', [App\Http\Controllers\LmsIntegrationController::class, 'testConnection'])->name('system-management.lms.test');
+        Route::get('/manajemen-sistem/integrasi-lms/explore/categories', [App\Http\Controllers\LmsIntegrationController::class, 'exploreCategories'])->name('system-management.lms.explore.categories');
+        Route::get('/manajemen-sistem/integrasi-lms/explore/courses', [App\Http\Controllers\LmsIntegrationController::class, 'exploreCourses'])->name('system-management.lms.explore.courses');
+        Route::get('/manajemen-sistem/integrasi-lms/explore/courses/{courseId}', [App\Http\Controllers\LmsIntegrationController::class, 'exploreCourseDetail'])->whereNumber('courseId')->name('system-management.lms.explore.course-detail');
+
         // Executive Dashboard Module (Admin & Kaprodi)
         Route::get('/eksekutif', [App\Http\Controllers\ExecutiveDashboardController::class, 'index'])->name('executive.index');
         Route::get('/eksekutif/beban-dosen', [App\Http\Controllers\ExecutiveDashboardController::class, 'workload'])->name('executive.workload');

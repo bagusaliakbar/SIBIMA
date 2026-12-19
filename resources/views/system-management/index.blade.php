@@ -437,6 +437,16 @@
                         <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Sinkronisasi data mahasiswa, riwayat KRS, dan judul tugas akhir.</p>
                     </div>
                 </a>
+
+                <a href="{{ route('system-management.lms.index') }}" class="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-orange-300 dark:hover:border-orange-700 rounded-2xl p-5 shadow-sm transition-all flex items-start gap-4">
+                    <span class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60 flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100 group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors">Integrasi LMS Unsub</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Koneksi API Moodle Universitas Subang, uji token, dan preview data kelas.</p>
+                    </div>
+                </a>
             </div>
         </section>
 
