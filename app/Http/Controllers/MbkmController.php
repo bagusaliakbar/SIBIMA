@@ -1330,8 +1330,14 @@ class MbkmController extends Controller
     public function printCertificatePdf(MbkmRegistration $registration)
     {
         $user = Auth::user();
-        if (! $user || ! in_array($user->role, ['admin', 'kaprodi'], true)) {
-            abort(403, 'Hanya Admin atau Kaprodi yang dapat mencetak Sertifikat MBKM.');
+        $isManager = $user && in_array($user->role, ['admin', 'kaprodi'], true);
+        $isCompletedOwner = $user
+            && $user->role === 'mahasiswa'
+            && (int) $registration->student_id === (int) $user->id
+            && $registration->status === MbkmRegistration::STATUS_COMPLETED;
+
+        if (! $isManager && ! $isCompletedOwner) {
+            abort(403, 'Sertifikat MBKM hanya dapat diunduh setelah status kegiatan Selesai.');
         }
 
         $registration->load([

@@ -2370,7 +2370,10 @@ test('kaprodi and admin can generate mbkm certificate pdf with qr verification w
         'letter_grade' => 'A',
     ]);
 
-    // Non-managers (mahasiswa, dosen) are forbidden
+    // Non-completed mahasiswa & dosen are forbidden; other mahasiswa is also forbidden
+    $otherStudent = User::factory()->create(['role' => 'mahasiswa']);
+    $reg->update(['status' => MbkmRegistration::STATUS_APPROVED]);
+
     $this->actingAs($student)
         ->get(route('mbkm.registrations.certificate-pdf', $reg))
         ->assertForbidden();
@@ -2378,7 +2381,19 @@ test('kaprodi and admin can generate mbkm certificate pdf with qr verification w
         ->get(route('mbkm.registrations.certificate-pdf', $reg))
         ->assertForbidden();
 
-    // Kaprodi can stream certificate PDF
+    // Once status is completed, owner mahasiswa can download certificate PDF while other student cannot
+    $reg->update(['status' => MbkmRegistration::STATUS_COMPLETED]);
+
+    $this->actingAs($otherStudent)
+        ->get(route('mbkm.registrations.certificate-pdf', $reg))
+        ->assertForbidden();
+
+    $studentPdfRes = $this->actingAs($student)
+        ->get(route('mbkm.registrations.certificate-pdf', $reg))
+        ->assertOk();
+    expect($studentPdfRes->headers->get('Content-Type'))->toContain('application/pdf');
+
+    // Kaprodi can stream certificate PDF anytime
     $pdfRes = $this->actingAs($kaprodi)
         ->get(route('mbkm.registrations.certificate-pdf', $reg))
         ->assertOk();
