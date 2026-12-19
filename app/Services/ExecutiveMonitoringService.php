@@ -940,7 +940,7 @@ class ExecutiveMonitoringService
 
         $tracers = Schema::hasTable('tracer_study_responses')
             ? TracerStudyResponse::when($studyProgram !== '', fn ($q) => $q->where('study_program', $studyProgram))
-                ->orderByDesc('submitted_at')
+                ->orderByDesc('created_at')
                 ->orderByDesc('id')
                 ->get()
             : collect();
