@@ -460,6 +460,9 @@
             @endforeach
         </section>
 
+        {{-- Compact Birthday Strip (Sample 1) --}}
+        <x-birthday-strip :birthdays="$todayBirthdays ?? collect()" :wishedUserIds="$wishedUserIds ?? []" />
+
         {{-- Modal Informasi Modul Khusus Lulusan / Alumni --}}
         <div
             x-show="lockedModalOpen"

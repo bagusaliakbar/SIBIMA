@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\AcademicPeriod;
+use App\Models\BirthdayWish;
 use App\Models\SatisfactionSurvey;
 use App\Models\Setting;
 use App\Models\Thesis;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -208,6 +210,27 @@ class PortalController extends Controller
         $whatsappMaintenance = false;
         }
 
+        $todayBirthdays = collect();
+        $wishedUserIds = [];
+        try {
+            $todayBirthdays = User::query()
+                ->birthdayToday()
+                ->selectRaw('id, name, role, identifier, email, birth_date, CASE WHEN avatar IS NOT NULL AND avatar != "" THEN 1 ELSE 0 END as has_avatar')
+                ->orderByRaw("CASE WHEN role = 'dosen' THEN 1 WHEN role = 'kaprodi' THEN 2 ELSE 3 END")
+                ->orderBy('name')
+                ->get();
+
+            if ($todayBirthdays->isNotEmpty()) {
+                $wishedUserIds = BirthdayWish::where('from_user_id', $user->id)
+                    ->where('year', now()->year)
+                    ->pluck('to_user_id')
+                    ->toArray();
+            }
+        } catch (\Throwable $e) {
+            $todayBirthdays = collect();
+            $wishedUserIds = [];
+        }
+
         return view('portal.index', compact(
             'user',
             'activePeriod',
@@ -217,7 +240,9 @@ class PortalController extends Controller
             'showMahasiswaSurveyReminder',
             'pendingMahasiswaSurveys',
             'showMitraSurveyReminder',
-            'whatsappMaintenance'
+            'whatsappMaintenance',
+            'todayBirthdays',
+            'wishedUserIds'
         ));
     }
 

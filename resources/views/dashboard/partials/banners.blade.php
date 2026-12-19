@@ -265,6 +265,3 @@
                 </div>
             </div>
         @endif
-
-        <!-- Campus Birthday Board (Papan Ucapan Ulang Tahun Seluruh Civitas Akademika) -->
-        <x-birthday-board :birthdays="$todayBirthdays ?? collect()" :wishedUserIds="$wishedUserIds ?? []" />
