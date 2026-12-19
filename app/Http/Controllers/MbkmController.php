@@ -780,9 +780,13 @@ class MbkmController extends Controller
                 ->exists();
 
             if (! $hasTodayAttendance) {
+                $errMsg = $registration->usesGeofenceAttendance()
+                    ? 'Anda belum melakukan Absen Masuk hari ini. Silakan catat absensi terlebih dahulu di Dashboard MBKM sebelum mengisi logbook hari ini.'
+                    : 'Anda belum memulai Sesi Kegiatan hari ini. Silakan mulai sesi kegiatan terlebih dahulu di Dashboard MBKM sebelum mengisi logbook hari ini.';
+
                 return redirect()->route('mbkm.registrations.show', $registration)
                     ->withInput()
-                    ->with('error', 'Anda belum melakukan Absen Masuk hari ini. Silakan catat absensi terlebih dahulu di Dashboard MBKM sebelum mengisi logbook hari ini.');
+                    ->with('error', $errMsg);
             }
         }
 

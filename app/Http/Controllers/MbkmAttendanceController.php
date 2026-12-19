@@ -112,9 +112,15 @@ class MbkmAttendanceController extends Controller
             $attendance
         );
 
-        $msg = $verificationStatus === MbkmAttendance::VERIFICATION_APPROVED
-            ? 'Absensi masuk berhasil dicatat dan terverifikasi.'
-            : 'Absensi berhasil dicatat dan menunggu verifikasi pembimbing/mitra.';
+        if ($registration->usesGeofenceAttendance()) {
+            $msg = $verificationStatus === MbkmAttendance::VERIFICATION_APPROVED
+                ? 'Absensi masuk berhasil dicatat dan terverifikasi.'
+                : 'Absensi berhasil dicatat dan menunggu verifikasi pembimbing/mitra.';
+        } else {
+            $msg = $verificationStatus === MbkmAttendance::VERIFICATION_APPROVED
+                ? 'Sesi kegiatan berhasil dimulai dan terverifikasi.'
+                : 'Sesi kegiatan berhasil dicatat dan menunggu verifikasi pembimbing.';
+        }
 
         return back()->with('success', $msg);
     }
@@ -132,11 +138,19 @@ class MbkmAttendanceController extends Controller
             ->first();
 
         if (! $attendance || ! $attendance->check_in_at) {
-            return back()->with('error', 'Anda belum melakukan Absen Masuk hari ini.');
+            $errMsg = $registration->usesGeofenceAttendance()
+                ? 'Anda belum melakukan Absen Masuk hari ini.'
+                : 'Anda belum memulai sesi kegiatan hari ini.';
+
+            return back()->with('error', $errMsg);
         }
 
         if ($attendance->check_out_at) {
-            return back()->with('error', 'Absen Pulang hari ini sudah tercatat.');
+            $errMsg = $registration->usesGeofenceAttendance()
+                ? 'Absen Pulang hari ini sudah tercatat.'
+                : 'Sesi kegiatan hari ini sudah diselesaikan.';
+
+            return back()->with('error', $errMsg);
         }
 
         $validated = $request->validate([
@@ -209,9 +223,13 @@ class MbkmAttendanceController extends Controller
             }
         }
 
+        $baseSuccess = $registration->usesGeofenceAttendance()
+            ? 'Absen pulang berhasil dicatat.'
+            : 'Sesi kegiatan berhasil diselesaikan.';
+
         $message = $duplicateLogbookSkipped
-            ? 'Absen pulang berhasil dicatat. Logbook untuk hari ini sudah tercatat sebelumnya.'
-            : 'Absen pulang berhasil dicatat.';
+            ? $baseSuccess . ' Logbook untuk hari ini sudah tercatat sebelumnya.'
+            : $baseSuccess;
 
         return back()->with('success', $message);
     }
