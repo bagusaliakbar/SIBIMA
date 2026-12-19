@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\MbkmAttendancesExport;
+use App\Models\AcademicPeriod;
 use App\Models\ActivityLog;
 use App\Models\MbkmAttendance;
 use App\Models\MbkmLogbook;
@@ -13,9 +15,149 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+use Maatwebsite\Excel\Facades\Excel;
 
 class MbkmAttendanceController extends Controller
 {
+    public function monitor(Request $request): View
+    {
+        $user = Auth::user();
+        if (! $user || ! in_array($user->role, ['admin', 'kaprodi', 'dosen', 'mitra'], true)) {
+            abort(403);
+        }
+
+        $request->session()->put('active_module', 'mbkm');
+
+        $periods = AcademicPeriod::orderByDesc('is_active')->orderByDesc('start_date')->get();
+        $filters = [
+            'period_id' => trim((string) $request->input('period_id', '')),
+            'date' => trim((string) $request->input('date', '')),
+            'status' => trim((string) $request->input('status', '')),
+            'verification_status' => trim((string) $request->input('verification_status', '')),
+            'search' => trim((string) $request->input('search', '')),
+            'tab' => trim((string) $request->input('tab', 'records')),
+        ];
+
+        $scopedRegsQuery = $this->scopedRegistrationsQuery($user);
+        $scopedRegIds = (clone $scopedRegsQuery)->pluck('id')->all();
+        $today = now()->toDateString();
+
+        $activeRegs = (clone $scopedRegsQuery)
+            ->where('status', MbkmRegistration::STATUS_APPROVED)
+            ->with(['student:id,name,identifier', 'supervisor:id,name', 'supervisor2:id,name,role', 'mitraUser:id,name', 'partner:id,name'])
+            ->get();
+
+        $checkedInRegIdsToday = $scopedRegIds
+            ? MbkmAttendance::whereIn('mbkm_registration_id', $scopedRegIds)
+                ->whereDate('attendance_date', $today)
+                ->pluck('mbkm_registration_id')
+                ->unique()
+                ->all()
+            : [];
+
+        $notCheckedInToday = $activeRegs
+            ->reject(fn ($reg) => in_array($reg->id, $checkedInRegIdsToday, true))
+            ->values();
+
+        $baseAttQuery = MbkmAttendance::query()
+            ->whereIn('mbkm_registration_id', $scopedRegIds ?: [-1]);
+
+        $stats = [
+            'checked_in_today' => count($checkedInRegIdsToday),
+            'not_checked_in_today' => $notCheckedInToday->count(),
+            'pending_verification' => (clone $baseAttQuery)->where('verification_status', MbkmAttendance::VERIFICATION_PENDING)->count(),
+            'total_records' => (clone $baseAttQuery)->count(),
+        ];
+
+        $attendances = $this->applyMonitorFilters(clone $baseAttQuery, $filters)
+            ->with([
+                'student:id,name,identifier',
+                'registration:id,student_id,academic_period_id,program_type,partner_name,mbkm_partner_id',
+                'registration.partner:id,name',
+            ])
+            ->orderByDesc('attendance_date')
+            ->orderByDesc('id')
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('mbkm.attendances', compact(
+            'user',
+            'periods',
+            'filters',
+            'stats',
+            'attendances',
+            'notCheckedInToday'
+        ));
+    }
+
+    public function exportExcel(Request $request)
+    {
+        $user = Auth::user();
+        if (! $user || ! in_array($user->role, ['admin', 'kaprodi', 'dosen', 'mitra'], true)) {
+            abort(403);
+        }
+
+        $filters = [
+            'period_id' => trim((string) $request->input('period_id', '')),
+            'date' => trim((string) $request->input('date', '')),
+            'status' => trim((string) $request->input('status', '')),
+            'verification_status' => trim((string) $request->input('verification_status', '')),
+            'search' => trim((string) $request->input('search', '')),
+        ];
+
+        $scopedRegIds = $this->scopedRegistrationsQuery($user)->pluck('id')->all();
+        $rows = $this->applyMonitorFilters(
+            MbkmAttendance::query()->whereIn('mbkm_registration_id', $scopedRegIds ?: [-1]),
+            $filters
+        )
+            ->with([
+                'student:id,name,identifier',
+                'registration:id,student_id,academic_period_id,program_type,partner_name,mbkm_partner_id',
+                'registration.partner:id,name',
+            ])
+            ->orderByDesc('attendance_date')
+            ->orderByDesc('id')
+            ->get();
+
+        return Excel::download(
+            new MbkmAttendancesExport($rows),
+            'rekap-absensi-mbkm-' . now()->format('Ymd') . '.xlsx'
+        );
+    }
+
+    private function scopedRegistrationsQuery($user)
+    {
+        $q = MbkmRegistration::query();
+        if (in_array($user->role, ['admin', 'kaprodi'], true)) {
+            return $q;
+        }
+        if ($user->role === 'dosen') {
+            return $q->where(fn ($sub) => $sub->where('supervisor_id', $user->id)->orWhere('supervisor2_id', $user->id));
+        }
+        if ($user->role === 'mitra') {
+            return $q->where(fn ($sub) => $sub->where('mitra_user_id', $user->id)->orWhere('supervisor2_id', $user->id));
+        }
+
+        return $q->whereRaw('1 = 0');
+    }
+
+    private function applyMonitorFilters($query, array $filters)
+    {
+        return $query
+            ->when($filters['period_id'] !== '', fn ($q) => $q->whereHas('registration', fn ($rq) => $rq->where('academic_period_id', (int) $filters['period_id'])))
+            ->when($filters['date'] !== '', fn ($q) => $q->whereDate('attendance_date', $filters['date']))
+            ->when($filters['status'] !== '', fn ($q) => $q->where('status', $filters['status']))
+            ->when($filters['verification_status'] !== '', fn ($q) => $q->where('verification_status', $filters['verification_status']))
+            ->when($filters['search'] !== '', function ($q) use ($filters) {
+                $s = $filters['search'];
+                $q->where(function ($sub) use ($s) {
+                    $sub->whereHas('student', fn ($sq) => $sq->where('name', 'like', "%{$s}%")->orWhere('identifier', 'like', "%{$s}%"))
+                        ->orWhereHas('registration', fn ($rq) => $rq->where('partner_name', 'like', "%{$s}%"));
+                });
+            });
+    }
+
     public function checkIn(Request $request, MbkmRegistration $registration): RedirectResponse
     {
         $user = Auth::user();

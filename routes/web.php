@@ -117,6 +117,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/mbkm/registrations/{registration}/conversion-pdf', [App\Http\Controllers\MbkmController::class, 'printConversionPdf'])->name('mbkm.registrations.conversion-pdf');
     Route::get('/mbkm/registrations/{registration}/certificate-pdf', [App\Http\Controllers\MbkmController::class, 'printCertificatePdf'])->name('mbkm.registrations.certificate-pdf');
     Route::get('/mbkm/registrations/{registration}/mitra-evaluation-pdf', [App\Http\Controllers\MbkmController::class, 'printMitraEvaluationPdf'])->name('mbkm.registrations.mitra-evaluation-pdf');
+    Route::get('/mbkm/absensi', [App\Http\Controllers\MbkmAttendanceController::class, 'monitor'])->name('mbkm.attendances.index');
+    Route::get('/mbkm/absensi/export-excel', [App\Http\Controllers\MbkmAttendanceController::class, 'exportExcel'])->name('mbkm.attendances.export');
+    Route::post('/mbkm/registrations/bulk-complete', [App\Http\Controllers\MbkmController::class, 'bulkComplete'])
+        ->middleware('role:admin,kaprodi')
+        ->name('mbkm.registrations.bulk-complete');
     Route::get('/mbkm/registrations/{registration}/attendance-pdf', [App\Http\Controllers\MbkmAttendanceController::class, 'printAttendancePdf'])->name('mbkm.registrations.attendance-pdf');
     Route::post('/mbkm/registrations/{registration}/attendance/check-in', [App\Http\Controllers\MbkmAttendanceController::class, 'checkIn'])->name('mbkm.attendance.check-in');
     Route::post('/mbkm/registrations/{registration}/attendance/check-out', [App\Http\Controllers\MbkmAttendanceController::class, 'checkOut'])->name('mbkm.attendance.check-out');
@@ -132,6 +137,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/mbkm/mitra/{partner}', [App\Http\Controllers\MbkmPhase2Controller::class, 'destroyPartner'])->name('mbkm.partners.destroy');
     Route::get('/mbkm/grafik', [App\Http\Controllers\MbkmPhase2Controller::class, 'analytics'])->name('mbkm.analytics.index');
     Route::get('/mbkm/export/excel', [App\Http\Controllers\MbkmPhase2Controller::class, 'exportExcel'])->name('mbkm.export.excel');
+    Route::get('/mbkm/export/conversions-excel', [App\Http\Controllers\MbkmPhase2Controller::class, 'exportConversionsExcel'])->name('mbkm.export.conversions-excel');
     Route::get('/mbkm/export/pdf', [App\Http\Controllers\MbkmPhase2Controller::class, 'exportPdf'])->name('mbkm.export.pdf');
     Route::get('/mbkm/import/template', [App\Http\Controllers\MbkmPhase2Controller::class, 'downloadImportTemplate'])->name('mbkm.import.template');
     Route::post('/mbkm/import', [App\Http\Controllers\MbkmPhase2Controller::class, 'importExcel'])->name('mbkm.import.store');

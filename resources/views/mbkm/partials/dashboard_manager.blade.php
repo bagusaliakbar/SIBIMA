@@ -2,6 +2,8 @@
     $missingSupervisor = (int) ($dashboardData['missing_supervisor'] ?? 0);
     $activePartners = (int) ($dashboardData['active_partners'] ?? 0);
     $bkpBreakdown = $dashboardData['bkp_breakdown'] ?? collect();
+    $earlyWarnings = $dashboardData['early_warnings'] ?? collect();
+    $earlyWarningsCount = (int) ($dashboardData['early_warnings_count'] ?? 0);
     $pendingQueue = $dashboardData['pending_queue'] ?? collect();
     $hasActiveFilter = $filters['period_id'] !== '' || $filters['program_type'] !== '' || $filters['status'] !== '' || $filters['search'] !== '';
     $totalReg = max(1, (int) $stats['total']);
@@ -136,6 +138,49 @@
         </div>
     </div>
 </section>
+
+{{-- Radar Mahasiswa Pasif (Early Warning MBKM) --}}
+@if($earlyWarnings->isNotEmpty())
+    <section class="bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800/60 rounded-2xl p-5 shadow-sm space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <span class="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86l-7.5 13A1 1 0 003.65 18.5h16.7a1 1 0 00.86-1.5l-7.5-13a1 1 0 00-1.72 0z" /></svg>
+                </span>
+                <div>
+                    <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Radar Mahasiswa Pasif (Early Warning MBKM)</h2>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Peserta aktif yang belum mengisi logbook/absensi &ge; 7 hari atau pembimbing belum lengkap.</p>
+                </div>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60 tabular-nums">
+                {{ $earlyWarningsCount }} perlu perhatian
+            </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+            @foreach($earlyWarnings as $ew)
+                @php $ewReg = $ew['registration']; @endphp
+                <div class="p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/80 flex flex-col justify-between gap-2.5">
+                    <div class="space-y-1">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">{{ $ewReg->student?->name ?? '-' }}</span>
+                            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 {{ $ew['severity'] === 'high' ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300' }}">
+                                {{ $ew['inactive_days'] }}h
+                            </span>
+                        </div>
+                        <p class="text-[11px] font-mono text-slate-500 dark:text-slate-400">{{ $ewReg->student?->identifier ?? '-' }}</p>
+                        <p class="text-[11px] font-semibold text-amber-700 dark:text-amber-300">{{ $ew['reason'] }}</p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">{{ $ewReg->partner?->name ?? $ewReg->partner_name }}</p>
+                    </div>
+                    <a href="{{ route('mbkm.registrations.show', $ewReg) }}"
+                       class="h-8 px-3 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold inline-flex items-center justify-center">
+                        Tinjau &rarr;
+                    </a>
+                </div>
+            @endforeach
+        </div>
+    </section>
+@endif
 
 {{-- Compact Recent Submissions Card --}}
 <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">

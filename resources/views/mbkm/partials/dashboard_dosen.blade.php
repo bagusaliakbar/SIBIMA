@@ -205,5 +205,38 @@
                 <p class="text-xs text-slate-500 dark:text-slate-400">Belum ada data mahasiswa bimbingan MBKM.</p>
             @endif
         </div>
+
+        {{-- Card 3: Radar Mahasiswa Pasif (Early Warning) --}}
+        @php
+            $dosenEarlyWarnings = $dashboardData['early_warnings'] ?? collect();
+        @endphp
+        @if($dosenEarlyWarnings->isNotEmpty())
+            <div class="bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800/60 rounded-2xl p-5 shadow-sm space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100">Radar Mahasiswa Pasif</h3>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Bimbingan aktif tanpa logbook/absensi &ge; 7 hari.</p>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60 tabular-nums">
+                        {{ $dosenEarlyWarnings->count() }}
+                    </span>
+                </div>
+                <div class="divide-y divide-slate-100 dark:divide-slate-800">
+                    @foreach($dosenEarlyWarnings->take(5) as $ew)
+                        @php $ewReg = $ew['registration']; @endphp
+                        <div class="py-2 first:pt-0 last:pb-0 flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">{{ $ewReg->student?->name ?? '-' }}</p>
+                                <p class="text-[11px] text-amber-700 dark:text-amber-300 truncate">{{ $ew['reason'] }}</p>
+                            </div>
+                            <a href="{{ route('mbkm.registrations.show', $ewReg) }}"
+                               class="h-7 px-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold inline-flex items-center shrink-0">
+                                Tinjau
+                            </a>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        @endif
     </div>
 </section>

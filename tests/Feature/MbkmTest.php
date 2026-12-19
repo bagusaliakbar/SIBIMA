@@ -2411,3 +2411,71 @@ test('kaprodi and admin can generate mbkm certificate pdf with qr verification w
         ->assertOk()
         ->assertSee('Sertifikat Tidak Valid');
 });
+
+test('kaprodi, dosen, and mitra can monitor mbkm attendances, bulk complete registrations, export conversions excel, and view passive student radar', function () {
+    $period = AcademicPeriod::create([
+        'code' => '20261',
+        'name' => '2026/2027 Ganjil',
+        'academic_year' => '2026/2027',
+        'semester' => 'ganjil',
+        'start_date' => '2026-09-01',
+        'end_date' => '2027-01-31',
+        'is_active' => true,
+    ]);
+
+    $kaprodi = User::factory()->create(['role' => 'kaprodi', 'is_active' => true]);
+    $dosen = User::factory()->create(['role' => 'dosen', 'is_active' => true]);
+    $mitra = User::factory()->create(['role' => 'mitra', 'is_active' => true]);
+    $student = User::factory()->create(['role' => 'mahasiswa', 'name' => 'Pasif Mahasiswa', 'identifier' => 'D1A239999', 'is_active' => true]);
+
+    $reg = MbkmRegistration::create([
+        'academic_period_id' => $period->id,
+        'student_id' => $student->id,
+        'supervisor_id' => $dosen->id,
+        'supervisor2_id' => $mitra->id,
+        'mitra_user_id' => $mitra->id,
+        'program_type' => 'magang',
+        'partner_name' => 'PT Uji Coba',
+        'activity_title' => 'Magang Monitoring',
+        'start_date' => now()->subDays(15)->toDateString(),
+        'end_date' => now()->addMonths(3)->toDateString(),
+        'status' => MbkmRegistration::STATUS_APPROVED,
+    ]);
+
+    MbkmCourseConversion::create([
+        'mbkm_registration_id' => $reg->id,
+        'course_code' => 'SI-MBKM01',
+        'course_name' => 'Kerja Praktik',
+        'sks' => 4,
+        'final_score' => 88.0,
+        'letter_grade' => 'A',
+    ]);
+
+    // 1. Attendance monitoring access & Excel export
+    $this->actingAs($student)->get(route('mbkm.attendances.index'))->assertForbidden();
+    $this->actingAs($kaprodi)->get(route('mbkm.attendances.index'))->assertOk()->assertSee('Monitoring Absensi MBKM')->assertSee('Pasif Mahasiswa');
+    $this->actingAs($dosen)->get(route('mbkm.attendances.index'))->assertOk()->assertSee('Pasif Mahasiswa');
+    $this->actingAs($mitra)->get(route('mbkm.attendances.index'))->assertOk()->assertSee('Pasif Mahasiswa');
+
+    $attExport = $this->actingAs($kaprodi)->get(route('mbkm.attendances.export'))->assertOk();
+    expect($attExport->headers->get('Content-Disposition'))->toContain('.xlsx');
+
+    // 2. Passive student radar shows on Kaprodi & Dosen dashboards
+    $this->actingAs($kaprodi)->get(route('mbkm.index'))->assertOk()->assertSee('Radar Mahasiswa Pasif')->assertSee('Pasif Mahasiswa');
+    $this->actingAs($dosen)->get(route('mbkm.index'))->assertOk()->assertSee('Radar Mahasiswa Pasif')->assertSee('Pasif Mahasiswa');
+
+    // 3. Export SKS Conversions Excel
+    $convExport = $this->actingAs($kaprodi)->get(route('mbkm.export.conversions-excel'))->assertOk();
+    expect($convExport->headers->get('Content-Disposition'))->toContain('.xlsx');
+
+    // 4. Bulk complete (mahasiswa forbidden, kaprodi succeeds)
+    $this->actingAs($student)
+        ->post(route('mbkm.registrations.bulk-complete'), ['registration_ids' => [$reg->id]])
+        ->assertForbidden();
+
+    $this->actingAs($kaprodi)
+        ->post(route('mbkm.registrations.bulk-complete'), ['registration_ids' => [$reg->id]])
+        ->assertRedirect();
+
+    expect($reg->fresh()->status)->toBe(MbkmRegistration::STATUS_COMPLETED);
+});

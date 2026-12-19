@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\MbkmConversionsExport;
 use App\Exports\MbkmImportTemplateExport;
 use App\Exports\MbkmLogbookTemplateExport;
 use App\Exports\MbkmReportExport;
 use App\Models\AcademicPeriod;
 use App\Models\ActivityLog;
+use App\Models\MbkmCourseConversion;
 use App\Models\MbkmLogbook;
 use App\Models\MbkmPartner;
 use App\Models\MbkmRegistration;
@@ -250,6 +252,44 @@ class MbkmPhase2Controller extends Controller
         return Excel::download(
             new MbkmReportExport($payload['rows']),
             'rekap-mbkm-kp-' . $payload['slug'] . '.xlsx'
+        );
+    }
+
+    public function exportConversionsExcel(Request $request)
+    {
+        $this->authorizeManager();
+
+        $periodId = trim((string) $request->input('period_id', ''));
+        $programType = trim((string) $request->input('program_type', ''));
+        $status = trim((string) $request->input('status', ''));
+        $search = trim((string) $request->input('search', ''));
+
+        $rows = MbkmCourseConversion::query()
+            ->whereHas('registration', function ($q) use ($periodId, $programType, $status, $search) {
+                $q->when($periodId !== '', fn ($sub) => $sub->where('academic_period_id', (int) $periodId))
+                    ->when($programType !== '', fn ($sub) => $sub->where('program_type', $programType))
+                    ->when($status !== '', fn ($sub) => $sub->where('status', $status))
+                    ->when($search !== '', function ($sub) use ($search) {
+                        $sub->where(function ($inner) use ($search) {
+                            $inner->where('partner_name', 'like', "%{$search}%")
+                                ->orWhere('activity_title', 'like', "%{$search}%")
+                                ->orWhereHas('student', fn ($sq) => $sq->where('name', 'like', "%{$search}%")->orWhere('identifier', 'like', "%{$search}%"));
+                        });
+                    });
+            })
+            ->with([
+                'registration:id,student_id,academic_period_id,program_type,partner_name,mbkm_partner_id,status',
+                'registration.academicPeriod:id,name',
+                'registration.student:id,name,identifier',
+                'registration.partner:id,name',
+            ])
+            ->orderBy('mbkm_registration_id')
+            ->orderBy('id')
+            ->get();
+
+        return Excel::download(
+            new MbkmConversionsExport($rows),
+            'konversi-sks-mbkm-' . now()->format('Ymd') . '.xlsx'
         );
     }
 

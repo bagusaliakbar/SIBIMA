@@ -193,6 +193,8 @@ class MbkmController extends Controller
                 ->take(5)
                 ->values();
 
+            $earlyWarnings = $this->computeEarlyWarnings($scopedIds, false);
+
             $dashboardData = [
                 'as_p1' => $asP1,
                 'as_p2' => $asP2,
@@ -207,6 +209,8 @@ class MbkmController extends Controller
                     ->get(),
                 'unscored_list' => $unscoredList,
                 'bkp_breakdown' => $bkpBreakdown,
+                'early_warnings' => $earlyWarnings,
+                'early_warnings_count' => $earlyWarnings->count(),
             ];
         } elseif ($user->role === 'mitra') {
             $pendingQuery = MbkmLogbook::query()
@@ -296,12 +300,16 @@ class MbkmController extends Controller
                 ->take(6)
                 ->values();
 
+            $earlyWarnings = $this->computeEarlyWarnings($scopedIds, true);
+
             $dashboardData = [
                 'missing_supervisor' => $allScoped->filter(
                     fn ($r) => $r->supervisor_id === null || ($r->supervisor2_id === null && $r->mitra_user_id === null)
                 )->count(),
                 'active_partners' => MbkmPartner::where('is_active', true)->count(),
                 'bkp_breakdown' => $bkpBreakdown,
+                'early_warnings' => $earlyWarnings,
+                'early_warnings_count' => $earlyWarnings->count(),
                 'pending_queue' => (clone $scopedQuery)
                     ->whereIn('status', [MbkmRegistration::STATUS_PENDING, MbkmRegistration::STATUS_REVISION])
                     ->orderByDesc('created_at')
@@ -1734,6 +1742,90 @@ class MbkmController extends Controller
     /**
      * Resolve base64 letterhead and university logo assets for DOMPDF views.
      */
+    public function bulkComplete(Request $request): RedirectResponse
+    {
+        $user = Auth::user();
+        if (! $user || ! in_array($user->role, ['admin', 'kaprodi'], true)) {
+            abort(403, 'Hanya Admin atau Kaprodi yang dapat menyelesaikan peserta MBKM secara massal.');
+        }
+
+        $validated = $request->validate([
+            'registration_ids' => ['required', 'array', 'min:1'],
+            'registration_ids.*' => ['integer', 'exists:mbkm_registrations,id'],
+        ]);
+
+        $updated = MbkmRegistration::whereIn('id', $validated['registration_ids'])
+            ->where('status', MbkmRegistration::STATUS_APPROVED)
+            ->update([
+                'status' => MbkmRegistration::STATUS_COMPLETED,
+                'reviewed_by' => $user->id,
+                'reviewed_at' => now(),
+            ]);
+
+        ActivityLog::log(
+            'Selesaikan MBKM Massal',
+            "Menyelesaikan {$updated} kegiatan MBKM dan membuka akses sertifikat mahasiswa.",
+            'MBKM'
+        );
+
+        return back()->with('success', "{$updated} kegiatan MBKM berhasil diselesaikan. Mahasiswa kini dapat mengunduh Sertifikat MBKM.");
+    }
+
+    private function computeEarlyWarnings(array $scopedIds, bool $isManager): \Illuminate\Support\Collection
+    {
+        if (empty($scopedIds)) {
+            return collect();
+        }
+
+        $today = \Carbon\Carbon::today();
+
+        return MbkmRegistration::query()
+            ->whereIn('id', $scopedIds)
+            ->where('status', MbkmRegistration::STATUS_APPROVED)
+            ->with(['student:id,name,identifier', 'partner:id,name'])
+            ->withMax('logbooks', 'log_date')
+            ->withMax('attendances', 'attendance_date')
+            ->withSum('logbooks as total_hours', 'hours')
+            ->get()
+            ->map(function (MbkmRegistration $reg) use ($today, $isManager) {
+                if ($reg->start_date && $reg->start_date->gt($today)) {
+                    return null;
+                }
+
+                $lastLog = $reg->logbooks_max_log_date ? \Carbon\Carbon::parse($reg->logbooks_max_log_date)->startOfDay() : null;
+                $lastAtt = $reg->attendances_max_attendance_date ? \Carbon\Carbon::parse($reg->attendances_max_attendance_date)->startOfDay() : null;
+                $lastActivity = collect([$lastLog, $lastAtt])->filter()->sortByDesc(fn ($d) => $d->timestamp)->first();
+
+                $baseline = $lastActivity ?? ($reg->start_date ?? $reg->created_at)?->copy()->startOfDay();
+                $inactiveDays = $baseline ? (int) $baseline->diffInDays($today) : 0;
+                $missingSupervisor = $isManager && ($reg->supervisor_id === null || ($reg->supervisor2_id === null && $reg->mitra_user_id === null));
+
+                if ($inactiveDays < 7 && ! $missingSupervisor) {
+                    return null;
+                }
+
+                $reasons = [];
+                if ($inactiveDays >= 7) {
+                    $reasons[] = $lastActivity ? "Pasif {$inactiveDays} hari" : "Belum ada logbook/absen ({$inactiveDays} hari)";
+                }
+                if ($missingSupervisor) {
+                    $reasons[] = 'P1/P2 belum lengkap';
+                }
+
+                return [
+                    'registration' => $reg,
+                    'inactive_days' => $inactiveDays,
+                    'total_hours' => (float) ($reg->total_hours ?? 0),
+                    'reason' => implode(' · ', $reasons),
+                    'severity' => $inactiveDays >= 14 ? 'high' : 'medium',
+                ];
+            })
+            ->filter()
+            ->sortByDesc('inactive_days')
+            ->take(8)
+            ->values();
+    }
+
     private function resolveKopAssets(): array
     {
         $kopBase64 = null;

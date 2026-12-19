@@ -676,6 +676,14 @@
                                     <span class="sidebar-text">Pendaftaran MBKM</span>
                                 </a>
                             @endif
+                            @if(in_array(Auth::user()->role, ['admin', 'kaprodi', 'dosen', 'mitra'], true))
+                                <a href="{{ route('mbkm.attendances.index') }}"
+                                   data-tooltip="Absensi MBKM" title="Absensi MBKM"
+                                   class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('mbkm.attendances.*') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
+                                    <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('mbkm.attendances.*') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                                    <span class="sidebar-text">Absensi MBKM</span>
+                                </a>
+                            @endif
                             @if(in_array(Auth::user()->role, ['admin', 'kaprodi'], true))
                                 <a href="{{ route('mbkm.logbooks.index') }}"
                                    data-tooltip="Logbook MBKM" title="Logbook MBKM"

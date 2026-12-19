@@ -28,6 +28,7 @@
     </x-slot>
 
     <div class="w-full space-y-6" x-data="{
+        selectedIds: [],
         importModalOpen: false,
         editModalOpen: false,
         editAction: '',
@@ -113,6 +114,10 @@
                            class="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5">
                             Export Excel
                         </a>
+                        <a href="{{ route('mbkm.export.conversions-excel', request()->query()) }}"
+                           class="h-10 px-3.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 dark:bg-blue-950/40 dark:hover:bg-blue-900/50 dark:text-blue-300 dark:border-blue-800/60 text-xs font-semibold inline-flex items-center gap-1.5">
+                            Konversi SKS (Excel)
+                        </a>
                         <a href="{{ route('mbkm.export.pdf', request()->query()) }}" target="_blank"
                            class="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5">
                             Export PDF
@@ -177,11 +182,41 @@
                 </form>
             </div>
 
+            {{-- Bulk Complete Bar (Kaprodi / Admin) --}}
+            @if(in_array($user->role, ['admin', 'kaprodi'], true))
+                <div x-show="selectedIds.length > 0" x-cloak
+                     class="px-5 py-3 sm:px-6 border-t border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/80 dark:bg-emerald-950/30 flex flex-wrap items-center justify-between gap-3">
+                    <span class="text-xs font-semibold text-emerald-800 dark:text-emerald-200">
+                        <strong x-text="selectedIds.length"></strong> peserta MBKM aktif dipilih untuk diselesaikan &amp; diterbitkan sertifikatnya.
+                    </span>
+                    <form method="POST" action="{{ route('mbkm.registrations.bulk-complete') }}" class="flex items-center gap-2"
+                          onsubmit="return confirm('Selesaikan peserta terpilih dan buka akses unduh Sertifikat MBKM?')">
+                        @csrf
+                        <template x-for="id in selectedIds" :key="id">
+                            <input type="hidden" name="registration_ids[]" :value="id">
+                        </template>
+                        <button type="button" @click="selectedIds = []" class="h-8 px-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
+                            Batal
+                        </button>
+                        <button type="submit" class="h-8 px-3.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-2xs cursor-pointer">
+                            Selesaikan &amp; Terbitkan Sertifikat
+                        </button>
+                    </form>
+                </div>
+            @endif
+
             {{-- Table --}}
             <div class="overflow-x-auto border-t border-slate-100 dark:border-slate-800">
                 <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-left text-xs">
                     <thead class="bg-slate-50/70 dark:bg-slate-800/50">
                         <tr>
+                            @if(in_array($user->role, ['admin', 'kaprodi'], true))
+                                <th class="pl-5 pr-2 py-3 w-8">
+                                    <input type="checkbox"
+                                           @change="selectedIds = $event.target.checked ? @js($registrations->filter(fn ($r) => $r->status === \App\Models\MbkmRegistration::STATUS_APPROVED)->pluck('id')->map(fn ($id) => (string) $id)->values()->all()) : []"
+                                           class="rounded border-slate-300 text-orange-600 focus:ring-orange-500 cursor-pointer">
+                                </th>
+                            @endif
                             @if($user->role !== 'mahasiswa')
                                 <th class="px-5 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Mahasiswa</th>
                             @endif
@@ -204,6 +239,14 @@
                                 $isP2 = (int) $reg->supervisor2_id === (int) $user->id;
                             @endphp
                             <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors">
+                                @if(in_array($user->role, ['admin', 'kaprodi'], true))
+                                    <td class="pl-5 pr-2 py-3.5">
+                                        @if($reg->status === \App\Models\MbkmRegistration::STATUS_APPROVED)
+                                            <input type="checkbox" value="{{ $reg->id }}" x-model="selectedIds"
+                                                   class="rounded border-slate-300 text-orange-600 focus:ring-orange-500 cursor-pointer">
+                                        @endif
+                                    </td>
+                                @endif
                                 @if($user->role !== 'mahasiswa')
                                     @php
                                         $stName = $reg->student?->name ?? 'Mahasiswa';
