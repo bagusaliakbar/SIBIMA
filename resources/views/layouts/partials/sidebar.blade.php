@@ -418,7 +418,7 @@
                     <nav class="space-y-1 mb-10">
                         <!-- Dropdown 1: Monitoring Mahasiswa -->
                         @php 
-                            $isMonitoringMhsActive = request()->routeIs('monitoring.index') || request()->routeIs('monitoring.weekly') || request()->routeIs('monitoring.activity*') || request()->routeIs('monitoring.uncompleted-mentoring*') || request()->routeIs('monitoring.revisions') || request()->routeIs('monitoring.defense-revisions') || request()->routeIs('monitoring.critical') || request()->routeIs('theses.unsubmitted-students'); 
+                            $isMonitoringMhsActive = request()->routeIs('monitoring.index') || request()->routeIs('monitoring.weekly') || request()->routeIs('monitoring.activity*') || request()->routeIs('monitoring.uncompleted-mentoring*') || request()->routeIs('monitoring.revisions') || request()->routeIs('monitoring.defense-revisions') || request()->routeIs('monitoring.defense-scores') || request()->routeIs('monitoring.critical') || request()->routeIs('theses.unsubmitted-students'); 
                         @endphp
                         <div x-data="{ open: {{ $isMonitoringMhsActive ? 'true' : 'false' }} }">
                             <button type="button" @click="if (sidebarCollapsed) { sidebarCollapsed = false; } open = !open" 
@@ -445,6 +445,10 @@
                                    class="flex items-center px-3 py-2 rounded-lg text-xs transition-all {{ request()->routeIs('monitoring.defense-revisions') ? 'text-orange-400 font-black bg-orange-500/10' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
                                     • Revisi Sidang
                                 </a>
+                                <a href="{{ route('monitoring.defense-scores') }}" 
+                                   class="flex items-center px-3 py-2 rounded-lg text-xs transition-all {{ request()->routeIs('monitoring.defense-scores') ? 'text-orange-400 font-black bg-orange-500/10' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
+                                    • Nilai Sidang &amp; Rekap
+                                </a>
                                 <a href="{{ route('monitoring.critical') }}" 
                                    class="flex items-center px-3 py-2 rounded-lg text-xs transition-all {{ request()->routeIs('monitoring.critical') ? 'text-orange-400 font-black bg-orange-500/10' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
                                     • Monitoring Masa Studi
@@ -452,38 +456,6 @@
                                 <a href="{{ route('theses.unsubmitted-students') }}" 
                                    class="flex items-center px-3 py-2 rounded-lg text-xs transition-all {{ request()->routeIs('theses.unsubmitted-students') ? 'text-orange-400 font-black bg-orange-500/10' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
                                     • Belum Mengajukan Judul
-                                </a>
-                            </div>
-                        </div>
-
-                        <!-- Dropdown 2: Analitik & Evaluasi -->
-                        @php 
-                            $isAnalitikActive = request()->routeIs('analytics.*') || request()->routeIs('monitoring.defense-scores') || request()->routeIs('monitoring.advanced-reporting'); 
-                        @endphp
-                        <div x-data="{ open: {{ $isAnalitikActive ? 'true' : 'false' }} }">
-                            <button type="button" @click="if (sidebarCollapsed) { sidebarCollapsed = false; } open = !open" 
-                                    data-tooltip="Analitik & Evaluasi" title="Analitik & Evaluasi"
-                                    class="sidebar-link group w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ $isAnalitikActive ? 'text-white bg-white/10 font-bold' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                <div class="flex items-center">
-                                    <svg class="w-5 h-5 mr-3 transition-colors {{ $isAnalitikActive ? 'text-orange-400' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"></path>
-                                    </svg>
-                                    <span class="sidebar-text">Analitik & Evaluasi</span>
-                                </div>
-                                <svg class="sidebar-arrow w-4 h-4 transition-transform duration-200" :class="{ 'rotate-90': open }" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
-                            </button>
-                            <div x-show="open" x-cloak class="sidebar-dropdown-content pl-12 pr-2 py-1.5 space-y-1">
-                                <a href="{{ route('analytics.index') }}" 
-                                   class="flex items-center px-3 py-2 rounded-lg text-xs transition-all {{ request()->routeIs('analytics.*') ? 'text-orange-400 font-black bg-orange-500/10' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                    • Grafik Analitik
-                                </a>
-                                <a href="{{ route('monitoring.defense-scores') }}" 
-                                   class="flex items-center px-3 py-2 rounded-lg text-xs transition-all {{ request()->routeIs('monitoring.defense-scores') ? 'text-orange-400 font-black bg-orange-500/10' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                    • Nilai Sidang & Rekap
-                                </a>
-                                <a href="{{ route('monitoring.advanced-reporting') }}" 
-                                   class="flex items-center px-3 py-2 rounded-lg text-xs transition-all {{ request()->routeIs('monitoring.advanced-reporting') ? 'text-orange-400 font-black bg-orange-500/10' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                    • Statistik & Pelaporan
                                 </a>
                             </div>
                         </div>
@@ -707,7 +679,7 @@
                         </nav>
                     @elseif($activeModule === 'executive' && in_array(Auth::user()->role, ['admin', 'kaprodi'], true))
                         @php
-                            $execTaActive = request()->routeIs('executive.ta.*');
+                            $execTaActive = request()->routeIs('executive.ta.*') || request()->routeIs('analytics.*') || request()->routeIs('monitoring.advanced-reporting');
                             $execMbkmActive = request()->routeIs('executive.mbkm.*');
                             $execPerwalianActive = request()->routeIs('executive.perwalian.*');
                             $execPbmActive = request()->routeIs('executive.pbm.*');
@@ -773,10 +745,18 @@
                                         'beban' => 'Beban Pembimbing TA',
                                     ] as $taKey => $taLabel)
                                         <a href="{{ route('executive.ta.index', $taKey) }}"
-                                           class="block px-3 py-2 rounded-lg text-xs transition-colors {{ $execTaActive && $execTaSection === $taKey ? 'bg-orange-600 text-white font-bold' : 'text-slate-400 hover:text-white hover:bg-white/5' }}">
+                                           class="block px-3 py-2 rounded-lg text-xs transition-colors {{ request()->routeIs('executive.ta.*') && $execTaSection === $taKey ? 'bg-orange-600 text-white font-bold' : 'text-slate-400 hover:text-white hover:bg-white/5' }}">
                                             {{ $taLabel }}
                                         </a>
                                     @endforeach
+                                    <a href="{{ route('analytics.index') }}"
+                                       class="block px-3 py-2 rounded-lg text-xs transition-colors {{ request()->routeIs('analytics.*') ? 'bg-orange-600 text-white font-bold' : 'text-slate-400 hover:text-white hover:bg-white/5' }}">
+                                        Grafik Analitik
+                                    </a>
+                                    <a href="{{ route('monitoring.advanced-reporting') }}"
+                                       class="block px-3 py-2 rounded-lg text-xs transition-colors {{ request()->routeIs('monitoring.advanced-reporting') ? 'bg-orange-600 text-white font-bold' : 'text-slate-400 hover:text-white hover:bg-white/5' }}">
+                                        Statistik &amp; Pelaporan
+                                    </a>
                                 </div>
                             </div>
 
