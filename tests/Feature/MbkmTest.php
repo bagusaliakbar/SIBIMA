@@ -511,9 +511,13 @@ test('mbkm dashboard renders distinct role-specific layouts for mahasiswa, dosen
         ->assertSee(route('mbkm.students.index'))
         ->assertDontSee('Program MBKM &amp; KP', false);
 
-    // Role-adapted Mahasiswa MBKM page (mbkm.students.index)
+    // Role-adapted Mahasiswa MBKM page (mbkm.students.index) redirects directly to active workspace
     $this->actingAs($student)
         ->get(route('mbkm.students.index'))
+        ->assertRedirect(route('mbkm.registrations.show', $reg));
+
+    $this->actingAs($student)
+        ->get(route('mbkm.students.index', ['list' => 1]))
         ->assertOk()
         ->assertSee('Kegiatan MBKM Saya')
         ->assertSee('Total Jam Logbook')

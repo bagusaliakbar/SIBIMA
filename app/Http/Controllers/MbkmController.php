@@ -426,6 +426,28 @@ class MbkmController extends Controller
             && $this->findActiveSemesterRegistration($user->id, $activePeriod?->id) !== null;
 
         if ($user->role === 'mahasiswa') {
+            $hasActiveFilter = $filters['period_id'] !== ''
+                || $filters['program_type'] !== ''
+                || $filters['status'] !== ''
+                || $filters['search'] !== '';
+
+            if (! $request->boolean('list') && ! $hasActiveFilter && $allScoped->isNotEmpty()) {
+                $statusPriority = [
+                    MbkmRegistration::STATUS_APPROVED => 1,
+                    MbkmRegistration::STATUS_PENDING => 2,
+                    MbkmRegistration::STATUS_REVISION => 3,
+                    MbkmRegistration::STATUS_COMPLETED => 4,
+                ];
+                $primaryReg = $allScoped
+                    ->sortByDesc('id')
+                    ->sortBy(fn ($r) => $statusPriority[$r->status] ?? 99)
+                    ->first();
+
+                if ($primaryReg) {
+                    return redirect()->route('mbkm.registrations.show', $primaryReg->id);
+                }
+            }
+
             $studentTotals = [
                 'total_hours' => (float) MbkmLogbook::where('student_id', $user->id)->sum('hours'),
                 'total_sks' => $allScoped->isNotEmpty()
