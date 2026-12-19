@@ -137,7 +137,8 @@ class AlumniController extends Controller
         if ($isManager && \Illuminate\Support\Facades\Schema::hasTable('graduations')) {
             $syncedUserIds = AlumniProfile::whereNotNull('user_id')->pluck('user_id')->all();
             $unsyncedGraduatesCount = Graduation::where('status', 'approved')
-                ->when(! empty($syncedUserIds), fn ($q) => $q->whereNotIn('user_id', $syncedUserIds))
+                ->whereNotNull('student_id')
+                ->when(! empty($syncedUserIds), fn ($q) => $q->whereNotIn('student_id', $syncedUserIds))
                 ->count();
         }
 
