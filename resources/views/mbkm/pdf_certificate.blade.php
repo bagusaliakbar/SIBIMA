@@ -6,14 +6,14 @@
     <style>
         @page {
             size: A4 landscape;
-            margin: 12mm;
+            margin: 14mm 16mm;
         }
         * {
             box-sizing: border-box;
-            margin: 0;
-            padding: 0;
         }
         body {
+            margin: 0;
+            padding: 0;
             font-family: 'DejaVu Sans', sans-serif;
             color: #0f172a;
             font-size: 11px;
@@ -22,17 +22,15 @@
         }
         /* ===== PAGE 1: SERTIFIKAT KLASIK AKADEMIK (SAMPLE 1) ===== */
         .cert-outer {
-            width: 100%;
-            height: 183mm;
+            height: 168mm;
             background: #fffdf8;
             border: 4px solid #1e3a5f;
             padding: 5px;
         }
         .cert-inner {
-            width: 100%;
-            height: 173mm;
+            height: 158mm;
             border: 1.5px solid #c59b27;
-            padding: 16px 32px 14px;
+            padding: 14px 28px 12px;
             position: relative;
         }
         .text-center { text-align: center; }
@@ -240,7 +238,7 @@
     <div class="cert-inner">
         <div class="text-center">
             @if(! empty($logoBase64))
-                <img src="{{ $logoBase64 }}" alt="Logo Universitas Subang" style="height: 44px; width: auto; margin: 0 auto;">
+                <img src="data:image/png;base64,{{ $logoBase64 }}" alt="Logo Universitas Subang" style="height: 44px; width: auto; margin: 0 auto;">
             @endif
             <div class="uni-name">Universitas Subang</div>
             <div class="fak-name">Fakultas Ilmu Komputer &middot; Program Studi S1 Sistem Informasi</div>
@@ -312,7 +310,7 @@
                     <div>Ketua Program Studi Sistem Informasi</div>
                     <div class="sign-space"></div>
                     <div class="sign-name">{{ $kaprodiName }}</div>
-                    @if($kaprodiIdentifier)
+                    @if($kaprodiIdentifier && preg_match('/^\d+$/', (string) $kaprodiIdentifier))
                         <div class="sign-id">NIDN. {{ $kaprodiIdentifier }}</div>
                     @endif
                 </td>
@@ -321,7 +319,7 @@
                     <div>Dekan Fakultas Ilmu Komputer</div>
                     <div class="sign-space"></div>
                     <div class="sign-name">{{ $dekanName }}</div>
-                    @if($dekanIdentifier)
+                    @if($dekanIdentifier && preg_match('/^\d+$/', (string) $dekanIdentifier))
                         <div class="sign-id">NIDN. {{ $dekanIdentifier }}</div>
                     @endif
                 </td>
@@ -418,7 +416,7 @@
                     <div>Ketua Program Studi Sistem Informasi</div>
                     <div class="sign-space" style="height: 36px;"></div>
                     <div class="sign-name">{{ $kaprodiName }}</div>
-                    @if($kaprodiIdentifier)
+                    @if($kaprodiIdentifier && preg_match('/^\d+$/', (string) $kaprodiIdentifier))
                         <div class="sign-id">NIDN. {{ $kaprodiIdentifier }}</div>
                     @endif
                 </div>
