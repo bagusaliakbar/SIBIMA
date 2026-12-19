@@ -636,7 +636,7 @@
                         </nav>
                     @elseif($activeModule === 'executive' && in_array(Auth::user()->role, ['admin', 'kaprodi'], true))
                         @php
-                            $execTaActive = request()->routeIs('executive.ta.*') || request()->routeIs('analytics.*') || request()->routeIs('monitoring.advanced-reporting') || request()->routeIs('monitoring.critical') || request()->routeIs('theses.unsubmitted-students*');
+                            $execTaActive = request()->routeIs('executive.ta.*') || request()->routeIs('analytics.*') || request()->routeIs('monitoring.advanced-reporting') || request()->routeIs('monitoring.critical') || request()->routeIs('monitoring.weekly') || request()->routeIs('monitoring.activity*') || request()->routeIs('monitoring.uncompleted-mentoring*') || request()->routeIs('theses.unsubmitted-students*');
                             $execMbkmActive = request()->routeIs('executive.mbkm.*') || request()->routeIs('mbkm.analytics.*');
                             $execPerwalianActive = request()->routeIs('executive.perwalian.*') || request()->routeIs('perwalian.analytics.*') || request()->routeIs('perwalian.map.*') || request()->routeIs('perwalian.monitoring.*');
                             $execPbmActive = request()->routeIs('executive.pbm.*');
@@ -696,6 +696,18 @@
                                     <a href="{{ route('executive.ta.index', 'funnel') }}"
                                        class="block px-3 py-2 rounded-lg text-xs transition-colors {{ request()->routeIs('executive.ta.*') ? 'bg-orange-600 text-white font-bold' : 'text-slate-400 hover:text-white hover:bg-white/5' }}">
                                         Monitoring Tugas Akhir
+                                    </a>
+                                    <a href="{{ route('monitoring.weekly') }}"
+                                       class="block px-3 py-2 rounded-lg text-xs transition-colors {{ request()->routeIs('monitoring.weekly') ? 'bg-orange-600 text-white font-bold' : 'text-slate-400 hover:text-white hover:bg-white/5' }}">
+                                        Monitoring Mingguan
+                                    </a>
+                                    <a href="{{ route('monitoring.activity') }}"
+                                       class="block px-3 py-2 rounded-lg text-xs transition-colors {{ request()->routeIs('monitoring.activity*') ? 'bg-orange-600 text-white font-bold' : 'text-slate-400 hover:text-white hover:bg-white/5' }}">
+                                        Radar Keaktifan
+                                    </a>
+                                    <a href="{{ route('monitoring.uncompleted-mentoring') }}"
+                                       class="block px-3 py-2 rounded-lg text-xs transition-colors {{ request()->routeIs('monitoring.uncompleted-mentoring*') ? 'bg-orange-600 text-white font-bold' : 'text-slate-400 hover:text-white hover:bg-white/5' }}">
+                                        Sesi Belum Selesai
                                     </a>
                                     <a href="{{ route('analytics.index') }}"
                                        class="block px-3 py-2 rounded-lg text-xs transition-colors {{ request()->routeIs('analytics.*') ? 'bg-orange-600 text-white font-bold' : 'text-slate-400 hover:text-white hover:bg-white/5' }}">

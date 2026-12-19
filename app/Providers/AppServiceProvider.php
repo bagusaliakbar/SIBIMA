@@ -82,7 +82,7 @@ class AppServiceProvider extends ServiceProvider
                 if ($request->hasSession()) {
                     $request->session()->put('active_module', 'mbkm');
                 }
-            } elseif ($request->routeIs('executive.*') || $request->routeIs('analytics.*') || $request->routeIs('monitoring.advanced-reporting') || $request->routeIs('monitoring.critical') || $request->routeIs('theses.unsubmitted-students*')) {
+            } elseif ($request->routeIs('executive.*') || $request->routeIs('analytics.*') || $request->routeIs('monitoring.advanced-reporting') || $request->routeIs('monitoring.critical') || $request->routeIs('monitoring.weekly') || $request->routeIs('monitoring.activity*') || $request->routeIs('monitoring.uncompleted-mentoring*') || $request->routeIs('theses.unsubmitted-students*')) {
                 $resolvedActiveModule = 'executive';
                 if ($request->hasSession()) {
                     $request->session()->put('active_module', 'executive');
