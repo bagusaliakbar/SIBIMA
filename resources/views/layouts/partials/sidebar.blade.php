@@ -331,7 +331,7 @@
                         </div>
 
                         <!-- Dropdown 2: Seminar Proposal -->
-                        @php $isSeminarActive = request()->routeIs('seminar-applications.*') || request()->routeIs('seminar-schedules.*') || request()->routeIs('seminar-examiner.*'); @endphp
+                        @php $isSeminarActive = request()->routeIs('seminar-applications.*') || request()->routeIs('seminar-schedules.*') || request()->routeIs('seminar-examiner.*') || request()->routeIs('monitoring.revisions'); @endphp
                         <div x-data="{ open: {{ $isSeminarActive ? 'true' : 'false' }} }">
                             <button type="button" @click="if (sidebarCollapsed) { sidebarCollapsed = false; } open = !open" 
                                     data-tooltip="Seminar Proposal" title="Seminar Proposal"
@@ -357,11 +357,15 @@
                                    class="flex items-center px-3 py-2 rounded-lg text-xs transition-all {{ request()->routeIs('seminar-examiner.*') ? 'text-orange-400 font-black bg-orange-500/10' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
                                     • Penguji Seminar
                                 </a>
+                                <a href="{{ route('monitoring.revisions') }}" 
+                                   class="flex items-center px-3 py-2 rounded-lg text-xs transition-all {{ request()->routeIs('monitoring.revisions') ? 'text-orange-400 font-black bg-orange-500/10' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
+                                    • Revisi Seminar
+                                </a>
                             </div>
                         </div>
 
                         <!-- Dropdown 3: Sidang Skripsi -->
-                        @php $isSidangActive = request()->routeIs('thesis-defense-applications.*') || request()->routeIs('thesis-defense-schedules.*') || request()->routeIs('defense-examiner.*'); @endphp
+                        @php $isSidangActive = request()->routeIs('thesis-defense-applications.*') || request()->routeIs('thesis-defense-schedules.*') || request()->routeIs('defense-examiner.*') || request()->routeIs('monitoring.defense-revisions') || request()->routeIs('monitoring.defense-scores'); @endphp
                         <div x-data="{ open: {{ $isSidangActive ? 'true' : 'false' }} }">
                             <button type="button" @click="if (sidebarCollapsed) { sidebarCollapsed = false; } open = !open" 
                                     data-tooltip="Sidang Skripsi" title="Sidang Skripsi"
@@ -386,6 +390,14 @@
                                 <a href="{{ route('defense-examiner.index') }}" 
                                    class="flex items-center px-3 py-2 rounded-lg text-xs transition-all {{ request()->routeIs('defense-examiner.*') ? 'text-orange-400 font-black bg-orange-500/10' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
                                     • Penguji Sidang
+                                </a>
+                                <a href="{{ route('monitoring.defense-revisions') }}" 
+                                   class="flex items-center px-3 py-2 rounded-lg text-xs transition-all {{ request()->routeIs('monitoring.defense-revisions') ? 'text-orange-400 font-black bg-orange-500/10' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
+                                    • Revisi Sidang
+                                </a>
+                                <a href="{{ route('monitoring.defense-scores') }}" 
+                                   class="flex items-center px-3 py-2 rounded-lg text-xs transition-all {{ request()->routeIs('monitoring.defense-scores') ? 'text-orange-400 font-black bg-orange-500/10' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
+                                    • Nilai Sidang &amp; Rekap
                                 </a>
                             </div>
                         </div>
@@ -421,7 +433,7 @@
                     <nav class="space-y-1 mb-10">
                         <!-- Dropdown 1: Monitoring Mahasiswa -->
                         @php 
-                            $isMonitoringMhsActive = request()->routeIs('monitoring.index') || request()->routeIs('monitoring.weekly') || request()->routeIs('monitoring.activity*') || request()->routeIs('monitoring.uncompleted-mentoring*') || request()->routeIs('monitoring.revisions') || request()->routeIs('monitoring.defense-revisions') || request()->routeIs('monitoring.defense-scores') || request()->routeIs('monitoring.critical') || request()->routeIs('theses.unsubmitted-students'); 
+                            $isMonitoringMhsActive = request()->routeIs('monitoring.index') || request()->routeIs('monitoring.weekly') || request()->routeIs('monitoring.activity*') || request()->routeIs('monitoring.uncompleted-mentoring*') || request()->routeIs('monitoring.critical') || request()->routeIs('theses.unsubmitted-students'); 
                         @endphp
                         <div x-data="{ open: {{ $isMonitoringMhsActive ? 'true' : 'false' }} }">
                             <button type="button" @click="if (sidebarCollapsed) { sidebarCollapsed = false; } open = !open" 
@@ -439,18 +451,6 @@
                                 <a href="{{ route('monitoring.index') }}" 
                                    class="flex items-center px-3 py-2 rounded-lg text-xs transition-all {{ (request()->routeIs('monitoring.index') || request()->routeIs('monitoring.weekly') || request()->routeIs('monitoring.activity*') || request()->routeIs('monitoring.uncompleted-mentoring*')) ? 'text-orange-400 font-black bg-orange-500/10' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
                                     • Monitoring Bimbingan
-                                </a>
-                                <a href="{{ route('monitoring.revisions') }}" 
-                                   class="flex items-center px-3 py-2 rounded-lg text-xs transition-all {{ request()->routeIs('monitoring.revisions') ? 'text-orange-400 font-black bg-orange-500/10' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                    • Revisi Seminar
-                                </a>
-                                <a href="{{ route('monitoring.defense-revisions') }}" 
-                                   class="flex items-center px-3 py-2 rounded-lg text-xs transition-all {{ request()->routeIs('monitoring.defense-revisions') ? 'text-orange-400 font-black bg-orange-500/10' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                    • Revisi Sidang
-                                </a>
-                                <a href="{{ route('monitoring.defense-scores') }}" 
-                                   class="flex items-center px-3 py-2 rounded-lg text-xs transition-all {{ request()->routeIs('monitoring.defense-scores') ? 'text-orange-400 font-black bg-orange-500/10' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                    • Nilai Sidang &amp; Rekap
                                 </a>
                                 <a href="{{ route('monitoring.critical') }}" 
                                    class="flex items-center px-3 py-2 rounded-lg text-xs transition-all {{ request()->routeIs('monitoring.critical') ? 'text-orange-400 font-black bg-orange-500/10' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
@@ -537,6 +537,14 @@
                                 <a href="{{ route('defense-examiner.index') }}" 
                                    class="flex items-center px-3 py-2 rounded-lg text-xs transition-all {{ request()->routeIs('defense-examiner.*') ? 'text-orange-400 font-black bg-orange-500/10' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
                                     • Penguji Sidang
+                                </a>
+                                <a href="{{ route('monitoring.defense-revisions') }}" 
+                                   class="flex items-center px-3 py-2 rounded-lg text-xs transition-all {{ request()->routeIs('monitoring.defense-revisions') ? 'text-orange-400 font-black bg-orange-500/10' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
+                                    • Revisi Sidang
+                                </a>
+                                <a href="{{ route('monitoring.defense-scores') }}" 
+                                   class="flex items-center px-3 py-2 rounded-lg text-xs transition-all {{ request()->routeIs('monitoring.defense-scores') ? 'text-orange-400 font-black bg-orange-500/10' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
+                                    • Nilai Sidang &amp; Rekap
                                 </a>
                             </div>
                         </div>
