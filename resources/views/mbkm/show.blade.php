@@ -270,13 +270,6 @@
                                 Laporan Akhir MBKM Final &nearr;
                             </a>
                         @endif
-                        @if($registration->certificate_path)
-                            @php $isCertUrl = (bool) preg_match('#^https?://#i', $registration->certificate_path); @endphp
-                            <a href="{{ $isCertUrl ? $registration->certificate_path : route('download.private', ['path' => $registration->certificate_path]) }}" target="_blank" @if($isCertUrl) rel="noopener noreferrer" @endif
-                               class="h-9 px-3.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 text-xs font-semibold text-emerald-700 dark:text-emerald-300 inline-flex items-center gap-1.5">
-                                Sertifikat MBKM &nearr;
-                            </a>
-                        @endif
                         @if($registration->video_doc_url)
                             <a href="{{ $registration->video_doc_url }}" target="_blank" rel="noopener noreferrer"
                                class="h-9 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5">
@@ -293,12 +286,6 @@
                             <a href="{{ $registration->prototype_url }}" target="_blank" rel="noopener noreferrer"
                                class="h-9 px-3.5 rounded-xl bg-orange-50 hover:bg-orange-100 dark:bg-orange-950/50 text-xs font-semibold text-orange-700 dark:text-orange-300 inline-flex items-center gap-1.5">
                                 Aplikasi / Prototype &nearr;
-                            </a>
-                        @endif
-                        @if($registration->field_score_doc_url)
-                            <a href="{{ $registration->field_score_doc_url }}" target="_blank" rel="noopener noreferrer"
-                               class="h-9 px-3.5 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 text-xs font-semibold text-amber-800 dark:text-amber-300 inline-flex items-center gap-1.5">
-                                Nilai Pembimbing Lapangan &nearr;
                             </a>
                         @endif
                     </div>
@@ -782,29 +769,15 @@
                                    placeholder="https://drive.google.com/..."
                                    class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
                         </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">4. Sertifikat MBKM (Link Google Drive)</label>
-                            <input type="url" name="certificate_url"
-                                   value="{{ old('certificate_url', preg_match('#^https?://#i', (string) $registration->certificate_path) ? $registration->certificate_path : '') }}"
-                                   placeholder="https://drive.google.com/..."
-                                   class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
-                        </div>
                         @if($registration->program_type === 'studi_independen')
                             <div>
-                                <label class="block text-xs font-semibold text-orange-700 dark:text-orange-300 mb-1">5. Aplikasi / Prototype (Khusus Studi / Proyek Independen — Link Google Drive)</label>
+                                <label class="block text-xs font-semibold text-orange-700 dark:text-orange-300 mb-1">4. Aplikasi / Prototype (Khusus Studi / Proyek Independen — Link Google Drive)</label>
                                 <input type="url" name="prototype_url"
                                        value="{{ old('prototype_url', $registration->prototype_url) }}"
                                        placeholder="https://drive.google.com/..."
                                        class="w-full h-10 rounded-xl border border-orange-200 dark:border-orange-800/60 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
                             </div>
                         @endif
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">{{ $registration->program_type === 'studi_independen' ? '6.' : '5.' }} Nilai Pembimbing Lapangan (Link Google Drive)</label>
-                            <input type="url" name="field_score_doc_url"
-                                   value="{{ old('field_score_doc_url', $registration->field_score_doc_url) }}"
-                                   placeholder="https://drive.google.com/..."
-                                   class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
-                        </div>
                         <button type="submit" class="h-10 px-5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">
                             Simpan Tautan Dokumen Akhir
                         </button>
@@ -816,12 +789,10 @@
                         ['label' => 'Laporan Akhir MBKM Final', 'val' => $registration->final_report_path],
                         ['label' => 'Video Dokumentasi', 'val' => $registration->video_doc_url],
                         ['label' => 'Foto Dokumentasi', 'val' => $registration->photo_doc_url],
-                        ['label' => 'Sertifikat MBKM', 'val' => $registration->certificate_path],
                     ];
                     if ($registration->program_type === 'studi_independen') {
                         $finalDocs[] = ['label' => 'Aplikasi / Prototype', 'val' => $registration->prototype_url];
                     }
-                    $finalDocs[] = ['label' => 'Nilai Pembimbing Lapangan', 'val' => $registration->field_score_doc_url];
                 @endphp
 
                 <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">

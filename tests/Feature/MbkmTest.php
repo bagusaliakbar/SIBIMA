@@ -877,15 +877,14 @@ test('mahasiswa can submit 6 google drive final document links with prototype co
         'status' => MbkmRegistration::STATUS_APPROVED,
     ]);
 
-    // Magang does NOT see Aplikasi / Prototype field
+    // Magang does NOT see Aplikasi / Prototype, Sertifikat MBKM link input, or Nilai Pembimbing Lapangan
     $this->actingAs($studentMagang)
         ->get(route('mbkm.registrations.show', $regMagang))
         ->assertOk()
         ->assertSee('Laporan Akhir MBKM Final')
         ->assertSee('Video Dokumentasi')
         ->assertSee('Foto Dokumentasi')
-        ->assertSee('Sertifikat MBKM')
-        ->assertSee('Nilai Pembimbing Lapangan')
+        ->assertDontSee('Nilai Pembimbing Lapangan')
         ->assertDontSee('Aplikasi / Prototype');
 
     // Studi Independen sees all 6 fields and can submit all 6 Google Drive links
@@ -918,8 +917,7 @@ test('mahasiswa can submit 6 google drive final document links with prototype co
         ->get(route('mbkm.registrations.show', $regSi))
         ->assertOk()
         ->assertSee('https://drive.google.com/file/d/report/view')
-        ->assertSee('https://drive.google.com/drive/folders/prototype')
-        ->assertSee('https://drive.google.com/file/d/score/view');
+        ->assertSee('https://drive.google.com/drive/folders/prototype');
 });
 
 test('admin and kaprodi can import mbkm logbooks from excel/csv and word docx idempotently', function () {
