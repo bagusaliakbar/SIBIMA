@@ -384,7 +384,9 @@
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
                 <div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <h3 class="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100">Absensi Harian MBKM</h3>
+                        <h3 class="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100">
+                            {{ $usesGeofence ? 'Absensi Harian MBKM' : 'Sesi Kegiatan & Kehadiran MBKM' }}
+                        </h3>
                     </div>
                     <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                         {{ now()->translatedFormat('l, d F Y') }} &middot; Total hadir: <strong class="tabular-nums">{{ $attendanceSummary['present'] }}</strong> hari
@@ -451,8 +453,23 @@
                     <input type="hidden" name="longitude" :value="lng">
                     <input type="hidden" name="photo_data" :value="photoData">
 
+                    @php
+                        $attendanceStatuses = $usesGeofence
+                            ? [
+                                \App\Models\MbkmAttendance::STATUS_PRESENT => 'Hadir',
+                                \App\Models\MbkmAttendance::STATUS_WFH => 'WFH / Dinas Luar',
+                                \App\Models\MbkmAttendance::STATUS_PERMISSION => 'Izin',
+                                \App\Models\MbkmAttendance::STATUS_SICK => 'Sakit',
+                            ]
+                            : [
+                                \App\Models\MbkmAttendance::STATUS_PRESENT => 'Aktif Berkegiatan',
+                                \App\Models\MbkmAttendance::STATUS_WFH => 'Lapangan / Daring',
+                                \App\Models\MbkmAttendance::STATUS_PERMISSION => 'Izin',
+                                \App\Models\MbkmAttendance::STATUS_SICK => 'Sakit',
+                            ];
+                    @endphp
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                        @foreach([\App\Models\MbkmAttendance::STATUS_PRESENT => 'Hadir', \App\Models\MbkmAttendance::STATUS_WFH => 'WFH / Dinas Luar', \App\Models\MbkmAttendance::STATUS_PERMISSION => 'Izin', \App\Models\MbkmAttendance::STATUS_SICK => 'Sakit'] as $stKey => $stLabel)
+                        @foreach($attendanceStatuses as $stKey => $stLabel)
                             <label :class="status === '{{ $stKey }}' ? 'border-orange-500 bg-orange-50/70 dark:bg-orange-950/30 ring-1 ring-orange-500' : 'border-slate-200 dark:border-slate-700'"
                                    class="flex items-center gap-2 p-2.5 rounded-xl border cursor-pointer text-xs font-semibold">
                                 <input type="radio" name="status" value="{{ $stKey }}" x-model="status" class="text-orange-600 focus:ring-orange-500">
@@ -498,14 +515,15 @@
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <input type="text" name="location_note" placeholder="Keterangan lokasi (cth: Kantor DPMPTSP / Rumah / Coworking)"
+                        <input type="text" name="location_note"
+                               placeholder="{{ $usesGeofence ? 'Keterangan lokasi (cth: Kantor DPMPTSP / Rumah / Coworking)' : 'Lokasi kegiatan (cth: Rumah / Kampus / Coworking / Lokasi Usaha)' }}"
                                class="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3.5">
-                        <input type="text" name="notes" placeholder="Catatan singkat kehadiran / alasan izin..."
+                        <input type="text" name="notes" placeholder="{{ $usesGeofence ? 'Catatan singkat kehadiran / alasan izin...' : 'Rencana kegiatan hari ini / alasan izin...' }}"
                                class="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3.5">
                     </div>
 
                     <button type="submit" class="h-10 px-5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">
-                        Catat Absen Masuk
+                        {{ $usesGeofence ? 'Catat Absen Masuk' : 'Mulai Sesi Kegiatan' }}
                     </button>
                 </form>
             @elseif($todayAttendance->check_in_at && ! $todayAttendance->check_out_at)
@@ -517,7 +535,9 @@
 
                     <div class="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 flex flex-wrap items-center justify-between gap-2 text-xs">
                         <div>
-                            <strong class="text-emerald-800 dark:text-emerald-300">Sudah Absen Masuk pukul {{ $todayAttendance->check_in_at->format('H:i') }}</strong>
+                            <strong class="text-emerald-800 dark:text-emerald-300">
+                                {{ $usesGeofence ? 'Sudah Absen Masuk pukul ' : 'Sesi kegiatan dimulai pukul ' }}{{ $todayAttendance->check_in_at->format('H:i') }}
+                            </strong>
                             @if($todayAttendance->check_in_distance_m !== null)
                                 <span class="text-emerald-700 dark:text-emerald-400">&middot; Jarak {{ number_format($todayAttendance->check_in_distance_m) }} m dari lokasi mitra</span>
                             @endif
@@ -527,7 +547,7 @@
 
                     <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
                         <input type="checkbox" name="create_logbook" value="1" x-model="createLogbook" class="rounded border-slate-300 text-orange-600 focus:ring-orange-500">
-                        <span>Sekalian simpan sebagai entri Logbook hari ini (jam masuk &amp; pulang otomatis terisi)</span>
+                        <span>{{ $usesGeofence ? 'Sekalian simpan sebagai entri Logbook hari ini (jam masuk & pulang otomatis terisi)' : 'Sekalian simpan sebagai entri Logbook hari ini (jam mulai & selesai otomatis terisi)' }}</span>
                     </label>
 
                     <textarea x-show="createLogbook" name="activity_summary" rows="2" placeholder="Tuliskan ringkasan kegiatan hari ini untuk Logbook..."
@@ -535,7 +555,7 @@
 
                     <div class="flex flex-wrap items-center gap-3">
                         <button type="submit" class="h-10 px-5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">
-                            Absen Pulang Sekarang
+                            {{ $usesGeofence ? 'Absen Pulang Sekarang' : 'Selesai Kegiatan Sekarang' }}
                         </button>
                         <span class="text-[11px] text-slate-500 dark:text-slate-400" x-text="gpsStatus"></span>
                     </div>
@@ -543,10 +563,12 @@
             @else
                 <div class="p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2 text-xs">
                     <div>
-                        <span class="font-bold text-slate-800 dark:text-slate-100">Absensi hari ini selesai ({{ $todayAttendance->status_badge['label'] }})</span>
+                        <span class="font-bold text-slate-800 dark:text-slate-100">
+                            {{ $usesGeofence ? 'Absensi hari ini selesai' : 'Sesi kegiatan hari ini selesai' }} ({{ $todayAttendance->status_badge['label'] }})
+                        </span>
                         @if($todayAttendance->check_in_at && $todayAttendance->check_out_at)
                             <span class="text-slate-500 dark:text-slate-400">
-                                &middot; Masuk {{ $todayAttendance->check_in_at->format('H:i') }} &ndash; Pulang {{ $todayAttendance->check_out_at->format('H:i') }}
+                                &middot; {{ $usesGeofence ? 'Masuk' : 'Mulai' }} {{ $todayAttendance->check_in_at->format('H:i') }} &ndash; {{ $usesGeofence ? 'Pulang' : 'Selesai' }} {{ $todayAttendance->check_out_at->format('H:i') }}
                                 ({{ number_format((float) $todayAttendance->work_hours, 2) }} jam)
                             </span>
                         @endif

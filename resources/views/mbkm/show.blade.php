@@ -369,7 +369,7 @@
                         <div class="mb-4 p-3.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60 flex flex-wrap items-center justify-between gap-3 text-xs">
                             <div class="flex items-start gap-2.5">
                                 <svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86l-7.5 13A1 1 0 003.65 18.5h16.7a1 1 0 00.86-1.5l-7.5-13a1 1 0 00-1.72 0z" /></svg>
-                                <span>Untuk mengisi logbook <strong>hari ini</strong>, Anda wajib melakukan <strong>Absen Masuk</strong> terlebih dahulu. Pengisian logbook untuk tanggal lampau tetap dapat dilakukan.</span>
+                                <span>Untuk mengisi logbook <strong>hari ini</strong>, Anda wajib melakukan <strong>{{ $registration->usesGeofenceAttendance() ? 'Absen Masuk' : 'Mulai Sesi Kegiatan' }}</strong> terlebih dahulu. Pengisian logbook untuk tanggal lampau tetap dapat dilakukan.</span>
                             </div>
                             <a href="{{ route('mbkm.index') }}" class="h-8 px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-semibold inline-flex items-center shrink-0">
                                 Isi Absensi Sekarang
