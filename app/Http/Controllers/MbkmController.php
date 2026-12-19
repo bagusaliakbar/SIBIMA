@@ -1327,6 +1327,122 @@ class MbkmController extends Controller
         return $pdf->stream("konversi-sks-mbkm-{$npm}.pdf");
     }
 
+    public function printCertificatePdf(MbkmRegistration $registration)
+    {
+        $user = Auth::user();
+        if (! $user || ! in_array($user->role, ['admin', 'kaprodi'], true)) {
+            abort(403, 'Hanya Admin atau Kaprodi yang dapat mencetak Sertifikat MBKM.');
+        }
+
+        $registration->load([
+            'academicPeriod',
+            'student:id,name,identifier,study_program,entry_year',
+            'supervisor:id,name,identifier',
+            'supervisor2:id,name,identifier,role',
+            'mitraUser:id,name',
+            'partner',
+            'conversions',
+        ]);
+
+        $totalSks = (int) $registration->conversions->sum('sks');
+        $totalHours = (float) MbkmLogbook::where('mbkm_registration_id', $registration->id)->sum('hours');
+        $totalPresentDays = (int) MbkmAttendance::where('mbkm_registration_id', $registration->id)
+            ->whereIn('status', [MbkmAttendance::STATUS_PRESENT, MbkmAttendance::STATUS_WFH])
+            ->count();
+
+        $certificateNumber = $this->buildCertificateNumber($registration);
+        $certificateToken = $this->buildCertificateToken($registration);
+        $verifyUrl = route('mbkm.certificate.verify', $certificateToken);
+
+        $qrSvg = \SimpleSoftwareIO\QrCode\Facades\QrCode::format('svg')
+            ->size(140)
+            ->margin(0)
+            ->generate($verifyUrl);
+        $qrBase64 = 'data:image/svg+xml;base64,' . base64_encode($qrSvg);
+
+        $kopAssets = $this->resolveKopAssets();
+        $kaprodi = User::where('role', 'kaprodi')->where('is_active', true)->first();
+        $dekan = User::where('name', 'like', '%Tepi%')->first();
+
+        $score = (float) ($registration->final_score ?? 0);
+        $predicate = $score >= 85 ? 'Sangat Baik' : ($score >= 70 ? 'Baik' : ($score > 0 ? 'Cukup' : 'Baik'));
+
+        $pdf = Pdf::loadView('mbkm.pdf_certificate', [
+            'registration' => $registration,
+            'totalSks' => $totalSks,
+            'totalHours' => $totalHours,
+            'totalPresentDays' => $totalPresentDays,
+            'predicate' => $predicate,
+            'certificateNumber' => $certificateNumber,
+            'certificateToken' => $certificateToken,
+            'verifyUrl' => $verifyUrl,
+            'qrBase64' => $qrBase64,
+            'logoBase64' => $kopAssets['logoBase64'],
+            'kaprodiName' => $kaprodi?->name ?? 'Ketua Program Studi Sistem Informasi',
+            'kaprodiIdentifier' => $kaprodi?->identifier,
+            'dekanName' => $dekan?->name ?? 'Dekan Fakultas Ilmu Komputer',
+            'dekanIdentifier' => $dekan?->identifier,
+        ])->setPaper('a4', 'landscape');
+
+        $npm = preg_replace('/[^a-zA-Z0-9_-]/', '', (string) ($registration->student?->identifier ?? 'mahasiswa'));
+
+        return $pdf->stream("sertifikat-mbkm-{$npm}.pdf");
+    }
+
+    public function verifyCertificate(string $token): View
+    {
+        $isValid = false;
+        $registration = null;
+        $certificateNumber = '-';
+        $totalSks = 0;
+        $totalHours = 0.0;
+        $predicate = 'Baik';
+
+        if (preg_match('/^MBKM-(\d+)-([A-F0-9]{10})$/', strtoupper(trim($token)), $matches)) {
+            $regId = (int) $matches[1];
+            $candidate = MbkmRegistration::with([
+                'academicPeriod',
+                'student:id,name,identifier,study_program',
+                'partner',
+                'conversions',
+            ])->find($regId);
+
+            if ($candidate && hash_equals($this->buildCertificateToken($candidate), strtoupper(trim($token)))) {
+                $isValid = true;
+                $registration = $candidate;
+                $certificateNumber = $this->buildCertificateNumber($candidate);
+                $totalSks = (int) $candidate->conversions->sum('sks');
+                $totalHours = (float) MbkmLogbook::where('mbkm_registration_id', $candidate->id)->sum('hours');
+                $score = (float) ($candidate->final_score ?? 0);
+                $predicate = $score >= 85 ? 'Sangat Baik' : ($score >= 70 ? 'Baik' : ($score > 0 ? 'Cukup' : 'Baik'));
+            }
+        }
+
+        return view('mbkm.verify_certificate', compact(
+            'isValid',
+            'token',
+            'registration',
+            'certificateNumber',
+            'totalSks',
+            'totalHours',
+            'predicate'
+        ));
+    }
+
+    private function buildCertificateNumber(MbkmRegistration $registration): string
+    {
+        $year = $registration->end_date ? $registration->end_date->format('Y') : now()->format('Y');
+
+        return sprintf('%03d/SERT-MBKM/SI-FASILKOM/%s', $registration->id, $year);
+    }
+
+    private function buildCertificateToken(MbkmRegistration $registration): string
+    {
+        $sig = strtoupper(substr(hash_hmac('sha256', 'mbkm-cert:' . $registration->id . ':' . ($registration->student_id ?? 0), config('app.key')), 0, 10));
+
+        return "MBKM-{$registration->id}-{$sig}";
+    }
+
     public function printMitraEvaluationPdf(MbkmRegistration $registration)
     {
         $user = Auth::user();

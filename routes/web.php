@@ -13,6 +13,7 @@ Route::middleware('throttle:30,1')->group(function () {
     Route::get('/verify/skl/{token}', [App\Http\Controllers\GraduationController::class, 'verifySkl'])->name('skl.verify');
     Route::get('/verify/sk-pembimbing/{token}', [App\Http\Controllers\AdvisorDecreeController::class, 'verify'])->name('sk-pembimbing.verify');
     Route::get('/verify/perwalian/{token}', [App\Http\Controllers\PerwalianController::class, 'verifyCard'])->name('perwalian.verify');
+    Route::get('/verify/sertifikat-mbkm/{token}', [App\Http\Controllers\MbkmController::class, 'verifyCertificate'])->name('mbkm.certificate.verify');
 });
 Route::get('/faq', [App\Http\Controllers\FaqController::class, 'index'])->name('faqs.index');
 Route::get('/survei-pengguna-lulusan', [App\Http\Controllers\TracerStudyController::class, 'publicEmployerSurveyForm'])->name('tracer-study.employer-survey.public');
@@ -114,6 +115,7 @@ Route::middleware('auth')->group(function () {
         ->name('mbkm.conversions.update');
     Route::delete('/mbkm/conversions/{conversion}', [App\Http\Controllers\MbkmController::class, 'destroyConversion'])->name('mbkm.conversions.destroy');
     Route::get('/mbkm/registrations/{registration}/conversion-pdf', [App\Http\Controllers\MbkmController::class, 'printConversionPdf'])->name('mbkm.registrations.conversion-pdf');
+    Route::get('/mbkm/registrations/{registration}/certificate-pdf', [App\Http\Controllers\MbkmController::class, 'printCertificatePdf'])->name('mbkm.registrations.certificate-pdf');
     Route::get('/mbkm/registrations/{registration}/mitra-evaluation-pdf', [App\Http\Controllers\MbkmController::class, 'printMitraEvaluationPdf'])->name('mbkm.registrations.mitra-evaluation-pdf');
     Route::get('/mbkm/registrations/{registration}/attendance-pdf', [App\Http\Controllers\MbkmAttendanceController::class, 'printAttendancePdf'])->name('mbkm.registrations.attendance-pdf');
     Route::post('/mbkm/registrations/{registration}/attendance/check-in', [App\Http\Controllers\MbkmAttendanceController::class, 'checkIn'])->name('mbkm.attendance.check-in');

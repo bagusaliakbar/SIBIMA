@@ -2331,3 +2331,70 @@ test('mbkm attendance supports geofence for magang, flexible mode for studi inde
 
     expect(MbkmLogbook::where('mbkm_registration_id', $siReg->id)->whereDate('log_date', $today)->count())->toBe(1);
 });
+
+test('kaprodi and admin can generate mbkm certificate pdf with qr verification while non managers are forbidden', function () {
+    $period = AcademicPeriod::create([
+        'code' => '20261',
+        'name' => '2026/2027 Ganjil',
+        'academic_year' => '2026/2027',
+        'semester' => 'ganjil',
+        'start_date' => '2026-09-01',
+        'end_date' => '2027-01-31',
+        'is_active' => true,
+    ]);
+
+    $kaprodi = User::factory()->create(['role' => 'kaprodi', 'name' => 'Kaprodi SI', 'identifier' => '0401018801']);
+    $student = User::factory()->create(['role' => 'mahasiswa', 'name' => 'Riska Nuril', 'identifier' => 'D1A230062', 'study_program' => 'Sistem Informasi']);
+    $dosen = User::factory()->create(['role' => 'dosen']);
+
+    $reg = MbkmRegistration::create([
+        'academic_period_id' => $period->id,
+        'student_id' => $student->id,
+        'supervisor_id' => $dosen->id,
+        'program_type' => 'magang',
+        'partner_name' => 'Bawaslu Kabupaten Subang',
+        'activity_title' => 'Pengembangan Sistem Informasi Pengawasan',
+        'start_date' => '2026-09-14',
+        'end_date' => '2027-01-09',
+        'status' => MbkmRegistration::STATUS_COMPLETED,
+        'final_score' => 91.5,
+        'final_grade' => 'A',
+    ]);
+
+    MbkmCourseConversion::create([
+        'mbkm_registration_id' => $reg->id,
+        'course_code' => 'SI-MBKM01',
+        'course_name' => 'Kerja Praktik',
+        'sks' => 4,
+        'final_score' => 91.5,
+        'letter_grade' => 'A',
+    ]);
+
+    // Non-managers (mahasiswa, dosen) are forbidden
+    $this->actingAs($student)
+        ->get(route('mbkm.registrations.certificate-pdf', $reg))
+        ->assertForbidden();
+    $this->actingAs($dosen)
+        ->get(route('mbkm.registrations.certificate-pdf', $reg))
+        ->assertForbidden();
+
+    // Kaprodi can stream certificate PDF
+    $pdfRes = $this->actingAs($kaprodi)
+        ->get(route('mbkm.registrations.certificate-pdf', $reg))
+        ->assertOk();
+    expect($pdfRes->headers->get('Content-Type'))->toContain('application/pdf');
+
+    // Public verification works for valid HMAC token and rejects forged token
+    $sig = strtoupper(substr(hash_hmac('sha256', 'mbkm-cert:' . $reg->id . ':' . $student->id, config('app.key')), 0, 10));
+    $validToken = "MBKM-{$reg->id}-{$sig}";
+
+    $this->get(route('mbkm.certificate.verify', $validToken))
+        ->assertOk()
+        ->assertSee('SERTIFIKAT SAH')
+        ->assertSee('Riska Nuril')
+        ->assertSee('Kerja Praktik');
+
+    $this->get(route('mbkm.certificate.verify', 'MBKM-99999-DEADBEEF00'))
+        ->assertOk()
+        ->assertSee('Sertifikat Tidak Valid');
+});
