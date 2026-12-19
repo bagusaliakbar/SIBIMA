@@ -275,3 +275,46 @@
                 </div>
             </div>
         </div>
+
+        <!-- ROW 7: YUDISIUM/REPOSITORY & CRITICAL/PASSIVE THESES -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Chart 13: Status Yudisium & Kepatuhan Repositori -->
+            <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="text-sm font-black text-slate-800 dark:text-slate-100 uppercase tracking-wider flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                            Status Yudisium &amp; Kepatuhan Repositori
+                        </h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Kelengkapan unggah repositori lulusan serta status validasi yudisium/SKL.</p>
+                    </div>
+                    <button type="button" onclick="downloadChartAsPng('chartGraduationRepo', 'grafik-yudisium-repositori')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-[11px] font-bold text-slate-600 dark:text-slate-300 transition-colors flex items-center gap-1">
+                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        <span>PNG</span>
+                    </button>
+                </div>
+                <div class="h-80 relative flex items-center justify-center">
+                    <canvas id="chartGraduationRepo"></canvas>
+                </div>
+            </div>
+
+            <!-- Chart 14: Skripsi Pasif >= 30 Hari & Revisi Tertunda per P1 -->
+            <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="text-sm font-black text-slate-800 dark:text-slate-100 uppercase tracking-wider flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                            Skripsi Pasif &ge; 30 Hari &amp; Revisi Tertunda (P1)
+                        </h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Sebaran skripsi tanpa bimbingan &ge; 30 hari dan revisi penguji belum disetujui per Pembimbing 1.</p>
+                    </div>
+                    <button type="button" onclick="downloadChartAsPng('chartCriticalRevisions', 'grafik-kritis-revisi-p1')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-[11px] font-bold text-slate-600 dark:text-slate-300 transition-colors flex items-center gap-1">
+                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        <span>PNG</span>
+                    </button>
+                </div>
+                <div class="h-80 relative">
+                    <canvas id="chartCriticalRevisions"></canvas>
+                </div>
+            </div>
+        </div>

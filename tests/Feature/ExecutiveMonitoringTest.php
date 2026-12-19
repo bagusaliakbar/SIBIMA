@@ -201,5 +201,11 @@ class ExecutiveMonitoringTest extends TestCase
         $this->actingAs($kaprodi)
             ->get(route('executive.pbm.export-excel'))
             ->assertOk();
+
+        $this->actingAs($kaprodi)
+            ->get(route('analytics.index'))
+            ->assertOk()
+            ->assertSee('chartGraduationRepo')
+            ->assertSee('chartCriticalRevisions');
     }
 }

@@ -662,6 +662,74 @@
                 }
             });
 
+            // 13. Chart Graduation & Repository Compliance (Doughnut)
+            const rawGradRepo = @json($chartGraduationRepo);
+            const ctxGradRepo = document.getElementById('chartGraduationRepo').getContext('2d');
+            window.sibimaCreateAnimatedChart(ctxGradRepo, {
+                type: 'doughnut',
+                data: {
+                    labels: rawGradRepo.labels,
+                    datasets: [{
+                        data: rawGradRepo.data,
+                        backgroundColor: ['#10b981', '#f59e0b', '#3b82f6', '#f43f5e'],
+                        borderColor: isDark ? '#1e293b' : '#ffffff',
+                        borderWidth: isDark ? 2 : 1,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '62%',
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10, weight: '500' } } },
+                        tooltip: { backgroundColor: theme.tooltipBg, padding: 10, cornerRadius: 8 },
+                        datalabels: {
+                            anchor: 'center',
+                            align: 'center',
+                            color: '#ffffff',
+                            font: { weight: 'bold', size: 11 },
+                            formatter: function(val) { return val > 0 ? val : ''; }
+                        }
+                    }
+                }
+            });
+
+            // 14. Chart Critical Passive & Pending Revisions by P1 (Grouped Bar)
+            const rawCritRev = @json($chartCriticalRevisions);
+            const ctxCritRev = document.getElementById('chartCriticalRevisions').getContext('2d');
+            window.sibimaCreateAnimatedChart(ctxCritRev, {
+                type: 'bar',
+                data: {
+                    labels: rawCritRev.labels,
+                    datasets: [
+                        {
+                            label: 'Pasif >= 30 Hari',
+                            data: rawCritRev.passive,
+                            backgroundColor: '#e11d48',
+                            borderRadius: 6,
+                        },
+                        {
+                            label: 'Revisi Penguji Tertunda',
+                            data: rawCritRev.pending_revisions,
+                            backgroundColor: '#f59e0b',
+                            borderRadius: 6,
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top', labels: { boxWidth: 12, font: { weight: '600', size: 11 } } },
+                        tooltip: { backgroundColor: theme.tooltipBg, padding: 10, cornerRadius: 8 }
+                    },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: theme.textColor } },
+                        y: { grid: { color: theme.gridColor }, ticks: { color: theme.textColor, stepSize: 1 } }
+                    }
+                }
+            });
+
             // Sync live theme colors right before unvisited charts mount on scroll
             window.sibimaBeforeChartMount = function (cfg, key) {
                 const liveDark = document.documentElement.classList.contains('dark');
@@ -789,6 +857,8 @@
                 { id: 'chartScores', name: 'grafik-distribusi-nilai-sidang' },
                 { id: 'chartTopics', name: 'grafik-topik-skripsi' },
                 { id: 'chartWaveDuration', name: 'grafik-durasi-gelombang' },
+                { id: 'chartGraduationRepo', name: 'grafik-yudisium-repositori' },
+                { id: 'chartCriticalRevisions', name: 'grafik-kritis-revisi-p1' },
             ];
 
             let delay = 0;

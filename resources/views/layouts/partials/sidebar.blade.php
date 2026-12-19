@@ -738,19 +738,10 @@
                                     <svg class="sidebar-text w-4 h-4 text-slate-400 transition-transform shrink-0" :class="openTa ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
                                 </button>
                                 <div x-show="openTa" x-collapse class="sidebar-text mt-1 ml-4 pl-3 border-l border-white/10 space-y-0.5">
-                                    @foreach([
-                                        'funnel' => 'Ringkasan & Funnel TA',
-                                        'bimbingan' => 'Keaktifan Bimbingan',
-                                        'kritis' => 'Radar Skripsi Kritis',
-                                        'seminar-sidang' => 'Seminar UP & Sidang',
-                                        'kelulusan' => 'Yudisium & Repositori',
-                                        'beban' => 'Beban Pembimbing TA',
-                                    ] as $taKey => $taLabel)
-                                        <a href="{{ route('executive.ta.index', $taKey) }}"
-                                           class="block px-3 py-2 rounded-lg text-xs transition-colors {{ request()->routeIs('executive.ta.*') && $execTaSection === $taKey ? 'bg-orange-600 text-white font-bold' : 'text-slate-400 hover:text-white hover:bg-white/5' }}">
-                                            {{ $taLabel }}
-                                        </a>
-                                    @endforeach
+                                    <a href="{{ route('executive.ta.index', 'funnel') }}"
+                                       class="block px-3 py-2 rounded-lg text-xs transition-colors {{ request()->routeIs('executive.ta.*') ? 'bg-orange-600 text-white font-bold' : 'text-slate-400 hover:text-white hover:bg-white/5' }}">
+                                        Monitoring Tugas Akhir
+                                    </a>
                                     <a href="{{ route('analytics.index') }}"
                                        class="block px-3 py-2 rounded-lg text-xs transition-colors {{ request()->routeIs('analytics.*') ? 'bg-orange-600 text-white font-bold' : 'text-slate-400 hover:text-white hover:bg-white/5' }}">
                                         Grafik Analitik
@@ -775,19 +766,14 @@
                                     <svg class="sidebar-text w-4 h-4 text-slate-400 transition-transform shrink-0" :class="openMbkm ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
                                 </button>
                                 <div x-show="openMbkm" x-collapse class="sidebar-text mt-1 ml-4 pl-3 border-l border-white/10 space-y-0.5">
-                                    @foreach([
-                                        'ringkasan' => 'Sebaran 8 BKP',
-                                        'logbook-absensi' => 'Logbook & Absensi',
-                                        'bimbingan-seminar' => 'Bimbingan & Seminar',
-                                        'nilai-konversi' => 'Nilai & Konversi SKS',
-                                        'mitra-mou' => 'Mitra & Status MoU',
-                                        'beban' => 'Beban Pembimbing MBKM',
-                                    ] as $mbkmKey => $mbkmLabel)
-                                        <a href="{{ route('executive.mbkm.index', $mbkmKey) }}"
-                                           class="block px-3 py-2 rounded-lg text-xs transition-colors {{ $execMbkmActive && $execMbkmSection === $mbkmKey ? 'bg-orange-600 text-white font-bold' : 'text-slate-400 hover:text-white hover:bg-white/5' }}">
-                                            {{ $mbkmLabel }}
-                                        </a>
-                                    @endforeach
+                                    <a href="{{ route('executive.mbkm.index', 'ringkasan') }}"
+                                       class="block px-3 py-2 rounded-lg text-xs transition-colors {{ request()->routeIs('executive.mbkm.*') ? 'bg-orange-600 text-white font-bold' : 'text-slate-400 hover:text-white hover:bg-white/5' }}">
+                                        Monitoring MBKM
+                                    </a>
+                                    <a href="{{ route('mbkm.analytics.index') }}"
+                                       class="block px-3 py-2 rounded-lg text-xs transition-colors {{ request()->routeIs('mbkm.analytics.*') ? 'bg-orange-600 text-white font-bold' : 'text-slate-400 hover:text-white hover:bg-white/5' }}">
+                                        Grafik Analitik MBKM
+                                    </a>
                                 </div>
                             </div>
 
@@ -804,19 +790,14 @@
                                     <svg class="sidebar-text w-4 h-4 text-slate-400 transition-transform shrink-0" :class="openPerwalian ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
                                 </button>
                                 <div x-show="openPerwalian" x-collapse class="sidebar-text mt-1 ml-4 pl-3 border-l border-white/10 space-y-0.5">
-                                    @foreach([
-                                        'cakupan' => 'Cakupan & Kehadiran',
-                                        'ews' => 'Radar Early Warning',
-                                        'krs-ipk' => 'KRS & Capaian IPK',
-                                        'kinerja-pa' => 'Kinerja Dosen PA',
-                                        'wilayah' => 'Sebaran Wilayah',
-                                        'tren' => 'Tren Lintas Semester',
-                                    ] as $pwKey => $pwLabel)
-                                        <a href="{{ route('executive.perwalian.index', $pwKey) }}"
-                                           class="block px-3 py-2 rounded-lg text-xs transition-colors {{ $execPerwalianActive && $execPerwalianSection === $pwKey ? 'bg-orange-600 text-white font-bold' : 'text-slate-400 hover:text-white hover:bg-white/5' }}">
-                                            {{ $pwLabel }}
-                                        </a>
-                                    @endforeach
+                                    <a href="{{ route('executive.perwalian.index', 'cakupan') }}"
+                                       class="block px-3 py-2 rounded-lg text-xs transition-colors {{ request()->routeIs('executive.perwalian.*') ? 'bg-orange-600 text-white font-bold' : 'text-slate-400 hover:text-white hover:bg-white/5' }}">
+                                        Monitoring Perwalian
+                                    </a>
+                                    <a href="{{ route('perwalian.analytics.index') }}"
+                                       class="block px-3 py-2 rounded-lg text-xs transition-colors {{ request()->routeIs('perwalian.analytics.*') ? 'bg-orange-600 text-white font-bold' : 'text-slate-400 hover:text-white hover:bg-white/5' }}">
+                                        Grafik Perwalian
+                                    </a>
                                 </div>
                             </div>
 
@@ -833,47 +814,25 @@
                                     <svg class="sidebar-text w-4 h-4 text-slate-400 transition-transform shrink-0" :class="openPbm ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
                                 </button>
                                 <div x-show="openPbm" x-collapse class="sidebar-text mt-1 ml-4 pl-3 border-l border-white/10 space-y-0.5">
-                                    @foreach([
-                                        'audit-kelas' => 'Audit Kelengkapan Kelas',
-                                        'dosen' => 'Keaktifan Dosen LMS',
-                                        'mahasiswa' => 'Keaktifan Mahasiswa LMS',
-                                        'evaluasi' => 'Tugas, Kuis & Evaluasi',
-                                        'progres' => 'Kepatuhan Mutu (AMI)',
-                                        'export' => 'Export Laporan AMI',
-                                    ] as $pbmKey => $pbmLabel)
-                                        <a href="{{ route('executive.pbm.index', $pbmKey) }}"
-                                           class="block px-3 py-2 rounded-lg text-xs transition-colors {{ $execPbmActive && $execPbmSection === $pbmKey ? 'bg-orange-600 text-white font-bold' : 'text-slate-400 hover:text-white hover:bg-white/5' }}">
-                                            {{ $pbmLabel }}
-                                        </a>
-                                    @endforeach
+                                    <a href="{{ route('executive.pbm.index', 'audit-kelas') }}"
+                                       class="block px-3 py-2 rounded-lg text-xs transition-colors {{ request()->routeIs('executive.pbm.*') ? 'bg-orange-600 text-white font-bold' : 'text-slate-400 hover:text-white hover:bg-white/5' }}">
+                                        Audit &amp; Monitoring LMS
+                                    </a>
+                                    <a href="{{ route('system-management.lms.index') }}"
+                                       class="block px-3 py-2 rounded-lg text-xs transition-colors text-slate-400 hover:text-white hover:bg-white/5">
+                                        Pengaturan &amp; Explorer LMS
+                                    </a>
                                 </div>
                             </div>
 
                             {{-- 5. Monitoring Alumni, Tracer & Kepuasan --}}
                             <div>
-                                <button type="button"
-                                        @click="openAlumni = !openAlumni"
-                                        data-tooltip="Alumni, Tracer & Kepuasan" title="Alumni, Tracer & Kepuasan"
-                                        class="sidebar-link w-full group flex items-center justify-between px-4 py-2.5 rounded-xl text-sm transition-all duration-300 cursor-pointer {{ $execAlumniActive ? 'bg-white/10 text-white font-bold' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                    <span class="flex items-center min-w-0">
-                                        <svg class="w-5 h-5 mr-3 shrink-0 {{ $execAlumniActive ? 'text-indigo-400' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" /></svg>
-                                        <span class="sidebar-text truncate">5. Alumni &amp; Kepuasan</span>
-                                    </span>
-                                    <svg class="sidebar-text w-4 h-4 text-slate-400 transition-transform shrink-0" :class="openAlumni ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
-                                </button>
-                                <div x-show="openAlumni" x-collapse class="sidebar-text mt-1 ml-4 pl-3 border-l border-white/10 space-y-0.5">
-                                    @foreach([
-                                        'alumni' => 'Direktori & Karier Alumni',
-                                        'tracer' => 'Tracer Study & IKU 1',
-                                        'kepuasan' => 'Indeks Kepuasan (IKM)',
-                                        'masukan' => 'Saran & Masukan',
-                                    ] as $alKey => $alLabel)
-                                        <a href="{{ route('executive.alumni.index', $alKey) }}"
-                                           class="block px-3 py-2 rounded-lg text-xs transition-colors {{ $execAlumniActive && $execAlumniSection === $alKey ? 'bg-orange-600 text-white font-bold' : 'text-slate-400 hover:text-white hover:bg-white/5' }}">
-                                            {{ $alLabel }}
-                                        </a>
-                                    @endforeach
-                                </div>
+                                <a href="{{ route('executive.alumni.index', 'alumni') }}"
+                                   data-tooltip="Alumni & Kepuasan" title="Alumni & Kepuasan"
+                                   class="sidebar-link w-full group flex items-center px-4 py-2.5 rounded-xl text-sm transition-all duration-300 {{ $execAlumniActive ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
+                                    <svg class="w-5 h-5 mr-3 shrink-0 {{ $execAlumniActive ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" /></svg>
+                                    <span class="sidebar-text truncate">5. Alumni &amp; Kepuasan</span>
+                                </a>
                             </div>
                         </nav>
                     @elseif($activeModule === 'alumni')

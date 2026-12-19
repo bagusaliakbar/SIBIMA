@@ -3,12 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Exports\AnalyticsExport;
+use App\Models\Graduation;
 use App\Models\MentoringSession;
 use App\Models\SeminarApplication;
+use App\Models\SeminarRevision;
 use App\Models\SeminarScheduleDetail;
 use App\Models\Thesis;
 use App\Models\ThesisDefenseApplication;
+use App\Models\ThesisDefenseRevision;
 use App\Models\ThesisDefenseScheduleDetail;
+use App\Models\ThesisRepository;
 use App\Models\User;
 use App\Models\Wave;
 use App\Services\MonitoringService;
@@ -18,6 +22,7 @@ use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 use Maatwebsite\Excel\Facades\Excel;
 
 class AnalyticsChartController extends Controller implements HasMiddleware
@@ -621,6 +626,110 @@ class AnalyticsChartController extends Controller implements HasMiddleware
             'totals' => array_column(array_values($topDistributionAdvisors), 'total'),
         ];
 
+        // 13. CHART 13: Status Yudisium & Kepatuhan Repositori
+        $approvedWithRepo = 0;
+        $approvedNoRepo = 0;
+        $gradPending = 0;
+        $gradRevRej = 0;
+
+        $thesisStudentIds = $theses->pluck('student_id')->filter()->unique()->all();
+        if (Schema::hasTable('graduations') && ! empty($thesisStudentIds)) {
+            $repoIdentifiers = Schema::hasTable('thesis_repositories')
+                ? ThesisRepository::whereNotNull('identifier')
+                    ->pluck('identifier')
+                    ->map(fn ($id) => strtoupper(trim((string) $id)))
+                    ->flip()
+                    ->all()
+                : [];
+
+            $grads = Graduation::with('student:id,identifier')
+                ->whereIn('student_id', $thesisStudentIds)
+                ->get(['id', 'student_id', 'status']);
+
+            foreach ($grads as $g) {
+                if ($g->status === 'approved') {
+                    $nimKey = strtoupper(trim((string) ($g->student?->identifier ?? '')));
+                    if ($nimKey !== '' && isset($repoIdentifiers[$nimKey])) {
+                        $approvedWithRepo++;
+                    } else {
+                        $approvedNoRepo++;
+                    }
+                } elseif ($g->status === 'pending') {
+                    $gradPending++;
+                } elseif (in_array($g->status, ['revision', 'rejected'], true)) {
+                    $gradRevRej++;
+                }
+            }
+        }
+
+        $chartGraduationRepo = [
+            'labels' => ['Lulus & Repo Lengkap', 'Lulus (Belum Repo)', 'Menunggu Validasi', 'Revisi / Ditolak'],
+            'data' => [$approvedWithRepo, $approvedNoRepo, $gradPending, $gradRevRej],
+        ];
+
+        // 14. CHART 14: Skripsi Pasif >= 30 Hari & Revisi Tertunda per Pembimbing 1
+        $thesisIdsAll = $theses->pluck('id')->all();
+        $revCountsByThesis = [];
+        if (! empty($thesisIdsAll)) {
+            if (Schema::hasTable('seminar_revisions') && Schema::hasTable('seminar_schedule_details')) {
+                $semRevs = SeminarRevision::with('detail:id,thesis_id')
+                    ->where('status', '!=', 'approved')
+                    ->whereHas('detail', fn ($q) => $q->whereIn('thesis_id', $thesisIdsAll))
+                    ->get(['id', 'seminar_schedule_detail_id']);
+                foreach ($semRevs as $sr) {
+                    $tid = $sr->detail?->thesis_id;
+                    if ($tid) {
+                        $revCountsByThesis[$tid] = ($revCountsByThesis[$tid] ?? 0) + 1;
+                    }
+                }
+            }
+            if (Schema::hasTable('thesis_defense_revisions') && Schema::hasTable('thesis_defense_schedule_details')) {
+                $defRevs = ThesisDefenseRevision::with('detail:id,thesis_id')
+                    ->where('status', '!=', 'approved')
+                    ->whereHas('detail', fn ($q) => $q->whereIn('thesis_id', $thesisIdsAll))
+                    ->get(['id', 'thesis_defense_schedule_detail_id']);
+                foreach ($defRevs as $dr) {
+                    $tid = $dr->detail?->thesis_id;
+                    if ($tid) {
+                        $revCountsByThesis[$tid] = ($revCountsByThesis[$tid] ?? 0) + 1;
+                    }
+                }
+            }
+        }
+
+        $critByAdvisor = [];
+        foreach ($theses->where('status', 'active') as $t) {
+            if (! $t->pembimbing1_id) {
+                continue;
+            }
+            $advisorName = $allDosens->firstWhere('id', $t->pembimbing1_id)?->name ?? 'Dosen #' . $t->pembimbing1_id;
+            $latestSession = $sessions->where('thesis_id', $t->id)->sortByDesc('scheduled_at')->first();
+            $lastDate = $latestSession?->scheduled_at ?? $t->updated_at;
+            $isPassive = ! $lastDate || $lastDate->diffInDays(now()) >= 30;
+            $hasPendingRev = ($revCountsByThesis[$t->id] ?? 0) > 0;
+
+            if ($isPassive || $hasPendingRev) {
+                if (! isset($critByAdvisor[$advisorName])) {
+                    $critByAdvisor[$advisorName] = ['passive' => 0, 'revisions' => 0, 'total' => 0];
+                }
+                if ($isPassive) {
+                    $critByAdvisor[$advisorName]['passive']++;
+                }
+                if ($hasPendingRev) {
+                    $critByAdvisor[$advisorName]['revisions']++;
+                }
+                $critByAdvisor[$advisorName]['total']++;
+            }
+        }
+        uasort($critByAdvisor, fn ($a, $b) => $b['total'] <=> $a['total']);
+        $topCrit = array_slice($critByAdvisor, 0, 12, true);
+
+        $chartCriticalRevisions = [
+            'labels' => array_keys($topCrit),
+            'passive' => array_column(array_values($topCrit), 'passive'),
+            'pending_revisions' => array_column(array_values($topCrit), 'revisions'),
+        ];
+
         return [
             'kpi' => [
                 'totalStudents' => $totalStudents,
@@ -655,6 +764,8 @@ class AnalyticsChartController extends Controller implements HasMiddleware
             'chartScores' => $chartScores,
             'chartTopics' => $chartTopics,
             'chartWaveDuration' => $chartWaveDuration,
+            'chartGraduationRepo' => $chartGraduationRepo,
+            'chartCriticalRevisions' => $chartCriticalRevisions,
         ];
     }
 }
