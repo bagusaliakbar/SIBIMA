@@ -310,18 +310,12 @@
                     <div>Ketua Program Studi Sistem Informasi</div>
                     <div class="sign-space"></div>
                     <div class="sign-name">{{ $kaprodiName }}</div>
-                    @if($kaprodiIdentifier && preg_match('/^\d+$/', (string) $kaprodiIdentifier))
-                        <div class="sign-id">NIDN. {{ $kaprodiIdentifier }}</div>
-                    @endif
                 </td>
                 <td class="sign-box" style="width: 33%;">
                     <div>&nbsp;</div>
                     <div>Dekan Fakultas Ilmu Komputer</div>
                     <div class="sign-space"></div>
                     <div class="sign-name">{{ $dekanName }}</div>
-                    @if($dekanIdentifier && preg_match('/^\d+$/', (string) $dekanIdentifier))
-                        <div class="sign-id">NIDN. {{ $dekanIdentifier }}</div>
-                    @endif
                 </td>
             </tr>
         </table>
@@ -416,9 +410,6 @@
                     <div>Ketua Program Studi Sistem Informasi</div>
                     <div class="sign-space" style="height: 36px;"></div>
                     <div class="sign-name">{{ $kaprodiName }}</div>
-                    @if($kaprodiIdentifier && preg_match('/^\d+$/', (string) $kaprodiIdentifier))
-                        <div class="sign-id">NIDN. {{ $kaprodiIdentifier }}</div>
-                    @endif
                 </div>
             </td>
         </tr>
