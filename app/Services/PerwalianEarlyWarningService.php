@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\AcademicPeriod;
+use App\Models\LmsStudentSnapshot;
 use App\Models\StudentAcademicSnapshot;
 use App\Models\User;
 use Illuminate\Support\Collection;
@@ -44,6 +45,13 @@ class PerwalianEarlyWarningService
             ->get()
             ->groupBy('student_id');
 
+        $lmsSnapshots = $period
+            ? LmsStudentSnapshot::where('academic_period_id', $period->id)
+                ->whereIn('student_id', $students->keys()->all())
+                ->get()
+                ->keyBy('student_id')
+            : collect();
+
         $periodHasSnapshots = $period
             ? StudentAcademicSnapshot::where('academic_period_id', $period->id)->exists()
             : false;
@@ -55,6 +63,7 @@ class PerwalianEarlyWarningService
             'no_krs_count' => 0,
             'critical_semester_count' => 0,
             'repeat_course_count' => 0,
+            'lms_passive_count' => 0,
         ];
 
         $flagged = collect();
@@ -185,6 +194,20 @@ class PerwalianEarlyWarningService
                 ];
             }
 
+            if ($lmsSnap = $lmsSnapshots->get($student->id)) {
+                if (! $lmsSnap->last_access_at || ($lmsSnap->inactive_days !== null && $lmsSnap->inactive_days >= 14)) {
+                    $summary['lms_passive_count']++;
+                    $severityScore += 1;
+                    $reasons[] = [
+                        'code' => 'lms_passive',
+                        'label' => $lmsSnap->last_access_at
+                            ? ('Pasif LMS (' . $lmsSnap->inactive_days . ' hr)')
+                            : 'Belum Akses LMS',
+                        'severity' => 'medium',
+                    ];
+                }
+            }
+
             if (! empty($reasons)) {
                 $summary['total_at_risk']++;
                 $entry = [
@@ -279,6 +302,7 @@ class PerwalianEarlyWarningService
                 'no_krs_count' => 0,
                 'critical_semester_count' => 0,
                 'repeat_course_count' => 0,
+                'lms_passive_count' => 0,
             ],
             'students' => collect(),
             'by_student' => [],

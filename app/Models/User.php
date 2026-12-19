@@ -465,6 +465,11 @@ class User extends Authenticatable
         return $this->hasMany(\App\Models\StudentAcademicSnapshot::class, 'student_id');
     }
 
+    public function lmsSnapshots(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(\App\Models\LmsStudentSnapshot::class, 'student_id');
+    }
+
     /**
      * Normalized PDDIKTI status badge metadata for Data Pengguna UI.
      *

@@ -8,6 +8,7 @@ use App\Models\AcademicPeriod;
 use App\Models\ActivityLog;
 use App\Models\AdvisingAttendanceSession;
 use App\Models\AdvisingSession;
+use App\Models\LmsStudentSnapshot;
 use App\Models\NeoFeederSetting;
 use App\Models\StudentAcademicSnapshot;
 use App\Models\User;
@@ -701,6 +702,7 @@ class PerwalianController extends Controller
         $studentsQuery = (clone $scopedBase)->with([
             'academicAdvisorAssignment.advisor:id,name,identifier',
             'academicSnapshots' => fn ($q) => $q->when($periodId, fn ($pq) => $pq->where('academic_period_id', $periodId)),
+            'lmsSnapshots' => fn ($q) => $q->when($periodId, fn ($pq) => $pq->where('academic_period_id', $periodId)),
             'advisingAttendances' => fn ($q) => $q->when($periodId, fn ($pq) => $pq->where('academic_period_id', $periodId)),
             'advisingSessions' => fn ($q) => $q
                 ->when($periodId, fn ($pq) => $pq->where('academic_period_id', $periodId))
@@ -729,6 +731,25 @@ class PerwalianController extends Controller
                 $studentsQuery->whereHas('advisingSessions', fn ($q) => $q->where('academic_period_id', $periodId)->where('session_type', AdvisingSession::TYPE_MANDATORY));
             }
         }
+
+        $lmsStatus = $request->input('lms_status');
+        if ($periodId && $lmsStatus) {
+            if ($lmsStatus === 'active') {
+                $studentsQuery->whereHas('lmsSnapshots', fn ($q) => $q->where('academic_period_id', $periodId)->whereNotNull('last_access_at')->where('last_access_at', '>', now()->subDays(7)));
+            } elseif ($lmsStatus === 'warning') {
+                $studentsQuery->whereHas('lmsSnapshots', fn ($q) => $q->where('academic_period_id', $periodId)->whereNotNull('last_access_at')->where('last_access_at', '<=', now()->subDays(7))->where('last_access_at', '>', now()->subDays(14)));
+            } elseif ($lmsStatus === 'passive') {
+                $studentsQuery->whereHas('lmsSnapshots', fn ($q) => $q->where('academic_period_id', $periodId)->whereNotNull('last_access_at')->where('last_access_at', '<=', now()->subDays(14)));
+            } elseif ($lmsStatus === 'never') {
+                $studentsQuery->whereHas('lmsSnapshots', fn ($q) => $q->where('academic_period_id', $periodId)->whereNull('last_access_at'));
+            } elseif ($lmsStatus === 'email_default') {
+                $studentsQuery->whereHas('lmsSnapshots', fn ($q) => $q->where('academic_period_id', $periodId)->where('email_needs_update', true));
+            }
+        }
+
+        $hasLmsSync = $periodId
+            ? LmsStudentSnapshot::where('academic_period_id', $periodId)->exists()
+            : false;
 
         $students = $studentsQuery
             ->orderByDesc('entry_year')
@@ -769,7 +790,8 @@ class PerwalianController extends Controller
             'stats',
             'entryYears',
             'advisors',
-            'activeAttendanceSession'
+            'activeAttendanceSession',
+            'hasLmsSync'
         ));
     }
 

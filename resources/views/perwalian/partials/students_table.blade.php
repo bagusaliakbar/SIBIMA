@@ -24,6 +24,7 @@
                 @php
                     $pa = $student->academicAdvisorAssignment;
                     $snapshot = $student->academicSnapshots->first();
+                    $lmsSnap = $student->lmsSnapshots->first();
                     $attendance = $student->advisingAttendances->first();
                     $attStatus = $attendance?->status;
                     $mandatorySession = $student->advisingSessions->firstWhere('session_type', \App\Models\AdvisingSession::TYPE_MANDATORY);
@@ -144,6 +145,31 @@
                                 @if(($snapshot->failed_course_count ?? 0) > 0)
                                     <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-50 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60">
                                         {{ $snapshot->failed_course_count }} MK D/E
+                                    </span>
+                                @endif
+                            </div>
+                        @endif
+                        @if($lmsSnap)
+                            @php
+                                $lmsCourseNames = collect($lmsSnap->courses ?? [])->pluck('fullname')->filter()->implode(', ');
+                            @endphp
+                            <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                <span
+                                    title="{{ $lmsCourseNames ? 'Kelas LMS: ' . $lmsCourseNames : 'Keaktifan LMS' }}"
+                                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border {{ $lmsSnap->activity_badge_class }}"
+                                >
+                                    <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
+                                    {{ $lmsSnap->activity_label }}
+                                </span>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 tabular-nums">
+                                    {{ $lmsSnap->course_count }} MK LMS
+                                </span>
+                                @if($lmsSnap->email_needs_update)
+                                    <span
+                                        title="Email LMS masih default ({{ $lmsSnap->moodle_email }}); ingatkan mahasiswa untuk memperbarui email."
+                                        class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60"
+                                    >
+                                        Email LMS Default
                                     </span>
                                 @endif
                             </div>

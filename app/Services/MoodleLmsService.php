@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Models\LmsStudentSnapshot;
 use App\Models\Setting;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
@@ -16,6 +18,8 @@ class MoodleLmsService
     private const KEY_CATEGORY_ID = 'lms_moodle_category_id';
     private const KEY_LAST_TESTED_AT = 'lms_moodle_last_tested_at';
     private const KEY_LAST_SITE_INFO = 'lms_moodle_last_site_info';
+    private const KEY_LAST_SYNC_AT = 'lms_moodle_last_sync_at';
+    private const KEY_LAST_SYNC_SUMMARY = 'lms_moodle_last_sync_summary';
 
     public function getConfig(): array
     {
@@ -28,6 +32,7 @@ class MoodleLmsService
         }
 
         $lastSiteInfo = Setting::get(self::KEY_LAST_SITE_INFO, null);
+        $lastSyncSummary = Setting::get(self::KEY_LAST_SYNC_SUMMARY, null);
 
         return [
             'enabled' => (bool) Setting::get(self::KEY_ENABLED, false),
@@ -38,6 +43,8 @@ class MoodleLmsService
             'token_masked' => $tokenMasked,
             'last_tested_at' => Setting::get(self::KEY_LAST_TESTED_AT, null),
             'last_site_info' => is_array($lastSiteInfo) ? $lastSiteInfo : null,
+            'last_sync_at' => Setting::get(self::KEY_LAST_SYNC_AT, null),
+            'last_sync_summary' => is_array($lastSyncSummary) ? $lastSyncSummary : null,
         ];
     }
 
@@ -417,5 +424,161 @@ class MoodleLmsService
             'assignments' => $assignments,
             'assignments_error' => $assignmentsError,
         ];
+    }
+
+    public function syncStudentsForPeriod(int $academicPeriodId, int $categoryId, ?string $categoryName = null): array
+    {
+        $coursesRes = $this->getCourses($categoryId);
+        if (empty($coursesRes['ok'])) {
+            throw new \RuntimeException($coursesRes['error'] ?? 'Gagal mengambil daftar kelas LMS untuk kategori tersebut.');
+        }
+
+        $courses = $coursesRes['items'] ?? [];
+        $aggregated = [];
+        $coursesScanned = 0;
+        $coursesFailed = 0;
+
+        foreach ($courses as $course) {
+            $courseId = (int) ($course['id'] ?? 0);
+            if ($courseId <= 0) {
+                continue;
+            }
+
+            if ($categoryName === null && ! empty($course['categoryname'])) {
+                $categoryName = (string) $course['categoryname'];
+            }
+
+            try {
+                $usersRaw = $this->call('core_enrol_get_enrolled_users', ['courseid' => $courseId]);
+                $coursesScanned++;
+            } catch (\Throwable $e) {
+                $coursesFailed++;
+                continue;
+            }
+
+            foreach (is_array($usersRaw) ? $usersRaw : [] as $u) {
+                if (! is_array($u)) {
+                    continue;
+                }
+
+                $roles = collect($u['roles'] ?? [])->pluck('shortname')->filter();
+                $isTeacher = $roles->contains(
+                    fn ($r) => in_array($r, ['editingteacher', 'teacher', 'manager', 'coursecreator'], true)
+                );
+                if ($isTeacher) {
+                    continue;
+                }
+
+                $username = trim((string) ($u['username'] ?? ''));
+                $npmKey = strtoupper($username);
+                if ($npmKey === '') {
+                    continue;
+                }
+
+                $email = trim((string) ($u['email'] ?? ''));
+                $lowerEmail = strtolower($email);
+                $emailNeedsUpdate = $email === ''
+                    || str_contains($lowerEmail, 'tolong.diganti')
+                    || str_ends_with($lowerEmail, '@example.com');
+
+                $lastAccessTs = isset($u['lastaccess']) ? (int) $u['lastaccess'] : 0;
+
+                if (! isset($aggregated[$npmKey])) {
+                    $aggregated[$npmKey] = [
+                        'moodle_user_id' => isset($u['id']) ? (int) $u['id'] : null,
+                        'moodle_username' => $username,
+                        'moodle_email' => $email !== '' ? $email : null,
+                        'email_needs_update' => $emailNeedsUpdate,
+                        'last_access_ts' => $lastAccessTs,
+                        'courses' => [],
+                    ];
+                } else {
+                    if ($lastAccessTs > $aggregated[$npmKey]['last_access_ts']) {
+                        $aggregated[$npmKey]['last_access_ts'] = $lastAccessTs;
+                    }
+                    if ($email !== '' && $aggregated[$npmKey]['moodle_email'] === null) {
+                        $aggregated[$npmKey]['moodle_email'] = $email;
+                        $aggregated[$npmKey]['email_needs_update'] = $emailNeedsUpdate;
+                    }
+                }
+
+                $aggregated[$npmKey]['courses'][$courseId] = [
+                    'id' => $courseId,
+                    'shortname' => (string) ($course['shortname'] ?? ''),
+                    'fullname' => (string) ($course['fullname'] ?? '-'),
+                ];
+            }
+        }
+
+        $sibimaStudents = User::where('role', 'mahasiswa')
+            ->where('is_active', true)
+            ->whereNotNull('identifier')
+            ->get(['id', 'identifier'])
+            ->mapWithKeys(fn (User $u) => [strtoupper(trim((string) $u->identifier)) => $u->id])
+            ->all();
+
+        $now = now();
+        $matched = 0;
+        $unmatched = 0;
+        $passiveCount = 0;
+        $emailDefaultCount = 0;
+
+        foreach ($aggregated as $npmKey => $row) {
+            $studentId = $sibimaStudents[$npmKey] ?? null;
+            if (! $studentId) {
+                $unmatched++;
+                continue;
+            }
+
+            $lastAccessAt = $row['last_access_ts'] > 0
+                ? Carbon::createFromTimestamp($row['last_access_ts'])
+                : null;
+
+            LmsStudentSnapshot::updateOrCreate(
+                [
+                    'academic_period_id' => $academicPeriodId,
+                    'student_id' => $studentId,
+                ],
+                [
+                    'moodle_user_id' => $row['moodle_user_id'],
+                    'moodle_username' => $row['moodle_username'],
+                    'moodle_email' => $row['moodle_email'],
+                    'email_needs_update' => $row['email_needs_update'],
+                    'lms_category_id' => $categoryId,
+                    'lms_category_name' => $categoryName,
+                    'course_count' => count($row['courses']),
+                    'courses' => array_values($row['courses']),
+                    'last_access_at' => $lastAccessAt,
+                    'synced_at' => $now,
+                ]
+            );
+
+            $matched++;
+            if (! $lastAccessAt || $lastAccessAt->diffInDays($now) >= 14) {
+                $passiveCount++;
+            }
+            if ($row['email_needs_update']) {
+                $emailDefaultCount++;
+            }
+        }
+
+        $summary = [
+            'academic_period_id' => $academicPeriodId,
+            'category_id' => $categoryId,
+            'category_name' => $categoryName ?? ('Kategori #' . $categoryId),
+            'courses_scanned' => $coursesScanned,
+            'courses_failed' => $coursesFailed,
+            'moodle_students_found' => count($aggregated),
+            'matched_students' => $matched,
+            'unmatched_students' => $unmatched,
+            'passive_count' => $passiveCount,
+            'email_default_count' => $emailDefaultCount,
+            'synced_at' => $now->toIso8601String(),
+        ];
+
+        Setting::set(self::KEY_LAST_SYNC_AT, $summary['synced_at'], 'string');
+        Setting::set(self::KEY_LAST_SYNC_SUMMARY, json_encode($summary, JSON_UNESCAPED_UNICODE), 'json');
+
+        return $summary;
     }
 }

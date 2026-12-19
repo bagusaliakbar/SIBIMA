@@ -175,6 +175,16 @@
                                 <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
                                 Export Excel
                             </a>
+                            @if(in_array($user->role, ['admin', 'kaprodi'], true))
+                                <div class="my-1 border-t border-slate-100 dark:border-slate-800"></div>
+                                <a
+                                    href="{{ route('system-management.lms.index') }}"
+                                    class="px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5"
+                                >
+                                    <svg class="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                                    Sinkronisasi LMS Unsub
+                                </a>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -223,6 +233,17 @@
                     <option value="belum" @selected(request('status') === 'belum')>Belum Perwalian</option>
                     <option value="sudah" @selected(in_array(request('status'), ['sudah', 'approved'], true))>Sudah Perwalian</option>
                 </select>
+
+                @if($hasLmsSync)
+                    <select name="lms_status" x-model="filters.lms_status" @change="fetchStudents()" class="w-full sm:w-auto min-w-[165px] h-10 pl-3.5 pr-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 transition-colors">
+                        <option value="">Semua Aktivitas LMS</option>
+                        <option value="active" @selected(request('lms_status') === 'active')>LMS Aktif (&le; 7 hr)</option>
+                        <option value="warning" @selected(request('lms_status') === 'warning')>LMS Jarang (7–14 hr)</option>
+                        <option value="passive" @selected(request('lms_status') === 'passive')>LMS Pasif (&ge; 14 hr)</option>
+                        <option value="never" @selected(request('lms_status') === 'never')>Belum Akses LMS</option>
+                        <option value="email_default" @selected(request('lms_status') === 'email_default')>Email LMS Default</option>
+                    </select>
+                @endif
 
                 @if(in_array($user->role, ['admin', 'kaprodi'], true) && $advisors->isNotEmpty())
                     <select name="advisor_id" x-model="filters.advisor_id" @change="fetchStudents()" class="w-full sm:w-auto min-w-[175px] h-10 pl-3.5 pr-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 transition-colors">
@@ -552,6 +573,7 @@
                         period_id: @js((string) request('period_id', $selectedPeriod?->id ?? '')),
                         entry_year: @js((string) request('entry_year', '')),
                         status: @js((string) request('status', '')),
+                        lms_status: @js((string) request('lms_status', '')),
                         advisor_id: @js((string) request('advisor_id', '')),
                     },
                     reviewModalOpen: false,
@@ -664,6 +686,7 @@
                         return (this.filters.search || '').trim() !== ''
                             || (this.filters.entry_year || '') !== ''
                             || (this.filters.status || '') !== ''
+                            || (this.filters.lms_status || '') !== ''
                             || (this.filters.advisor_id || '') !== ''
                             || ((this.filters.period_id || '') !== '' && this.filters.period_id !== defaultPeriodId);
                     },
@@ -673,6 +696,7 @@
                         if (this.filters.period_id) params.set('period_id', this.filters.period_id);
                         if (this.filters.entry_year) params.set('entry_year', this.filters.entry_year);
                         if (this.filters.status) params.set('status', this.filters.status);
+                        if (this.filters.lms_status) params.set('lms_status', this.filters.lms_status);
                         if (this.filters.advisor_id) params.set('advisor_id', this.filters.advisor_id);
 
                         const qs = params.toString();
@@ -725,6 +749,7 @@
                         this.filters.period_id = defaultPeriodId;
                         this.filters.entry_year = '';
                         this.filters.status = '';
+                        this.filters.lms_status = '';
                         this.filters.advisor_id = '';
                         this.fetchStudents(this.baseUrl);
                     },

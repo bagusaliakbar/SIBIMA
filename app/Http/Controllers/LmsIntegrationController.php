@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AcademicPeriod;
 use App\Models\ActivityLog;
 use App\Services\MoodleLmsService;
 use Illuminate\Http\Request;
@@ -22,8 +23,13 @@ class LmsIntegrationController extends Controller
         $request->session()->put('active_module', 'sistem');
 
         $config = $lmsService->getConfig();
+        $periods = AcademicPeriod::orderByDesc('is_active')
+            ->orderByDesc('start_date')
+            ->orderByDesc('id')
+            ->get();
+        $activePeriod = AcademicPeriod::active() ?? $periods->first();
 
-        return view('system-management.lms', compact('config'));
+        return view('system-management.lms', compact('config', 'periods', 'activePeriod'));
     }
 
     public function update(Request $request, MoodleLmsService $lmsService)
@@ -160,5 +166,48 @@ class LmsIntegrationController extends Controller
         $this->authorizeManager();
 
         return response()->json($lmsService->getCourseDetail($courseId));
+    }
+
+    public function syncPerwalian(Request $request, MoodleLmsService $lmsService)
+    {
+        $this->authorizeManager();
+
+        $validated = $request->validate([
+            'academic_period_id' => ['required', 'integer', 'exists:academic_periods,id'],
+            'category_id' => ['required', 'integer', 'min:1'],
+            'category_name' => ['nullable', 'string', 'max:191'],
+        ]);
+
+        @set_time_limit(180);
+
+        try {
+            $stats = $lmsService->syncStudentsForPeriod(
+                (int) $validated['academic_period_id'],
+                (int) $validated['category_id'],
+                $validated['category_name'] ?? null
+            );
+
+            ActivityLog::log(
+                'Sinkronisasi LMS ke Perwalian',
+                'Menarik data keaktifan LMS mahasiswa ke modul Perwalian.',
+                'Sistem',
+                null,
+                $stats
+            );
+
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => true, 'stats' => $stats]);
+            }
+
+            return redirect()->route('system-management.lms.index')
+                ->with('success', "Sinkronisasi selesai: {$stats['matched_students']} mahasiswa cocok NPM dari {$stats['courses_scanned']} kelas LMS.");
+        } catch (\Throwable $e) {
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => false, 'message' => $e->getMessage()], 422);
+            }
+
+            return redirect()->route('system-management.lms.index')
+                ->with('error', 'Sinkronisasi LMS ke Perwalian gagal: ' . $e->getMessage());
+        }
     }
 }

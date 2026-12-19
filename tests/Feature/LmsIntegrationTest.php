@@ -2,9 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Models\AcademicAdvisor;
+use App\Models\AcademicPeriod;
+use App\Models\LmsStudentSnapshot;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\MoodleLmsService;
+use App\Services\PerwalianEarlyWarningService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
@@ -200,5 +204,103 @@ class LmsIntegrationTest extends TestCase
             ->assertJsonPath('students.0.lastaccess_human', 'Belum pernah akses')
             ->assertJsonPath('sections.0.modules.0.modname', 'resource')
             ->assertJsonPath('assignments.0.name', 'Tugas Analisis Proses Bisnis');
+    }
+
+    public function test_sync_perwalian_matches_npm_flags_default_email_and_feeds_ews_and_filters(): void
+    {
+        $kaprodi = $this->createUser('kaprodi');
+        $dosen = $this->createUser('dosen');
+        $period = AcademicPeriod::create([
+            'code' => '20261',
+            'name' => '2026/2027 Ganjil',
+            'academic_year' => '2026/2027',
+            'semester' => 'Ganjil',
+            'start_date' => '2026-09-01',
+            'end_date' => '2027-01-31',
+            'is_active' => true,
+        ]);
+
+        $activeStudent = User::factory()->create([
+            'role' => 'mahasiswa',
+            'is_active' => true,
+            'name' => 'Fauzi Febrian',
+            'identifier' => 'D1A260001',
+            'entry_year' => 2026,
+        ]);
+        $passiveStudent = User::factory()->create([
+            'role' => 'mahasiswa',
+            'is_active' => true,
+            'name' => 'Rangga Bambang',
+            'identifier' => 'D1A260003',
+            'entry_year' => 2026,
+        ]);
+
+        AcademicAdvisor::create(['student_id' => $activeStudent->id, 'advisor_id' => $dosen->id]);
+        AcademicAdvisor::create(['student_id' => $passiveStudent->id, 'advisor_id' => $dosen->id]);
+
+        app(MoodleLmsService::class)->saveConfig([
+            'url' => 'https://lms.unsub.ac.id',
+            'service' => 'moodle_mobile_app',
+            'token' => 'valid-token-123',
+            'enabled' => true,
+        ]);
+
+        Http::fake(function ($request) {
+            $fn = $request->data()['wsfunction'] ?? '';
+
+            if ($fn === 'core_course_get_courses_by_field') {
+                return Http::response([
+                    'courses' => [
+                        ['id' => 1247, 'shortname' => 'SI12627-UNI121', 'fullname' => 'Pendidikan Pancasila', 'categoryid' => 25, 'categoryname' => 'Sistem Informasi - Semester Ganjil TA 2026-2027', 'visible' => 1],
+                    ],
+                ], 200);
+            }
+
+            if ($fn === 'core_enrol_get_enrolled_users') {
+                return Http::response([
+                    ['id' => 10, 'fullname' => 'Ujang Charda', 'username' => '0411107702', 'email' => 'ujangch@unsub.ac.id', 'lastaccess' => time() - 3600, 'roles' => [['shortname' => 'editingteacher']]],
+                    ['id' => 21, 'fullname' => 'fauzi febrian', 'username' => 'd1a260001', 'email' => 'fauzi@unsub.ac.id', 'lastaccess' => time() - 86400, 'roles' => [['shortname' => 'student']]],
+                    ['id' => 22, 'fullname' => 'rangga bambang', 'username' => 'd1a260003', 'email' => 'd1a260003@tolong.diganti.emailnya', 'lastaccess' => time() - (20 * 86400), 'roles' => [['shortname' => 'student']]],
+                    ['id' => 23, 'fullname' => 'unknown student', 'username' => 'd1a999999', 'email' => 'x@unsub.ac.id', 'lastaccess' => 0, 'roles' => [['shortname' => 'student']]],
+                ], 200);
+            }
+
+            return Http::response([], 200);
+        });
+
+        $this->actingAs($kaprodi)
+            ->postJson(route('system-management.lms.sync-perwalian'), [
+                'academic_period_id' => $period->id,
+                'category_id' => 25,
+                'category_name' => 'Sistem Informasi - Semester Ganjil TA 2026-2027',
+            ])
+            ->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('stats.courses_scanned', 1)
+            ->assertJsonPath('stats.matched_students', 2)
+            ->assertJsonPath('stats.unmatched_students', 1)
+            ->assertJsonPath('stats.passive_count', 1)
+            ->assertJsonPath('stats.email_default_count', 1);
+
+        $this->assertDatabaseHas('lms_student_snapshots', [
+            'academic_period_id' => $period->id,
+            'student_id' => $passiveStudent->id,
+            'email_needs_update' => true,
+            'course_count' => 1,
+        ]);
+
+        // Verify Perwalian students page displays badges and filters properly
+        $this->actingAs($dosen)
+            ->get(route('perwalian.students.index', ['period_id' => $period->id, 'lms_status' => 'email_default']))
+            ->assertOk()
+            ->assertSee('Rangga Bambang')
+            ->assertSee('Email LMS Default')
+            ->assertDontSee('Fauzi Febrian');
+
+        // Verify Early Warning Service flags passive LMS student
+        $ews = app(PerwalianEarlyWarningService::class)->analyze([$activeStudent->id, $passiveStudent->id], $period->id);
+        $this->assertSame(1, $ews['summary']['lms_passive_count']);
+        $this->assertArrayHasKey($passiveStudent->id, $ews['by_student']);
+        $this->assertSame('lms_passive', $ews['by_student'][$passiveStudent->id]['reasons'][0]['code']);
     }
 }

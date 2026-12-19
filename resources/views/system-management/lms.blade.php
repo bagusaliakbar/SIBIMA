@@ -31,6 +31,50 @@
             detailData: null,
             detailTab: 'participants',
 
+            // Sync to Perwalian state
+            syncPeriodId: @js((string) ($activePeriod?->id ?? '')),
+            syncingPerwalian: false,
+            syncPerwalianError: null,
+            syncSummary: @js($config['last_sync_summary']),
+
+            selectedCategoryName() {
+                if (!this.selectedCategory) return '';
+                const found = (this.categories || []).find(c => String(c.id) === String(this.selectedCategory));
+                return found ? found.name : ('Kategori #' + this.selectedCategory);
+            },
+
+            async runSyncPerwalian() {
+                if (this.syncingPerwalian || !this.selectedCategory || !this.syncPeriodId) return;
+                this.syncingPerwalian = true;
+                this.syncPerwalianError = null;
+
+                try {
+                    const res = await fetch(@js(route('system-management.lms.sync-perwalian')), {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': this.csrfToken(),
+                        },
+                        body: JSON.stringify({
+                            academic_period_id: Number(this.syncPeriodId),
+                            category_id: Number(this.selectedCategory),
+                            category_name: this.selectedCategoryName() || null,
+                        })
+                    });
+                    const json = await res.json();
+                    if (!res.ok || !json.ok) {
+                        this.syncPerwalianError = json.message || 'Sinkronisasi ke Perwalian gagal.';
+                    } else {
+                        this.syncSummary = json.stats;
+                    }
+                } catch (e) {
+                    this.syncPerwalianError = 'Terjadi kesalahan jaringan saat menyinkronkan data ke Perwalian.';
+                } finally {
+                    this.syncingPerwalian = false;
+                }
+            },
+
             csrfToken() {
                 return document.querySelector('meta[name=csrf-token]')?.content || '';
             },
@@ -464,6 +508,83 @@
                         </div>
                     </template>
                 </div>
+            </div>
+        </section>
+
+        {{-- Sync LMS Activity to Perwalian (PA) --}}
+        <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+            <div class="px-5 py-4 sm:px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800">
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">Sinkronisasi Keaktifan LMS ke Modul Perwalian</h2>
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-800 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60">
+                            Cocok Otomatis via NPM
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                        Tarik waktu terakhir akses LMS, jumlah mata kuliah LMS, dan deteksi email default (<span class="font-mono">@tolong.diganti.emailnya</span>) ke daftar Mahasiswa Perwalian &amp; Early Warning.
+                    </p>
+                </div>
+
+                <a href="{{ route('perwalian.students.index') }}"
+                   class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-2 transition-colors shrink-0">
+                    <svg class="w-4 h-4 text-orange-600 dark:text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                    <span>Buka Mahasiswa Perwalian</span>
+                </a>
+            </div>
+
+            <div class="p-5 sm:px-6 space-y-4">
+                <div class="flex flex-col md:flex-row md:items-end gap-3">
+                    <div class="w-full md:w-64">
+                        <label for="sync_period_id" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Periode Akademik SIBIMA</label>
+                        <select id="sync_period_id" x-model="syncPeriodId"
+                                class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm text-slate-800 dark:text-slate-100 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20">
+                            @forelse($periods as $period)
+                                <option value="{{ $period->id }}">{{ $period->name }} {{ $period->is_active ? '(Aktif)' : '' }}</option>
+                            @empty
+                                <option value="">Belum ada periode akademik</option>
+                            @endforelse
+                        </select>
+                    </div>
+
+                    <div class="flex-1">
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Kategori LMS yang Disinkronkan</label>
+                        <div class="h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 flex items-center justify-between gap-2 text-xs">
+                            <span x-show="selectedCategory" class="font-semibold text-slate-800 dark:text-slate-100 truncate" x-text="selectedCategoryName()"></span>
+                            <span x-show="!selectedCategory" class="text-amber-700 dark:text-amber-300">Pilih kategori di Explorer bawah (atau klik Muat Data LMS dulu)</span>
+                            <span x-show="selectedCategory" class="font-mono text-[11px] text-slate-500 dark:text-slate-400 shrink-0" x-text="'ID #' + selectedCategory"></span>
+                        </div>
+                    </div>
+
+                    <button type="button"
+                            @click="runSyncPerwalian()"
+                            :disabled="syncingPerwalian || !hasToken || !selectedCategory || !syncPeriodId"
+                            class="h-10 px-5 rounded-xl bg-orange-600 hover:bg-orange-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold shadow-sm inline-flex items-center justify-center gap-2 cursor-pointer transition-colors shrink-0">
+                        <svg class="w-4 h-4" :class="syncingPerwalian ? 'animate-spin' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                        <span x-text="syncingPerwalian ? 'Menyinkronkan...' : 'Sinkronkan ke Perwalian'"></span>
+                    </button>
+                </div>
+
+                <template x-if="syncPerwalianError">
+                    <div class="rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 px-4 py-3 text-xs text-rose-800 dark:text-rose-200" x-text="syncPerwalianError"></div>
+                </template>
+
+                <template x-if="syncSummary">
+                    <div class="rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="space-y-1">
+                            <p class="text-xs font-bold text-emerald-900 dark:text-emerald-200">
+                                Ringkasan Sinkronisasi Terakhir (<span x-text="syncSummary.category_name || '-'"></span>)
+                            </p>
+                            <p class="text-xs text-emerald-800/90 dark:text-emerald-300">
+                                <strong x-text="syncSummary.courses_scanned ?? 0"></strong> kelas dipindai &middot;
+                                <strong x-text="syncSummary.matched_students ?? 0"></strong> mahasiswa cocok NPM &middot;
+                                <strong x-text="syncSummary.passive_count ?? 0"></strong> pasif/belum akses (&ge;14 hr) &middot;
+                                <strong x-text="syncSummary.email_default_count ?? 0"></strong> email LMS default
+                            </p>
+                        </div>
+                        <span class="text-[11px] text-emerald-700 dark:text-emerald-400 font-mono shrink-0" x-text="syncSummary.unmatched_students ? (syncSummary.unmatched_students + ' NPM tidak ada di SIBIMA') : '100% cocok'"></span>
+                    </div>
+                </template>
             </div>
         </section>
 
