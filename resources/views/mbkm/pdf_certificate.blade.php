@@ -7,7 +7,7 @@
     <style>
         @page {
             size: A4 landscape;
-            margin: 14mm 16mm;
+            margin: 11mm 16mm;
         }
 
         * {
@@ -26,14 +26,14 @@
 
         /* ===== PAGE 1: SERTIFIKAT KLASIK AKADEMIK (SAMPLE 1) ===== */
         .cert-outer {
-            height: 168mm;
+            height: 174mm;
             background: #fffdf8;
             border: 4px solid #1e3a5f;
             padding: 5px;
         }
 
         .cert-inner {
-            height: 158mm;
+            height: 164mm;
             border: 1.5px solid #c59b27;
             padding: 14px 28px 12px;
             position: relative;
@@ -122,7 +122,7 @@
         }
 
         .footer-table {
-            width: 74%;
+            width: 78%;
             border-collapse: collapse;
             margin: 0 auto;
         }
@@ -135,7 +135,7 @@
             margin-top: 10px;
             padding-top: 8px;
             border-top: 1px solid #e5dcc5;
-            text-align: center;
+            text-align: left;
         }
 
         .qr-wrap {
@@ -348,19 +348,19 @@
                 <tr>
                     <td class="sign-box" style="width: 50%;">
                         <div>Ketua Program Studi Sistem Informasi</div>
-                        <div class="sign-space" style="height: 36px;"></div>
+                        <div class="sign-space" style="height: 58px;"></div>
                         <div class="sign-name">{{ $kaprodiName }}</div>
                     </td>
                     <td class="sign-box" style="width: 50%;">
                         <div>Dekan Fakultas Ilmu Komputer</div>
-                        <div class="sign-space" style="height: 36px;"></div>
+                        <div class="sign-space" style="height: 58px;"></div>
                         <div class="sign-name">{{ $dekanName }}</div>
                     </td>
                 </tr>
             </table>
 
             <div class="verify-bar">
-                <table style="border-collapse: collapse; margin: 0 auto;">
+                <table style="border-collapse: collapse;">
                     <tr>
                         <td style="vertical-align: middle;">
                             <div class="qr-wrap">
