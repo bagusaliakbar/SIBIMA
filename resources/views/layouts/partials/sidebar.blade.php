@@ -77,7 +77,7 @@
                         <p class="sidebar-section-title text-[11px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-[0.18em]">Menu Utama</p>
                         <div class="sidebar-section-divider hidden w-6 h-0.5 bg-white/10 rounded-full mx-auto my-2" title="Menu Utama"></div>
                     </div>
-                    <nav class="space-y-1 {{ $hideGeneralUtilityLinks ? 'mb-4' : 'mb-10' }}">
+                    <nav class="space-y-1 {{ $activeModule === 'perwalian' && in_array($sidebarUserRole, ['admin', 'kaprodi'], true) ? 'mb-1' : ($hideGeneralUtilityLinks ? 'mb-4' : 'mb-10') }}">
                         <a href="{{ route($moduleHomeRoute) }}" 
                            data-tooltip="Dashboard" title="Dashboard"
                            class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ $isModuleHomeActive ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
@@ -543,10 +543,12 @@
                     </nav>
                     @endif
                     @elseif($activeModule === 'perwalian')
+                        @if(! $hideGeneralUtilityLinks)
                         <div class="sidebar-section-header px-4 pt-12 pb-4 border-t border-white/[0.05] mt-10">
                             <p class="sidebar-section-title text-[11px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-[0.18em]">Perwalian Akademik</p>
                             <div class="sidebar-section-divider hidden w-6 h-0.5 bg-white/10 rounded-full mx-auto my-2" title="Perwalian Akademik"></div>
                         </div>
+                        @endif
                         <nav class="space-y-1 mb-10">
                             <a href="{{ route('perwalian.schedule.index') }}"
                                data-tooltip="Jadwal Perwalian" title="Jadwal Perwalian"
