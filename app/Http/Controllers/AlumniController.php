@@ -116,6 +116,90 @@ class AlumniController extends Controller
         ];
     }
 
+    public function dashboard(Request $request)
+    {
+        $user = $this->ensureModuleAccess();
+        $isManager = in_array($user->role, ['admin', 'kaprodi'], true);
+
+        $baseQuery = AlumniProfile::query();
+        $kpis = $this->computeKpis($baseQuery);
+
+        $allProfiles = AlumniProfile::query()
+            ->select([
+                'id', 'nim', 'name', 'study_program', 'graduation_year',
+                'employment_status', 'company_name', 'job_title', 'current_city',
+                'field_relevance', 'updated_at',
+            ])
+            ->get();
+
+        $totalCareers = AlumniCareer::query()->count();
+        $unsyncedGraduatesCount = 0;
+        if ($isManager && \Illuminate\Support\Facades\Schema::hasTable('graduations')) {
+            $syncedUserIds = AlumniProfile::whereNotNull('user_id')->pluck('user_id')->all();
+            $unsyncedGraduatesCount = Graduation::where('status', 'approved')
+                ->when(! empty($syncedUserIds), fn ($q) => $q->whereNotIn('user_id', $syncedUserIds))
+                ->count();
+        }
+
+        $statusDistribution = collect(AlumniProfile::EMPLOYMENT_STATUSES)->map(function (string $label, string $key) use ($allProfiles) {
+            $count = $allProfiles->where('employment_status', $key)->count();
+            $total = max(1, $allProfiles->count());
+            return [
+                'key' => $key,
+                'label' => $label,
+                'count' => $count,
+                'pct' => round(($count / $total) * 100, 1),
+            ];
+        })->values();
+
+        $graduationTrend = $allProfiles
+            ->filter(fn ($a) => ! empty($a->graduation_year))
+            ->groupBy('graduation_year')
+            ->map(fn ($group, $year) => [
+                'year' => (int) $year,
+                'total' => $group->count(),
+                'absorbed' => $group->whereIn('employment_status', ['working', 'entrepreneur', 'further_study'])->count(),
+            ])
+            ->sortByDesc('year')
+            ->take(6)
+            ->sortBy('year')
+            ->values();
+
+        $topCities = $allProfiles
+            ->pluck('current_city')
+            ->map(fn ($c) => trim((string) $c))
+            ->filter()
+            ->countBy()
+            ->sortDesc()
+            ->take(6);
+
+        $topCompanies = $allProfiles
+            ->pluck('company_name')
+            ->map(fn ($c) => trim((string) $c))
+            ->filter()
+            ->countBy()
+            ->sortDesc()
+            ->take(6);
+
+        $recentAlumni = $allProfiles->sortByDesc('updated_at')->take(8)->values();
+
+        $linkedAccountCount = AlumniProfile::query()->whereNotNull('user_id')->count();
+
+        return view('alumni.dashboard', compact(
+            'user',
+            'isManager',
+            'kpis',
+            'totalCareers',
+            'linkedAccountCount',
+            'unsyncedGraduatesCount',
+            'statusDistribution',
+            'graduationTrend',
+            'topCities',
+            'topCompanies',
+            'recentAlumni'
+        ));
+    }
+
     public function index(Request $request)
     {
         $user = $this->ensureModuleAccess();

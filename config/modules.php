@@ -46,7 +46,7 @@ return [
             'short_name' => 'Alumni',
             'tagline' => 'Direktori, Karier & Jejaring Lulusan',
             'description' => 'Basis data lulusan terintegrasi, riwayat karier alumni, analitik sebaran lulusan, dan jejaring ikatan alumni.',
-            'route' => 'alumni.index',
+            'route' => 'alumni.dashboard',
             'badge' => 'Aktif v1.0',
             'accent' => 'indigo',
             'is_available' => true,

@@ -62,7 +62,7 @@
                             'perwalian' => request()->routeIs('perwalian.index'),
                             'mbkm' => request()->routeIs('mbkm.index'),
                             'executive' => request()->routeIs('executive.index'),
-                            'alumni' => request()->routeIs('alumni.index'),
+                            'alumni' => request()->routeIs('alumni.dashboard'),
                             'tracer_study' => request()->routeIs($moduleHomeRoute),
                             'sistem' => request()->routeIs('system-management.index'),
                             default => request()->routeIs('dashboard'),

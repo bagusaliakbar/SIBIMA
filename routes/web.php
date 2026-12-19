@@ -578,6 +578,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/advisor-decrees/{advisorDecree}', [App\Http\Controllers\AdvisorDecreeController::class, 'destroy'])->name('advisor-decrees.destroy');
 
     // Modul Pengelolaan Alumni (Fase 1)
+    Route::get('/alumni/dashboard', [App\Http\Controllers\AlumniController::class, 'dashboard'])->name('alumni.dashboard');
     Route::get('/alumni', [App\Http\Controllers\AlumniController::class, 'index'])->name('alumni.index');
     Route::get('/alumni/my-profile', [App\Http\Controllers\AlumniController::class, 'myProfile'])->name('alumni.my-profile');
     Route::post('/alumni/my-profile', [App\Http\Controllers\AlumniController::class, 'updateMyProfile'])->name('alumni.my-profile.update');
