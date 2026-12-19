@@ -59,7 +59,7 @@ class AppServiceProvider extends ServiceProvider
 
             $isManager = in_array($request->user()?->role, ['admin', 'kaprodi'], true);
 
-            if ($isManager && ($request->routeIs('perwalian.map.*') || $request->routeIs('perwalian.analytics.*') || $request->routeIs('mbkm.analytics.*'))) {
+            if ($isManager && ($request->routeIs('perwalian.map.*') || $request->routeIs('perwalian.analytics.*') || $request->routeIs('perwalian.monitoring.*') || $request->routeIs('mbkm.analytics.*'))) {
                 $resolvedActiveModule = 'executive';
                 if ($request->hasSession()) {
                     $request->session()->put('active_module', 'executive');
