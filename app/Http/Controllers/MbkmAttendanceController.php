@@ -178,29 +178,42 @@ class MbkmAttendanceController extends Controller
             'notes' => ! empty($validated['notes']) ? trim((string) $validated['notes']) : $attendance->notes,
         ]);
 
+        $duplicateLogbookSkipped = false;
         if ($request->boolean('create_logbook') && ! empty(trim((string) ($validated['activity_summary'] ?? '')))) {
-            $weekNumber = 1;
-            if ($registration->start_date) {
-                $days = (int) $registration->start_date->copy()->startOfDay()->diffInDays($checkOutAt->copy()->startOfDay(), false);
-                $weekNumber = $days < 0 ? 1 : min(52, (int) floor($days / 7) + 1);
-            }
+            $alreadyHasLogbook = MbkmLogbook::where('mbkm_registration_id', $registration->id)
+                ->whereDate('log_date', $today)
+                ->exists();
 
-            MbkmLogbook::create([
-                'mbkm_registration_id' => $registration->id,
-                'student_id' => $user->id,
-                'log_date' => $today,
-                'start_time' => $attendance->check_in_at->format('H:i'),
-                'end_time' => $checkOutAt->format('H:i'),
-                'week_number' => $weekNumber,
-                'hours' => max(0.25, min(24, $workHours)),
-                'activity_summary' => trim((string) $validated['activity_summary']),
-                'status' => MbkmLogbook::STATUS_PENDING,
-                'supervisor1_status' => MbkmLogbook::STATUS_PENDING,
-                'supervisor2_status' => MbkmLogbook::STATUS_PENDING,
-            ]);
+            if ($alreadyHasLogbook) {
+                $duplicateLogbookSkipped = true;
+            } else {
+                $weekNumber = 1;
+                if ($registration->start_date) {
+                    $days = (int) $registration->start_date->copy()->startOfDay()->diffInDays($checkOutAt->copy()->startOfDay(), false);
+                    $weekNumber = $days < 0 ? 1 : min(52, (int) floor($days / 7) + 1);
+                }
+
+                MbkmLogbook::create([
+                    'mbkm_registration_id' => $registration->id,
+                    'student_id' => $user->id,
+                    'log_date' => $today,
+                    'start_time' => $attendance->check_in_at->format('H:i'),
+                    'end_time' => $checkOutAt->format('H:i'),
+                    'week_number' => $weekNumber,
+                    'hours' => max(0.25, min(24, $workHours)),
+                    'activity_summary' => trim((string) $validated['activity_summary']),
+                    'status' => MbkmLogbook::STATUS_PENDING,
+                    'supervisor1_status' => MbkmLogbook::STATUS_PENDING,
+                    'supervisor2_status' => MbkmLogbook::STATUS_PENDING,
+                ]);
+            }
         }
 
-        return back()->with('success', 'Absen pulang berhasil dicatat.');
+        $message = $duplicateLogbookSkipped
+            ? 'Absen pulang berhasil dicatat. Logbook untuk hari ini sudah tercatat sebelumnya.'
+            : 'Absen pulang berhasil dicatat.';
+
+        return back()->with('success', $message);
     }
 
     public function verify(Request $request, MbkmAttendance $attendance): RedirectResponse

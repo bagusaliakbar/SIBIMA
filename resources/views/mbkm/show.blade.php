@@ -364,6 +364,9 @@
                             return $att->attendance_date && $att->attendance_date->isToday()
                                 && in_array($att->status, [\App\Models\MbkmAttendance::STATUS_PRESENT, \App\Models\MbkmAttendance::STATUS_WFH], true);
                         });
+                        $hasTodayLogbook = $registration->logbooks->contains(function ($lb) {
+                            return $lb->log_date && $lb->log_date->isToday();
+                        });
                     @endphp
                     @if(! $hasTodayAttendance)
                         <div class="mb-4 p-3.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60 flex flex-wrap items-center justify-between gap-3 text-xs">
@@ -374,6 +377,11 @@
                             <a href="{{ route('mbkm.index') }}" class="h-8 px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-semibold inline-flex items-center shrink-0">
                                 Isi Absensi Sekarang
                             </a>
+                        </div>
+                    @elseif($hasTodayLogbook)
+                        <div class="mb-4 p-3.5 rounded-xl bg-blue-50 text-blue-800 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60 flex items-start gap-2.5 text-xs">
+                            <svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                            <span>Logbook untuk <strong>hari ini</strong> sudah tercatat (maksimal 1 entri per tanggal). Anda masih dapat mengisi tanggal lampau yang belum memiliki logbook.</span>
                         </div>
                     @endif
                     <form action="{{ route('mbkm.logbooks.store', $registration) }}" method="POST" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">

@@ -2296,6 +2296,9 @@ test('mbkm attendance supports geofence for magang, flexible mode for studi inde
         ])
         ->assertRedirect();
 
+    // Clear earlier today's logbook from step 2 so we can test fresh logbook creation + duplicate prevention
+    MbkmLogbook::where('mbkm_registration_id', $siReg->id)->whereDate('log_date', $today)->delete();
+
     $this->actingAs($siStudent)
         ->post(route('mbkm.logbooks.store', $siReg), [
             'log_date' => $today,
@@ -2310,4 +2313,17 @@ test('mbkm attendance supports geofence for magang, flexible mode for studi inde
         'mbkm_registration_id' => $siReg->id,
         'activity_summary' => 'Logbook hari ini setelah absen masuk berhasil',
     ]);
+
+    // 7. Duplicate logbook entry on the same date is rejected
+    $this->actingAs($siStudent)
+        ->post(route('mbkm.logbooks.store', $siReg), [
+            'log_date' => $today,
+            'start_time' => '13:00',
+            'end_time' => '17:00',
+            'activity_summary' => 'Mencoba input logbook kedua di hari yang sama',
+        ])
+        ->assertRedirect(route('mbkm.registrations.show', $siReg))
+        ->assertSessionHas('error');
+
+    expect(MbkmLogbook::where('mbkm_registration_id', $siReg->id)->whereDate('log_date', $today)->count())->toBe(1);
 });

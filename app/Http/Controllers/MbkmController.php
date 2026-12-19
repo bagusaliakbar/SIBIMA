@@ -786,6 +786,16 @@ class MbkmController extends Controller
             }
         }
 
+        $alreadyLogged = MbkmLogbook::where('mbkm_registration_id', $registration->id)
+            ->whereDate('log_date', $logDate->toDateString())
+            ->exists();
+
+        if ($alreadyLogged) {
+            return redirect()->route('mbkm.registrations.show', $registration)
+                ->withInput()
+                ->with('error', 'Logbook untuk tanggal ' . $logDate->translatedFormat('d M Y') . ' sudah tercatat. Setiap tanggal hanya diperbolehkan 1 entri logbook.');
+        }
+
         $hours = $validated['hours'] ?? 0;
         if (! empty($validated['start_time']) && ! empty($validated['end_time'])) {
             [$sh, $sm] = array_map('intval', explode(':', $validated['start_time']));
