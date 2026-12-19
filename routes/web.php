@@ -525,6 +525,12 @@ Route::middleware('auth')->group(function () {
         Route::get('/eksekutif/export/excel', [App\Http\Controllers\ExecutiveDashboardController::class, 'exportExcel'])->name('executive.export.excel');
         Route::get('/eksekutif/tugas-akhir/{section?}', [App\Http\Controllers\ExecutiveMonitoringController::class, 'tugasAkhir'])->name('executive.ta.index');
         Route::get('/eksekutif/mbkm/{section?}', [App\Http\Controllers\ExecutiveMonitoringController::class, 'mbkm'])->name('executive.mbkm.index');
+        Route::get('/eksekutif/perwalian/{section?}', [App\Http\Controllers\ExecutiveMonitoringController::class, 'perwalian'])->name('executive.perwalian.index');
+        Route::get('/eksekutif/perkuliahan/export/excel', [App\Http\Controllers\ExecutiveMonitoringController::class, 'exportPerkuliahanExcel'])->name('executive.pbm.export-excel');
+        Route::get('/eksekutif/perkuliahan/export/pdf', [App\Http\Controllers\ExecutiveMonitoringController::class, 'exportPerkuliahanPdf'])->name('executive.pbm.export-pdf');
+        Route::post('/eksekutif/perkuliahan/sync-audit', [App\Http\Controllers\ExecutiveMonitoringController::class, 'syncPerkuliahanAudit'])->name('executive.pbm.sync-audit');
+        Route::get('/eksekutif/perkuliahan/{section?}', [App\Http\Controllers\ExecutiveMonitoringController::class, 'perkuliahan'])->name('executive.pbm.index');
+        Route::get('/eksekutif/alumni-kepuasan/{section?}', [App\Http\Controllers\ExecutiveMonitoringController::class, 'alumniKepuasan'])->name('executive.alumni.index');
 
         // System Maintenance Mode (Admin & Kaprodi)
         Route::get('/admin/maintenance', [App\Http\Controllers\MaintenanceModeController::class, 'index'])->name('admin.maintenance.index');

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\LmsCourseAudit;
 use App\Models\LmsStudentSnapshot;
 use App\Models\Setting;
 use App\Models\User;
@@ -580,5 +581,166 @@ class MoodleLmsService
         Setting::set(self::KEY_LAST_SYNC_SUMMARY, json_encode($summary, JSON_UNESCAPED_UNICODE), 'json');
 
         return $summary;
+    }
+
+    public function syncCourseAuditsForPeriod(int $academicPeriodId, int $categoryId, ?string $categoryName = null): array
+    {
+        $coursesRes = $this->getCourses($categoryId);
+        if (empty($coursesRes['ok'])) {
+            throw new \RuntimeException($coursesRes['error'] ?? 'Gagal mengambil daftar kelas LMS untuk audit PBM.');
+        }
+
+        $courses = $coursesRes['items'] ?? [];
+        $now = now();
+        $audited = 0;
+        $totalScore = 0;
+        $completeCount = 0;
+        $needsAttention = 0;
+
+        foreach ($courses as $course) {
+            $courseId = (int) ($course['id'] ?? 0);
+            if ($courseId <= 0) {
+                continue;
+            }
+            if ($categoryName === null && ! empty($course['categoryname'])) {
+                $categoryName = (string) $course['categoryname'];
+            }
+
+            $teachers = [];
+            $teacherMaxAccess = 0;
+            $studentCount = 0;
+            $activeStudents = 0;
+            $passiveStudents = 0;
+
+            try {
+                $usersRaw = $this->call('core_enrol_get_enrolled_users', ['courseid' => $courseId]);
+                foreach (is_array($usersRaw) ? $usersRaw : [] as $u) {
+                    if (! is_array($u)) {
+                        continue;
+                    }
+                    $roles = collect($u['roles'] ?? [])->pluck('shortname')->filter();
+                    $lastAccess = isset($u['lastaccess']) ? (int) $u['lastaccess'] : 0;
+                    $isTeacher = $roles->contains(
+                        fn ($r) => in_array($r, ['editingteacher', 'teacher', 'manager', 'coursecreator'], true)
+                    );
+
+                    if ($isTeacher) {
+                        if ($lastAccess > $teacherMaxAccess) {
+                            $teacherMaxAccess = $lastAccess;
+                        }
+                        $teachers[] = [
+                            'id' => (int) ($u['id'] ?? 0),
+                            'fullname' => (string) ($u['fullname'] ?? '-'),
+                            'username' => (string) ($u['username'] ?? ''),
+                            'email' => (string) ($u['email'] ?? ''),
+                            'lastaccess' => $lastAccess,
+                        ];
+                    } else {
+                        $studentCount++;
+                        if ($lastAccess > 0 && Carbon::createFromTimestamp($lastAccess)->diffInDays($now) < 14) {
+                            $activeStudents++;
+                        } else {
+                            $passiveStudents++;
+                        }
+                    }
+                }
+            } catch (\Throwable $e) {
+                // Keep partial metrics if user listing fails
+            }
+
+            $sectionCount = 0;
+            $filledSections = 0;
+            $resourceCount = 0;
+            $assignmentCount = 0;
+            $quizCount = 0;
+            $forumCount = 0;
+            $totalModules = 0;
+
+            try {
+                $sectionsRaw = $this->call('core_course_get_contents', ['courseid' => $courseId]);
+                foreach (is_array($sectionsRaw) ? $sectionsRaw : [] as $sec) {
+                    if (! is_array($sec)) {
+                        continue;
+                    }
+                    $sectionCount++;
+                    $mods = is_array($sec['modules'] ?? null) ? $sec['modules'] : [];
+                    if (count($mods) > 0) {
+                        $filledSections++;
+                    }
+                    foreach ($mods as $m) {
+                        if (! is_array($m)) {
+                            continue;
+                        }
+                        $totalModules++;
+                        $modname = (string) ($m['modname'] ?? '');
+                        if (in_array($modname, ['resource', 'url', 'page', 'folder', 'book'], true)) {
+                            $resourceCount++;
+                        } elseif ($modname === 'assign') {
+                            $assignmentCount++;
+                        } elseif ($modname === 'quiz') {
+                            $quizCount++;
+                        } elseif ($modname === 'forum') {
+                            $forumCount++;
+                        }
+                    }
+                }
+            } catch (\Throwable $e) {
+                // Keep partial metrics if contents fail
+            }
+
+            $teacherLastAccessAt = $teacherMaxAccess > 0
+                ? Carbon::createFromTimestamp($teacherMaxAccess)
+                : null;
+
+            $score = min(40, (int) round(($filledSections / 14) * 40))
+                + min(30, $resourceCount * 3)
+                + min(20, ($assignmentCount + $quizCount) * 5)
+                + ($teacherLastAccessAt && $teacherLastAccessAt->diffInDays($now) <= 30 ? 10 : 0);
+            $score = max(0, min(100, $score));
+
+            LmsCourseAudit::updateOrCreate(
+                [
+                    'academic_period_id' => $academicPeriodId,
+                    'moodle_course_id' => $courseId,
+                ],
+                [
+                    'lms_category_id' => $categoryId,
+                    'lms_category_name' => $categoryName,
+                    'shortname' => (string) ($course['shortname'] ?? ''),
+                    'fullname' => (string) ($course['fullname'] ?? '-'),
+                    'teachers' => $teachers,
+                    'teacher_last_access_at' => $teacherLastAccessAt,
+                    'student_count' => $studentCount,
+                    'active_student_count' => $activeStudents,
+                    'passive_student_count' => $passiveStudents,
+                    'section_count' => $sectionCount,
+                    'filled_section_count' => $filledSections,
+                    'resource_count' => $resourceCount,
+                    'assignment_count' => $assignmentCount,
+                    'quiz_count' => $quizCount,
+                    'forum_count' => $forumCount,
+                    'total_modules' => $totalModules,
+                    'completeness_score' => $score,
+                    'synced_at' => $now,
+                ]
+            );
+
+            $audited++;
+            $totalScore += $score;
+            if ($score >= 75) {
+                $completeCount++;
+            } elseif ($score < 50) {
+                $needsAttention++;
+            }
+        }
+
+        return [
+            'courses_audited' => $audited,
+            'avg_score' => $audited > 0 ? (int) round($totalScore / $audited) : 0,
+            'complete_count' => $completeCount,
+            'needs_attention_count' => $needsAttention,
+            'category_name' => $categoryName ?? ('Kategori #' . $categoryId),
+            'synced_at' => $now->toIso8601String(),
+        ];
     }
 }

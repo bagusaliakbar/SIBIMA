@@ -2,19 +2,29 @@
 
 namespace App\Services;
 
+use App\Models\AcademicAdvisor;
 use App\Models\AcademicPeriod;
+use App\Models\AdvisingAttendance;
+use App\Models\AdvisingSession;
+use App\Models\AlumniProfile;
+use App\Models\EmployerSatisfactionSurvey;
 use App\Models\Graduation;
+use App\Models\LmsCourseAudit;
+use App\Models\LmsStudentSnapshot;
 use App\Models\MbkmPartner;
 use App\Models\MbkmRegistration;
 use App\Models\MbkmSeminar;
+use App\Models\SatisfactionSurvey;
 use App\Models\SeminarApplication;
 use App\Models\SeminarRevision;
 use App\Models\SeminarScheduleDetail;
+use App\Models\StudentAcademicSnapshot;
 use App\Models\Thesis;
 use App\Models\ThesisDefenseApplication;
 use App\Models\ThesisDefenseRevision;
 use App\Models\ThesisDefenseScheduleDetail;
 use App\Models\ThesisRepository;
+use App\Models\TracerStudyResponse;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Schema;
@@ -564,6 +574,427 @@ class ExecutiveMonitoringService
             'nilaiRows' => $nilaiRows,
             'partnerRows' => $partnerRows,
             'bebanRows' => $bebanRows,
+        ]);
+    }
+
+    public function buildPerwalian(array $filters = [], string $section = 'cakupan'): array
+    {
+        $ctx = $this->resolveBaseContext($filters);
+        $students = $ctx['students'];
+        $studentIds = $ctx['studentIds'];
+        $selectedPeriod = $ctx['selectedPeriod'];
+
+        $sessions = (Schema::hasTable('advising_sessions') && ! empty($studentIds))
+            ? AdvisingSession::whereIn('student_id', $studentIds)
+                ->when($selectedPeriod, fn ($q) => $q->where('academic_period_id', $selectedPeriod->id))
+                ->get(['id', 'student_id', 'advisor_id', 'session_type', 'status'])
+            : collect();
+
+        $attendances = (Schema::hasTable('advising_attendances') && ! empty($studentIds))
+            ? AdvisingAttendance::whereIn('student_id', $studentIds)
+                ->when($selectedPeriod, fn ($q) => $q->where('academic_period_id', $selectedPeriod->id))
+                ->get(['id', 'student_id', 'advisor_id', 'status'])
+            : collect();
+
+        $snapshots = (Schema::hasTable('student_academic_snapshots') && ! empty($studentIds))
+            ? StudentAcademicSnapshot::whereIn('student_id', $studentIds)
+                ->when($selectedPeriod, fn ($q) => $q->where('academic_period_id', $selectedPeriod->id))
+                ->get()
+                ->keyBy('student_id')
+            : collect();
+
+        $lmsSnaps = (Schema::hasTable('lms_student_snapshots') && ! empty($studentIds))
+            ? LmsStudentSnapshot::whereIn('student_id', $studentIds)
+                ->when($selectedPeriod, fn ($q) => $q->where('academic_period_id', $selectedPeriod->id))
+                ->get()
+                ->keyBy('student_id')
+            : collect();
+
+        $doneIds = $sessions->where('session_type', AdvisingSession::TYPE_MANDATORY)->pluck('student_id')->unique()->flip()->all();
+        $approvedIds = $sessions->where('status', 'approved')->pluck('student_id')->unique()->flip()->all();
+        $attByStudent = $attendances->keyBy('student_id');
+
+        $ews = app(PerwalianEarlyWarningService::class)->analyze($studentIds, $selectedPeriod?->id);
+
+        // Per-angkatan coverage & IPK
+        $cohortMap = [];
+        $repeatStudents = collect();
+        foreach ($students as $s) {
+            $yr = (string) ($s->entry_year ?: 'Lainnya');
+            if (! isset($cohortMap[$yr])) {
+                $cohortMap[$yr] = [
+                    'year' => $yr,
+                    'total' => 0,
+                    'advising_done' => 0,
+                    'hadir' => 0,
+                    'izin' => 0,
+                    'alpha' => 0,
+                    'krs_yes' => 0,
+                    'ipk_sum' => 0.0,
+                    'ipk_cnt' => 0,
+                    'ips_sum' => 0.0,
+                    'ips_cnt' => 0,
+                ];
+            }
+            $cohortMap[$yr]['total']++;
+            if (isset($doneIds[$s->id]) || isset($approvedIds[$s->id])) {
+                $cohortMap[$yr]['advising_done']++;
+            }
+            $att = $attByStudent->get($s->id);
+            if ($att) {
+                if ($att->status === 'hadir') {
+                    $cohortMap[$yr]['hadir']++;
+                } elseif ($att->status === 'izin') {
+                    $cohortMap[$yr]['izin']++;
+                } elseif ($att->status === 'tidak_hadir') {
+                    $cohortMap[$yr]['alpha']++;
+                }
+            }
+            $snap = $snapshots->get($s->id);
+            if ($snap) {
+                if ($snap->krs_submitted) {
+                    $cohortMap[$yr]['krs_yes']++;
+                }
+                if ($snap->ipk !== null && (float) $snap->ipk > 0) {
+                    $cohortMap[$yr]['ipk_sum'] += (float) $snap->ipk;
+                    $cohortMap[$yr]['ipk_cnt']++;
+                }
+                if ($snap->ips !== null && (float) $snap->ips > 0) {
+                    $cohortMap[$yr]['ips_sum'] += (float) $snap->ips;
+                    $cohortMap[$yr]['ips_cnt']++;
+                }
+                if ((int) $snap->failed_course_count > 0) {
+                    $repeatStudents->push([
+                        'name' => $s->name,
+                        'nim' => $s->identifier ?? '-',
+                        'entry_year' => $s->entry_year ?? '-',
+                        'ipk' => $snap->ipk,
+                        'failed_count' => (int) $snap->failed_course_count,
+                    ]);
+                }
+            }
+        }
+        krsort($cohortMap);
+        $cohortRows = collect($cohortMap)->map(function (array $c) {
+            $c['rate'] = $c['total'] > 0 ? round(($c['advising_done'] / $c['total']) * 100, 1) : 0.0;
+            $c['krs_rate'] = $c['total'] > 0 ? round(($c['krs_yes'] / $c['total']) * 100, 1) : 0.0;
+            $c['avg_ipk'] = $c['ipk_cnt'] > 0 ? round($c['ipk_sum'] / $c['ipk_cnt'], 2) : 0.0;
+            $c['avg_ips'] = $c['ips_cnt'] > 0 ? round($c['ips_sum'] / $c['ips_cnt'], 2) : 0.0;
+
+            return $c;
+        })->values();
+
+        // Kinerja Dosen PA
+        $advisorsByStudent = Schema::hasTable('academic_advisors') && ! empty($studentIds)
+            ? AcademicAdvisor::whereIn('student_id', $studentIds)->get(['student_id', 'advisor_id'])
+            : collect();
+        $dosens = Schema::hasTable('users')
+            ? User::whereIn('role', ['dosen', 'kaprodi'])->where('is_active', true)->orderBy('name')->get(['id', 'name', 'identifier'])
+            : collect();
+
+        $kinerjaPaRows = $dosens->map(function (User $d) use ($advisorsByStudent, $doneIds, $approvedIds, $attByStudent) {
+            $myStudents = $advisorsByStudent->where('advisor_id', $d->id)->pluck('student_id')->all();
+            $total = count($myStudents);
+            $done = 0;
+            $hadir = 0;
+            foreach ($myStudents as $sid) {
+                if (isset($doneIds[$sid]) || isset($approvedIds[$sid])) {
+                    $done++;
+                }
+                if (($attByStudent->get($sid)?->status ?? '') === 'hadir') {
+                    $hadir++;
+                }
+            }
+
+            return [
+                'name' => $d->name,
+                'nidn' => $d->identifier ?? '-',
+                'total_students' => $total,
+                'advising_done' => $done,
+                'advising_pending' => max(0, $total - $done),
+                'rate' => $total > 0 ? round(($done / $total) * 100, 1) : 0.0,
+                'hadir_count' => $hadir,
+            ];
+        })->filter(fn ($r) => $r['total_students'] > 0)->sortByDesc('total_students')->values();
+
+        // Sebaran Wilayah (safe optional column check)
+        $regionRows = collect();
+        if (Schema::hasTable('users') && ! empty($studentIds)) {
+            $hasCity = Schema::hasColumn('users', 'city');
+            $hasProvince = Schema::hasColumn('users', 'province');
+            if ($hasCity || $hasProvince) {
+                $cols = array_filter(['id', $hasCity ? 'city' : null, $hasProvince ? 'province' : null]);
+                $regionRows = User::whereIn('id', $studentIds)->get($cols)
+                    ->groupBy(function ($u) use ($hasCity, $hasProvince) {
+                        $label = trim((string) (($hasCity ? $u->city : '') ?: ($hasProvince ? $u->province : '')));
+
+                        return $label !== '' ? $label : 'Belum Diisi';
+                    })
+                    ->map(fn ($grp, $label) => ['region' => $label, 'count' => $grp->count()])
+                    ->sortByDesc('count')
+                    ->values();
+            }
+        }
+
+        // Tren Lintas Semester (last 6 periods)
+        $trendRows = $ctx['periods']->take(6)->map(function (AcademicPeriod $p) use ($studentIds) {
+            $done = Schema::hasTable('advising_sessions') && ! empty($studentIds)
+                ? AdvisingSession::where('academic_period_id', $p->id)->whereIn('student_id', $studentIds)->distinct('student_id')->count('student_id')
+                : 0;
+            $krs = Schema::hasTable('student_academic_snapshots') && ! empty($studentIds)
+                ? StudentAcademicSnapshot::where('academic_period_id', $p->id)->whereIn('student_id', $studentIds)->where('krs_submitted', true)->count()
+                : 0;
+            $avgIpk = Schema::hasTable('student_academic_snapshots') && ! empty($studentIds)
+                ? StudentAcademicSnapshot::where('academic_period_id', $p->id)->whereIn('student_id', $studentIds)->whereNotNull('ipk')->avg('ipk')
+                : 0;
+            $lmsSynced = Schema::hasTable('lms_student_snapshots') && ! empty($studentIds)
+                ? LmsStudentSnapshot::where('academic_period_id', $p->id)->whereIn('student_id', $studentIds)->count()
+                : 0;
+
+            return [
+                'period_name' => $p->name,
+                'is_active' => (bool) $p->is_active,
+                'advising_done' => $done,
+                'krs_submitted' => $krs,
+                'avg_ipk' => $avgIpk ? round((float) $avgIpk, 2) : 0.0,
+                'lms_synced' => $lmsSynced,
+            ];
+        })->values();
+
+        $totalStudents = $students->count();
+        $advisingDone = count(array_unique(array_merge(array_keys($doneIds), array_keys($approvedIds))));
+        $ipkValues = $snapshots->pluck('ipk')->filter(fn ($v) => $v !== null && (float) $v > 0);
+
+        return array_merge($ctx, [
+            'section' => $section,
+            'kpis' => [
+                'total_students' => $totalStudents,
+                'advising_done' => $advisingDone,
+                'advising_rate' => $totalStudents > 0 ? round(($advisingDone / $totalStudents) * 100, 1) : 0.0,
+                'krs_submitted' => $snapshots->where('krs_submitted', true)->count(),
+                'avg_ipk' => $ipkValues->isNotEmpty() ? round((float) $ipkValues->avg(), 2) : 0.0,
+                'ews_count' => $ews['summary']['total_at_risk'] ?? 0,
+                'lms_passive_count' => $ews['summary']['lms_passive_count'] ?? 0,
+            ],
+            'cohortRows' => $cohortRows,
+            'ewsSummary' => $ews['summary'],
+            'ewsStudents' => $ews['students'],
+            'repeatStudents' => $repeatStudents->sortByDesc('failed_count')->take(25)->values(),
+            'kinerjaPaRows' => $kinerjaPaRows,
+            'regionRows' => $regionRows,
+            'trendRows' => $trendRows,
+        ]);
+    }
+
+    public function buildPerkuliahan(array $filters = [], string $section = 'audit-kelas'): array
+    {
+        $ctx = $this->resolveBaseContext($filters);
+        $selectedPeriod = $ctx['selectedPeriod'];
+        $periodId = $selectedPeriod?->id;
+
+        $audits = (Schema::hasTable('lms_course_audits') && $periodId)
+            ? LmsCourseAudit::where('academic_period_id', $periodId)
+                ->orderBy('completeness_score')
+                ->orderBy('fullname')
+                ->get()
+            : collect();
+
+        $studentSnaps = (Schema::hasTable('lms_student_snapshots') && $periodId)
+            ? LmsStudentSnapshot::with('student:id,name,identifier,entry_year')
+                ->where('academic_period_id', $periodId)
+                ->get()
+            : collect();
+
+        $lmsConfig = app(MoodleLmsService::class)->getConfig();
+
+        // Flattened teacher rows
+        $teacherRows = collect();
+        foreach ($audits as $audit) {
+            $teachers = is_array($audit->teachers) ? $audit->teachers : [];
+            if (empty($teachers)) {
+                $teacherRows->push([
+                    'course_fullname' => $audit->fullname,
+                    'course_shortname' => $audit->shortname,
+                    'teacher_name' => 'Belum ada pengajar',
+                    'teacher_nidn' => '-',
+                    'last_access_at' => null,
+                    'filled_sections' => $audit->filled_section_count,
+                    'total_modules' => $audit->total_modules,
+                    'completeness_score' => $audit->completeness_score,
+                ]);
+                continue;
+            }
+            foreach ($teachers as $t) {
+                $ts = isset($t['lastaccess']) ? (int) $t['lastaccess'] : 0;
+                $teacherRows->push([
+                    'course_fullname' => $audit->fullname,
+                    'course_shortname' => $audit->shortname,
+                    'teacher_name' => (string) ($t['fullname'] ?? '-'),
+                    'teacher_nidn' => (string) ($t['username'] ?? '-'),
+                    'last_access_at' => $ts > 0 ? Carbon::createFromTimestamp($ts) : null,
+                    'filled_sections' => $audit->filled_section_count,
+                    'total_modules' => $audit->total_modules,
+                    'completeness_score' => $audit->completeness_score,
+                ]);
+            }
+        }
+
+        $passiveSnaps = $studentSnaps->filter(fn ($s) => ! $s->last_access_at || ($s->inactive_days !== null && $s->inactive_days >= 14));
+        $emailDefaultSnaps = $studentSnaps->where('email_needs_update', true);
+
+        $sortedStudentSnaps = $studentSnaps->sortBy(function (LmsStudentSnapshot $s) {
+            if (! $s->last_access_at) {
+                return 0;
+            }
+
+            return $s->last_access_at->timestamp;
+        })->values();
+
+        $totalAudited = $audits->count();
+        $amiCompliance = [
+            'sections_ok' => $audits->where('filled_section_count', '>=', 8)->count(),
+            'eval_ok' => $audits->filter(fn ($a) => ($a->assignment_count + $a->quiz_count) >= 1)->count(),
+            'teacher_active' => $audits->filter(fn ($a) => $a->teacher_last_access_at && $a->teacher_last_access_at->diffInDays(now()) <= 30)->count(),
+            'students_active_70' => $audits->filter(fn ($a) => $a->student_count > 0 && ($a->active_student_count / $a->student_count) >= 0.70)->count(),
+        ];
+
+        return array_merge($ctx, [
+            'section' => $section,
+            'lmsConfig' => $lmsConfig,
+            'kpis' => [
+                'courses_audited' => $totalAudited,
+                'avg_completeness' => $totalAudited > 0 ? (int) round($audits->avg('completeness_score')) : 0,
+                'complete_courses' => $audits->where('completeness_score', '>=', 75)->count(),
+                'needs_attention_courses' => $audits->where('completeness_score', '<', 50)->count(),
+                'students_synced' => $studentSnaps->count(),
+                'students_passive' => $passiveSnaps->count(),
+                'students_email_default' => $emailDefaultSnaps->count(),
+                'total_assignments_quizzes' => (int) $audits->sum('assignment_count') + (int) $audits->sum('quiz_count'),
+            ],
+            'audits' => $audits,
+            'teacherRows' => $teacherRows,
+            'studentSnaps' => $sortedStudentSnaps,
+            'evalAudits' => $audits->sortBy(fn ($a) => $a->assignment_count + $a->quiz_count)->values(),
+            'amiCompliance' => $amiCompliance,
+        ]);
+    }
+
+    public function buildAlumniKepuasan(array $filters = [], string $section = 'alumni'): array
+    {
+        $ctx = $this->resolveBaseContext($filters);
+        $selectedPeriod = $ctx['selectedPeriod'];
+        $studyProgram = $ctx['filters']['study_program'];
+
+        $alumni = Schema::hasTable('alumni_profiles')
+            ? AlumniProfile::when($studyProgram !== '', fn ($q) => $q->where('study_program', $studyProgram))->get()
+            : collect();
+
+        $tracers = Schema::hasTable('tracer_study_responses')
+            ? TracerStudyResponse::when($studyProgram !== '', fn ($q) => $q->where('study_program', $studyProgram))
+                ->orderByDesc('submitted_at')
+                ->orderByDesc('id')
+                ->get()
+            : collect();
+
+        $surveys = Schema::hasTable('satisfaction_surveys')
+            ? SatisfactionSurvey::when($selectedPeriod, fn ($q) => $q->where('academic_period_id', $selectedPeriod->id))
+                ->orderByDesc('submitted_at')
+                ->orderByDesc('id')
+                ->get()
+            : collect();
+
+        $employerSurveysCount = Schema::hasTable('employer_satisfaction_surveys')
+            ? EmployerSatisfactionSurvey::count()
+            : 0;
+
+        $totalAlumni = $alumni->count();
+        $workingCount = $alumni->whereIn('employment_status', ['working', 'entrepreneur', 'further_study'])->count();
+
+        $alumniStatusRows = collect(AlumniProfile::EMPLOYMENT_STATUSES)->map(function (string $label, string $key) use ($alumni) {
+            return ['key' => $key, 'label' => $label, 'count' => $alumni->where('employment_status', $key)->count()];
+        })->values();
+
+        $alumniGradYears = $alumni->groupBy(fn ($a) => $a->graduation_year ?: 'Lainnya')
+            ->map(fn ($grp, $yr) => [
+                'year' => $yr,
+                'total' => $grp->count(),
+                'working' => $grp->whereIn('employment_status', ['working', 'entrepreneur'])->count(),
+                'avg_gpa' => $grp->whereNotNull('gpa')->avg('gpa') ? round((float) $grp->whereNotNull('gpa')->avg('gpa'), 2) : 0.0,
+            ])
+            ->sortByDesc('year')
+            ->values();
+
+        $tracerF8Rows = collect(TracerStudyResponse::F8_OPTIONS)->map(function (string $label, int $code) use ($tracers) {
+            return ['code' => $code, 'label' => $label, 'count' => $tracers->where('f8', $code)->count()];
+        })->values();
+
+        $waitingMonths = $tracers->pluck('f502')->filter(fn ($v) => $v !== null && is_numeric($v) && (float) $v >= 0);
+        $avgWaiting = $waitingMonths->isNotEmpty() ? round((float) $waitingMonths->avg(), 1) : 0.0;
+
+        $categoryRows = collect(SatisfactionSurvey::CATEGORIES)->map(function (array $meta, string $key) use ($surveys) {
+            $sub = $surveys->where('category', $key);
+            $scores = $sub->map(function (SatisfactionSurvey $s) {
+                $vals = collect([
+                    $s->score_reliability,
+                    $s->score_responsiveness,
+                    $s->score_assurance,
+                    $s->score_empathy,
+                    $s->score_tangibles,
+                ])->filter(fn ($v) => $v !== null && $v > 0);
+
+                return $vals->isNotEmpty() ? $vals->avg() : null;
+            })->filter();
+
+            return [
+                'key' => $key,
+                'label' => $meta['short_label'],
+                'target' => $meta['target_label'],
+                'count' => $sub->count(),
+                'avg_score' => $scores->isNotEmpty() ? round((float) $scores->avg(), 2) : 0.0,
+            ];
+        })->values();
+
+        $aspectRows = collect(SatisfactionSurvey::ASPECTS)->map(function (string $label, string $col) use ($surveys) {
+            $vals = $surveys->pluck($col)->filter(fn ($v) => $v !== null && $v > 0);
+
+            return [
+                'key' => $col,
+                'label' => $label,
+                'avg_score' => $vals->isNotEmpty() ? round((float) $vals->avg(), 2) : 0.0,
+            ];
+        })->values();
+
+        $allIkmScores = $categoryRows->pluck('avg_score')->filter(fn ($v) => $v > 0);
+        $avgIkm = $allIkmScores->isNotEmpty() ? round((float) $allIkmScores->avg(), 2) : 0.0;
+
+        $feedbackRows = $surveys->filter(fn ($s) => trim((string) $s->feedback) !== '')
+            ->take(30)
+            ->map(fn (SatisfactionSurvey $s) => [
+                'category' => SatisfactionSurvey::CATEGORIES[$s->category]['target_label'] ?? ucfirst((string) $s->category),
+                'respondent_name' => $s->respondent_name ?: 'Anonim',
+                'feedback' => $s->feedback,
+                'submitted_at' => $s->submitted_at?->translatedFormat('d M Y') ?? $s->created_at?->translatedFormat('d M Y') ?? '-',
+            ])
+            ->values();
+
+        return array_merge($ctx, [
+            'section' => $section,
+            'kpis' => [
+                'total_alumni' => $totalAlumni,
+                'alumni_working_rate' => $totalAlumni > 0 ? round(($workingCount / $totalAlumni) * 100, 1) : 0.0,
+                'tracer_count' => $tracers->count(),
+                'avg_waiting_months' => $avgWaiting,
+                'survey_count' => $surveys->count() + $employerSurveysCount,
+                'avg_ikm' => $avgIkm,
+            ],
+            'alumniStatusRows' => $alumniStatusRows,
+            'alumniGradYears' => $alumniGradYears,
+            'tracerF8Rows' => $tracerF8Rows,
+            'tracers' => $tracers->take(25),
+            'categoryRows' => $categoryRows,
+            'aspectRows' => $aspectRows,
+            'employerSurveysCount' => $employerSurveysCount,
+            'feedbackRows' => $feedbackRows,
         ]);
     }
 }

@@ -3,11 +3,14 @@
 namespace Tests\Feature;
 
 use App\Models\AcademicPeriod;
+use App\Models\LmsCourseAudit;
 use App\Models\MbkmPartner;
 use App\Models\MbkmRegistration;
 use App\Models\Thesis;
 use App\Models\User;
+use App\Services\MoodleLmsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class ExecutiveMonitoringTest extends TestCase
@@ -98,5 +101,95 @@ class ExecutiveMonitoringTest extends TestCase
         $this->actingAs($admin)
             ->get(route('executive.mbkm.index', 'mitra-mou'))
             ->assertSee('PT Mitra Teknologi Nusantara');
+    }
+
+    public function test_perwalian_perkuliahan_lms_audit_and_alumni_pillars_work(): void
+    {
+        $kaprodi = User::factory()->create(['role' => 'kaprodi', 'is_active' => true]);
+        $period = AcademicPeriod::create([
+            'code' => '20261',
+            'name' => '2026/2027 Ganjil',
+            'academic_year' => '2026/2027',
+            'semester' => 'Ganjil',
+            'start_date' => '2026-09-01',
+            'end_date' => '2027-01-31',
+            'is_active' => true,
+        ]);
+
+        foreach (['cakupan', 'ews', 'krs-ipk', 'kinerja-pa', 'wilayah', 'tren'] as $section) {
+            $this->actingAs($kaprodi)
+                ->get(route('executive.perwalian.index', $section))
+                ->assertOk();
+        }
+
+        foreach (['alumni', 'tracer', 'kepuasan', 'masukan'] as $section) {
+            $this->actingAs($kaprodi)
+                ->get(route('executive.alumni.index', $section))
+                ->assertOk();
+        }
+
+        app(MoodleLmsService::class)->saveConfig([
+            'url' => 'https://lms.unsub.ac.id',
+            'service' => 'moodle_mobile_app',
+            'token' => 'valid-token-123',
+            'enabled' => true,
+        ]);
+
+        Http::fake(function ($request) {
+            $fn = $request->data()['wsfunction'] ?? '';
+
+            if ($fn === 'core_course_get_courses_by_field') {
+                return Http::response([
+                    'courses' => [
+                        ['id' => 1247, 'shortname' => 'SI12627-UNI121', 'fullname' => 'Pendidikan Pancasila', 'categoryid' => 25, 'categoryname' => 'Sistem Informasi - Semester Ganjil', 'visible' => 1],
+                    ],
+                ], 200);
+            }
+
+            if ($fn === 'core_enrol_get_enrolled_users') {
+                return Http::response([
+                    ['id' => 10, 'fullname' => 'Ujang Charda', 'username' => '0411107702', 'email' => 'ujangch@unsub.ac.id', 'lastaccess' => time() - 3600, 'roles' => [['shortname' => 'editingteacher']]],
+                    ['id' => 21, 'fullname' => 'fauzi febrian', 'username' => 'd1a260001', 'email' => 'fauzi@unsub.ac.id', 'lastaccess' => time() - 3600, 'roles' => [['shortname' => 'student']]],
+                ], 200);
+            }
+
+            if ($fn === 'core_course_get_contents') {
+                return Http::response([
+                    ['id' => 1, 'name' => 'Pertemuan 1', 'section' => 1, 'modules' => [
+                        ['id' => 101, 'name' => 'RPS', 'modname' => 'resource'],
+                        ['id' => 102, 'name' => 'Tugas 1', 'modname' => 'assign'],
+                    ]],
+                ], 200);
+            }
+
+            return Http::response([], 200);
+        });
+
+        $this->actingAs($kaprodi)
+            ->postJson(route('executive.pbm.sync-audit'), [
+                'academic_period_id' => $period->id,
+                'category_id' => 25,
+            ])
+            ->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('stats.courses_audited', 1);
+
+        $this->assertDatabaseHas('lms_course_audits', [
+            'academic_period_id' => $period->id,
+            'moodle_course_id' => 1247,
+            'shortname' => 'SI12627-UNI121',
+            'assignment_count' => 1,
+            'resource_count' => 1,
+        ]);
+
+        foreach (['audit-kelas', 'dosen', 'mahasiswa', 'evaluasi', 'progres', 'export'] as $section) {
+            $this->actingAs($kaprodi)
+                ->get(route('executive.pbm.index', $section))
+                ->assertOk();
+        }
+
+        $this->actingAs($kaprodi)
+            ->get(route('executive.pbm.export-excel'))
+            ->assertOk();
     }
 }
