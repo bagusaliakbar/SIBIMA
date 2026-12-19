@@ -1215,7 +1215,7 @@
                         <tr>
                             <th class="px-5 py-3 font-bold uppercase text-[11px] text-slate-500 dark:text-slate-400">Tanggal</th>
                             <th class="px-4 py-3 font-bold uppercase text-[11px] text-slate-500 dark:text-slate-400">Status</th>
-                            <th class="px-4 py-3 font-bold uppercase text-[11px] text-slate-500 dark:text-slate-400 text-center">Masuk &ndash; Pulang</th>
+                            <th class="px-4 py-3 font-bold uppercase text-[11px] text-slate-500 dark:text-slate-400 text-center">{{ $registration->usesGeofenceAttendance() ? 'Masuk' : 'Mulai' }} &ndash; {{ $registration->usesGeofenceAttendance() ? 'Pulang' : 'Selesai' }}</th>
                             <th class="px-4 py-3 font-bold uppercase text-[11px] text-slate-500 dark:text-slate-400">Lokasi / Jarak</th>
                             <th class="px-4 py-3 font-bold uppercase text-[11px] text-slate-500 dark:text-slate-400 text-center">Verifikasi</th>
                             @if(in_array($user->role, ['admin', 'kaprodi', 'dosen', 'mitra'], true))

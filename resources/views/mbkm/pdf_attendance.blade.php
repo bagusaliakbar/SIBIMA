@@ -88,8 +88,8 @@
                 <th class="text-center" style="width: 28px;">No</th>
                 <th style="width: 82px;">Tanggal</th>
                 <th class="text-center" style="width: 75px;">Status</th>
-                <th class="text-center" style="width: 55px;">Masuk</th>
-                <th class="text-center" style="width: 55px;">Pulang</th>
+                <th class="text-center" style="width: 55px;">{{ $registration->usesGeofenceAttendance() ? 'Masuk' : 'Mulai' }}</th>
+                <th class="text-center" style="width: 55px;">{{ $registration->usesGeofenceAttendance() ? 'Pulang' : 'Selesai' }}</th>
                 <th class="text-center" style="width: 50px;">Durasi</th>
                 <th class="text-center" style="width: 85px;">Verifikasi</th>
                 <th>Keterangan</th>
