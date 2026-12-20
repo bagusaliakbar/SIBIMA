@@ -37,6 +37,12 @@
             syncPerwalianError: null,
             syncSummary: @js($config['last_sync_summary']),
 
+            init() {
+                if (this.hasToken) {
+                    this.fetchCategories();
+                }
+            },
+
             selectedCategoryName() {
                 if (!this.selectedCategory) return '';
                 const found = (this.categories || []).find(c => String(c.id) === String(this.selectedCategory));

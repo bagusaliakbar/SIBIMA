@@ -19,6 +19,28 @@
             syncSuccess: null,
             periodId: @js((string) ($selectedPeriod?->id ?? '')),
             categoryId: @js((string) ($lmsConfig['category_id'] ?? '')),
+            categories: [],
+            categoriesLoading: false,
+            init() {
+                this.loadCategories();
+            },
+            async loadCategories() {
+                this.categoriesLoading = true;
+                try {
+                    const res = await fetch(@js(route('system-management.lms.explore.categories')), {
+                        headers: { 'Accept': 'application/json' }
+                    });
+                    const json = await res.json();
+                    if (json.ok && Array.isArray(json.items)) {
+                        this.categories = json.items;
+                        if (!this.categoryId && this.categories.length === 1) {
+                            this.categoryId = String(this.categories[0].id);
+                        }
+                    }
+                } catch (e) {} finally {
+                    this.categoriesLoading = false;
+                }
+            },
             async runAuditSync() {
                 if (this.syncing || !this.periodId || !this.categoryId) return;
                 this.syncing = true;
@@ -94,8 +116,13 @@
                     </form>
 
                     <div class="flex flex-wrap items-center gap-2">
-                        <input type="number" x-model="categoryId" min="1" placeholder="ID Kategori LMS (mis. 25)"
-                               class="h-10 w-48 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100">
+                        <select x-model="categoryId"
+                                class="h-10 min-w-[220px] max-w-xs pl-3 pr-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-800 dark:text-slate-100 cursor-pointer">
+                            <option value="" x-text="categoriesLoading ? 'Memuat kategori LMS...' : 'Pilih Kategori / Prodi LMS'"></option>
+                            <template x-for="cat in categories" :key="cat.id">
+                                <option :value="String(cat.id)" x-text="cat.name + ' (ID #' + cat.id + ')'"></option>
+                            </template>
+                        </select>
                         <button type="button"
                                 @click="runAuditSync()"
                                 :disabled="syncing || !categoryId || !periodId"
