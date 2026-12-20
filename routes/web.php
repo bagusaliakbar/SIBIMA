@@ -595,6 +595,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/alumni/{alumni}', [App\Http\Controllers\AlumniController::class, 'destroy'])->name('alumni.destroy');
 
     // Modul Tracer Study & Survei Kepuasan Pengguna
+    Route::get('/tracer-study/dashboard', [App\Http\Controllers\TracerStudyController::class, 'dashboard'])->name('tracer-study.dashboard');
     Route::get('/tracer-study', [App\Http\Controllers\TracerStudyController::class, 'index'])->name('tracer-study.index');
     Route::get('/tracer-study/kuesioner', [App\Http\Controllers\TracerStudyController::class, 'questionnaire'])->name('tracer-study.questionnaire');
     Route::post('/tracer-study/kuesioner', [App\Http\Controllers\TracerStudyController::class, 'submitQuestionnaire'])->name('tracer-study.questionnaire.submit');

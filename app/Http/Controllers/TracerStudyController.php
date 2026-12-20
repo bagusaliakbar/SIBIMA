@@ -86,6 +86,83 @@ class TracerStudyController extends Controller
         return [$activePeriod, $periods, $selectedPeriodId];
     }
 
+    public function dashboard(Request $request)
+    {
+        $user = $this->ensureManager();
+        [$activePeriod, $periods, $selectedPeriodId] = $this->resolveSelectedPeriod($request);
+
+        $tracerQuery = TracerStudyResponse::query();
+        if ($selectedPeriodId !== null) {
+            $tracerQuery->where('academic_period_id', $selectedPeriodId);
+        }
+
+        $allTracers = (clone $tracerQuery)->orderByDesc('created_at')->orderByDesc('id')->get();
+        $totalResponses = $allTracers->count();
+        $verifiedResponses = $allTracers->where('status', 'verified')->count();
+        $absorbedCount = $allTracers->whereIn('f8', [1, 3, 4])->count();
+        $absorptionRate = $totalResponses > 0 ? round(($absorbedCount / $totalResponses) * 100, 1) : 0.0;
+
+        $waitingValues = $allTracers->pluck('f502')->filter(fn ($v) => $v !== null && is_numeric($v) && (float) $v >= 0);
+        $avgWaitingMonths = $waitingValues->isNotEmpty() ? round((float) $waitingValues->avg(), 1) : 0.0;
+
+        $f8Distribution = collect(TracerStudyResponse::F8_OPTIONS)->map(function (string $label, int $code) use ($allTracers, $totalResponses) {
+            $count = $allTracers->where('f8', $code)->count();
+            return [
+                'code' => $code,
+                'label' => $label,
+                'count' => $count,
+                'pct' => $totalResponses > 0 ? round(($count / $totalResponses) * 100, 1) : 0.0,
+            ];
+        })->values();
+
+        $surveyQuery = SatisfactionSurvey::query();
+        if ($selectedPeriodId !== null) {
+            $surveyQuery->where('academic_period_id', $selectedPeriodId);
+        }
+        $allSurveys = $surveyQuery->get(['id', 'category', 'score_reliability', 'score_responsiveness', 'score_assurance', 'score_empathy', 'score_tangibles']);
+        $employerSurveyCount = EmployerSatisfactionSurvey::query()->count();
+
+        $categorySummaries = collect(SatisfactionSurvey::CATEGORIES)->map(function (array $meta, string $key) use ($allSurveys) {
+            $sub = $allSurveys->where('category', $key);
+            $scores = $sub->map(function ($s) {
+                $vals = collect([
+                    $s->score_reliability,
+                    $s->score_responsiveness,
+                    $s->score_assurance,
+                    $s->score_empathy,
+                    $s->score_tangibles,
+                ])->filter(fn ($v) => $v !== null && $v > 0);
+                return $vals->isNotEmpty() ? $vals->avg() : null;
+            })->filter();
+
+            return [
+                'key' => $key,
+                'label' => $meta['short_label'] ?? $meta['label'] ?? ucfirst($key),
+                'count' => $sub->count(),
+                'avg_score' => $scores->isNotEmpty() ? round((float) $scores->avg(), 2) : 0.0,
+            ];
+        })->values();
+
+        $recentTracers = $allTracers->take(8)->values();
+
+        return view('tracer-study.dashboard', compact(
+            'user',
+            'activePeriod',
+            'periods',
+            'selectedPeriodId',
+            'totalResponses',
+            'verifiedResponses',
+            'absorbedCount',
+            'absorptionRate',
+            'avgWaitingMonths',
+            'f8Distribution',
+            'allSurveys',
+            'employerSurveyCount',
+            'categorySummaries',
+            'recentTracers'
+        ));
+    }
+
     private function buildFilteredQuery(Request $request, ?int $selectedPeriodId = null): Builder
     {
         $query = TracerStudyResponse::query()->with(['alumniProfile', 'verifier', 'academicPeriod']);
