@@ -295,9 +295,9 @@
 
                     <!-- Admin & Kaprodi Specific -->
                     @if(Auth::user()->role === 'admin' || Auth::user()->role === 'kaprodi')
-                    <nav class="space-y-1 mb-1">
+                    <nav class="space-y-1 mb-10">
                         <!-- Dropdown 1: Pengajuan & Bimbingan -->
-                        @php $isBimbinganActive = request()->routeIs('theses.index') || request()->routeIs('advisor-decrees.*') || request()->routeIs('mentoring-sessions.*'); @endphp
+                        @php $isBimbinganActive = request()->routeIs('theses.index') || request()->routeIs('advisor-decrees.*') || request()->routeIs('mentoring-sessions.*') || request()->routeIs('monitoring.index'); @endphp
                         <div x-data="{ open: {{ $isBimbinganActive ? 'true' : 'false' }} }">
                             <button type="button" @click="if (sidebarCollapsed) { sidebarCollapsed = false; } open = !open" 
                                     data-tooltip="Pengajuan & Bimbingan" title="Pengajuan & Bimbingan"
@@ -322,6 +322,10 @@
                                 <a href="{{ route('mentoring-sessions.index') }}" 
                                    class="flex items-center px-3 py-2 rounded-lg text-xs transition-all {{ request()->routeIs('mentoring-sessions.*') ? 'text-orange-400 font-black bg-orange-500/10' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
                                     • Jadwal Bimbingan
+                                </a>
+                                <a href="{{ route('monitoring.index') }}"
+                                   class="flex items-center px-3 py-2 rounded-lg text-xs transition-all {{ request()->routeIs('monitoring.index') ? 'text-orange-400 font-black bg-orange-500/10' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
+                                    • Progress Bimbingan
                                 </a>
                             </div>
                         </div>
@@ -416,23 +420,6 @@
                                     {{ $pendingGraduationsCount }}
                                 </span>
                             @endif
-                        </a>
-                    </nav>
-                    @endif
-
-                    <!-- Monitoring Section -->
-                    @if(Auth::user()->role === 'admin' || Auth::user()->role === 'kaprodi')
-                    <nav class="space-y-1 mb-10">
-                        @php 
-                            $isMonitoringBimbinganActive = request()->routeIs('monitoring.index') || request()->routeIs('monitoring.weekly') || request()->routeIs('monitoring.activity*') || request()->routeIs('monitoring.uncompleted-mentoring*'); 
-                        @endphp
-                        <a href="{{ route('monitoring.index') }}"
-                           data-tooltip="Monitoring Bimbingan" title="Monitoring Bimbingan"
-                           class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ $isMonitoringBimbinganActive ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                            <svg class="w-5 h-5 mr-3 transition-colors {{ $isMonitoringBimbinganActive ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
-                            </svg>
-                            <span class="sidebar-text">Monitoring Bimbingan</span>
                         </a>
                     </nav>
                     @endif
