@@ -207,7 +207,7 @@ class MoodleLmsService
         return $summary;
     }
 
-    public function getCategories(): array
+    public function getCategories(bool $onlyFasilkomSi = true): array
     {
         try {
             $raw = $this->call('core_course_get_categories', ['addsubcategories' => 1]);
@@ -215,7 +215,7 @@ class MoodleLmsService
                 return ['ok' => false, 'error' => 'Format daftar kategori Moodle tidak sesuai.', 'items' => []];
             }
 
-            $items = collect($raw)
+            $all = collect($raw)
                 ->filter(fn ($row) => is_array($row) && isset($row['id']))
                 ->map(fn (array $row) => [
                     'id' => (int) $row['id'],
@@ -228,23 +228,122 @@ class MoodleLmsService
                 ->values()
                 ->all();
 
+            $items = $onlyFasilkomSi ? $this->filterFasilkomSiTree($all) : $all;
+
             return ['ok' => true, 'items' => $items];
         } catch (\Throwable $e) {
             return ['ok' => false, 'error' => $e->getMessage(), 'items' => []];
         }
     }
 
+    /**
+     * Filter daftar kategori hanya untuk Fakultas Ilmu Komputer & Sistem Informasi
+     * beserta seluruh sub-kategorinya (semester/prodi/kelas di bawahnya).
+     */
+    private function filterFasilkomSiTree(array $allCategories): array
+    {
+        $keywords = ['ilmu komputer', 'fasilkom', 'sistem informasi'];
+        $includedIds = [];
+
+        foreach ($allCategories as $cat) {
+            $nameLower = mb_strtolower($cat['name'] ?? '');
+            foreach ($keywords as $kw) {
+                if (str_contains($nameLower, $kw)) {
+                    $includedIds[(int) $cat['id']] = true;
+                    break;
+                }
+            }
+        }
+
+        // Fallback safety net: if Moodle names differ completely, return all
+        if (empty($includedIds)) {
+            return $allCategories;
+        }
+
+        // Recursively include all descendant subcategories
+        $changed = true;
+        while ($changed) {
+            $changed = false;
+            foreach ($allCategories as $cat) {
+                $id = (int) $cat['id'];
+                $parent = (int) ($cat['parent'] ?? 0);
+                if (! isset($includedIds[$id]) && isset($includedIds[$parent])) {
+                    $includedIds[$id] = true;
+                    $changed = true;
+                }
+            }
+        }
+
+        return collect($allCategories)
+            ->filter(fn (array $cat) => isset($includedIds[(int) $cat['id']]))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Ambil ID kategori induk beserta seluruh sub-kategori turunannya secara rekursif.
+     */
+    private function getDescendantCategoryIds(int $rootCategoryId): array
+    {
+        $res = $this->getCategories(false);
+        $all = $res['ok'] ? ($res['items'] ?? []) : [];
+        if (empty($all)) {
+            return [$rootCategoryId];
+        }
+
+        $included = [$rootCategoryId => true];
+        $changed = true;
+        while ($changed) {
+            $changed = false;
+            foreach ($all as $cat) {
+                $id = (int) $cat['id'];
+                $parent = (int) ($cat['parent'] ?? 0);
+                if (! isset($included[$id]) && isset($included[$parent])) {
+                    $included[$id] = true;
+                    $changed = true;
+                }
+            }
+        }
+
+        return array_keys($included);
+    }
+
     public function getCourses(?int $categoryId = null, ?string $search = null): array
     {
         $source = $categoryId ? 'category' : 'all';
+        $targetCategoryIds = [];
 
+        if ($categoryId) {
+            $targetCategoryIds = $this->getDescendantCategoryIds($categoryId);
+        } else {
+            $catRes = $this->getCategories(true);
+            if ($catRes['ok'] && ! empty($catRes['items'])) {
+                $targetCategoryIds = array_map(fn ($c) => (int) $c['id'], $catRes['items']);
+                $source = 'fasilkom_si';
+            }
+        }
+
+        $rawCourses = [];
         try {
-            $params = $categoryId
-                ? ['field' => 'category', 'value' => (string) $categoryId]
-                : [];
-
-            $res = $this->call('core_course_get_courses_by_field', $params);
-            $rawCourses = is_array($res) ? ($res['courses'] ?? $res) : [];
+            if (! empty($targetCategoryIds)) {
+                $byId = [];
+                foreach ($targetCategoryIds as $cid) {
+                    $res = $this->call('core_course_get_courses_by_field', [
+                        'field' => 'category',
+                        'value' => (string) $cid,
+                    ]);
+                    $rows = is_array($res) ? ($res['courses'] ?? $res) : [];
+                    foreach (is_array($rows) ? $rows : [] as $row) {
+                        if (is_array($row) && isset($row['id'])) {
+                            $byId[(int) $row['id']] = $row;
+                        }
+                    }
+                }
+                $rawCourses = array_values($byId);
+            } else {
+                $res = $this->call('core_course_get_courses_by_field', []);
+                $rawCourses = is_array($res) ? ($res['courses'] ?? $res) : [];
+            }
         } catch (\Throwable $e) {
             // Fallback to courses enrolled by the token owner when global course listing is restricted
             try {
@@ -269,8 +368,8 @@ class MoodleLmsService
 
         $items = collect(is_array($rawCourses) ? $rawCourses : [])
             ->filter(fn ($row) => is_array($row) && (int) ($row['id'] ?? 0) > 1)
-            ->when($categoryId && $source === 'user_enrolled', function ($col) use ($categoryId) {
-                return $col->filter(fn (array $row) => (int) ($row['category'] ?? $row['categoryid'] ?? 0) === $categoryId);
+            ->when($source === 'user_enrolled' && ! empty($targetCategoryIds), function ($col) use ($targetCategoryIds) {
+                return $col->filter(fn (array $row) => in_array((int) ($row['category'] ?? $row['categoryid'] ?? 0), $targetCategoryIds, true));
             })
             ->map(fn (array $row) => [
                 'id' => (int) $row['id'],
