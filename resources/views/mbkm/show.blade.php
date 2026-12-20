@@ -39,10 +39,10 @@
                             <span>Unduh Sertifikat MBKM</span>
                         </a>
                     @else
-                        <button type="button" disabled title="Sertifikat dapat diunduh setelah status kegiatan Selesai"
+                        <button type="button" disabled title="Menunggu: Nilai P1, Nilai P2, dan validasi selesai oleh Kaprodi."
                                 class="h-10 px-4 rounded-xl bg-slate-100 dark:bg-slate-800/80 text-slate-400 dark:text-slate-500 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-2 cursor-not-allowed">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
-                            <span>Sertifikat MBKM (Menunggu Selesai)</span>
+                            <span>Sertifikat (Menunggu Selesai)</span>
                         </button>
                     @endif
                 </div>
@@ -56,7 +56,27 @@
         $studentInitials = collect(explode(' ', trim($studentName)))->filter()->take(2)->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))->implode('');
     @endphp
 
-    <div class="space-y-6 pb-12" x-data="{ tab: 'overview', importLogbookModalOpen: false }">
+    <div class="space-y-6 pb-12"
+         x-data="{
+            tab: 'overview',
+            importLogbookModalOpen: false,
+            init() {
+                const params = new URLSearchParams(window.location.search);
+                const fromQuery = params.get('tab');
+                const fromHash = window.location.hash ? window.location.hash.replace('#', '') : '';
+                const allowed = ['overview', 'logbooks', 'attendances', 'evaluation', 'conversions'];
+                if (fromQuery && allowed.includes(fromQuery)) {
+                    this.tab = fromQuery;
+                } else if (fromHash && allowed.includes(fromHash)) {
+                    this.tab = fromHash;
+                }
+                this.$watch('tab', (value) => {
+                    const url = new URL(window.location.href);
+                    url.searchParams.set('tab', value);
+                    window.history.replaceState({}, '', url.toString());
+                });
+            }
+         }">
         @if(session('success'))
             <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 flex items-center gap-3">
                 <span class="w-8 h-8 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">

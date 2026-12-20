@@ -22,12 +22,10 @@
             ['label' => 'Laporan Akhir MBKM Final', 'done' => ! empty($primary->final_report_path)],
             ['label' => 'Video Dokumentasi', 'done' => ! empty($primary->video_doc_url)],
             ['label' => 'Foto Dokumentasi', 'done' => ! empty($primary->photo_doc_url)],
-            ['label' => 'Sertifikat MBKM', 'done' => ! empty($primary->certificate_path)],
         ];
         if ($primary->program_type === 'studi_independen') {
             $luaranItems[] = ['label' => 'Aplikasi / Prototype', 'done' => ! empty($primary->prototype_url)];
         }
-        $luaranItems[] = ['label' => 'Nilai Pembimbing Lapangan', 'done' => ! empty($primary->field_score_doc_url)];
         $luaranDoneCount = collect($luaranItems)->where('done', true)->count();
         $luaranTotalCount = count($luaranItems);
     @endphp
@@ -99,6 +97,7 @@
             $hasPartnerCoords = $primary->partner && $primary->partner->hasGeofence();
             $showAttendanceMap = !$todayAttendance || ($todayAttendance->check_in_at && !$todayAttendance->check_out_at);
         @endphp
+        @if($showAttendanceMap)
         @push('styles')
             <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="" />
             <style>
@@ -133,6 +132,7 @@
         @push('scripts')
             <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin=""></script>
         @endpush
+        @endif
         <script>
             window.mbkmAttendanceWidget = function () {
                 const cfg = {
@@ -468,7 +468,7 @@
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                         @foreach($attendanceStatuses as $stKey => $stLabel)
                             <label :class="status === '{{ $stKey }}' ? 'border-orange-500 bg-orange-50/70 dark:bg-orange-950/30 ring-1 ring-orange-500' : 'border-slate-200 dark:border-slate-700'"
-                                   class="flex items-center gap-2 p-2.5 rounded-xl border cursor-pointer text-xs font-semibold">
+                                   class="min-h-[44px] flex items-center gap-2 px-3 py-2.5 rounded-xl border cursor-pointer text-xs font-semibold transition-colors">
                                 <input type="radio" name="status" value="{{ $stKey }}" x-model="status" class="text-orange-600 focus:ring-orange-500">
                                 <span>{{ $stLabel }}</span>
                             </label>
@@ -502,12 +502,14 @@
                                         <span>Pilih Galeri</span>
                                     </label>
                                 </div>
-                                <div x-show="photoPreview" x-cloak class="inline-flex items-center gap-2">
-                                    <img :src="photoPreview" alt="Preview foto absensi" class="w-7 h-7 rounded-lg object-cover border border-slate-200 dark:border-slate-700">
-                                    <span class="text-emerald-600 dark:text-emerald-400 text-[11px] font-semibold">Foto siap</span>
-                                    <button type="button" @click="clearPhoto()" class="text-rose-600 dark:text-rose-400 hover:underline text-[11px] font-semibold cursor-pointer">
-                                        Hapus
-                                    </button>
+                                <div x-show="photoPreview" x-cloak class="inline-flex items-center gap-2.5">
+                                    <img :src="photoPreview" alt="Preview foto absensi" class="w-14 h-14 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shadow-2xs">
+                                    <div class="flex flex-col">
+                                        <span class="text-emerald-600 dark:text-emerald-400 text-[11px] font-semibold">Foto siap</span>
+                                        <button type="button" @click="clearPhoto()" class="text-left text-rose-600 dark:text-rose-400 hover:underline text-[11px] font-semibold cursor-pointer">
+                                            Hapus foto
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                             <p x-show="photoError" x-cloak class="text-[11px] font-semibold text-rose-600 dark:text-rose-400" x-text="photoError"></p>
@@ -748,9 +750,15 @@
                         @endforeach
                     </div>
                 @else
-                    <div class="py-12 text-center rounded-xl bg-slate-50/60 dark:bg-slate-800/40 border border-dashed border-slate-200 dark:border-slate-700 space-y-2">
-                        <p class="text-xs font-semibold text-slate-700 dark:text-slate-200">Belum ada catatan logbook kegiatan.</p>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Klik tombol <strong>Buka Workspace &amp; Logbook</strong> untuk mulai mengisi logbook harian.</p>
+                    <div class="py-10 px-4 text-center rounded-xl bg-slate-50/60 dark:bg-slate-800/40 border border-dashed border-slate-200 dark:border-slate-700 space-y-3">
+                        <div class="space-y-1">
+                            <p class="text-xs font-semibold text-slate-700 dark:text-slate-200">Belum ada catatan logbook kegiatan.</p>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Mulai dokumentasikan aktivitas harian MBKM Anda langsung dari workspace.</p>
+                        </div>
+                        <a href="{{ route('mbkm.registrations.show', $primary) }}?tab=logbooks"
+                           class="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm transition-colors">
+                            <span>Isi Logbook Pertama</span>
+                        </a>
                     </div>
                 @endif
             </div>
