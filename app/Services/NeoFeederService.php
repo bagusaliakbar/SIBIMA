@@ -1526,7 +1526,29 @@ class NeoFeederService
         $filterSql = implode(' AND ', $filterParts);
 
         $classes = $this->fetchPaginated($setting, $token, 'GetListKelasKuliah', $filterSql);
-        $teachingRows = $this->fetchPaginated($setting, $token, 'GetListAktivitasAjarDosen', $filterSql);
+        $classIds = array_values(array_filter(array_map(fn ($c) => trim((string) ($c['id_kelas_kuliah'] ?? '')), $classes)));
+
+        $teachingRows = [];
+        if (! empty($classIds)) {
+            $teachingAct = 'GetDosenPengajarKelasKuliah';
+            foreach (array_chunk($classIds, 80) as $chunk) {
+                $quotedIds = implode(',', array_map(fn ($id) => "'" . addslashes($id) . "'", $chunk));
+                $chunkFilter = "id_kelas_kuliah IN ({$quotedIds})";
+                try {
+                    $rows = $this->fetchPaginated($setting, $token, $teachingAct, $chunkFilter);
+                } catch (\Throwable $e) {
+                    if ($teachingAct === 'GetDosenPengajarKelasKuliah') {
+                        $teachingAct = 'GetAktivitasMengajarDosen';
+                        $rows = $this->fetchPaginated($setting, $token, $teachingAct, $chunkFilter);
+                    } else {
+                        throw $e;
+                    }
+                }
+                foreach ($rows as $row) {
+                    $teachingRows[] = $row;
+                }
+            }
+        }
 
         // Group dosen ajar by id_kelas_kuliah (take max realisasi & join lecturer names)
         $teachingByClass = [];
