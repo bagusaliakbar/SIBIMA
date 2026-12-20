@@ -8,6 +8,7 @@ use App\Models\AdvisingAttendance;
 use App\Models\AdvisingSession;
 use App\Models\AlumniProfile;
 use App\Models\EmployerSatisfactionSurvey;
+use App\Models\FeederCourseRealization;
 use App\Models\Graduation;
 use App\Models\LmsCourseAudit;
 use App\Models\LmsStudentSnapshot;
@@ -907,6 +908,72 @@ class ExecutiveMonitoringService
             'students_active_70' => $audits->filter(fn ($a) => $a->student_count > 0 && ($a->active_student_count / $a->student_count) >= 0.70)->count(),
         ];
 
+        // Comparison: Neo Feeder (GetListAktivitasAjarDosen) vs LMS Unsub
+        $feederRealizations = (Schema::hasTable('feeder_course_realizations') && $periodId)
+            ? FeederCourseRealization::where('academic_period_id', $periodId)
+                ->orderBy('nama_mata_kuliah')
+                ->orderBy('nama_kelas_kuliah')
+                ->get()
+            : collect();
+
+        $normalizeCourseKey = function (string $value): string {
+            return (string) preg_replace('/[^a-z0-9]+/', '', mb_strtolower($value));
+        };
+
+        $lmsByKey = $audits->keyBy(fn (LmsCourseAudit $a) => $normalizeCourseKey($a->fullname));
+        $feederVsLmsRows = $feederRealizations->map(function (FeederCourseRealization $f) use ($audits, $lmsByKey, $normalizeCourseKey) {
+            $fKey = $normalizeCourseKey($f->nama_mata_kuliah);
+            $matched = $lmsByKey->get($fKey);
+            if (! $matched && $fKey !== '') {
+                $matched = $audits->first(function (LmsCourseAudit $a) use ($fKey, $normalizeCourseKey) {
+                    $aKey = $normalizeCourseKey($a->fullname);
+                    return $aKey !== '' && (str_contains($aKey, $fKey) || str_contains($fKey, $aKey));
+                });
+            }
+
+            $rencana = max(1, (int) ($f->rencana_minggu_pertemuan ?: 16));
+            $feederVal = (int) $f->realisasi_minggu_pertemuan;
+            $lmsVal = $matched ? (int) $matched->filled_section_count : null;
+            $delta = $lmsVal !== null ? ($lmsVal - $feederVal) : null;
+
+            if ($lmsVal === null) {
+                $statusKey = 'unmatched';
+                $statusLabel = 'Belum di LMS';
+            } elseif (abs($delta) === 0 && $feederVal >= 14) {
+                $statusKey = 'ok';
+                $statusLabel = 'Selaras';
+            } elseif (abs($delta) <= 2) {
+                $statusKey = 'warn';
+                $statusLabel = 'Selisih Ringan';
+            } else {
+                $statusKey = 'bad';
+                $statusLabel = 'Perlu Audit';
+            }
+
+            return [
+                'course_name' => $f->nama_mata_kuliah,
+                'class_name' => $f->nama_kelas_kuliah ?: '-',
+                'course_code' => $f->kode_mata_kuliah ?: '-',
+                'sks' => $f->sks_mk,
+                'teacher_name' => $f->nama_dosen ?: '-',
+                'rencana' => $rencana,
+                'feeder_realisasi' => $feederVal,
+                'lms_filled' => $lmsVal,
+                'lms_score' => $matched?->completeness_score,
+                'delta' => $delta,
+                'status_key' => $statusKey,
+                'status_label' => $statusLabel,
+            ];
+        })->values();
+
+        $feederStats = [
+            'total_classes' => $feederRealizations->count(),
+            'avg_feeder' => $feederRealizations->isNotEmpty() ? round((float) $feederRealizations->avg('realisasi_minggu_pertemuan'), 1) : 0.0,
+            'avg_lms' => $feederVsLmsRows->whereNotNull('lms_filled')->isNotEmpty() ? round((float) $feederVsLmsRows->whereNotNull('lms_filled')->avg('lms_filled'), 1) : 0.0,
+            'needs_audit_count' => $feederVsLmsRows->whereIn('status_key', ['bad', 'unmatched'])->count(),
+            'last_synced_at' => $feederRealizations->max('synced_at'),
+        ];
+
         return array_merge($ctx, [
             'section' => $section,
             'lmsConfig' => $lmsConfig,
@@ -925,6 +992,8 @@ class ExecutiveMonitoringService
             'studentSnaps' => $sortedStudentSnaps,
             'evalAudits' => $audits->sortBy(fn ($a) => $a->assignment_count + $a->quiz_count)->values(),
             'amiCompliance' => $amiCompliance,
+            'feederVsLmsRows' => $feederVsLmsRows,
+            'feederStats' => $feederStats,
         ]);
     }
 

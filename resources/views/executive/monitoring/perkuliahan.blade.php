@@ -6,6 +6,7 @@
             'mahasiswa' => ['title' => 'Keaktifan Mahasiswa di LMS', 'desc' => 'Pemantauan mahasiswa aktif vs pasif >= 14 hari vs belum pernah akses serta deteksi email default LMS.'],
             'evaluasi' => ['title' => 'Monitoring Tugas, Kuis & Evaluasi', 'desc' => 'Sebaran jumlah tugas (Assignment), kuis, forum diskusi, dan total modul aktivitas per mata kuliah.'],
             'progres' => ['title' => 'Kepatuhan Standar PBM (AMI)', 'desc' => 'Ringkasan pemenuhan indikator mutu perkuliahan daring lintas seluruh kelas teraudit.'],
+            'feeder-vs-lms' => ['title' => 'Perbandingan Realisasi Tatap Muka (Feeder vs LMS)', 'desc' => 'Menyandingkan GetListAktivitasAjarDosen (Neo Feeder) dengan topik pertemuan terisi di LMS Unsub untuk audit AMI.'],
             'export' => ['title' => 'Export Laporan Audit PBM (AMI)', 'desc' => 'Unduh laporan hasil audit perkuliahan LMS dalam format Excel maupun PDF formal untuk borang AMI/Akreditasi.'],
         ];
         $meta = $sectionMeta[$section] ?? $sectionMeta['audit-kelas'];
@@ -151,6 +152,7 @@
                         'mahasiswa' => 'Mahasiswa LMS',
                         'evaluasi' => 'Tugas & Kuis',
                         'progres' => 'Rekap & Grafik AMI',
+                        'feeder-vs-lms' => 'Feeder vs LMS',
                         'export' => 'Unduh Laporan',
                     ];
                 @endphp
@@ -315,6 +317,182 @@
                             @endforelse
                         </tbody>
                     </table>
+                </div>
+            </section>
+
+        @elseif($section === 'feeder-vs-lms')
+            <section x-data="{
+                        fStatus: 'all',
+                        fSearch: '',
+                        syncingFeeder: false,
+                        feederMsg: null,
+                        feederErr: null,
+                        async syncFeeder() {
+                            if (this.syncingFeeder || !periodId) return;
+                            this.syncingFeeder = true;
+                            this.feederMsg = null;
+                            this.feederErr = null;
+                            try {
+                                const res = await fetch(@js(route('executive.pbm.sync-feeder')), {
+                                    method: 'POST',
+                                    headers: {
+                                        'Accept': 'application/json',
+                                        'Content-Type': 'application/json',
+                                        'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content || ''
+                                    },
+                                    body: JSON.stringify({ academic_period_id: Number(periodId) })
+                                });
+                                const json = await res.json();
+                                if (!res.ok || !json.ok) {
+                                    this.feederErr = json.message || 'Gagal menarik data Neo Feeder.';
+                                } else {
+                                    this.feederMsg = 'Sinkronisasi berhasil: ' + json.stats.synced + ' kelas ditarik dari Neo Feeder. Memuat ulang...';
+                                    setTimeout(() => window.location.reload(), 900);
+                                }
+                            } catch (e) {
+                                this.feederErr = 'Terjadi kesalahan jaringan saat menghubungi server.';
+                            } finally {
+                                this.syncingFeeder = false;
+                            }
+                        }
+                     }"
+                     class="space-y-4">
+                {{-- Sub KPI Bar --}}
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                        <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Total Kelas Feeder</p>
+                        <p class="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1 tabular-nums">{{ number_format($feederStats['total_classes'] ?? 0) }}</p>
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                        <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Rata-rata Realisasi Feeder</p>
+                        <p class="text-2xl font-bold text-blue-600 dark:text-blue-400 mt-1 tabular-nums">{{ $feederStats['avg_feeder'] ?? 0 }} <span class="text-xs font-medium text-slate-400">/ 16</span></p>
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                        <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Rata-rata Topik Terisi LMS</p>
+                        <p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">{{ $feederStats['avg_lms'] ?? 0 }} <span class="text-xs font-medium text-slate-400">/ 16</span></p>
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                        <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Perlu Audit / Belum di LMS</p>
+                        <p class="text-2xl font-bold text-rose-600 dark:text-rose-400 mt-1 tabular-nums">{{ number_format($feederStats['needs_audit_count'] ?? 0) }}</p>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+                    <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            @foreach([
+                                'all' => 'Semua (' . ($feederVsLmsRows->count()) . ')',
+                                'ok' => 'Selaras (' . ($feederVsLmsRows->where('status_key', 'ok')->count()) . ')',
+                                'warn' => 'Selisih Ringan (' . ($feederVsLmsRows->where('status_key', 'warn')->count()) . ')',
+                                'bad' => 'Perlu Audit (' . ($feederVsLmsRows->where('status_key', 'bad')->count()) . ')',
+                                'unmatched' => 'Belum di LMS (' . ($feederVsLmsRows->where('status_key', 'unmatched')->count()) . ')',
+                            ] as $fk => $flabel)
+                                <button type="button" @click="fStatus = '{{ $fk }}'"
+                                        :class="fStatus === '{{ $fk }}' ? 'bg-orange-600 text-white border-orange-600' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'"
+                                        class="h-8 px-3 rounded-lg text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap">
+                                    {{ $flabel }}
+                                </button>
+                            @endforeach
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input type="search" x-model="fSearch" placeholder="Cari mata kuliah / dosen..."
+                                   class="h-9 w-full sm:w-56 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-800 dark:text-slate-100">
+                            <button type="button" @click="syncFeeder()" :disabled="syncingFeeder || !periodId"
+                                    class="h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+                                <svg class="w-3.5 h-3.5" :class="syncingFeeder ? 'animate-spin' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                                <span x-text="syncingFeeder ? 'Menarik Feeder...' : 'Tarik Rekap Feeder'"></span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <template x-if="feederMsg">
+                        <div class="mx-5 mt-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 px-3.5 py-2 text-xs text-emerald-800 dark:text-emerald-200" x-text="feederMsg"></div>
+                    </template>
+                    <template x-if="feederErr">
+                        <div class="mx-5 mt-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 px-3.5 py-2 text-xs text-rose-800 dark:text-rose-200" x-text="feederErr"></div>
+                    </template>
+
+                    <div class="px-5 py-2.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-400">
+                        <div class="flex flex-wrap items-center gap-4">
+                            <span class="inline-flex items-center gap-1.5 font-semibold"><span class="w-3 h-2 rounded-sm bg-blue-600"></span>Realisasi Neo Feeder</span>
+                            <span class="inline-flex items-center gap-1.5 font-semibold"><span class="w-3 h-2 rounded-sm bg-emerald-600"></span>Topik Terisi LMS Unsub</span>
+                        </div>
+                        <span>Delta = Pertemuan LMS &minus; Realisasi Feeder</span>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-xs">
+                            <thead class="bg-slate-50/70 dark:bg-slate-800/40">
+                                <tr class="text-left font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-[10px]">
+                                    <th class="px-5 py-3">Mata Kuliah &amp; Kelas</th>
+                                    <th class="px-4 py-3">Dosen Pengampu</th>
+                                    <th class="px-4 py-3 min-w-[260px]">Perbandingan Tatap Muka</th>
+                                    <th class="px-4 py-3 text-center">Selisih</th>
+                                    <th class="px-5 py-3 text-right">Status Audit</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                                @forelse($feederVsLmsRows as $row)
+                                    @php
+                                        $blob = mb_strtolower($row['course_name'] . ' ' . $row['teacher_name'] . ' ' . $row['course_code']);
+                                        $fp = min(100, round(($row['feeder_realisasi'] / $row['rencana']) * 100));
+                                        $lp = $row['lms_filled'] !== null ? min(100, round(($row['lms_filled'] / $row['rencana']) * 100)) : 0;
+                                        $badgeCls = match($row['status_key']) {
+                                            'ok' => 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
+                                            'warn' => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
+                                            'bad' => 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60',
+                                            default => 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+                                        };
+                                    @endphp
+                                    <tr x-show="(fStatus === 'all' || fStatus === '{{ $row['status_key'] }}') && (!fSearch.trim() || @js($blob).includes(fSearch.trim().toLowerCase()))"
+                                        class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors">
+                                        <td class="px-5 py-3.5">
+                                            <p class="font-bold text-slate-800 dark:text-slate-100">{{ $row['course_name'] }}</p>
+                                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Kelas {{ $row['class_name'] }}{{ $row['sks'] ? ' · ' . $row['sks'] . ' SKS' : '' }}</p>
+                                        </td>
+                                        <td class="px-4 py-3.5 font-medium text-slate-700 dark:text-slate-200">{{ $row['teacher_name'] }}</td>
+                                        <td class="px-4 py-3.5">
+                                            <div class="space-y-1.5">
+                                                <div class="grid grid-cols-[46px_1fr_42px] items-center gap-2 text-[11px]">
+                                                    <span class="font-bold text-blue-700 dark:text-blue-400">Feeder</span>
+                                                    <div class="h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                                                        <div class="h-full rounded-full bg-blue-600" style="width: {{ $fp }}%"></div>
+                                                    </div>
+                                                    <span class="text-right font-bold tabular-nums text-slate-700 dark:text-slate-200">{{ $row['feeder_realisasi'] }}/{{ $row['rencana'] }}</span>
+                                                </div>
+                                                <div class="grid grid-cols-[46px_1fr_42px] items-center gap-2 text-[11px]">
+                                                    <span class="font-bold text-emerald-700 dark:text-emerald-400">LMS</span>
+                                                    <div class="h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                                                        <div class="h-full rounded-full bg-emerald-600" style="width: {{ $lp }}%"></div>
+                                                    </div>
+                                                    <span class="text-right font-bold tabular-nums text-slate-700 dark:text-slate-200">{{ $row['lms_filled'] !== null ? ($row['lms_filled'] . '/' . $row['rencana']) : '-' }}</span>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="px-4 py-3.5 text-center">
+                                            @if($row['delta'] !== null)
+                                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold border tabular-nums {{ $badgeCls }}">
+                                                    {{ $row['delta'] > 0 ? '+' . $row['delta'] : $row['delta'] }} pert.
+                                                </span>
+                                            @else
+                                                <span class="text-slate-400">-</span>
+                                            @endif
+                                        </td>
+                                        <td class="px-5 py-3.5 text-right">
+                                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap {{ $badgeCls }}">{{ $row['status_label'] }}</span>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="5" class="px-6 py-10 text-center text-slate-500 dark:text-slate-400">
+                                            Belum ada data realisasi tatap muka dari Neo Feeder pada periode ini. Klik <strong>Tarik Rekap Feeder</strong> di kanan atas untuk memulai sinkronisasi.
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </section>
 

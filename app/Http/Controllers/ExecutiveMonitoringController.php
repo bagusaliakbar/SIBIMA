@@ -78,7 +78,7 @@ class ExecutiveMonitoringController extends Controller
     public function perkuliahan(Request $request, string $section = 'audit-kelas')
     {
         $this->authorizeManager();
-        $allowed = ['audit-kelas', 'dosen', 'mahasiswa', 'evaluasi', 'progres', 'export'];
+        $allowed = ['audit-kelas', 'dosen', 'mahasiswa', 'evaluasi', 'progres', 'feeder-vs-lms', 'export'];
         if (! in_array($section, $allowed, true)) {
             abort(404);
         }
@@ -129,6 +129,43 @@ class ExecutiveMonitoringController extends Controller
 
             return redirect()->route('executive.pbm.index', ['section' => 'audit-kelas'])
                 ->with('error', 'Audit PBM LMS gagal: ' . $e->getMessage());
+        }
+    }
+
+    public function syncFeederTeaching(Request $request, \App\Services\NeoFeederService $feederService)
+    {
+        $this->authorizeManager();
+
+        $validated = $request->validate([
+            'academic_period_id' => ['required', 'integer', 'exists:academic_periods,id'],
+        ]);
+
+        try {
+            $setting = \App\Models\NeoFeederSetting::current();
+            $period = \App\Models\AcademicPeriod::findOrFail((int) $validated['academic_period_id']);
+            $stats = $feederService->syncTeachingRealizationsForPeriod($setting, $period);
+
+            ActivityLog::log(
+                'Tarik Realisasi Tatap Muka Neo Feeder',
+                "Menarik rekap kelas & aktivitas ajar dosen semester {$stats['semester_code']} dari Neo Feeder.",
+                'Eksekutif',
+                null,
+                $stats
+            );
+
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => true, 'stats' => $stats]);
+            }
+
+            return redirect()->route('executive.pbm.index', ['section' => 'feeder-vs-lms', 'period_id' => $period->id])
+                ->with('success', "Sinkronisasi Feeder selesai: {$stats['synced']} kelas berhasil ditarik.");
+        } catch (\Throwable $e) {
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => false, 'message' => $e->getMessage()], 422);
+            }
+
+            return redirect()->route('executive.pbm.index', ['section' => 'feeder-vs-lms'])
+                ->with('error', 'Sinkronisasi Feeder gagal: ' . $e->getMessage());
         }
     }
 

@@ -529,6 +529,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/eksekutif/perkuliahan/export/excel', [App\Http\Controllers\ExecutiveMonitoringController::class, 'exportPerkuliahanExcel'])->name('executive.pbm.export-excel');
         Route::get('/eksekutif/perkuliahan/export/pdf', [App\Http\Controllers\ExecutiveMonitoringController::class, 'exportPerkuliahanPdf'])->name('executive.pbm.export-pdf');
         Route::post('/eksekutif/perkuliahan/sync-audit', [App\Http\Controllers\ExecutiveMonitoringController::class, 'syncPerkuliahanAudit'])->name('executive.pbm.sync-audit');
+        Route::post('/eksekutif/perkuliahan/sync-feeder', [App\Http\Controllers\ExecutiveMonitoringController::class, 'syncFeederTeaching'])->name('executive.pbm.sync-feeder');
         Route::get('/eksekutif/perkuliahan/{section?}', [App\Http\Controllers\ExecutiveMonitoringController::class, 'perkuliahan'])->name('executive.pbm.index');
         Route::get('/eksekutif/alumni-kepuasan/{section?}', [App\Http\Controllers\ExecutiveMonitoringController::class, 'alumniKepuasan'])->name('executive.alumni.index');
 

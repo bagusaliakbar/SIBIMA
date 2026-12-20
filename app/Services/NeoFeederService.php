@@ -1498,4 +1498,108 @@ class NeoFeederService
 
         return [$krsCourses, $khsCourses];
     }
+
+    /**
+     * Tarik rekap kelas kuliah & realisasi tatap muka dosen (GetListAktivitasAjarDosen)
+     * dari Neo Feeder PDDIKTI untuk keperluan audit perbandingan Feeder vs LMS.
+     */
+    public function syncTeachingRealizationsForPeriod(NeoFeederSetting $setting, \App\Models\AcademicPeriod $period): array
+    {
+        if (! $setting->hasCredentials()) {
+            throw new RuntimeException('Kredensial Web Service Neo Feeder belum dikonfigurasi.');
+        }
+
+        $periodCode = trim((string) ($period->code ?? ''));
+        if ($periodCode === '') {
+            throw new RuntimeException('Kode semester pada periode akademik belum diisi.');
+        }
+
+        @set_time_limit(180);
+        $token = $this->getToken($setting);
+
+        $prodiIds = array_values(array_filter(array_map('trim', (array) ($setting->prodi_ids ?? []))));
+        $filterParts = ["id_semester = '{$periodCode}'"];
+        if (! empty($prodiIds)) {
+            $quoted = implode(',', array_map(fn ($id) => "'" . addslashes($id) . "'", $prodiIds));
+            $filterParts[] = "id_prodi IN ({$quoted})";
+        }
+        $filterSql = implode(' AND ', $filterParts);
+
+        $classes = $this->fetchPaginated($setting, $token, 'GetListKelasKuliah', $filterSql);
+        $teachingRows = $this->fetchPaginated($setting, $token, 'GetListAktivitasAjarDosen', $filterSql);
+
+        // Group dosen ajar by id_kelas_kuliah (take max realisasi & join lecturer names)
+        $teachingByClass = [];
+        foreach ($teachingRows as $t) {
+            $idKelas = trim((string) ($t['id_kelas_kuliah'] ?? ''));
+            if ($idKelas === '') {
+                continue;
+            }
+            $rencana = (int) ($t['rencana_minggu_pertemuan'] ?? 0);
+            $realisasi = (int) ($t['realisasi_minggu_pertemuan'] ?? 0);
+            $namaDosen = trim((string) ($t['nama_dosen'] ?? ''));
+            $nidn = trim((string) ($t['nidn'] ?? ''));
+
+            if (! isset($teachingByClass[$idKelas])) {
+                $teachingByClass[$idKelas] = [
+                    'rencana' => $rencana,
+                    'realisasi' => $realisasi,
+                    'dosen' => [],
+                    'nidn' => $nidn,
+                ];
+            } else {
+                $teachingByClass[$idKelas]['rencana'] = max($teachingByClass[$idKelas]['rencana'], $rencana);
+                $teachingByClass[$idKelas]['realisasi'] = max($teachingByClass[$idKelas]['realisasi'], $realisasi);
+                if ($teachingByClass[$idKelas]['nidn'] === '' && $nidn !== '') {
+                    $teachingByClass[$idKelas]['nidn'] = $nidn;
+                }
+            }
+
+            if ($namaDosen !== '' && ! in_array($namaDosen, $teachingByClass[$idKelas]['dosen'], true)) {
+                $teachingByClass[$idKelas]['dosen'][] = $namaDosen;
+            }
+        }
+
+        $now = now();
+        $synced = 0;
+
+        foreach ($classes as $cls) {
+            $idKelas = trim((string) ($cls['id_kelas_kuliah'] ?? ''));
+            if ($idKelas === '') {
+                continue;
+            }
+            $tInfo = $teachingByClass[$idKelas] ?? null;
+            $rencana = ($tInfo && $tInfo['rencana'] > 0) ? $tInfo['rencana'] : 16;
+            $realisasi = $tInfo ? $tInfo['realisasi'] : 0;
+
+            \App\Models\FeederCourseRealization::updateOrCreate(
+                [
+                    'semester_code' => $periodCode,
+                    'id_kelas_kuliah' => $idKelas,
+                ],
+                [
+                    'academic_period_id' => $period->id,
+                    'id_prodi' => trim((string) ($cls['id_prodi'] ?? '')) ?: null,
+                    'kode_mata_kuliah' => trim((string) ($cls['kode_mata_kuliah'] ?? '')) ?: null,
+                    'nama_mata_kuliah' => trim((string) ($cls['nama_mata_kuliah'] ?? '-')),
+                    'nama_kelas_kuliah' => trim((string) ($cls['nama_kelas_kuliah'] ?? '')) ?: null,
+                    'sks_mk' => isset($cls['sks']) ? (float) $cls['sks'] : (isset($cls['sks_mk']) ? (float) $cls['sks_mk'] : null),
+                    'nidn' => $tInfo['nidn'] ?? null,
+                    'nama_dosen' => ! empty($tInfo['dosen']) ? implode(', ', $tInfo['dosen']) : (trim((string) ($cls['nama_dosen'] ?? '')) ?: null),
+                    'rencana_minggu_pertemuan' => $rencana,
+                    'realisasi_minggu_pertemuan' => $realisasi,
+                    'synced_at' => $now,
+                ]
+            );
+            $synced++;
+        }
+
+        return [
+            'semester_code' => $periodCode,
+            'classes_found' => count($classes),
+            'teaching_rows_found' => count($teachingRows),
+            'synced' => $synced,
+            'synced_at' => $now->toIso8601String(),
+        ];
+    }
 }
