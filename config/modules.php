@@ -50,7 +50,7 @@ return [
             'badge' => 'Aktif v1.0',
             'accent' => 'indigo',
             'is_available' => true,
-            'roles' => ['mahasiswa', 'dosen', 'kaprodi', 'admin'],
+            'roles' => ['mahasiswa', 'kaprodi', 'admin'],
         ],
         'tracer_study' => [
             'key' => 'tracer_study',
