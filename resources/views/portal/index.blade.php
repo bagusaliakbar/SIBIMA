@@ -327,21 +327,14 @@
                             title="{{ $mod['description'] }}"
                             class="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 {{ $accentClasses['hover'] }} hover:shadow-md hover:-translate-y-0.5 rounded-2xl p-7 sm:p-8 min-h-[250px] text-center shadow-sm transition-all flex flex-col items-center gap-4"
                         >
-                            <div class="w-16 h-16 rounded-2xl border {{ $accentClasses['icon_bg'] }} flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                                @if($mod['key'] === 'perwalian')
-                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-                                @elseif($mod['key'] === 'mbkm')
-                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
-                                @elseif($mod['key'] === 'alumni')
-                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
-                                @elseif($mod['key'] === 'tracer_study')
-                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>
-                                @elseif($mod['key'] === 'executive')
-                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" /></svg>
-                                @elseif($mod['key'] === 'sistem')
-                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                            <div class="w-20 h-20 rounded-2xl bg-white p-1.5 shadow-sm ring-1 ring-slate-200/70 dark:ring-slate-700/80 flex items-center justify-center shrink-0 overflow-hidden group-hover:scale-105 transition-transform">
+                                @if(in_array($mod['key'], ['perwalian', 'mbkm', 'skripsi', 'alumni', 'tracer_study', 'executive', 'sistem'], true))
+                                    <img src="{{ asset('images/portal-icons/' . $mod['key'] . '.jpg') }}"
+                                         alt="{{ $mod['name'] }}"
+                                         loading="lazy"
+                                         class="w-full h-full object-contain rounded-xl">
                                 @else
-                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M12 14l9-5-9-5-9 5 9 5z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" /></svg>
+                                    <svg class="w-8 h-8 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M12 14l9-5-9-5-9 5 9 5z" /></svg>
                                 @endif
                             </div>
 
@@ -372,25 +365,28 @@
                             @click="lockedTitle = @js($mod['lock_title'] ?? 'Anda Belum Berstatus Alumni'); lockedMessage = @js($mod['lock_message'] ?? 'Modul Pengelolaan Alumni hanya aktif bagi mahasiswa yang sudah lulus.'); lockedModalOpen = true"
                             class="group bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 hover:border-amber-300 dark:hover:border-amber-700 hover:shadow-md rounded-2xl p-7 sm:p-8 min-h-[250px] text-center shadow-sm transition-all flex flex-col items-center gap-4 cursor-pointer"
                         >
-                            <div class="w-16 h-16 rounded-2xl border {{ $accentClasses['icon_bg'] }} opacity-80 flex items-center justify-center shrink-0">
-                                @if($mod['key'] === 'tracer_study')
-                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>
+                            <div class="w-20 h-20 rounded-2xl bg-white p-1.5 shadow-sm ring-1 ring-slate-200/70 dark:ring-slate-700/80 opacity-85 flex items-center justify-center shrink-0 overflow-hidden">
+                                @if(in_array($mod['key'], ['perwalian', 'mbkm', 'skripsi', 'alumni', 'tracer_study', 'executive', 'sistem'], true))
+                                    <img src="{{ asset('images/portal-icons/' . $mod['key'] . '.jpg') }}"
+                                         alt="{{ $mod['name'] }}"
+                                         loading="lazy"
+                                         class="w-full h-full object-contain rounded-xl grayscale-[35%]">
                                 @else
-                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
+                                    <svg class="w-8 h-8 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5" /></svg>
                                 @endif
                             </div>
 
-                            <div class="space-y-1">
-                                <h2 class="text-sm font-bold text-slate-700 dark:text-slate-200 leading-snug group-hover:text-amber-700 dark:group-hover:text-amber-300 transition-colors">
+                            <div class="space-y-1.5">
+                                <h2 class="text-base font-bold text-slate-700 dark:text-slate-200 leading-snug group-hover:text-amber-700 dark:group-hover:text-amber-300 transition-colors">
                                     {{ $mod['name'] }}
                                 </h2>
-                                <p class="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2">
+                                <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">
                                     {{ $mod['tagline'] }}
                                 </p>
                             </div>
 
-                            <span class="mt-auto inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">
-                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+                            <span class="mt-auto inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
                                 <span>Khusus Lulusan</span>
                             </span>
                         </button>
@@ -400,14 +396,21 @@
                             aria-disabled="true"
                             class="bg-white/75 dark:bg-slate-900/75 border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl p-7 sm:p-8 min-h-[250px] text-center opacity-75 cursor-not-allowed select-none flex flex-col items-center gap-4"
                         >
-                            <div class="w-16 h-16 rounded-2xl border {{ $accentClasses['icon_bg'] }} opacity-75 flex items-center justify-center shrink-0">
-                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+                            <div class="w-20 h-20 rounded-2xl bg-white p-1.5 shadow-sm ring-1 ring-slate-200/70 dark:ring-slate-700/80 opacity-65 flex items-center justify-center shrink-0 overflow-hidden">
+                                @if(in_array($mod['key'], ['perwalian', 'mbkm', 'skripsi', 'alumni', 'tracer_study', 'executive', 'sistem'], true))
+                                    <img src="{{ asset('images/portal-icons/' . $mod['key'] . '.jpg') }}"
+                                         alt="{{ $mod['name'] }}"
+                                         loading="lazy"
+                                         class="w-full h-full object-contain rounded-xl grayscale">
+                                @else
+                                    <svg class="w-8 h-8 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+                                @endif
                             </div>
-                            <div class="space-y-1">
-                                <h2 class="text-sm font-bold text-slate-700 dark:text-slate-200 leading-snug">{{ $mod['name'] }}</h2>
-                                <p class="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2">{{ $mod['tagline'] }}</p>
+                            <div class="space-y-1.5">
+                                <h2 class="text-base font-bold text-slate-700 dark:text-slate-200 leading-snug">{{ $mod['name'] }}</h2>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">{{ $mod['tagline'] }}</p>
                             </div>
-                            <span class="mt-auto px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">
+                            <span class="mt-auto px-3 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">
                                 Coming Soon
                             </span>
                         </div>
