@@ -243,7 +243,7 @@
                     return !q || text.toLowerCase().includes(q);
                 }
             }"
-            class="max-w-5xl mx-auto space-y-7 pt-2"
+            class="max-w-7xl mx-auto space-y-8 pt-3"
         >
             {{-- Centered Welcome & Search --}}
             <section class="text-center space-y-3">
@@ -259,16 +259,16 @@
                     @endif
                 </div>
 
-                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+                <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
                     Pilih Modul Kerja Anda
                 </h1>
-                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-xl mx-auto">
+                <p class="text-sm sm:text-base text-slate-500 dark:text-slate-400 max-w-2xl mx-auto">
                     Selamat datang, <span class="font-semibold text-slate-700 dark:text-slate-200">{{ $user->name }}</span>. Pilih layanan akademik yang ingin Anda akses hari ini.
                 </p>
 
-                <div class="max-w-md mx-auto pt-1 flex flex-col gap-2.5">
+                <div class="max-w-lg mx-auto pt-2">
                     <div class="relative">
-                        <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <svg class="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
                         </svg>
                         <input
@@ -276,27 +276,14 @@
                             x-model="portalSearch"
                             placeholder="Cari modul (mis. Tugas Akhir, MBKM, LMS)..."
                             aria-label="Cari modul portal"
-                            class="w-full h-11 pl-10 pr-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all"
+                            class="w-full h-12 pl-12 pr-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all"
                         />
                     </div>
-
-                    @if($lastModule)
-                        <div class="flex justify-center">
-                            <a
-                                href="{{ route('portal.switch', $lastModule['key']) }}"
-                                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 dark:bg-orange-950/40 dark:hover:bg-orange-950/60 dark:text-orange-300 dark:border-orange-800/60 transition-colors"
-                            >
-                                <span>Lanjutkan terakhir:</span>
-                                <span class="font-bold">{{ $lastModule['short_name'] ?? $lastModule['name'] }}</span>
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
-                            </a>
-                        </div>
-                    @endif
                 </div>
             </section>
 
             {{-- Compact App Launcher Grid --}}
-            <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                 @foreach($modules as $mod)
                     @php
                         $isAvailable = (bool) ($mod['is_available'] ?? false);
@@ -338,9 +325,9 @@
                             href="{{ $mod['switch_url'] }}"
                             x-show="match(@js($searchBlob))"
                             title="{{ $mod['description'] }}"
-                            class="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 {{ $accentClasses['hover'] }} hover:shadow-md hover:-translate-y-0.5 rounded-2xl p-6 text-center shadow-sm transition-all flex flex-col items-center gap-3.5"
+                            class="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 {{ $accentClasses['hover'] }} hover:shadow-md hover:-translate-y-0.5 rounded-2xl p-7 sm:p-8 min-h-[250px] text-center shadow-sm transition-all flex flex-col items-center gap-4"
                         >
-                            <div class="w-14 h-14 rounded-2xl border {{ $accentClasses['icon_bg'] }} flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                            <div class="w-16 h-16 rounded-2xl border {{ $accentClasses['icon_bg'] }} flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                                 @if($mod['key'] === 'perwalian')
                                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
                                 @elseif($mod['key'] === 'mbkm')
@@ -358,23 +345,23 @@
                                 @endif
                             </div>
 
-                            <div class="space-y-1">
-                                <h2 class="text-sm font-bold text-slate-900 dark:text-white leading-snug group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors">
+                            <div class="space-y-1.5">
+                                <h2 class="text-base font-bold text-slate-900 dark:text-white leading-snug group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors">
                                     {{ $mod['name'] }}
                                 </h2>
-                                <p class="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2">
+                                <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">
                                     {{ $mod['tagline'] }}
                                 </p>
                             </div>
 
                             @if($mod['is_last'])
-                                <span class="mt-auto inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">
+                                <span class="mt-auto inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">
                                     Terakhir Dibuka
                                 </span>
                             @else
-                                <span class="mt-auto inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 dark:text-slate-500 group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors">
+                                <span class="mt-auto inline-flex items-center gap-1 text-xs font-semibold text-slate-400 dark:text-slate-500 group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors">
                                     <span>Buka Modul</span>
-                                    <svg class="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+                                    <svg class="w-4 h-4 group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
                                 </span>
                             @endif
                         </a>
@@ -383,9 +370,9 @@
                             type="button"
                             x-show="match(@js($searchBlob))"
                             @click="lockedTitle = @js($mod['lock_title'] ?? 'Anda Belum Berstatus Alumni'); lockedMessage = @js($mod['lock_message'] ?? 'Modul Pengelolaan Alumni hanya aktif bagi mahasiswa yang sudah lulus.'); lockedModalOpen = true"
-                            class="group bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 hover:border-amber-300 dark:hover:border-amber-700 hover:shadow-md rounded-2xl p-6 text-center shadow-sm transition-all flex flex-col items-center gap-3.5 cursor-pointer"
+                            class="group bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 hover:border-amber-300 dark:hover:border-amber-700 hover:shadow-md rounded-2xl p-7 sm:p-8 min-h-[250px] text-center shadow-sm transition-all flex flex-col items-center gap-4 cursor-pointer"
                         >
-                            <div class="w-14 h-14 rounded-2xl border {{ $accentClasses['icon_bg'] }} opacity-80 flex items-center justify-center shrink-0">
+                            <div class="w-16 h-16 rounded-2xl border {{ $accentClasses['icon_bg'] }} opacity-80 flex items-center justify-center shrink-0">
                                 @if($mod['key'] === 'tracer_study')
                                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>
                                 @else
@@ -411,9 +398,9 @@
                         <div
                             x-show="match(@js($searchBlob))"
                             aria-disabled="true"
-                            class="bg-white/75 dark:bg-slate-900/75 border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl p-6 text-center opacity-75 cursor-not-allowed select-none flex flex-col items-center gap-3.5"
+                            class="bg-white/75 dark:bg-slate-900/75 border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl p-7 sm:p-8 min-h-[250px] text-center opacity-75 cursor-not-allowed select-none flex flex-col items-center gap-4"
                         >
-                            <div class="w-14 h-14 rounded-2xl border {{ $accentClasses['icon_bg'] }} opacity-75 flex items-center justify-center shrink-0">
+                            <div class="w-16 h-16 rounded-2xl border {{ $accentClasses['icon_bg'] }} opacity-75 flex items-center justify-center shrink-0">
                                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
                             </div>
                             <div class="space-y-1">
@@ -430,7 +417,7 @@
         </div>
 
         {{-- Bottom Utility Strips aligned with launcher --}}
-        <div class="max-w-5xl mx-auto space-y-3">
+        <div class="max-w-7xl mx-auto space-y-3">
         {{-- Compact Birthday Strip (Sample 1) --}}
         <x-birthday-strip :birthdays="$todayBirthdays ?? collect()" :wishedUserIds="$wishedUserIds ?? []" />
 
