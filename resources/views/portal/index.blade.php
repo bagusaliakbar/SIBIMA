@@ -233,13 +233,24 @@
             </div>
         @endif
 
-        {{-- Greeting & Active Period Header --}}
-        <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-7 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-            <div class="space-y-1.5">
-                <div class="flex flex-wrap items-center gap-2">
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold {{ $activePeriod ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : 'bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60' }}">
+        {{-- Modern App Launcher (Sample 3) --}}
+        <div
+            x-data="{
+                portalSearch: '',
+                totalModules: {{ count($modules) }},
+                match(text) {
+                    const q = this.portalSearch.trim().toLowerCase();
+                    return !q || text.toLowerCase().includes(q);
+                }
+            }"
+            class="max-w-5xl mx-auto space-y-7 pt-2"
+        >
+            {{-- Centered Welcome & Search --}}
+            <section class="text-center space-y-3">
+                <div class="flex flex-wrap items-center justify-center gap-2">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold {{ $activePeriod ? 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-2xs' : 'bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60' }}">
                         <span class="w-1.5 h-1.5 rounded-full {{ $activePeriod ? 'bg-emerald-500' : 'bg-amber-500' }}"></span>
-                        {{ $activePeriod ? 'Periode Aktif: ' . $activePeriod->name : 'Periode Akademik Belum Diaktifkan' }}
+                        {{ $activePeriod ? 'SIBIMA · ' . $activePeriod->name : 'Periode Akademik Belum Diaktifkan' }}
                     </span>
                     @if(in_array($user->role, ['admin', 'kaprodi'], true))
                         <a href="{{ route('admin.academic-periods.index') }}" class="text-xs font-semibold text-orange-600 dark:text-orange-400 hover:underline">
@@ -247,219 +258,179 @@
                         </a>
                     @endif
                 </div>
-                <h1 class="text-xl sm:text-2xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">
-                    Selamat datang, {{ $user->name }}
+
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+                    Pilih Modul Kerja Anda
                 </h1>
-                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-                    Pilih layanan bimbingan akademik yang ingin Anda akses. Anda dapat berpindah modul kapan saja dari menu atas.
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-xl mx-auto">
+                    Selamat datang, <span class="font-semibold text-slate-700 dark:text-slate-200">{{ $user->name }}</span>. Pilih layanan akademik yang ingin Anda akses hari ini.
                 </p>
-            </div>
 
-            @if($lastModule)
-                <div class="p-4 rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
-                    <div>
-                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Modul Terakhir Dibuka</p>
-                        <p class="text-sm font-bold text-slate-800 dark:text-slate-100 mt-0.5">{{ $lastModule['name'] }}</p>
+                <div class="max-w-md mx-auto pt-1 flex flex-col gap-2.5">
+                    <div class="relative">
+                        <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+                        </svg>
+                        <input
+                            type="search"
+                            x-model="portalSearch"
+                            placeholder="Cari modul (mis. Tugas Akhir, MBKM, LMS)..."
+                            aria-label="Cari modul portal"
+                            class="w-full h-11 pl-10 pr-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all"
+                        />
                     </div>
-                    <a
-                        href="{{ route('portal.switch', $lastModule['key']) }}"
-                        class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
-                    >
-                        <span>Lanjutkan</span>
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
-                    </a>
+
+                    @if($lastModule)
+                        <div class="flex justify-center">
+                            <a
+                                href="{{ route('portal.switch', $lastModule['key']) }}"
+                                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 dark:bg-orange-950/40 dark:hover:bg-orange-950/60 dark:text-orange-300 dark:border-orange-800/60 transition-colors"
+                            >
+                                <span>Lanjutkan terakhir:</span>
+                                <span class="font-bold">{{ $lastModule['short_name'] ?? $lastModule['name'] }}</span>
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
+                            </a>
+                        </div>
+                    @endif
                 </div>
-            @endif
-        </section>
+            </section>
 
-        {{-- Module Cards Grid --}}
-        <section class="grid grid-cols-1 md:grid-cols-3 gap-5">
-            @foreach($modules as $mod)
-                @php
-                    $isAvailable = (bool) ($mod['is_available'] ?? false);
-                    $accentClasses = match ($mod['accent']) {
-                        'blue' => [
-                            'icon_bg' => 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60',
-                            'badge' => 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60',
-                            'hover' => 'hover:border-blue-300 dark:hover:border-blue-700',
-                        ],
-                        'emerald' => [
-                            'icon_bg' => 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
-                            'badge' => 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
-                            'hover' => 'hover:border-emerald-300 dark:hover:border-emerald-700',
-                        ],
-                        'indigo' => [
-                            'icon_bg' => 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800/60',
-                            'badge' => 'bg-indigo-50 text-indigo-800 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800/60',
-                            'hover' => 'hover:border-indigo-300 dark:hover:border-indigo-700',
-                        ],
-                        'amber' => [
-                            'icon_bg' => 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
-                            'badge' => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
-                            'hover' => 'hover:border-amber-300 dark:hover:border-amber-700',
-                        ],
-                        'rose' => [
-                            'icon_bg' => 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60',
-                            'badge' => 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60',
-                            'hover' => 'hover:border-rose-300 dark:hover:border-rose-700',
-                        ],
-                        'slate' => [
-                            'icon_bg' => 'bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700',
-                            'badge' => 'bg-slate-100 text-slate-800 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
-                            'hover' => 'hover:border-slate-400 dark:hover:border-slate-600',
-                        ],
-                        default => [
-                            'icon_bg' => 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800/60',
-                            'badge' => 'bg-orange-50 text-orange-800 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800/60',
-                            'hover' => 'hover:border-orange-300 dark:hover:border-orange-700',
-                        ],
-                    };
-                @endphp
+            {{-- Compact App Launcher Grid --}}
+            <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                @foreach($modules as $mod)
+                    @php
+                        $isAvailable = (bool) ($mod['is_available'] ?? false);
+                        $searchBlob = $mod['name'] . ' ' . ($mod['short_name'] ?? '') . ' ' . ($mod['tagline'] ?? '') . ' ' . ($mod['description'] ?? '');
+                        $accentClasses = match ($mod['accent']) {
+                            'blue' => [
+                                'icon_bg' => 'bg-blue-50 text-blue-600 border-blue-200/80 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800/60',
+                                'hover' => 'hover:border-blue-300 dark:hover:border-blue-600',
+                            ],
+                            'emerald' => [
+                                'icon_bg' => 'bg-emerald-50 text-emerald-600 border-emerald-200/80 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/60',
+                                'hover' => 'hover:border-emerald-300 dark:hover:border-emerald-600',
+                            ],
+                            'indigo' => [
+                                'icon_bg' => 'bg-indigo-50 text-indigo-600 border-indigo-200/80 dark:bg-indigo-950/50 dark:text-indigo-300 dark:border-indigo-800/60',
+                                'hover' => 'hover:border-indigo-300 dark:hover:border-indigo-600',
+                            ],
+                            'amber' => [
+                                'icon_bg' => 'bg-amber-50 text-amber-600 border-amber-200/80 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/60',
+                                'hover' => 'hover:border-amber-300 dark:hover:border-amber-600',
+                            ],
+                            'rose' => [
+                                'icon_bg' => 'bg-rose-50 text-rose-600 border-rose-200/80 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800/60',
+                                'hover' => 'hover:border-rose-300 dark:hover:border-rose-600',
+                            ],
+                            'slate' => [
+                                'icon_bg' => 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700',
+                                'hover' => 'hover:border-slate-400 dark:hover:border-slate-500',
+                            ],
+                            default => [
+                                'icon_bg' => 'bg-orange-50 text-orange-600 border-orange-200/80 dark:bg-orange-950/50 dark:text-orange-300 dark:border-orange-800/60',
+                                'hover' => 'hover:border-orange-300 dark:hover:border-orange-500',
+                            ],
+                        };
+                    @endphp
 
-                @if($isAvailable && !($mod['is_locked'] ?? false))
-                <a
-                    href="{{ $mod['switch_url'] }}"
-                    class="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 {{ $accentClasses['hover'] }} rounded-2xl p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-6"
-                >
-                    <div class="space-y-4">
-                        <div class="flex items-start justify-between gap-3">
-                            <div class="w-12 h-12 rounded-2xl border {{ $accentClasses['icon_bg'] }} flex items-center justify-center shrink-0">
+                    @if($isAvailable && !($mod['is_locked'] ?? false))
+                        <a
+                            href="{{ $mod['switch_url'] }}"
+                            x-show="match(@js($searchBlob))"
+                            title="{{ $mod['description'] }}"
+                            class="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 {{ $accentClasses['hover'] }} hover:shadow-md hover:-translate-y-0.5 rounded-2xl p-6 text-center shadow-sm transition-all flex flex-col items-center gap-3.5"
+                        >
+                            <div class="w-14 h-14 rounded-2xl border {{ $accentClasses['icon_bg'] }} flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                                 @if($mod['key'] === 'perwalian')
-                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
                                 @elseif($mod['key'] === 'mbkm')
-                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
                                 @elseif($mod['key'] === 'alumni')
-                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
                                 @elseif($mod['key'] === 'tracer_study')
-                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>
                                 @elseif($mod['key'] === 'executive')
-                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" /></svg>
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" /></svg>
                                 @elseif($mod['key'] === 'sistem')
-                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
                                 @else
-                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" /></svg>
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M12 14l9-5-9-5-9 5 9 5z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" /></svg>
                                 @endif
+                            </div>
+
+                            <div class="space-y-1">
+                                <h2 class="text-sm font-bold text-slate-900 dark:text-white leading-snug group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors">
+                                    {{ $mod['name'] }}
+                                </h2>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2">
+                                    {{ $mod['tagline'] }}
+                                </p>
                             </div>
 
                             @if($mod['is_last'])
-                                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">
-                                    Terakhir
+                                <span class="mt-auto inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">
+                                    Terakhir Dibuka
+                                </span>
+                            @else
+                                <span class="mt-auto inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 dark:text-slate-500 group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors">
+                                    <span>Buka Modul</span>
+                                    <svg class="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
                                 </span>
                             @endif
-                        </div>
-
-                        <div>
-                            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">{{ $mod['tagline'] }}</p>
-                            <h2 class="text-lg font-bold text-slate-800 dark:text-slate-100 mt-1 group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors">
-                                {{ $mod['name'] }}
-                            </h2>
-                            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed mt-2">
-                                {{ $mod['description'] }}
-                            </p>
-                        </div>
-                    </div>
-
-                    <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
-                        <span class="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">{{ $mod['status_text'] }}</span>
-                        <span class="inline-flex items-center gap-1 text-xs font-bold text-orange-600 dark:text-orange-400 shrink-0 group-hover:translate-x-0.5 transition-transform">
-                            <span>Masuk</span>
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
-                        </span>
-                    </div>
-                </a>
-                @elseif($isAvailable && ($mod['is_locked'] ?? false))
-                <button
-                    type="button"
-                    @click="lockedTitle = @js($mod['lock_title'] ?? 'Anda Belum Berstatus Alumni'); lockedMessage = @js($mod['lock_message'] ?? 'Modul Pengelolaan Alumni hanya aktif bagi mahasiswa yang sudah lulus.'); lockedModalOpen = true"
-                    class="text-left group bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 hover:border-amber-300 dark:hover:border-amber-700 rounded-2xl p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-6 cursor-pointer"
-                >
-                    <div class="space-y-4 w-full">
-                        <div class="flex items-start justify-between gap-3">
-                            <div class="w-12 h-12 rounded-2xl border {{ $accentClasses['icon_bg'] }} opacity-80 flex items-center justify-center shrink-0">
+                        </a>
+                    @elseif($isAvailable && ($mod['is_locked'] ?? false))
+                        <button
+                            type="button"
+                            x-show="match(@js($searchBlob))"
+                            @click="lockedTitle = @js($mod['lock_title'] ?? 'Anda Belum Berstatus Alumni'); lockedMessage = @js($mod['lock_message'] ?? 'Modul Pengelolaan Alumni hanya aktif bagi mahasiswa yang sudah lulus.'); lockedModalOpen = true"
+                            class="group bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 hover:border-amber-300 dark:hover:border-amber-700 hover:shadow-md rounded-2xl p-6 text-center shadow-sm transition-all flex flex-col items-center gap-3.5 cursor-pointer"
+                        >
+                            <div class="w-14 h-14 rounded-2xl border {{ $accentClasses['icon_bg'] }} opacity-80 flex items-center justify-center shrink-0">
                                 @if($mod['key'] === 'tracer_study')
-                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>
                                 @else
-                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
                                 @endif
                             </div>
 
-                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">
-                                Khusus Lulusan
+                            <div class="space-y-1">
+                                <h2 class="text-sm font-bold text-slate-700 dark:text-slate-200 leading-snug group-hover:text-amber-700 dark:group-hover:text-amber-300 transition-colors">
+                                    {{ $mod['name'] }}
+                                </h2>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2">
+                                    {{ $mod['tagline'] }}
+                                </p>
+                            </div>
+
+                            <span class="mt-auto inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+                                <span>Khusus Lulusan</span>
                             </span>
-                        </div>
-
-                        <div>
-                            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">{{ $mod['tagline'] }}</p>
-                            <h2 class="text-lg font-bold text-slate-700 dark:text-slate-200 mt-1 group-hover:text-amber-700 dark:group-hover:text-amber-300 transition-colors">
-                                {{ $mod['name'] }}
-                            </h2>
-                            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed mt-2">
-                                {{ $mod['description'] }}
-                            </p>
-                        </div>
-                    </div>
-
-                    <div class="w-full pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
-                        <span class="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">{{ $mod['status_text'] }}</span>
-                        <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300 shrink-0">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
-                            <span>Terkunci</span>
-                        </span>
-                    </div>
-                </button>
-                @else
-                <div
-                    aria-disabled="true"
-                    class="bg-white/75 dark:bg-slate-900/75 border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs opacity-75 cursor-not-allowed select-none flex flex-col justify-between gap-6"
-                >
-                    <div class="space-y-4">
-                        <div class="flex items-start justify-between gap-3">
-                            <div class="w-12 h-12 rounded-2xl border {{ $accentClasses['icon_bg'] }} opacity-80 flex items-center justify-center shrink-0">
-                                @if($mod['key'] === 'perwalian')
-                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-                                @elseif($mod['key'] === 'mbkm')
-                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
-                                @elseif($mod['key'] === 'alumni')
-                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
-                                @elseif($mod['key'] === 'tracer_study')
-                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>
-                                @elseif($mod['key'] === 'executive')
-                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" /></svg>
-                                @elseif($mod['key'] === 'sistem')
-                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-                                @else
-                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" /></svg>
-                                @endif
+                        </button>
+                    @else
+                        <div
+                            x-show="match(@js($searchBlob))"
+                            aria-disabled="true"
+                            class="bg-white/75 dark:bg-slate-900/75 border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl p-6 text-center opacity-75 cursor-not-allowed select-none flex flex-col items-center gap-3.5"
+                        >
+                            <div class="w-14 h-14 rounded-2xl border {{ $accentClasses['icon_bg'] }} opacity-75 flex items-center justify-center shrink-0">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
                             </div>
-
-                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">
+                            <div class="space-y-1">
+                                <h2 class="text-sm font-bold text-slate-700 dark:text-slate-200 leading-snug">{{ $mod['name'] }}</h2>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2">{{ $mod['tagline'] }}</p>
+                            </div>
+                            <span class="mt-auto px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">
                                 Coming Soon
                             </span>
                         </div>
+                    @endif
+                @endforeach
+            </section>
+        </div>
 
-                        <div>
-                            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">{{ $mod['tagline'] }}</p>
-                            <h2 class="text-lg font-bold text-slate-700 dark:text-slate-200 mt-1">
-                                {{ $mod['name'] }}
-                            </h2>
-                            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed mt-2">
-                                {{ $mod['description'] }}
-                            </p>
-                        </div>
-                    </div>
-
-                    <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
-                        <span class="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">{{ $mod['status_text'] }}</span>
-                        <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 dark:text-slate-500 shrink-0">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
-                            <span>Segera Hadir</span>
-                        </span>
-                    </div>
-                </div>
-                @endif
-            @endforeach
-        </section>
-
+        {{-- Bottom Utility Strips aligned with launcher --}}
+        <div class="max-w-5xl mx-auto space-y-3">
         {{-- Compact Birthday Strip (Sample 1) --}}
         <x-birthday-strip :birthdays="$todayBirthdays ?? collect()" :wishedUserIds="$wishedUserIds ?? []" />
 
@@ -522,6 +493,7 @@
                 </div>
             @endif
         @endif
+        </div>
 
         {{-- Modal Informasi Modul Khusus Lulusan / Alumni --}}
         <div
