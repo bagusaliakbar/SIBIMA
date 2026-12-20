@@ -107,30 +107,34 @@
 
             <div class="px-5 py-3.5 sm:px-6 border-t border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 space-y-3">
                 <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                    <form method="GET" action="{{ route('executive.pbm.index', $section) }}" class="flex flex-wrap items-center gap-2.5">
-                        <select name="period_id" onchange="this.form.submit()" class="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
-                            @foreach($periods as $p)
-                                <option value="{{ $p->id }}" @selected((int) ($filters['period_id'] ?? 0) === (int) $p->id)>{{ $p->name }}</option>
-                            @endforeach
-                        </select>
-                    </form>
+                    <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5">
+                        <form method="GET" action="{{ route('executive.pbm.index', $section) }}" class="shrink-0">
+                            <select name="period_id" onchange="this.form.submit()"
+                                    style="padding-left: 0.875rem !important; padding-right: 2.25rem !important;"
+                                    class="w-full sm:w-auto h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-800 dark:text-slate-100 cursor-pointer">
+                                @foreach($periods as $p)
+                                    <option value="{{ $p->id }}" @selected((int) ($filters['period_id'] ?? 0) === (int) $p->id)>{{ $p->name }}</option>
+                                @endforeach
+                            </select>
+                        </form>
 
-                    <div class="flex flex-wrap items-center gap-2">
                         <select x-model="categoryId"
-                                class="h-10 min-w-[220px] max-w-xs pl-3 pr-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-800 dark:text-slate-100 cursor-pointer">
-                            <option value="" x-text="categoriesLoading ? 'Memuat kategori LMS...' : 'Pilih Kategori / Prodi LMS'"></option>
+                                style="padding-left: 0.875rem !important; padding-right: 2.25rem !important;"
+                                class="h-10 sm:min-w-[260px] sm:max-w-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-800 dark:text-slate-100 cursor-pointer">
+                            <option value="" x-text="categoriesLoading ? 'Memuat kategori Fasilkom & SI...' : 'Pilih Kategori / Prodi LMS'"></option>
                             <template x-for="cat in categories" :key="cat.id">
                                 <option :value="String(cat.id)" x-text="cat.name + ' (ID #' + cat.id + ')'"></option>
                             </template>
                         </select>
-                        <button type="button"
-                                @click="runAuditSync()"
-                                :disabled="syncing || !categoryId || !periodId"
-                                class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-2 cursor-pointer transition-colors">
-                            <svg class="w-4 h-4" :class="syncing ? 'animate-spin' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
-                            <span x-text="syncing ? 'Mengaudit Kelas LMS...' : 'Tarik Audit Kelas LMS'"></span>
-                        </button>
                     </div>
+
+                    <button type="button"
+                            @click="runAuditSync()"
+                            :disabled="syncing || !categoryId || !periodId"
+                            class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold shadow-sm inline-flex items-center justify-center gap-2 cursor-pointer transition-colors shrink-0 whitespace-nowrap">
+                        <svg class="w-4 h-4 shrink-0" :class="syncing ? 'animate-spin' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                        <span x-text="syncing ? 'Mengaudit Kelas LMS...' : 'Tarik Audit Kelas LMS'"></span>
+                    </button>
                 </div>
 
                 <template x-if="syncSuccess">
@@ -140,11 +144,21 @@
                     <div class="rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 px-3.5 py-2 text-xs text-rose-800 dark:text-rose-200" x-text="syncError"></div>
                 </template>
 
-                <div class="flex flex-wrap items-center gap-1.5">
+                @php
+                    $tabLabels = [
+                        'audit-kelas' => 'Kelengkapan Kelas',
+                        'dosen' => 'Dosen Pengampu',
+                        'mahasiswa' => 'Mahasiswa LMS',
+                        'evaluasi' => 'Tugas & Kuis',
+                        'progres' => 'Rekap & Grafik AMI',
+                        'export' => 'Unduh Laporan',
+                    ];
+                @endphp
+                <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-200/70 dark:border-slate-700/70">
                     @foreach($sectionMeta as $key => $info)
                         <a href="{{ route('executive.pbm.index', array_merge(['section' => $key], request()->query())) }}"
-                           class="h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center transition-colors border {{ $section === $key ? 'bg-orange-600 text-white border-orange-600 shadow-sm' : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 dark:border-slate-700' }}">
-                            {{ str_replace(['Audit ', 'Keaktifan ', 'Monitoring ', 'Kepatuhan ', 'Export Laporan '], '', $info['title']) }}
+                           class="h-9 px-3.5 rounded-lg text-xs font-semibold inline-flex items-center transition-colors border whitespace-nowrap {{ $section === $key ? 'bg-orange-600 text-white border-orange-600 shadow-sm' : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 dark:border-slate-700' }}">
+                            {{ $tabLabels[$key] ?? $info['title'] }}
                         </a>
                     @endforeach
                 </div>
