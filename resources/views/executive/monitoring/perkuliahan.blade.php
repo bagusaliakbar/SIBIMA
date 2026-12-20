@@ -278,6 +278,183 @@
             </section>
 
         @elseif($section === 'progres' || $section === 'export')
+            @php
+                $scaleGroups = [
+                    4 => [
+                        'label' => 'Sangat Lengkap',
+                        'short' => 'Sangat Lengkap (4)',
+                        'range' => '>= 85%',
+                        'desc' => 'Indikator terpenuhi secara menyeluruh, rinci, dan melampaui standar.',
+                        'bar' => 'bg-emerald-500 dark:bg-emerald-400',
+                        'badge' => 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
+                        'dot' => 'bg-emerald-500',
+                        'items' => $audits->filter(fn ($a) => $a->completeness_score >= 85)->sortBy('fullname')->values(),
+                    ],
+                    3 => [
+                        'label' => 'Lengkap',
+                        'short' => 'Lengkap (3)',
+                        'range' => '70–84%',
+                        'desc' => 'Indikator terpenuhi sesuai standar.',
+                        'bar' => 'bg-amber-400 dark:bg-amber-400',
+                        'badge' => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
+                        'dot' => 'bg-amber-400',
+                        'items' => $audits->filter(fn ($a) => $a->completeness_score >= 70 && $a->completeness_score < 85)->sortBy('fullname')->values(),
+                    ],
+                    2 => [
+                        'label' => 'Cukup Lengkap',
+                        'short' => 'Cukup Lengkap (2)',
+                        'range' => '45–69%',
+                        'desc' => 'Indikator ada, tetapi masih terbatas / belum konsisten.',
+                        'bar' => 'bg-orange-500 dark:bg-orange-400',
+                        'badge' => 'bg-orange-50 text-orange-800 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800/60',
+                        'dot' => 'bg-orange-500',
+                        'items' => $audits->filter(fn ($a) => $a->completeness_score >= 45 && $a->completeness_score < 70)->sortBy('fullname')->values(),
+                    ],
+                    1 => [
+                        'label' => 'Kurang Lengkap',
+                        'short' => 'Kurang Lengkap (1)',
+                        'range' => '< 45%',
+                        'desc' => 'Indikator hampir tidak ada atau tidak terpenuhi.',
+                        'bar' => 'bg-rose-500 dark:bg-rose-400',
+                        'badge' => 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60',
+                        'dot' => 'bg-rose-500',
+                        'items' => $audits->filter(fn ($a) => $a->completeness_score < 45)->sortBy('fullname')->values(),
+                    ],
+                ];
+            @endphp
+
+            @if($section === 'progres')
+                {{-- Grouped Horizontal Bar Chart: Rekap Pembelajaran LMS (Skala 1-4) --}}
+                <section x-data="{ scaleFilter: 'all' }"
+                         class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+                    <div class="grid grid-cols-1 lg:grid-cols-12">
+                        {{-- Left Explanation Panel --}}
+                        <div class="lg:col-span-4 p-6 border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-5 bg-slate-50/50 dark:bg-slate-800/30">
+                            <div class="space-y-4">
+                                <div>
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60 mb-2">
+                                        Skala 1–4
+                                    </span>
+                                    <h2 class="text-xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight uppercase">
+                                        Rekap Pembelajaran LMS
+                                    </h2>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
+                                        Rekap berdasarkan pemantauan otomatis pada LMS Unsub. Nilai skala 1–4 diturunkan dari skor kelengkapan kelas:
+                                    </p>
+                                </div>
+
+                                <ul class="space-y-2.5 text-xs">
+                                    @foreach($scaleGroups as $score => $grp)
+                                        <li class="flex items-start gap-2.5">
+                                            <span class="w-2.5 h-2.5 rounded-full {{ $grp['dot'] }} shrink-0 mt-1"></span>
+                                            <div class="min-w-0">
+                                                <p class="font-bold text-slate-800 dark:text-slate-100">
+                                                    {{ $grp['label'] }} ({{ $score }})
+                                                    <span class="font-medium text-slate-500 dark:text-slate-400">&middot; {{ $grp['items']->count() }} MK</span>
+                                                </p>
+                                                <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">{{ $grp['desc'] }} ({{ $grp['range'] }})</p>
+                                            </div>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </div>
+
+                            <div class="pt-4 border-t border-slate-200/80 dark:border-slate-700/80">
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Indikator Audit</p>
+                                <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                                    Struktur pertemuan, Materi pembelajaran, Tugas/Kuis, Forum diskusi, Keaktifan dosen, dan Partisipasi mahasiswa.
+                                </p>
+                            </div>
+                        </div>
+
+                        {{-- Right Grouped Horizontal Bar Chart --}}
+                        <div class="lg:col-span-8 p-5 sm:p-6 space-y-4 min-w-0">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <button type="button" @click="scaleFilter = 'all'"
+                                            :class="scaleFilter === 'all' ? 'bg-orange-600 text-white border-orange-600' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'"
+                                            class="h-8 px-3 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer">
+                                        Semua ({{ $audits->count() }})
+                                    </button>
+                                    @foreach($scaleGroups as $score => $grp)
+                                        <button type="button" @click="scaleFilter = '{{ $score }}'"
+                                                :class="scaleFilter === '{{ $score }}' ? 'bg-orange-600 text-white border-orange-600' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'"
+                                                class="h-8 px-3 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer">
+                                            Skala {{ $score }} ({{ $grp['items']->count() }})
+                                        </button>
+                                    @endforeach
+                                </div>
+                            </div>
+
+                            @if($audits->isEmpty())
+                                <div class="py-12 text-center text-xs text-slate-500 dark:text-slate-400">
+                                    Belum ada data audit LMS pada periode ini. Silakan klik <strong>Tarik Audit Kelas LMS</strong> di atas.
+                                </div>
+                            @else
+                                <div class="overflow-x-auto">
+                                    <div class="min-w-[540px] border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+                                        @foreach($scaleGroups as $score => $grp)
+                                            @if($grp['items']->isNotEmpty())
+                                                <div x-show="scaleFilter === 'all' || scaleFilter === '{{ $score }}'"
+                                                     class="grid grid-cols-12 border-b border-slate-200 dark:border-slate-800 last:border-b-0">
+                                                    {{-- Vertical Group Header --}}
+                                                    <div class="col-span-2 bg-slate-50/80 dark:bg-slate-800/50 border-r border-slate-200 dark:border-slate-800 px-2 py-3 flex items-center justify-center">
+                                                        <span class="text-[11px] font-bold text-slate-700 dark:text-slate-200 text-center leading-tight">
+                                                            {{ $grp['label'] }}
+                                                            <span class="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5">({{ $grp['items']->count() }} MK)</span>
+                                                        </span>
+                                                    </div>
+
+                                                    {{-- Bars --}}
+                                                    <div class="col-span-10 divide-y divide-slate-100 dark:divide-slate-800/70">
+                                                        @foreach($grp['items'] as $a)
+                                                            <div class="grid grid-cols-12 items-center gap-2 px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
+                                                                 title="{{ $a->fullname }} — Skor {{ $a->completeness_score }}% ({{ $a->filled_section_count }}/{{ $a->section_count }} pert., {{ $a->resource_count }} materi, {{ $a->assignment_count }} tugas, {{ $a->quiz_count }} kuis)">
+                                                                <div class="col-span-5 text-right pr-2 min-w-0">
+                                                                    <p class="text-[11px] font-medium text-slate-700 dark:text-slate-200 truncate">{{ $a->fullname }}</p>
+                                                                </div>
+                                                                <div class="col-span-7 relative h-5 flex items-center">
+                                                                    {{-- Subtle vertical grid lines at 0, 1, 2, 3, 4 --}}
+                                                                    <div class="absolute inset-0 grid grid-cols-4 pointer-events-none">
+                                                                        <div class="border-l border-slate-200/80 dark:border-slate-700/70"></div>
+                                                                        <div class="border-l border-slate-200/80 dark:border-slate-700/70"></div>
+                                                                        <div class="border-l border-slate-200/80 dark:border-slate-700/70"></div>
+                                                                        <div class="border-l border-r border-slate-200/80 dark:border-slate-700/70"></div>
+                                                                    </div>
+                                                                    <div class="relative h-3.5 rounded-r-md {{ $grp['bar'] }} flex items-center justify-end pr-1.5 transition-all"
+                                                                         style="width: {{ ($score / 4) * 100 }}%">
+                                                                        <span class="text-[10px] font-extrabold text-slate-900 leading-none">{{ $score }}</span>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        @endforeach
+                                                    </div>
+                                                </div>
+                                            @endif
+                                        @endforeach
+
+                                        {{-- X-Axis Labels --}}
+                                        <div class="grid grid-cols-12 bg-slate-50/70 dark:bg-slate-800/40 border-t border-slate-200 dark:border-slate-800 px-3 py-1.5">
+                                            <div class="col-span-2"></div>
+                                            <div class="col-span-10 grid grid-cols-12">
+                                                <div class="col-span-5"></div>
+                                                <div class="col-span-7 flex justify-between text-[10px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+                                                    <span>0</span>
+                                                    <span>1</span>
+                                                    <span>2</span>
+                                                    <span>3</span>
+                                                    <span>4</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                </section>
+            @endif
+
             <section class="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-4">
                     <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Pemenuhan Indikator Mutu PBM (AMI)</h2>
