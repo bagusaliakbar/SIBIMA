@@ -126,6 +126,7 @@
             }
         }"
     >
+        <div class="max-w-7xl mx-auto space-y-3">
         @if($whatsappMaintenance ?? false)
             <div role="alert" class="p-4 sm:p-5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-sm">
                 <div class="flex items-start gap-3">
@@ -232,6 +233,7 @@
                 <p class="text-xs sm:text-sm font-semibold text-amber-900 dark:text-amber-200">{{ session('info') }}</p>
             </div>
         @endif
+        </div>
 
         {{-- Modern App Launcher (Sample 3) --}}
         <div
@@ -266,24 +268,36 @@
                     Selamat datang, <span class="font-semibold text-slate-700 dark:text-slate-200">{{ $user->name }}</span>. Pilih layanan akademik yang ingin Anda akses hari ini.
                 </p>
 
-                <div class="max-w-lg mx-auto pt-2">
-                    <div class="relative">
-                        <svg class="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
-                        </svg>
-                        <input
-                            type="search"
-                            x-model="portalSearch"
-                            placeholder="Cari modul (mis. Tugas Akhir, MBKM, LMS)..."
-                            aria-label="Cari modul portal"
-                            class="w-full h-12 pl-12 pr-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all"
-                        />
+                @if(count($modules) >= 4)
+                    <div class="max-w-lg mx-auto pt-2">
+                        <div class="relative">
+                            <svg class="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+                            </svg>
+                            <input
+                                type="search"
+                                x-model="portalSearch"
+                                placeholder="Cari modul (mis. Tugas Akhir, MBKM, LMS)..."
+                                aria-label="Cari modul portal"
+                                class="w-full h-12 pl-12 pr-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all"
+                            />
+                        </div>
                     </div>
-                </div>
+                @endif
             </section>
 
-            {{-- Compact App Launcher Grid --}}
-            <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {{-- Compact App Launcher Grid (Balanced & Centered by Module Count) --}}
+            @php
+                $modCount = count($modules);
+                $launcherGridClass = match ($modCount) {
+                    1 => 'max-w-sm mx-auto grid-cols-1',
+                    2 => 'max-w-2xl mx-auto grid-cols-1 sm:grid-cols-2',
+                    3 => 'max-w-4xl mx-auto grid-cols-1 sm:grid-cols-3',
+                    5, 6 => 'max-w-5xl mx-auto grid-cols-1 sm:grid-cols-2 lg:grid-cols-3',
+                    default => 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4',
+                };
+            @endphp
+            <section class="grid {{ $launcherGridClass }} gap-5">
                 @foreach($modules as $mod)
                     @php
                         $isAvailable = (bool) ($mod['is_available'] ?? false);
