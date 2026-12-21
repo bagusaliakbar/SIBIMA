@@ -30,13 +30,16 @@
                 
                 <div class="h-20 flex items-center border-b border-white/5 dark:border-white/[0.02] relative z-10 transition-all duration-300"
                      :class="(sidebarCollapsed && !sidebarHovered) ? 'px-3 justify-center' : 'px-6 justify-between'">
-                    <div class="flex items-center gap-3 overflow-hidden cursor-pointer">
-                        <img src="{{ asset('logo_unsub.png') }}" alt="Logo UNSUB" class="w-10 h-10 object-contain shrink-0 transition-transform duration-300" :class="{ 'hover:scale-105': (sidebarCollapsed && !sidebarHovered) }">
+                    <a href="{{ route('portal.index') }}"
+                       title="Kembali ke Portal Modul"
+                       aria-label="Kembali ke Portal Modul SIBIMA"
+                       class="flex items-center gap-3 overflow-hidden cursor-pointer group">
+                        <img src="{{ asset('logo_unsub.png') }}" alt="Logo UNSUB" class="w-10 h-10 object-contain shrink-0 transition-transform duration-300 group-hover:scale-105">
                         <div x-show="!sidebarCollapsed || sidebarHovered" x-transition.opacity.duration.200ms class="sidebar-header-title whitespace-nowrap overflow-hidden">
                             <h1 class="text-xl font-black text-white tracking-tighter">SIBIMA</h1>
                             <span class="text-[11px] uppercase tracking-wider text-orange-400 font-bold block -mt-1">Fasilkom UNSUB</span>
                         </div>
-                    </div>
+                    </a>
                     <!-- Close Button for Mobile -->
                     <button type="button" @click="sidebarOpen = false" aria-label="Tutup menu navigasi" title="Tutup menu navigasi" class="md:hidden w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 transition-all">
                         <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
