@@ -370,9 +370,10 @@
                                             </button>
                                         @endif
                                         <a href="{{ route('mbkm.registrations.show', $reg) }}"
-                                           class="h-8 px-3 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center transition-colors">
+                                           class="h-8 px-3 rounded-lg bg-white hover:bg-orange-50 hover:text-orange-700 hover:border-orange-200 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 dark:hover:text-orange-300 dark:hover:border-orange-800/60 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
                                             @if($user->role === 'mitra')
-                                                Validasi &amp; Nilai &rarr;
+                                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+                                                <span>Detail</span>
                                             @elseif($user->role === 'dosen')
                                                 Kelola &rarr;
                                             @else
