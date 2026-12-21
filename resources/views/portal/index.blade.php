@@ -94,9 +94,9 @@
         x-data="{
             lockedModalOpen: @js((bool) (session('alumni_locked', false) || session('capstone_locked', false))),
             lockedType: @js(session('capstone_locked', false) ? 'capstone' : 'alumni'),
-            lockedBadge: @js(session('capstone_locked', false) ? 'Khusus Semester 5' : 'Khusus Lulusan'),
-            lockedTitle: @js(session('locked_title') ?? (session('capstone_locked', false) ? 'Modul Khusus Mahasiswa Semester 5' : 'Anda Belum Berstatus Alumni')),
-            lockedMessage: @js(session('locked_message') ?? (session('capstone_locked', false) ? 'Modul Bimbingan Capstone Project aktif otomatis untuk mahasiswa Semester 5.' : 'Modul Pengelolaan Alumni hanya dapat diakses setelah status kelulusan Anda terverifikasi di sistem.')),
+            lockedBadge: @js(session('capstone_locked', false) ? 'Khusus Semester 6' : 'Khusus Lulusan'),
+            lockedTitle: @js(session('locked_title') ?? (session('capstone_locked', false) ? 'Modul Khusus Mahasiswa Semester 6' : 'Anda Belum Berstatus Alumni')),
+            lockedMessage: @js(session('locked_message') ?? (session('capstone_locked', false) ? 'Modul Bimbingan Capstone Project aktif otomatis untuk mahasiswa Semester 6.' : 'Modul Pengelolaan Alumni hanya dapat diakses setelah status kelulusan Anda terverifikasi di sistem.')),
             dosenSurveyModalOpen: false,
             dosenReminderKey: 'sibima_dosen_survey_dismissed_' + @js($activePeriod?->id ?? date('Y')),
             mahasiswaSurveyModalOpen: false,
@@ -595,14 +595,14 @@
                             <div class="flex items-start gap-2.5">
                                 <svg class="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                                 <div class="text-xs leading-relaxed">
-                                    <span class="font-semibold text-slate-700 dark:text-slate-200">Mahasiswa Semester 5</span>
+                                    <span class="font-semibold text-slate-700 dark:text-slate-200">Mahasiswa Semester 6</span>
                                     <span class="text-slate-500 dark:text-slate-400"> &mdash; Modul terbuka otomatis sesuai angkatan dan periode akademik aktif.</span>
                                 </div>
                             </div>
                             <div class="flex items-start gap-2.5">
                                 <svg class="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                                 <div class="text-xs leading-relaxed">
-                                    <span class="font-semibold text-slate-700 dark:text-slate-200">Riwayat / Mengulang (Sem &gt; 5)</span>
+                                    <span class="font-semibold text-slate-700 dark:text-slate-200">Riwayat / Mengulang (Sem &gt; 6)</span>
                                     <span class="text-slate-500 dark:text-slate-400"> &mdash; Hubungi Kaprodi agar data proyek lama atau tim Anda dimasukkan ke sistem.</span>
                                 </div>
                             </div>

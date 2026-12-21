@@ -26,12 +26,12 @@ class CapstoneProjectController extends Controller
         if ($user->role === 'mahasiswa' && ! $user->isCapstoneEligible()) {
             $sem = $user->getEffectiveSemester();
             $semInfo = $sem ? "Saat ini Anda terdeteksi berada di Semester {$sem}." : 'Data angkatan/semester Anda belum tercatat di sistem.';
-            $msg = "Modul Bimbingan Capstone Project aktif otomatis untuk mahasiswa Semester 5. {$semInfo} Jika Anda mahasiswa Semester > 5 yang sudah pernah mengambil atau mengulang Capstone Project, silakan hubungi Kaprodi agar data tim Anda diinput ke sistem.";
+            $msg = "Modul Bimbingan Capstone Project aktif otomatis untuk mahasiswa Semester 6. {$semInfo} Jika Anda mahasiswa Semester > 6 yang sudah pernah mengambil atau mengulang Capstone Project, silakan hubungi Kaprodi agar data tim Anda diinput ke sistem.";
 
             throw new HttpResponseException(
                 redirect()->route('portal.index')
                     ->with('capstone_locked', true)
-                    ->with('locked_title', 'Modul Khusus Mahasiswa Semester 5')
+                    ->with('locked_title', 'Modul Khusus Mahasiswa Semester 6')
                     ->with('locked_message', $msg)
                     ->with('info', $msg)
             );
@@ -163,7 +163,7 @@ class CapstoneProjectController extends Controller
             $hasOpenProject = CapstoneProject::whereHas('members', fn ($q) => $q->where('student_id', $user->id))
                 ->whereIn('status', [CapstoneProject::STATUS_PENDING, CapstoneProject::STATUS_REVISION, CapstoneProject::STATUS_ACTIVE])
                 ->exists();
-            $canStudentCreate = ! $hasOpenProject && $user->getEffectiveSemester($activePeriod) === 5;
+            $canStudentCreate = ! $hasOpenProject && $user->getEffectiveSemester($activePeriod) === 6;
         }
 
         return view('capstone.index', compact(
@@ -202,9 +202,9 @@ class CapstoneProjectController extends Controller
                 return redirect()->route('capstone.index')
                     ->with('info', 'Anda sudah terdaftar pada tim Capstone Project yang sedang aktif atau menunggu verifikasi.');
             }
-            if ($user->getEffectiveSemester($activePeriod) !== 5) {
+            if ($user->getEffectiveSemester($activePeriod) !== 6) {
                 return redirect()->route('capstone.index')
-                    ->with('info', 'Pengajuan tim baru hanya dibuka untuk mahasiswa Semester 5.');
+                    ->with('info', 'Pengajuan tim baru hanya dibuka untuk mahasiswa Semester 6.');
             }
         }
 
@@ -243,15 +243,15 @@ class CapstoneProjectController extends Controller
                         return false;
                     }
 
-                    return $s->getEffectiveSemester($activePeriod) === 5;
+                    return $s->getEffectiveSemester($activePeriod) === 6;
                 })
                 ->map(fn (User $s) => [
                     'id' => $s->id,
                     'name' => $s->name,
                     'identifier' => $s->identifier ?? '-',
                     'entry_year' => $s->entry_year,
-                    'semester' => 5,
-                    'label' => $s->name . ' (' . ($s->identifier ?? '-') . ' · Sem 5)',
+                    'semester' => 6,
+                    'label' => $s->name . ' (' . ($s->identifier ?? '-') . ' · Sem 6)',
                 ])->values();
         }
 
@@ -314,8 +314,8 @@ class CapstoneProjectController extends Controller
             if ($hasOpenProject) {
                 return back()->withErrors(['title' => 'Anda sudah terdaftar pada tim Capstone Project yang aktif atau menunggu verifikasi.'])->withInput();
             }
-            if ($user->getEffectiveSemester($activePeriod) !== 5) {
-                return back()->withErrors(['title' => 'Pengajuan tim baru hanya dibuka untuk mahasiswa Semester 5.'])->withInput();
+            if ($user->getEffectiveSemester($activePeriod) !== 6) {
+                return back()->withErrors(['title' => 'Pengajuan tim baru hanya dibuka untuk mahasiswa Semester 6.'])->withInput();
             }
         }
 
@@ -394,7 +394,7 @@ class CapstoneProjectController extends Controller
         });
 
         $msg = $project->is_legacy
-            ? 'Data lama Capstone Project berhasil disimpan. Akses modul untuk seluruh anggota tim (Semester > 5) otomatis terbuka.'
+            ? 'Data lama Capstone Project berhasil disimpan. Akses modul untuk seluruh anggota tim (Semester > 6) otomatis terbuka.'
             : ($isManager
                 ? 'Proyek Capstone berhasil ditambahkan.'
                 : 'Pengajuan tim Capstone Project berhasil dikirim dan menunggu verifikasi Kaprodi.');

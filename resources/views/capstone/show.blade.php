@@ -88,7 +88,7 @@
                         <div class="flex flex-wrap items-center gap-2">
                             <h2 class="text-base sm:text-lg font-bold text-slate-800 dark:text-slate-100">{{ $project->team_name }}</h2>
                             @if($project->is_legacy)
-                                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-teal-50 text-teal-700 border border-teal-200 dark:bg-teal-950/50 dark:text-teal-300 dark:border-teal-800/60">Data Lama (Sem &gt; 5)</span>
+                                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-teal-50 text-teal-700 border border-teal-200 dark:bg-teal-950/50 dark:text-teal-300 dark:border-teal-800/60">Data Lama (Sem &gt; 6)</span>
                             @endif
                             @if($project->category)
                                 <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">{{ $project->category }}</span>
@@ -261,7 +261,7 @@
                         </div>
                         <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer">
                             <input type="checkbox" name="is_legacy" value="1" @checked($project->is_legacy) class="rounded border-slate-300 text-teal-600 focus:ring-teal-500">
-                            <span>Tandai sebagai Data Lama (Semester &gt; 5)</span>
+                            <span>Tandai sebagai Data Lama (Semester &gt; 6)</span>
                         </label>
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Catatan Verifikasi</label>

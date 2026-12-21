@@ -11,7 +11,7 @@
                 </h1>
                 <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
                     @if($isManager)
-                        Kelola tim proyek Semester 5, penetapan pembimbing, penilaian, dan arsip data lama (Semester &gt; 5).
+                        Kelola tim proyek Semester 6, penetapan pembimbing, penilaian, dan arsip data lama (Semester &gt; 6).
                     @elseif($isDosen)
                         Pantau progres tim Capstone Project bimbingan Anda, review log bimbingan, dan input penilaian.
                     @else
@@ -94,7 +94,7 @@
             <div class="col-span-2 lg:col-span-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
                 <p class="text-[11px] font-semibold text-teal-700 dark:text-teal-400">Arsip Data Lama</p>
                 <p class="text-2xl font-extrabold text-teal-600 dark:text-teal-400 mt-1 tabular-nums">{{ $stats['legacy'] }}</p>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Mahasiswa Sem &gt; 5</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Mahasiswa Sem &gt; 6</p>
             </div>
         </section>
 
@@ -105,7 +105,7 @@
                 <div>
                     <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">Daftar Tim Capstone Project</h2>
                     <p class="text-xs text-slate-500 dark:text-slate-400">
-                        {{ $isManager ? 'Data reguler Semester 5 dan arsip data lama mahasiswa Semester > 5.' : 'Daftar tim proyek yang dapat Anda akses.' }}
+                        {{ $isManager ? 'Data reguler Semester 6 dan arsip data lama mahasiswa Semester > 6.' : 'Daftar tim proyek yang dapat Anda akses.' }}
                     </p>
                 </div>
                 @if($isManager)
@@ -116,11 +116,11 @@
                         </a>
                         <a href="{{ route('capstone.index', array_merge(request()->except('page'), ['type' => 'reguler'])) }}"
                            class="h-8 px-3 rounded-lg border inline-flex items-center font-semibold transition-colors {{ $typeFilter === 'reguler' ? 'bg-orange-600 text-white border-orange-600' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800' }}">
-                            Reguler (Sem 5)
+                            Reguler (Sem 6)
                         </a>
                         <a href="{{ route('capstone.index', array_merge(request()->except('page'), ['type' => 'legacy'])) }}"
                            class="h-8 px-3 rounded-lg border inline-flex items-center font-semibold transition-colors {{ $typeFilter === 'legacy' ? 'bg-teal-600 text-white border-teal-600' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800' }}">
-                            Data Lama (Sem &gt; 5)
+                            Data Lama (Sem &gt; 6)
                         </a>
                     </div>
                 @endif
@@ -167,16 +167,16 @@
                     <p class="text-sm font-bold text-slate-700 dark:text-slate-200">Belum ada data Capstone Project</p>
                     <p class="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
                         @if($isManager)
-                            Tambahkan tim baru atau gunakan tombol <strong>Input Data Lama</strong> untuk memasukkan riwayat mahasiswa Semester &gt; 5.
+                            Tambahkan tim baru atau gunakan tombol <strong>Input Data Lama</strong> untuk memasukkan riwayat mahasiswa Semester &gt; 6.
                         @elseif($canStudentCreate)
-                            Anda berada di Semester 5. Silakan ajukan tim Capstone Project Anda sekarang.
+                            Anda berada di Semester 6. Silakan ajukan tim Capstone Project Anda sekarang.
                         @else
                             Belum ada tim proyek Capstone yang ditugaskan atau sesuai filter pencarian.
                         @endif
                     </p>
                     @if($isManager)
                         <a href="{{ route('capstone.create', ['legacy' => 1]) }}" class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold inline-flex items-center gap-2 shadow-sm">
-                            <span>Input Data Lama (Sem &gt; 5)</span>
+                            <span>Input Data Lama (Sem &gt; 6)</span>
                         </a>
                     @elseif($canStudentCreate)
                         <a href="{{ route('capstone.create') }}" class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold inline-flex items-center gap-2 shadow-sm">

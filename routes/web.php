@@ -146,7 +146,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/mbkm/import', [App\Http\Controllers\MbkmPhase2Controller::class, 'importExcel'])->name('mbkm.import.store');
     Route::post('/mbkm/remind-overdue-logbooks', [App\Http\Controllers\MbkmPhase2Controller::class, 'remindOverdueLogbooks'])->name('mbkm.logbooks.remind-overdue');
 
-    // Modul Bimbingan Capstone Project (Semester 5 + Data Lama Sem > 5)
+    // Modul Bimbingan Capstone Project (Semester 6 + Data Lama Sem > 6)
     Route::get('/capstone', [App\Http\Controllers\CapstoneProjectController::class, 'index'])->name('capstone.index');
     Route::get('/capstone/ajukan', [App\Http\Controllers\CapstoneProjectController::class, 'create'])->name('capstone.create');
     Route::post('/capstone/projects', [App\Http\Controllers\CapstoneProjectController::class, 'store'])->name('capstone.projects.store');

@@ -17,69 +17,69 @@ class CapstoneProjectTest extends TestCase
     private User $kaprodi;
     private User $dosen;
     private User $sem4;
-    private User $sem5a;
-    private User $sem5b;
-    private User $sem7;
+    private User $sem6a;
+    private User $sem6b;
+    private User $sem8;
 
     protected function setUp(): void
     {
         parent::setUp();
 
         $this->period = AcademicPeriod::create([
-            'code' => '20261',
-            'name' => '2026/2027 Ganjil',
+            'code' => '20262',
+            'name' => '2026/2027 Genap',
             'academic_year' => '2026/2027',
-            'semester' => 'ganjil',
-            'start_date' => '2026-09-01',
-            'end_date' => '2027-01-31',
+            'semester' => 'genap',
+            'start_date' => '2027-02-01',
+            'end_date' => '2027-07-31',
             'is_active' => true,
         ]);
 
-        // For 2026/2027 Ganjil:
-        // entry_year 2025 => Sem 3, 2024 => Sem 5, 2023 => Sem 7
+        // For 2026/2027 Genap:
+        // entry_year 2025 => Sem 4, 2024 => Sem 6, 2023 => Sem 8
         $this->kaprodi = User::factory()->create(['role' => 'kaprodi', 'name' => 'Kaprodi Test']);
         $this->dosen = User::factory()->create(['role' => 'dosen', 'name' => 'Dosen Pembimbing']);
         $this->sem4 = User::factory()->create(['role' => 'mahasiswa', 'entry_year' => 2025, 'identifier' => 'D1A250001']);
-        $this->sem5a = User::factory()->create(['role' => 'mahasiswa', 'entry_year' => 2024, 'identifier' => 'D1A240001']);
-        $this->sem5b = User::factory()->create(['role' => 'mahasiswa', 'entry_year' => 2024, 'identifier' => 'D1A240002']);
-        $this->sem7 = User::factory()->create(['role' => 'mahasiswa', 'entry_year' => 2023, 'identifier' => 'D1A230001']);
+        $this->sem6a = User::factory()->create(['role' => 'mahasiswa', 'entry_year' => 2024, 'identifier' => 'D1A240001']);
+        $this->sem6b = User::factory()->create(['role' => 'mahasiswa', 'entry_year' => 2024, 'identifier' => 'D1A240002']);
+        $this->sem8 = User::factory()->create(['role' => 'mahasiswa', 'entry_year' => 2023, 'identifier' => 'D1A230001']);
     }
 
-    public function test_non_semester_5_student_is_locked_on_portal_and_routes(): void
+    public function test_non_semester_6_student_is_locked_on_portal_and_routes(): void
     {
         $this->assertFalse($this->sem4->isCapstoneEligible($this->period));
-        $this->assertFalse($this->sem7->isCapstoneEligible($this->period));
+        $this->assertFalse($this->sem8->isCapstoneEligible($this->period));
 
         $this->actingAs($this->sem4)
             ->get(route('portal.index'))
             ->assertOk()
-            ->assertSee('Khusus Semester 5');
+            ->assertSee('Khusus Semester 6');
 
         $this->actingAs($this->sem4)
             ->get(route('portal.switch', 'capstone'))
             ->assertRedirect(route('portal.index'))
             ->assertSessionHas('capstone_locked', true);
 
-        $this->actingAs($this->sem7)
+        $this->actingAs($this->sem8)
             ->get(route('capstone.index'))
             ->assertRedirect(route('portal.index'))
             ->assertSessionHas('capstone_locked', true);
     }
 
-    public function test_semester_5_student_can_access_create_team_and_submit_log(): void
+    public function test_semester_6_student_can_access_create_team_and_submit_log(): void
     {
-        $this->assertTrue($this->sem5a->isCapstoneEligible($this->period));
+        $this->assertTrue($this->sem6a->isCapstoneEligible($this->period));
 
-        $this->actingAs($this->sem5a)
+        $this->actingAs($this->sem6a)
             ->get(route('portal.switch', 'capstone'))
             ->assertRedirect(route('capstone.index'));
 
-        $this->actingAs($this->sem5a)
+        $this->actingAs($this->sem6a)
             ->post(route('capstone.projects.store'), [
                 'team_name' => 'Tim Alpha',
                 'title' => 'Sistem Smart Campus',
                 'category' => 'Aplikasi Web',
-                'member_ids' => [$this->sem5b->id],
+                'member_ids' => [$this->sem6b->id],
             ])
             ->assertRedirect();
 
@@ -88,9 +88,9 @@ class CapstoneProjectTest extends TestCase
         $this->assertFalse($project->is_legacy);
         $this->assertCount(2, $project->members);
 
-        $this->actingAs($this->sem5a)
+        $this->actingAs($this->sem6a)
             ->post(route('capstone.logs.store', $project), [
-                'session_date' => '2026-10-10',
+                'session_date' => '2027-03-10',
                 'milestone' => 'proposal',
                 'topic' => 'Review proposal awal',
                 'progress_notes' => 'Draft bab 1-3 selesai.',
@@ -104,9 +104,9 @@ class CapstoneProjectTest extends TestCase
         ]);
     }
 
-    public function test_legacy_entry_by_kaprodi_unlocks_semester_above_5_student_and_supports_grading(): void
+    public function test_legacy_entry_by_kaprodi_unlocks_semester_above_6_student_and_supports_grading(): void
     {
-        $this->assertFalse($this->sem7->isCapstoneEligible($this->period));
+        $this->assertFalse($this->sem8->isCapstoneEligible($this->period));
 
         $this->actingAs($this->kaprodi)
             ->post(route('capstone.projects.store'), [
@@ -116,25 +116,25 @@ class CapstoneProjectTest extends TestCase
                 'is_legacy' => '1',
                 'status' => CapstoneProject::STATUS_ACTIVE,
                 'supervisor_id' => $this->dosen->id,
-                'member_ids' => [$this->sem7->id],
-                'leader_id' => $this->sem7->id,
+                'member_ids' => [$this->sem8->id],
+                'leader_id' => $this->sem8->id,
             ])
             ->assertRedirect();
 
         $project = CapstoneProject::firstOrFail();
         $this->assertTrue($project->is_legacy);
 
-        // Sem > 5 student is now automatically unlocked via Option B!
-        $this->assertTrue($this->sem7->fresh()->isCapstoneEligible($this->period));
-        $this->actingAs($this->sem7)
+        // Sem > 6 student is now automatically unlocked via Option B!
+        $this->assertTrue($this->sem8->fresh()->isCapstoneEligible($this->period));
+        $this->actingAs($this->sem8)
             ->get(route('capstone.projects.show', $project))
             ->assertOk()
             ->assertSee('Aplikasi Monitoring UMKM');
 
         // Student logs mentoring, supervisor approves and grades
-        $this->actingAs($this->sem7)
+        $this->actingAs($this->sem8)
             ->post(route('capstone.logs.store', $project), [
-                'session_date' => '2026-10-15',
+                'session_date' => '2027-03-15',
                 'milestone' => 'final',
                 'topic' => 'Final demo',
                 'progress_notes' => 'Seluruh fitur selesai.',

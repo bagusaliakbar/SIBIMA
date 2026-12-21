@@ -85,10 +85,10 @@ class PortalController extends Controller
                     $lockMessage = 'Modul Pengelolaan Alumni hanya dapat diakses setelah status kelulusan Anda terverifikasi di sistem.';
                 } elseif ($isCapstoneLocked) {
                     $lockType = 'capstone';
-                    $lockBadge = 'Khusus Semester 5';
-                    $lockTitle = 'Modul Khusus Mahasiswa Semester 5';
+                    $lockBadge = 'Khusus Semester 6';
+                    $lockTitle = 'Modul Khusus Mahasiswa Semester 6';
                     $semInfo = $effectiveSemester ? "Saat ini Anda terdeteksi berada di Semester {$effectiveSemester}." : 'Data angkatan/semester Anda belum tercatat di sistem.';
-                    $lockMessage = "Modul Bimbingan Capstone Project aktif otomatis untuk mahasiswa Semester 5. {$semInfo} Jika Anda mahasiswa Semester > 5 yang sudah pernah mengambil atau mengulang Capstone Project, silakan hubungi Kaprodi agar data tim Anda diinput ke sistem.";
+                    $lockMessage = "Modul Bimbingan Capstone Project aktif otomatis untuk mahasiswa Semester 6. {$semInfo} Jika Anda mahasiswa Semester > 6 yang sudah pernah mengambil atau mengulang Capstone Project, silakan hubungi Kaprodi agar data tim Anda diinput ke sistem.";
                 }
 
                 return array_merge($mod, [
@@ -296,11 +296,11 @@ class PortalController extends Controller
         if ($module === 'capstone' && ! $user->isCapstoneEligible()) {
             $sem = $user->getEffectiveSemester();
             $semInfo = $sem ? "Saat ini Anda terdeteksi berada di Semester {$sem}." : 'Data angkatan/semester Anda belum tercatat di sistem.';
-            $msg = "Modul Bimbingan Capstone Project aktif otomatis untuk mahasiswa Semester 5. {$semInfo} Jika Anda mahasiswa Semester > 5 yang sudah pernah mengambil atau mengulang Capstone Project, silakan hubungi Kaprodi agar data tim Anda diinput ke sistem.";
+            $msg = "Modul Bimbingan Capstone Project aktif otomatis untuk mahasiswa Semester 6. {$semInfo} Jika Anda mahasiswa Semester > 6 yang sudah pernah mengambil atau mengulang Capstone Project, silakan hubungi Kaprodi agar data tim Anda diinput ke sistem.";
 
             return redirect()->route('portal.index')
                 ->with('capstone_locked', true)
-                ->with('locked_title', 'Modul Khusus Mahasiswa Semester 5')
+                ->with('locked_title', 'Modul Khusus Mahasiswa Semester 6')
                 ->with('locked_message', $msg)
                 ->with('info', $msg);
         }

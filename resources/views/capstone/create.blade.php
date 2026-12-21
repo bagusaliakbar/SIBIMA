@@ -8,13 +8,13 @@
                     ['label' => $isManager ? ($isLegacyDefault ? 'Input Data Lama' : 'Tambah Tim') : 'Ajukan Proyek Tim', 'route' => null],
                 ]" />
                 <h1 class="text-xl sm:text-2xl font-bold text-slate-800 dark:text-slate-100 tracking-tight mt-1">
-                    {{ $isManager ? ($isLegacyDefault ? 'Input Data Lama Capstone Project (Semester > 5)' : 'Tambah Tim Capstone Project') : 'Ajukan Tim Capstone Project' }}
+                    {{ $isManager ? ($isLegacyDefault ? 'Input Data Lama Capstone Project (Semester > 6)' : 'Tambah Tim Capstone Project') : 'Ajukan Tim Capstone Project' }}
                 </h1>
                 <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
                     @if($isManager)
-                        Seluruh mahasiswa yang dimasukkan ke tim ini (termasuk Semester &gt; 5) otomatis mendapatkan akses ke modul Capstone Project.
+                        Seluruh mahasiswa yang dimasukkan ke tim ini (termasuk Semester &gt; 6) otomatis mendapatkan akses ke modul Capstone Project.
                     @else
-                        Anda tercatat sebagai Ketua Tim. Pilih hingga 3 rekan satu tim sesama mahasiswa Semester 5.
+                        Anda tercatat sebagai Ketua Tim. Pilih hingga 3 rekan satu tim sesama mahasiswa Semester 6.
                     @endif
                 </p>
             </div>
@@ -81,7 +81,7 @@
                     @if($isManager)
                         <label class="inline-flex items-center gap-2 text-xs font-semibold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800/60 px-3 py-1.5 rounded-lg cursor-pointer">
                             <input type="checkbox" name="is_legacy" value="1" @checked(old('is_legacy', $isLegacyDefault)) class="rounded border-teal-400 text-teal-600 focus:ring-teal-500">
-                            <span>Tandai sebagai Data Lama (Sem &gt; 5)</span>
+                            <span>Tandai sebagai Data Lama (Sem &gt; 6)</span>
                         </label>
                     @endif
                 </div>
@@ -134,7 +134,7 @@
                     <div>
                         <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Anggota Tim</h2>
                         <p class="text-[11px] text-slate-500 dark:text-slate-400">
-                            {{ $isManager ? 'Pilih 1 atau lebih mahasiswa (termasuk Semester > 5 untuk data lama).' : 'Anda otomatis sebagai Ketua Tim. Tambahkan 0–3 rekan sesama Semester 5.' }}
+                            {{ $isManager ? 'Pilih 1 atau lebih mahasiswa (termasuk Semester > 6 untuk data lama).' : 'Anda otomatis sebagai Ketua Tim. Tambahkan 0–3 rekan sesama Semester 6.' }}
                         </p>
                     </div>
                     <span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-bold text-slate-700 dark:text-slate-200 tabular-nums"

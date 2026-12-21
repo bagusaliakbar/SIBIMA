@@ -585,7 +585,7 @@ class User extends Authenticatable
             // Table may not exist yet before migration
         }
 
-        return $this->getEffectiveSemester($activePeriod) === 5;
+        return $this->getEffectiveSemester($activePeriod) === 6;
     }
 }
 
