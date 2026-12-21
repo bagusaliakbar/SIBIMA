@@ -326,13 +326,13 @@ class NeoFeederService
                         'sks_total' => isset($row['sks_total']) && is_numeric($row['sks_total']) ? (int) $row['sks_total'] : null,
                     ];
                 } else {
-                    if ($existing['ips'] === null && isset($row['ips']) && is_numeric($row['ips'])) {
+                    if (($existing['ips'] === null || $existing['ips'] <= 0) && isset($row['ips']) && is_numeric($row['ips']) && (float) $row['ips'] > 0) {
                         $akmByStudentId[$student->id]['ips'] = (float) $row['ips'];
                     }
-                    if ($existing['ipk'] === null && isset($row['ipk']) && is_numeric($row['ipk'])) {
+                    if (($existing['ipk'] === null || $existing['ipk'] <= 0) && isset($row['ipk']) && is_numeric($row['ipk']) && (float) $row['ipk'] > 0) {
                         $akmByStudentId[$student->id]['ipk'] = (float) $row['ipk'];
                     }
-                    if ($existing['sks_total'] === null && isset($row['sks_total']) && is_numeric($row['sks_total'])) {
+                    if (($existing['sks_total'] === null || $existing['sks_total'] <= 0) && isset($row['sks_total']) && is_numeric($row['sks_total']) && (int) $row['sks_total'] > 0) {
                         $akmByStudentId[$student->id]['sks_total'] = (int) $row['sks_total'];
                     }
                 }
@@ -372,11 +372,14 @@ class NeoFeederService
             if (! isset($khsByStudentId[$student->id])) {
                 $khsByStudentId[$student->id] = [
                     'courses' => [],
+                    'all_rows' => [],
                     'by_code' => [],
                     'failed_count' => 0,
                     'sks_lulus' => 0,
                 ];
             }
+
+            $khsByStudentId[$student->id]['all_rows'][] = $row;
 
             $kode = trim((string) ($row['kode_mata_kuliah'] ?? $row['kode_mk'] ?? ''));
             $courseItem = [
@@ -403,18 +406,59 @@ class NeoFeederService
             }
         }
 
+        // 2c. For active period, fetch transkrip rows to compute real cumulative IPK (independent of stale AKM)
+        $isActivePeriod = (bool) $period->is_active;
+        $transkripStatsByStudentId = [];
+        if ($isActivePeriod) {
+            $existingRegIds = StudentAcademicSnapshot::where('academic_period_id', $period->id)
+                ->whereIn('student_id', $localStudents->pluck('id')->all())
+                ->whereNotNull('feeder_registrasi_id')
+                ->where('feeder_registrasi_id', '!=', '')
+                ->pluck('feeder_registrasi_id', 'student_id')
+                ->all();
+
+            $regIdByStudentId = [];
+            foreach ($localStudents as $student) {
+                $rid = trim((string) (
+                    ($krsByStudentId[$student->id]['registrasi_id'] ?? '')
+                    ?: ($akmByStudentId[$student->id]['registrasi_id'] ?? '')
+                    ?: ($existingRegIds[$student->id] ?? '')
+                ));
+                if ($rid !== '') {
+                    $regIdByStudentId[$student->id] = $rid;
+                }
+            }
+
+            if (! empty($regIdByStudentId)) {
+                $transkripByRegId = $this->fetchTranskripByRegistrasiIds(
+                    $setting,
+                    $token,
+                    array_values($regIdByStudentId)
+                );
+
+                foreach ($regIdByStudentId as $studentId => $rid) {
+                    if (! empty($transkripByRegId[$rid])) {
+                        $stats = self::computeIpkFromGradeRows($transkripByRegId[$rid]);
+                        if ($stats !== null) {
+                            $transkripStatsByStudentId[$studentId] = $stats;
+                        }
+                    }
+                }
+            }
+        }
+
         // 3. Upsert snapshots (on non-active historical periods, only keep students with actual KRS/AKM/KHS data)
         $syncedAt = now();
         $krsSubmittedCount = 0;
         $akmUpdatedCount = 0;
         $khsUpdatedCount = 0;
         $failedCoursesTotal = 0;
-        $isActivePeriod = (bool) $period->is_active;
 
         foreach ($localStudents as $student) {
             $krs = $krsByStudentId[$student->id] ?? null;
             $akm = $akmByStudentId[$student->id] ?? null;
             $khs = $khsByStudentId[$student->id] ?? null;
+            $transkripStats = $transkripStatsByStudentId[$student->id] ?? null;
 
             $hasKrs = $krs !== null && $krs['course_count'] > 0;
             if ($hasKrs) {
@@ -437,6 +481,19 @@ class NeoFeederService
                 continue;
             }
 
+            $khsPeriodStats = ! empty($khs['all_rows'])
+                ? self::computeIpkFromGradeRows($khs['all_rows'])
+                : null;
+            $akmIps = isset($akm['ips']) && $akm['ips'] > 0 ? (float) $akm['ips'] : null;
+            $akmIpk = isset($akm['ipk']) && $akm['ipk'] > 0 ? (float) $akm['ipk'] : null;
+            $akmSksTotal = isset($akm['sks_total']) && $akm['sks_total'] > 0 ? (int) $akm['sks_total'] : null;
+
+            $resolvedIps = $akmIps ?? ($khsPeriodStats['ipk'] ?? null);
+            $resolvedIpk = $transkripStats['ipk'] ?? $akmIpk;
+            $resolvedSksTotal = ($transkripStats !== null && $transkripStats['sks_total'] > 0)
+                ? $transkripStats['sks_total']
+                : $akmSksTotal;
+
             [$krsCourses, $khsCourses] = $this->mergeKrsAndKhsCourses(
                 $krs['courses'] ?? null,
                 $khs['courses'] ?? null
@@ -456,10 +513,10 @@ class NeoFeederService
                     'krs_courses' => $krsCourses,
                     'khs_courses' => $khsCourses,
                     'akm_status' => ($akm['status'] ?? '') ?: null,
-                    'ips' => $akm['ips'] ?? null,
-                    'ipk' => $akm['ipk'] ?? null,
+                    'ips' => $resolvedIps,
+                    'ipk' => $resolvedIpk,
                     'sks_semester' => $akm['sks_semester'] ?? ($krs['total_sks'] ?? null),
-                    'sks_total' => $akm['sks_total'] ?? null,
+                    'sks_total' => $resolvedSksTotal,
                     'failed_course_count' => $khs['failed_count'] ?? 0,
                     'sks_lulus' => $khs['sks_lulus'] ?? null,
                     'synced_at' => $syncedAt,
@@ -574,11 +631,14 @@ class NeoFeederService
         }
 
         $khsByPeriod = [];
+        $khsRawRowsByPeriod = [];
         foreach ($khsRows as $row) {
             $code = preg_replace('/[^0-9]/', '', (string) ($row['id_periode'] ?? $row['id_semester'] ?? ''));
             if (! preg_match('/^\d{4}[123]$/', $code)) {
                 continue;
             }
+
+            $khsRawRowsByPeriod[$code][] = $row;
 
             $sks = max(0, (int) round((float) ($row['sks_mata_kuliah'] ?? 0)));
             $huruf = trim((string) ($row['nilai_huruf'] ?? ''));
@@ -621,13 +681,48 @@ class NeoFeederService
             }
         }
 
-        $allCodes = array_values(array_unique(array_merge(array_keys($krsByPeriod), array_keys($akmByPeriod), array_keys($khsByPeriod))));
-        rsort($allCodes);
+        $registrasiId = '';
+        foreach ($krsRows as $row) {
+            $rid = trim((string) ($row['id_registrasi_mahasiswa'] ?? ''));
+            if ($rid !== '') {
+                $registrasiId = $rid;
+                break;
+            }
+        }
+        if ($registrasiId === '') {
+            foreach ($akmRows as $row) {
+                $rid = trim((string) ($row['id_registrasi_mahasiswa'] ?? ''));
+                if ($rid !== '') {
+                    $registrasiId = $rid;
+                    break;
+                }
+            }
+        }
 
+        $transkripStats = null;
+        if ($registrasiId !== '') {
+            try {
+                $safeRid = str_replace("'", "''", $registrasiId);
+                $transkripRows = $this->fetchPaginated($setting, $token, 'GetTranskripMahasiswa', "id_registrasi_mahasiswa = '{$safeRid}'");
+                $transkripStats = self::computeIpkFromGradeRows($transkripRows);
+            } catch (\Throwable $e) {
+                $transkripStats = null;
+            }
+        }
+
+        $allCodes = array_values(array_unique(array_merge(array_keys($krsByPeriod), array_keys($akmByPeriod), array_keys($khsByPeriod))));
+        sort($allCodes);
+
+        $latestCode = ! empty($allCodes) ? end($allCodes) : null;
+        $accumulatedKhsRows = [];
         $syncedAt = now();
         $krsPeriods = 0;
 
         foreach ($allCodes as $code) {
+            if (! empty($khsRawRowsByPeriod[$code])) {
+                $accumulatedKhsRows = array_merge($accumulatedKhsRows, $khsRawRowsByPeriod[$code]);
+            }
+
             $period = $this->resolveOrCreatePeriod($code);
             $krs = $krsByPeriod[$code] ?? null;
             $akm = $akmByPeriod[$code] ?? null;
@@ -636,6 +731,32 @@ class NeoFeederService
 
             if ($hasKrs) {
                 $krsPeriods++;
+            }
+
+            $cumulativeFromKhs = ! empty($accumulatedKhsRows)
+                ? self::computeIpkFromGradeRows($accumulatedKhsRows)
+                : null;
+            $periodIpsFromKhs = ! empty($khsRawRowsByPeriod[$code])
+                ? self::computeIpkFromGradeRows($khsRawRowsByPeriod[$code])
+                : null;
+
+            $akmIps = isset($akm['ips']) && $akm['ips'] > 0 ? (float) $akm['ips'] : null;
+            $akmIpk = isset($akm['ipk']) && $akm['ipk'] > 0 ? (float) $akm['ipk'] : null;
+            $akmSksTotal = isset($akm['sks_total']) && $akm['sks_total'] > 0 ? (int) $akm['sks_total'] : null;
+
+            $isLatestOrActive = ($code === $latestCode) || (bool) $period->is_active;
+
+            $resolvedIps = $periodIpsFromKhs['ipk'] ?? $akmIps;
+            if ($isLatestOrActive) {
+                $resolvedIpk = $transkripStats['ipk'] ?? ($cumulativeFromKhs['ipk'] ?? $akmIpk);
+                $resolvedSksTotal = ($transkripStats !== null && $transkripStats['sks_total'] > 0)
+                    ? $transkripStats['sks_total']
+                    : (($cumulativeFromKhs !== null && $cumulativeFromKhs['sks_total'] > 0) ? $cumulativeFromKhs['sks_total'] : $akmSksTotal);
+            } else {
+                $resolvedIpk = $cumulativeFromKhs['ipk'] ?? $akmIpk;
+                $resolvedSksTotal = ($cumulativeFromKhs !== null && $cumulativeFromKhs['sks_total'] > 0)
+                    ? $cumulativeFromKhs['sks_total']
+                    : $akmSksTotal;
             }
 
             [$krsCourses, $khsCourses] = $this->mergeKrsAndKhsCourses(
@@ -650,23 +771,25 @@ class NeoFeederService
                 ],
                 [
                     'nim' => $nim,
-                    'feeder_registrasi_id' => ($krs['registrasi_id'] ?? '') ?: ($akm['registrasi_id'] ?? null),
+                    'feeder_registrasi_id' => ($krs['registrasi_id'] ?? '') ?: (($akm['registrasi_id'] ?? '') ?: ($registrasiId ?: null)),
                     'krs_submitted' => $hasKrs,
                     'krs_course_count' => $krs['course_count'] ?? 0,
                     'krs_total_sks' => $krs['total_sks'] ?? ($akm['sks_semester'] ?? 0),
                     'krs_courses' => $krsCourses,
                     'khs_courses' => $khsCourses,
                     'akm_status' => ($akm['status'] ?? '') ?: null,
-                    'ips' => $akm['ips'] ?? null,
-                    'ipk' => $akm['ipk'] ?? null,
+                    'ips' => $resolvedIps,
+                    'ipk' => $resolvedIpk,
                     'sks_semester' => $akm['sks_semester'] ?? ($krs['total_sks'] ?? null),
-                    'sks_total' => $akm['sks_total'] ?? null,
+                    'sks_total' => $resolvedSksTotal,
                     'failed_course_count' => $khs['failed_count'] ?? 0,
                     'sks_lulus' => $khs['sks_lulus'] ?? null,
                     'synced_at' => $syncedAt,
                 ]
             );
         }
+
+        rsort($allCodes);
 
         return [
             'periods_synced' => count($allCodes),
@@ -1623,5 +1746,100 @@ class NeoFeederService
             'synced' => $synced,
             'synced_at' => $now->toIso8601String(),
         ];
+    }
+
+    /**
+     * Compute cumulative IPK from Neo Feeder grade rows (GetTranskripMahasiswa / GetRekapKHSMahasiswa).
+     * Deduplicates repeated courses by keeping the highest nilai_indeks per course key.
+     */
+    public static function computeIpkFromGradeRows(array $rows): ?array
+    {
+        $bestByCourse = [];
+
+        foreach ($rows as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+
+            $sks = (int) round((float) ($row['sks_mata_kuliah'] ?? $row['sks_mk'] ?? $row['sks'] ?? 0));
+            $huruf = trim((string) ($row['nilai_huruf'] ?? ''));
+            $rawIndeks = $row['nilai_indeks'] ?? null;
+            $indeks = is_numeric($rawIndeks) ? (float) $rawIndeks : null;
+
+            if ($sks <= 0 || $indeks === null) {
+                continue;
+            }
+            if ($huruf === '' && $indeks == 0.0) {
+                continue;
+            }
+
+            $keySource = trim((string) (
+                ($row['id_matkul'] ?? '')
+                ?: ($row['kode_mata_kuliah'] ?? '')
+                ?: ($row['kode_mk'] ?? '')
+                ?: ($row['nama_mata_kuliah'] ?? '')
+            ));
+
+            if ($keySource === '') {
+                continue;
+            }
+
+            $courseKey = strtoupper($keySource);
+
+            if (! isset($bestByCourse[$courseKey]) || $indeks > $bestByCourse[$courseKey]['indeks']) {
+                $bestByCourse[$courseKey] = [
+                    'sks' => $sks,
+                    'indeks' => $indeks,
+                ];
+            }
+        }
+
+        $totalSks = 0;
+        $totalPoints = 0.0;
+        foreach ($bestByCourse as $item) {
+            $totalSks += $item['sks'];
+            $totalPoints += $item['sks'] * $item['indeks'];
+        }
+
+        if ($totalSks <= 0) {
+            return null;
+        }
+
+        return [
+            'ipk' => round($totalPoints / $totalSks, 2),
+            'sks_total' => $totalSks,
+            'course_count' => count($bestByCourse),
+        ];
+    }
+
+    /**
+     * Fetch GetTranskripMahasiswa rows grouped by id_registrasi_mahasiswa in safe batches.
+     */
+    protected function fetchTranskripByRegistrasiIds(NeoFeederSetting $setting, string $token, array $registrasiIds): array
+    {
+        $uniqueIds = array_values(array_unique(array_filter(array_map('trim', $registrasiIds))));
+        if (empty($uniqueIds)) {
+            return [];
+        }
+
+        $grouped = [];
+        foreach (array_chunk($uniqueIds, 25) as $chunk) {
+            $escaped = array_map(fn ($id) => "'" . str_replace("'", "''", $id) . "'", $chunk);
+            $filter = 'id_registrasi_mahasiswa IN (' . implode(',', $escaped) . ')';
+
+            try {
+                $rows = $this->fetchPaginated($setting, $token, 'GetTranskripMahasiswa', $filter);
+                foreach ($rows as $row) {
+                    $rid = trim((string) ($row['id_registrasi_mahasiswa'] ?? ''));
+                    if ($rid !== '') {
+                        $grouped[$rid][] = $row;
+                    }
+                }
+            } catch (\Throwable $e) {
+                continue;
+            }
+        }
+
+        return $grouped;
     }
 }
