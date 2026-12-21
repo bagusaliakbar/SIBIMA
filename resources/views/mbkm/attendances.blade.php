@@ -176,7 +176,16 @@
                                             <span class="text-slate-500 dark:text-slate-400">Jarak: {{ number_format($att->check_in_distance_m) }} m</span>
                                         @endif
                                         @if($att->check_in_photo_path)
-                                            <a href="{{ route('mbkm.attendance.file', [$att, 'check-in']) }}" target="_blank" class="font-semibold text-orange-600 hover:underline">Lihat Foto</a>
+                                            <button type="button"
+                                                    @click="$dispatch('open-photo-preview', {
+                                                        url: @js(route('mbkm.attendance.file', [$att, 'check-in'])),
+                                                        title: @js('Foto Kehadiran — ' . ($att->registration?->student?->name ?? 'Mahasiswa')),
+                                                        subtitle: @js(($att->attendance_date?->translatedFormat('d M Y') ?? '-') . ($att->check_in_distance_m !== null ? ' · Jarak ' . number_format($att->check_in_distance_m) . ' m' : '') . ($att->check_in_location_note ? ' · ' . $att->check_in_location_note : ''))
+                                                    })"
+                                                    class="font-semibold text-orange-600 hover:text-orange-700 hover:underline inline-flex items-center gap-1 cursor-pointer">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+                                                <span>Lihat Foto</span>
+                                            </button>
                                         @endif
                                     </div>
                                 </td>
@@ -278,4 +287,5 @@
             </div>
         </section>
     </div>
+    @include('mbkm.partials.photo_lightbox')
 </x-app-layout>
