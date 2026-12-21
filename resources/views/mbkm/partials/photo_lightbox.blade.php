@@ -79,8 +79,8 @@
             <img
                 :src="url"
                 :alt="title"
-                @load="loading = false"
-                @error="loading = false"
+                x-on:load="loading = false"
+                x-on:error="loading = false"
                 class="max-h-[66vh] w-auto max-w-full object-contain rounded-xl transition-opacity duration-200"
                 :class="loading ? 'opacity-0' : 'opacity-100'"
             >
