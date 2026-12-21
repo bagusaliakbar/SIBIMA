@@ -534,5 +534,58 @@ class User extends Authenticatable
             ->when($this->identifier, fn ($q) => $q->orWhere('nim', $this->identifier))
             ->exists();
     }
+
+    public function capstoneMemberships()
+    {
+        return $this->hasMany(CapstoneMember::class, 'student_id');
+    }
+
+    /**
+     * Compute student's effective semester using active academic period (fallback to current calendar date).
+     */
+    public function getEffectiveSemester(?AcademicPeriod $activePeriod = null): ?int
+    {
+        if (! $this->entry_year) {
+            return null;
+        }
+
+        try {
+            $period = $activePeriod ?? AcademicPeriod::active();
+            if ($period && preg_match('/^(\d{4})/', (string) ($period->academic_year ?? ''), $m)) {
+                $startYear = (int) $m[1];
+                $semesterKey = strtolower((string) ($period->semester ?? ''));
+                if ($semesterKey === 'ganjil') {
+                    return max(1, (($startYear - (int) $this->entry_year) * 2) + 1);
+                }
+                if ($semesterKey === 'genap') {
+                    return max(1, (($startYear - (int) $this->entry_year) * 2) + 2);
+                }
+            }
+        } catch (\Throwable $e) {
+            // Fallback to calendar-based semester below
+        }
+
+        return $this->current_semester;
+    }
+
+    /**
+     * Determine whether the user is eligible to access the Bimbingan Capstone Project module (Option B).
+     */
+    public function isCapstoneEligible(?AcademicPeriod $activePeriod = null): bool
+    {
+        if ($this->role !== 'mahasiswa') {
+            return true;
+        }
+
+        try {
+            if ($this->capstoneMemberships()->exists()) {
+                return true;
+            }
+        } catch (\Throwable $e) {
+            // Table may not exist yet before migration
+        }
+
+        return $this->getEffectiveSemester($activePeriod) === 5;
+    }
 }
 

@@ -92,9 +92,11 @@
     <main
         class="flex-1 w-full px-4 sm:px-8 lg:px-12 py-8 sm:py-10 space-y-6"
         x-data="{
-            lockedModalOpen: @json((bool) session('alumni_locked', false)),
-            lockedTitle: 'Anda Belum Berstatus Alumni',
-            lockedMessage: 'Modul Pengelolaan Alumni hanya dapat diakses setelah status kelulusan Anda terverifikasi di sistem.',
+            lockedModalOpen: @json((bool) (session('alumni_locked', false) || session('capstone_locked', false))),
+            lockedType: @json(session('capstone_locked', false) ? 'capstone' : 'alumni'),
+            lockedBadge: @json(session('capstone_locked', false) ? 'Khusus Semester 5' : 'Khusus Lulusan'),
+            lockedTitle: @json(session('locked_title') ?? (session('capstone_locked', false) ? 'Modul Khusus Mahasiswa Semester 5' : 'Anda Belum Berstatus Alumni')),
+            lockedMessage: @json(session('locked_message') ?? (session('capstone_locked', false) ? 'Modul Bimbingan Capstone Project aktif otomatis untuk mahasiswa Semester 5.' : 'Modul Pengelolaan Alumni hanya dapat diakses setelah status kelulusan Anda terverifikasi di sistem.')),
             dosenSurveyModalOpen: false,
             dosenReminderKey: 'sibima_dosen_survey_dismissed_' + @js($activePeriod?->id ?? date('Y')),
             mahasiswaSurveyModalOpen: false,
@@ -311,6 +313,10 @@
                                 'icon_bg' => 'bg-emerald-50 text-emerald-600 border-emerald-200/80 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/60',
                                 'hover' => 'hover:border-emerald-300 dark:hover:border-emerald-600',
                             ],
+                            'teal' => [
+                                'icon_bg' => 'bg-teal-50 text-teal-600 border-teal-200/80 dark:bg-teal-950/50 dark:text-teal-300 dark:border-teal-800/60',
+                                'hover' => 'hover:border-teal-300 dark:hover:border-teal-600',
+                            ],
                             'indigo' => [
                                 'icon_bg' => 'bg-indigo-50 text-indigo-600 border-indigo-200/80 dark:bg-indigo-950/50 dark:text-indigo-300 dark:border-indigo-800/60',
                                 'hover' => 'hover:border-indigo-300 dark:hover:border-indigo-600',
@@ -342,11 +348,15 @@
                             class="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 {{ $accentClasses['hover'] }} hover:shadow-md hover:-translate-y-0.5 rounded-2xl p-7 sm:p-8 min-h-[250px] text-center shadow-sm transition-all flex flex-col items-center gap-4"
                         >
                             <div class="w-20 h-20 rounded-2xl bg-white p-1.5 shadow-sm ring-1 ring-slate-200/70 dark:ring-slate-700/80 flex items-center justify-center shrink-0 overflow-hidden group-hover:scale-105 transition-transform">
-                                @if(in_array($mod['key'], ['perwalian', 'mbkm', 'skripsi', 'alumni', 'tracer_study', 'executive', 'sistem'], true))
+                                @if(in_array($mod['key'], ['perwalian', 'mbkm', 'skripsi', 'capstone', 'alumni', 'tracer_study', 'executive', 'sistem'], true) && file_exists(public_path('images/portal-icons/' . $mod['key'] . '.jpg')))
                                     <img src="{{ asset('images/portal-icons/' . $mod['key'] . '.jpg') }}"
                                          alt="{{ $mod['name'] }}"
                                          loading="lazy"
                                          class="w-full h-full object-contain rounded-xl">
+                                @elseif($mod['key'] === 'capstone')
+                                    <div class="w-full h-full rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center">
+                                        <svg class="w-9 h-9 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
+                                    </div>
                                 @else
                                     <svg class="w-8 h-8 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M12 14l9-5-9-5-9 5 9 5z" /></svg>
                                 @endif
@@ -376,15 +386,19 @@
                         <button
                             type="button"
                             x-show="match(@js($searchBlob))"
-                            @click="lockedTitle = @js($mod['lock_title'] ?? 'Anda Belum Berstatus Alumni'); lockedMessage = @js($mod['lock_message'] ?? 'Modul Pengelolaan Alumni hanya aktif bagi mahasiswa yang sudah lulus.'); lockedModalOpen = true"
+                            @click="lockedType = @js($mod['lock_type'] ?? 'alumni'); lockedBadge = @js($mod['lock_badge'] ?? 'Terkunci'); lockedTitle = @js($mod['lock_title'] ?? 'Akses Dibatasi'); lockedMessage = @js($mod['lock_message'] ?? 'Anda belum memenuhi syarat untuk mengakses modul ini.'); lockedModalOpen = true"
                             class="group bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 hover:border-amber-300 dark:hover:border-amber-700 hover:shadow-md rounded-2xl p-7 sm:p-8 min-h-[250px] text-center shadow-sm transition-all flex flex-col items-center gap-4 cursor-pointer"
                         >
                             <div class="w-20 h-20 rounded-2xl bg-white p-1.5 shadow-sm ring-1 ring-slate-200/70 dark:ring-slate-700/80 opacity-85 flex items-center justify-center shrink-0 overflow-hidden">
-                                @if(in_array($mod['key'], ['perwalian', 'mbkm', 'skripsi', 'alumni', 'tracer_study', 'executive', 'sistem'], true))
+                                @if(in_array($mod['key'], ['perwalian', 'mbkm', 'skripsi', 'capstone', 'alumni', 'tracer_study', 'executive', 'sistem'], true) && file_exists(public_path('images/portal-icons/' . $mod['key'] . '.jpg')))
                                     <img src="{{ asset('images/portal-icons/' . $mod['key'] . '.jpg') }}"
                                          alt="{{ $mod['name'] }}"
                                          loading="lazy"
                                          class="w-full h-full object-contain rounded-xl grayscale-[35%]">
+                                @elseif($mod['key'] === 'capstone')
+                                    <div class="w-full h-full rounded-xl bg-teal-50/70 border border-teal-100 flex items-center justify-center grayscale-[35%]">
+                                        <svg class="w-9 h-9 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
+                                    </div>
                                 @else
                                     <svg class="w-8 h-8 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5" /></svg>
                                 @endif
@@ -401,7 +415,7 @@
 
                             <span class="mt-auto inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
-                                <span>Khusus Lulusan</span>
+                                <span>{{ $mod['lock_badge'] ?? 'Terkunci' }}</span>
                             </span>
                         </button>
                     @else
@@ -411,7 +425,7 @@
                             class="bg-white/75 dark:bg-slate-900/75 border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl p-7 sm:p-8 min-h-[250px] text-center opacity-75 cursor-not-allowed select-none flex flex-col items-center gap-4"
                         >
                             <div class="w-20 h-20 rounded-2xl bg-white p-1.5 shadow-sm ring-1 ring-slate-200/70 dark:ring-slate-700/80 opacity-65 flex items-center justify-center shrink-0 overflow-hidden">
-                                @if(in_array($mod['key'], ['perwalian', 'mbkm', 'skripsi', 'alumni', 'tracer_study', 'executive', 'sistem'], true))
+                                @if(in_array($mod['key'], ['perwalian', 'mbkm', 'skripsi', 'capstone', 'alumni', 'tracer_study', 'executive', 'sistem'], true) && file_exists(public_path('images/portal-icons/' . $mod['key'] . '.jpg')))
                                     <img src="{{ asset('images/portal-icons/' . $mod['key'] . '.jpg') }}"
                                          alt="{{ $mod['name'] }}"
                                          loading="lazy"
@@ -539,14 +553,12 @@
                         <div class="w-14 h-14 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 ring-4 ring-amber-50/70 dark:ring-amber-950/30 text-amber-600 dark:text-amber-400 flex items-center justify-center mb-4">
                             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
                         </div>
-                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60 mb-2">
-                            Khusus Lulusan
-                        </span>
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60 mb-2" x-text="lockedBadge"></span>
                         <h3 id="alumni-locked-modal-title" class="text-lg font-bold text-slate-800 dark:text-slate-100 tracking-tight" x-text="lockedTitle"></h3>
                         <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed max-w-sm" x-text="lockedMessage"></p>
                     </div>
 
-                    <div class="rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/80 p-4 space-y-3">
+                    <div x-show="lockedType === 'alumni'" class="rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/80 p-4 space-y-3">
                         <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                             Syarat Aktivasi Otomatis
                         </p>
@@ -570,6 +582,28 @@
                                 <div class="text-xs leading-relaxed">
                                     <span class="font-semibold text-slate-700 dark:text-slate-200">Status PDDIKTI Lulus</span>
                                     <span class="text-slate-500 dark:text-slate-400"> &mdash; Tercatat lulus di Neo Feeder atau terdaftar di data alumni.</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div x-show="lockedType === 'capstone'" x-cloak class="rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/80 p-4 space-y-3">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            Syarat Akses Capstone Project
+                        </p>
+                        <div class="space-y-2.5">
+                            <div class="flex items-start gap-2.5">
+                                <svg class="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                <div class="text-xs leading-relaxed">
+                                    <span class="font-semibold text-slate-700 dark:text-slate-200">Mahasiswa Semester 5</span>
+                                    <span class="text-slate-500 dark:text-slate-400"> &mdash; Modul terbuka otomatis sesuai angkatan dan periode akademik aktif.</span>
+                                </div>
+                            </div>
+                            <div class="flex items-start gap-2.5">
+                                <svg class="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                <div class="text-xs leading-relaxed">
+                                    <span class="font-semibold text-slate-700 dark:text-slate-200">Riwayat / Mengulang (Sem &gt; 5)</span>
+                                    <span class="text-slate-500 dark:text-slate-400"> &mdash; Hubungi Kaprodi agar data proyek lama atau tim Anda dimasukkan ke sistem.</span>
                                 </div>
                             </div>
                         </div>

@@ -40,6 +40,18 @@ return [
             'is_available' => true,
             'roles' => ['mahasiswa', 'dosen', 'kaprodi', 'admin'],
         ],
+        'capstone' => [
+            'key' => 'capstone',
+            'name' => 'Bimbingan Capstone Project',
+            'short_name' => 'Capstone Project',
+            'tagline' => 'Proyek Tim, Bimbingan, Milestone & Penilaian',
+            'description' => 'Pengelolaan tim Capstone Project mahasiswa Semester 5, penetapan pembimbing, log bimbingan milestone, luaran, penilaian, serta arsip data lama.',
+            'route' => 'capstone.index',
+            'badge' => 'Semester 5',
+            'accent' => 'teal',
+            'is_available' => true,
+            'roles' => ['mahasiswa', 'dosen', 'kaprodi', 'admin'],
+        ],
         'alumni' => [
             'key' => 'alumni',
             'name' => 'Pengelolaan Alumni',

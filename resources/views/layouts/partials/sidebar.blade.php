@@ -71,7 +71,7 @@
                             default => request()->routeIs('dashboard'),
                         };
                         $hideGeneralMenu = $activeModule === 'tracer_study' && in_array($sidebarUserRole, ['dosen', 'mitra', 'mahasiswa'], true);
-                        $hideGeneralUtilityLinks = $activeModule === 'executive' || (in_array($activeModule, ['perwalian', 'mbkm', 'skripsi', 'alumni', 'tracer_study'], true) && in_array($sidebarUserRole, ['admin', 'kaprodi'], true));
+                        $hideGeneralUtilityLinks = $activeModule === 'executive' || (in_array($activeModule, ['perwalian', 'mbkm', 'skripsi', 'capstone', 'alumni', 'tracer_study'], true) && in_array($sidebarUserRole, ['admin', 'kaprodi'], true));
                     @endphp
 
                     @if(! $hideGeneralMenu)
@@ -621,6 +621,41 @@
                                    class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('mbkm.partners.*') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
                                     <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('mbkm.partners.*') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
                                     <span class="sidebar-text">Data Mitra &amp; MoU</span>
+                                </a>
+                            @endif
+                        </nav>
+                    @elseif($activeModule === 'capstone')
+                        @if(! $hideGeneralUtilityLinks)
+                        <div class="sidebar-section-header px-4 pt-10 pb-4 border-t border-white/[0.05] mt-8">
+                            <span class="text-[11px] font-bold uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">Capstone Project</span>
+                        </div>
+                        @endif
+                        <nav class="space-y-1.5 {{ $hideGeneralUtilityLinks ? 'mt-4' : '' }}">
+                            <a href="{{ route('capstone.index') }}"
+                               data-tooltip="Dashboard Capstone" title="Dashboard Capstone"
+                               class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('capstone.index') || request()->routeIs('capstone.projects.show') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
+                                <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('capstone.index') || request()->routeIs('capstone.projects.show') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
+                                <span class="sidebar-text">Dashboard Capstone</span>
+                            </a>
+                            <a href="{{ route('capstone.mentoring.index') }}"
+                               data-tooltip="Log Bimbingan" title="Log Bimbingan"
+                               class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('capstone.mentoring.*') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
+                                <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('capstone.mentoring.*') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" /></svg>
+                                <span class="sidebar-text">Log Bimbingan</span>
+                            </a>
+                            @if(in_array(Auth::user()->role, ['admin', 'kaprodi'], true))
+                                <a href="{{ route('capstone.create', ['legacy' => 1]) }}"
+                                   data-tooltip="Input Data Lama" title="Input Data Lama (Sem > 5)"
+                                   class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('capstone.create') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
+                                    <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('capstone.create') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
+                                    <span class="sidebar-text">Input Data Lama</span>
+                                </a>
+                            @elseif(Auth::user()->role === 'mahasiswa')
+                                <a href="{{ route('capstone.create') }}"
+                                   data-tooltip="Ajukan Proyek Tim" title="Ajukan Proyek Tim"
+                                   class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('capstone.create') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
+                                    <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('capstone.create') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
+                                    <span class="sidebar-text">Ajukan Proyek Tim</span>
                                 </a>
                             @endif
                         </nav>

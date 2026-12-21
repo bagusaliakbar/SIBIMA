@@ -1,0 +1,735 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\AcademicPeriod;
+use App\Models\CapstoneMember;
+use App\Models\CapstoneMentoringLog;
+use App\Models\CapstoneProject;
+use App\Models\User;
+use Illuminate\Http\Exceptions\HttpResponseException;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+
+class CapstoneProjectController extends Controller
+{
+    private function ensureModuleAccess(): User
+    {
+        $user = Auth::user();
+        $allowedRoles = config('modules.items.capstone.roles', ['mahasiswa', 'dosen', 'kaprodi', 'admin']);
+        if (! $user || ! in_array($user->role, $allowedRoles, true)) {
+            abort(403, 'Anda tidak memiliki akses ke modul Bimbingan Capstone Project.');
+        }
+
+        if ($user->role === 'mahasiswa' && ! $user->isCapstoneEligible()) {
+            $sem = $user->getEffectiveSemester();
+            $semInfo = $sem ? "Saat ini Anda terdeteksi berada di Semester {$sem}." : 'Data angkatan/semester Anda belum tercatat di sistem.';
+            $msg = "Modul Bimbingan Capstone Project aktif otomatis untuk mahasiswa Semester 5. {$semInfo} Jika Anda mahasiswa Semester > 5 yang sudah pernah mengambil atau mengulang Capstone Project, silakan hubungi Kaprodi agar data tim Anda diinput ke sistem.";
+
+            throw new HttpResponseException(
+                redirect()->route('portal.index')
+                    ->with('capstone_locked', true)
+                    ->with('locked_title', 'Modul Khusus Mahasiswa Semester 5')
+                    ->with('locked_message', $msg)
+                    ->with('info', $msg)
+            );
+        }
+
+        return $user;
+    }
+
+    private function ensureManager(): User
+    {
+        $user = $this->ensureModuleAccess();
+        if (! in_array($user->role, ['admin', 'kaprodi'], true)) {
+            abort(403, 'Hanya Admin atau Kaprodi yang dapat melakukan tindakan ini.');
+        }
+
+        return $user;
+    }
+
+    private function isManager(User $user): bool
+    {
+        return in_array($user->role, ['admin', 'kaprodi'], true);
+    }
+
+    private function isMember(User $user, CapstoneProject $project): bool
+    {
+        return $project->members()->where('student_id', $user->id)->exists();
+    }
+
+    private function isLeader(User $user, CapstoneProject $project): bool
+    {
+        return $project->members()
+            ->where('student_id', $user->id)
+            ->where('member_role', CapstoneMember::ROLE_LEADER)
+            ->exists();
+    }
+
+    private function ensureCanView(User $user, CapstoneProject $project): void
+    {
+        if ($this->isManager($user)) {
+            return;
+        }
+        if ((int) $project->supervisor_id === (int) $user->id) {
+            return;
+        }
+        if ($this->isMember($user, $project)) {
+            return;
+        }
+
+        abort(403, 'Anda tidak memiliki akses ke proyek Capstone ini.');
+    }
+
+    private function ensureCanReview(User $user, CapstoneProject $project): void
+    {
+        if ($this->isManager($user)) {
+            return;
+        }
+        if ((int) $project->supervisor_id === (int) $user->id) {
+            return;
+        }
+
+        abort(403, 'Hanya Dosen Pembimbing atau Kaprodi/Admin yang dapat memberikan review atau penilaian.');
+    }
+
+    public function index(Request $request)
+    {
+        $user = $this->ensureModuleAccess();
+        $isManager = $this->isManager($user);
+        $isDosen = $user->role === 'dosen';
+        $activePeriod = AcademicPeriod::active();
+        $periods = AcademicPeriod::orderByDesc('start_date')->orderByDesc('id')->get();
+
+        $baseQuery = CapstoneProject::query()
+            ->with(['academicPeriod', 'supervisor', 'members.student', 'mentoringLogs']);
+
+        if ($isDosen) {
+            $baseQuery->where('supervisor_id', $user->id);
+        } elseif ($user->role === 'mahasiswa') {
+            $baseQuery->whereHas('members', fn ($q) => $q->where('student_id', $user->id));
+        }
+
+        $statsSource = (clone $baseQuery)->get();
+        $stats = [
+            'total' => $statsSource->count(),
+            'pending' => $statsSource->whereIn('status', [CapstoneProject::STATUS_PENDING, CapstoneProject::STATUS_REVISION])->count(),
+            'active' => $statsSource->where('status', CapstoneProject::STATUS_ACTIVE)->count(),
+            'completed' => $statsSource->where('status', CapstoneProject::STATUS_COMPLETED)->count(),
+            'legacy' => $statsSource->where('is_legacy', true)->count(),
+            'pending_logs' => $statsSource->sum(fn ($p) => $p->mentoringLogs->where('status', CapstoneMentoringLog::STATUS_PENDING)->count()),
+        ];
+
+        $periodFilter = $request->query('period_id');
+        $statusFilter = $request->query('status');
+        $typeFilter = $request->query('type', 'all');
+        $search = trim((string) $request->query('search', ''));
+
+        $projectsQuery = (clone $baseQuery);
+
+        if ($periodFilter) {
+            $projectsQuery->where('academic_period_id', (int) $periodFilter);
+        }
+        if ($statusFilter && array_key_exists($statusFilter, CapstoneProject::STATUSES)) {
+            $projectsQuery->where('status', $statusFilter);
+        }
+        if ($typeFilter === 'legacy') {
+            $projectsQuery->where('is_legacy', true);
+        } elseif ($typeFilter === 'reguler') {
+            $projectsQuery->where('is_legacy', false);
+        }
+        if ($search !== '') {
+            $projectsQuery->where(function ($q) use ($search) {
+                $q->where('team_name', 'like', "%{$search}%")
+                    ->orWhere('title', 'like', "%{$search}%")
+                    ->orWhere('partner_name', 'like', "%{$search}%")
+                    ->orWhereHas('members.student', function ($sq) use ($search) {
+                        $sq->where('name', 'like', "%{$search}%")
+                            ->orWhere('identifier', 'like', "%{$search}%");
+                    })
+                    ->orWhereHas('supervisor', fn ($sq) => $sq->where('name', 'like', "%{$search}%"));
+            });
+        }
+
+        $projects = $projectsQuery
+            ->orderByDesc('id')
+            ->paginate(12)
+            ->withQueryString();
+
+        $canStudentCreate = false;
+        if ($user->role === 'mahasiswa') {
+            $hasOpenProject = CapstoneProject::whereHas('members', fn ($q) => $q->where('student_id', $user->id))
+                ->whereIn('status', [CapstoneProject::STATUS_PENDING, CapstoneProject::STATUS_REVISION, CapstoneProject::STATUS_ACTIVE])
+                ->exists();
+            $canStudentCreate = ! $hasOpenProject && $user->getEffectiveSemester($activePeriod) === 5;
+        }
+
+        return view('capstone.index', compact(
+            'user',
+            'isManager',
+            'isDosen',
+            'activePeriod',
+            'periods',
+            'stats',
+            'projects',
+            'periodFilter',
+            'statusFilter',
+            'typeFilter',
+            'search',
+            'canStudentCreate'
+        ));
+    }
+
+    public function create(Request $request)
+    {
+        $user = $this->ensureModuleAccess();
+        $isManager = $this->isManager($user);
+        $activePeriod = AcademicPeriod::active();
+        $periods = AcademicPeriod::orderByDesc('start_date')->orderByDesc('id')->get();
+        $isLegacyDefault = $isManager && $request->boolean('legacy');
+
+        if (! $isManager && $user->role !== 'mahasiswa') {
+            abort(403, 'Dosen tidak dapat mengajukan proyek Capstone baru.');
+        }
+
+        if ($user->role === 'mahasiswa') {
+            $hasOpenProject = CapstoneProject::whereHas('members', fn ($q) => $q->where('student_id', $user->id))
+                ->whereIn('status', [CapstoneProject::STATUS_PENDING, CapstoneProject::STATUS_REVISION, CapstoneProject::STATUS_ACTIVE])
+                ->exists();
+            if ($hasOpenProject) {
+                return redirect()->route('capstone.index')
+                    ->with('info', 'Anda sudah terdaftar pada tim Capstone Project yang sedang aktif atau menunggu verifikasi.');
+            }
+            if ($user->getEffectiveSemester($activePeriod) !== 5) {
+                return redirect()->route('capstone.index')
+                    ->with('info', 'Pengajuan tim baru hanya dibuka untuk mahasiswa Semester 5.');
+            }
+        }
+
+        $supervisors = $isManager
+            ? User::whereIn('role', ['dosen', 'kaprodi'])->orderBy('name')->get(['id', 'name', 'identifier', 'role'])
+            : collect();
+
+        $allStudents = User::where('role', 'mahasiswa')
+            ->orderBy('name')
+            ->get(['id', 'name', 'identifier', 'entry_year', 'study_program']);
+
+        if ($isManager) {
+            $studentOptions = $allStudents->map(function (User $s) use ($activePeriod) {
+                $sem = $s->getEffectiveSemester($activePeriod);
+
+                return [
+                    'id' => $s->id,
+                    'name' => $s->name,
+                    'identifier' => $s->identifier ?? '-',
+                    'entry_year' => $s->entry_year,
+                    'semester' => $sem,
+                    'label' => $s->name . ' (' . ($s->identifier ?? '-') . ($sem ? " · Sem {$sem}" : '') . ')',
+                ];
+            })->values();
+        } else {
+            $busyIds = CapstoneMember::whereHas('project', function ($q) {
+                $q->whereIn('status', [CapstoneProject::STATUS_PENDING, CapstoneProject::STATUS_REVISION, CapstoneProject::STATUS_ACTIVE]);
+            })->pluck('student_id')->all();
+
+            $studentOptions = $allStudents
+                ->filter(function (User $s) use ($user, $activePeriod, $busyIds) {
+                    if ((int) $s->id === (int) $user->id) {
+                        return false;
+                    }
+                    if (in_array($s->id, $busyIds, true)) {
+                        return false;
+                    }
+
+                    return $s->getEffectiveSemester($activePeriod) === 5;
+                })
+                ->map(fn (User $s) => [
+                    'id' => $s->id,
+                    'name' => $s->name,
+                    'identifier' => $s->identifier ?? '-',
+                    'entry_year' => $s->entry_year,
+                    'semester' => 5,
+                    'label' => $s->name . ' (' . ($s->identifier ?? '-') . ' · Sem 5)',
+                ])->values();
+        }
+
+        return view('capstone.create', compact(
+            'user',
+            'isManager',
+            'activePeriod',
+            'periods',
+            'isLegacyDefault',
+            'supervisors',
+            'studentOptions'
+        ));
+    }
+
+    public function store(Request $request)
+    {
+        $user = $this->ensureModuleAccess();
+        $isManager = $this->isManager($user);
+
+        if (! $isManager && $user->role !== 'mahasiswa') {
+            abort(403, 'Dosen tidak dapat mengajukan proyek Capstone baru.');
+        }
+
+        $rules = [
+            'academic_period_id' => ['nullable', 'exists:academic_periods,id'],
+            'team_name' => ['required', 'string', 'max:150'],
+            'title' => ['required', 'string', 'max:255'],
+            'category' => ['nullable', 'string', 'max:80'],
+            'partner_name' => ['nullable', 'string', 'max:180'],
+            'description' => ['nullable', 'string', 'max:5000'],
+            'proposal_url' => ['nullable', 'url', 'max:255'],
+            'prototype_url' => ['nullable', 'url', 'max:255'],
+            'repo_url' => ['nullable', 'url', 'max:255'],
+            'final_report_url' => ['nullable', 'url', 'max:255'],
+            'member_ids' => [$isManager ? 'required' : 'nullable', 'array'],
+            'member_ids.*' => ['integer', 'exists:users,id'],
+        ];
+
+        if ($isManager) {
+            $rules['member_ids'][] = 'min:1';
+            $rules['leader_id'] = ['nullable', 'integer', 'exists:users,id'];
+            $rules['supervisor_id'] = ['nullable', 'integer', 'exists:users,id'];
+            $rules['status'] = ['nullable', Rule::in(array_keys(CapstoneProject::STATUSES))];
+            $rules['is_legacy'] = ['nullable', 'boolean'];
+            $rules['final_score'] = ['nullable', 'numeric', 'min:0', 'max:100'];
+            $rules['presentation_date'] = ['nullable', 'date'];
+            $rules['review_notes'] = ['nullable', 'string', 'max:2000'];
+            $rules['evaluation_notes'] = ['nullable', 'string', 'max:2000'];
+        } else {
+            $rules['member_ids'][] = 'max:3';
+        }
+
+        $validated = $request->validate($rules);
+
+        $activePeriod = AcademicPeriod::active();
+        if (! $isManager) {
+            $hasOpenProject = CapstoneProject::whereHas('members', fn ($q) => $q->where('student_id', $user->id))
+                ->whereIn('status', [CapstoneProject::STATUS_PENDING, CapstoneProject::STATUS_REVISION, CapstoneProject::STATUS_ACTIVE])
+                ->exists();
+            if ($hasOpenProject) {
+                return back()->withErrors(['title' => 'Anda sudah terdaftar pada tim Capstone Project yang aktif atau menunggu verifikasi.'])->withInput();
+            }
+            if ($user->getEffectiveSemester($activePeriod) !== 5) {
+                return back()->withErrors(['title' => 'Pengajuan tim baru hanya dibuka untuk mahasiswa Semester 5.'])->withInput();
+            }
+        }
+
+        $project = DB::transaction(function () use ($validated, $user, $isManager, $activePeriod, $request) {
+            $finalScore = $isManager && isset($validated['final_score']) && $validated['final_score'] !== ''
+                ? (float) $validated['final_score']
+                : null;
+            $status = $isManager
+                ? ($validated['status'] ?? CapstoneProject::STATUS_ACTIVE)
+                : CapstoneProject::STATUS_PENDING;
+            $isLegacy = $isManager ? $request->boolean('is_legacy') : false;
+
+            $project = CapstoneProject::create([
+                'academic_period_id' => $validated['academic_period_id'] ?? $activePeriod?->id,
+                'team_name' => $validated['team_name'],
+                'title' => $validated['title'],
+                'category' => $validated['category'] ?? null,
+                'description' => $validated['description'] ?? null,
+                'partner_name' => $validated['partner_name'] ?? null,
+                'supervisor_id' => $isManager ? ($validated['supervisor_id'] ?? null) : null,
+                'status' => $status,
+                'is_legacy' => $isLegacy,
+                'proposal_url' => $validated['proposal_url'] ?? null,
+                'prototype_url' => $validated['prototype_url'] ?? null,
+                'repo_url' => $validated['repo_url'] ?? null,
+                'final_report_url' => $validated['final_report_url'] ?? null,
+                'presentation_date' => $isManager ? ($validated['presentation_date'] ?? null) : null,
+                'review_notes' => $isManager ? ($validated['review_notes'] ?? null) : null,
+                'reviewed_by' => $isManager ? $user->id : null,
+                'reviewed_at' => $isManager ? now() : null,
+                'final_score' => $finalScore,
+                'final_grade' => CapstoneProject::scoreToGrade($finalScore),
+                'evaluation_notes' => $isManager ? ($validated['evaluation_notes'] ?? null) : null,
+                'completed_at' => ($isManager && $status === CapstoneProject::STATUS_COMPLETED) ? now() : null,
+                'created_by' => $user->id,
+            ]);
+
+            if ($isManager) {
+                $memberIds = collect($validated['member_ids'])->map(fn ($id) => (int) $id)->unique()->values();
+                $leaderId = isset($validated['leader_id']) && $memberIds->contains((int) $validated['leader_id'])
+                    ? (int) $validated['leader_id']
+                    : (int) $memberIds->first();
+
+                foreach ($memberIds as $studentId) {
+                    CapstoneMember::create([
+                        'capstone_project_id' => $project->id,
+                        'student_id' => $studentId,
+                        'member_role' => $studentId === $leaderId ? CapstoneMember::ROLE_LEADER : CapstoneMember::ROLE_MEMBER,
+                        'individual_score' => $finalScore,
+                        'individual_grade' => CapstoneProject::scoreToGrade($finalScore),
+                    ]);
+                }
+            } else {
+                CapstoneMember::create([
+                    'capstone_project_id' => $project->id,
+                    'student_id' => $user->id,
+                    'member_role' => CapstoneMember::ROLE_LEADER,
+                ]);
+
+                $teammateIds = collect($validated['member_ids'] ?? [])
+                    ->map(fn ($id) => (int) $id)
+                    ->reject(fn ($id) => $id === (int) $user->id)
+                    ->unique()
+                    ->take(3);
+
+                foreach ($teammateIds as $studentId) {
+                    CapstoneMember::create([
+                        'capstone_project_id' => $project->id,
+                        'student_id' => $studentId,
+                        'member_role' => CapstoneMember::ROLE_MEMBER,
+                    ]);
+                }
+            }
+
+            return $project;
+        });
+
+        $msg = $project->is_legacy
+            ? 'Data lama Capstone Project berhasil disimpan. Akses modul untuk seluruh anggota tim (Semester > 5) otomatis terbuka.'
+            : ($isManager
+                ? 'Proyek Capstone berhasil ditambahkan.'
+                : 'Pengajuan tim Capstone Project berhasil dikirim dan menunggu verifikasi Kaprodi.');
+
+        return redirect()->route('capstone.projects.show', $project)->with('success', $msg);
+    }
+
+    public function show(CapstoneProject $project)
+    {
+        $user = $this->ensureModuleAccess();
+        $this->ensureCanView($user, $project);
+
+        $project->load([
+            'academicPeriod',
+            'supervisor',
+            'reviewer',
+            'creator',
+            'members.student',
+            'mentoringLogs.submitter',
+            'mentoringLogs.reviewer',
+        ]);
+
+        $isManager = $this->isManager($user);
+        $canReview = $isManager || (int) $project->supervisor_id === (int) $user->id;
+        $isMember = $this->isMember($user, $project);
+        $isLeader = $this->isLeader($user, $project);
+        $canEditInfo = $isManager || ($isLeader && in_array($project->status, [CapstoneProject::STATUS_PENDING, CapstoneProject::STATUS_REVISION], true));
+
+        $supervisors = $isManager
+            ? User::whereIn('role', ['dosen', 'kaprodi'])->orderBy('name')->get(['id', 'name', 'identifier', 'role'])
+            : collect();
+
+        $activePeriod = AcademicPeriod::active();
+        $existingMemberIds = $project->members->pluck('student_id')->all();
+        $availableStudents = $isManager
+            ? User::where('role', 'mahasiswa')
+                ->whereNotIn('id', $existingMemberIds)
+                ->orderBy('name')
+                ->get(['id', 'name', 'identifier', 'entry_year'])
+                ->map(function (User $s) use ($activePeriod) {
+                    $sem = $s->getEffectiveSemester($activePeriod);
+
+                    return [
+                        'id' => $s->id,
+                        'label' => $s->name . ' (' . ($s->identifier ?? '-') . ($sem ? " · Sem {$sem}" : '') . ')',
+                    ];
+                })
+            : collect();
+
+        $periods = $isManager ? AcademicPeriod::orderByDesc('start_date')->orderByDesc('id')->get() : collect();
+
+        return view('capstone.show', compact(
+            'user',
+            'project',
+            'isManager',
+            'canReview',
+            'isMember',
+            'isLeader',
+            'canEditInfo',
+            'supervisors',
+            'availableStudents',
+            'periods'
+        ));
+    }
+
+    public function update(Request $request, CapstoneProject $project)
+    {
+        $user = $this->ensureModuleAccess();
+        $isManager = $this->isManager($user);
+        $isLeader = $this->isLeader($user, $project);
+
+        if (! $isManager && ! ($isLeader && in_array($project->status, [CapstoneProject::STATUS_PENDING, CapstoneProject::STATUS_REVISION], true))) {
+            abort(403, 'Anda tidak diizinkan mengubah detail proyek ini.');
+        }
+
+        $validated = $request->validate([
+            'team_name' => ['required', 'string', 'max:150'],
+            'title' => ['required', 'string', 'max:255'],
+            'category' => ['nullable', 'string', 'max:80'],
+            'partner_name' => ['nullable', 'string', 'max:180'],
+            'description' => ['nullable', 'string', 'max:5000'],
+            'academic_period_id' => ['nullable', 'exists:academic_periods,id'],
+            'is_legacy' => ['nullable', 'boolean'],
+        ]);
+
+        $data = [
+            'team_name' => $validated['team_name'],
+            'title' => $validated['title'],
+            'category' => $validated['category'] ?? null,
+            'partner_name' => $validated['partner_name'] ?? null,
+            'description' => $validated['description'] ?? null,
+        ];
+
+        if ($isManager) {
+            $data['academic_period_id'] = $validated['academic_period_id'] ?? $project->academic_period_id;
+            $data['is_legacy'] = $request->boolean('is_legacy');
+        }
+
+        $project->update($data);
+
+        return back()->with('success', 'Informasi proyek Capstone berhasil diperbarui.');
+    }
+
+    public function destroy(CapstoneProject $project)
+    {
+        $this->ensureManager();
+        $project->delete();
+
+        return redirect()->route('capstone.index')->with('success', 'Data proyek Capstone berhasil dihapus.');
+    }
+
+    public function review(Request $request, CapstoneProject $project)
+    {
+        $user = $this->ensureManager();
+
+        $validated = $request->validate([
+            'status' => ['required', Rule::in(array_keys(CapstoneProject::STATUSES))],
+            'supervisor_id' => ['nullable', 'exists:users,id'],
+            'review_notes' => ['nullable', 'string', 'max:2000'],
+            'is_legacy' => ['nullable', 'boolean'],
+        ]);
+
+        $project->update([
+            'status' => $validated['status'],
+            'supervisor_id' => $validated['supervisor_id'] ?? null,
+            'review_notes' => $validated['review_notes'] ?? null,
+            'is_legacy' => $request->has('is_legacy') ? $request->boolean('is_legacy') : $project->is_legacy,
+            'reviewed_by' => $user->id,
+            'reviewed_at' => now(),
+            'completed_at' => $validated['status'] === CapstoneProject::STATUS_COMPLETED
+                ? ($project->completed_at ?? now())
+                : null,
+        ]);
+
+        return back()->with('success', 'Verifikasi dan penetapan pembimbing Capstone berhasil disimpan.');
+    }
+
+    public function storeMember(Request $request, CapstoneProject $project)
+    {
+        $this->ensureManager();
+
+        $validated = $request->validate([
+            'student_id' => ['required', 'exists:users,id'],
+            'member_role' => ['required', Rule::in([CapstoneMember::ROLE_LEADER, CapstoneMember::ROLE_MEMBER])],
+        ]);
+
+        $exists = $project->members()->where('student_id', $validated['student_id'])->exists();
+        if ($exists) {
+            return back()->with('error', 'Mahasiswa tersebut sudah menjadi anggota tim.');
+        }
+
+        DB::transaction(function () use ($project, $validated) {
+            if ($validated['member_role'] === CapstoneMember::ROLE_LEADER) {
+                $project->members()->update(['member_role' => CapstoneMember::ROLE_MEMBER]);
+            }
+
+            CapstoneMember::create([
+                'capstone_project_id' => $project->id,
+                'student_id' => $validated['student_id'],
+                'member_role' => $validated['member_role'],
+            ]);
+        });
+
+        return back()->with('success', 'Anggota tim berhasil ditambahkan. Akses modul Capstone untuk mahasiswa tersebut otomatis aktif.');
+    }
+
+    public function destroyMember(CapstoneProject $project, CapstoneMember $member)
+    {
+        $this->ensureManager();
+        if ((int) $member->capstone_project_id !== (int) $project->id) {
+            abort(404);
+        }
+
+        $member->delete();
+
+        return back()->with('success', 'Anggota tim berhasil dihapus.');
+    }
+
+    public function mentoringIndex(Request $request)
+    {
+        $user = $this->ensureModuleAccess();
+        $isManager = $this->isManager($user);
+        $isDosen = $user->role === 'dosen';
+        $statusFilter = $request->query('status');
+
+        $logsQuery = CapstoneMentoringLog::query()
+            ->with(['project.supervisor', 'project.members.student', 'submitter', 'reviewer']);
+
+        if ($isDosen) {
+            $logsQuery->whereHas('project', fn ($q) => $q->where('supervisor_id', $user->id));
+        } elseif ($user->role === 'mahasiswa') {
+            $logsQuery->whereHas('project.members', fn ($q) => $q->where('student_id', $user->id));
+        }
+
+        $pendingCount = (clone $logsQuery)->where('status', CapstoneMentoringLog::STATUS_PENDING)->count();
+
+        if ($statusFilter && array_key_exists($statusFilter, CapstoneMentoringLog::STATUSES)) {
+            $logsQuery->where('status', $statusFilter);
+        }
+
+        $logs = $logsQuery
+            ->orderByDesc('session_date')
+            ->orderByDesc('id')
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('capstone.mentoring', compact('user', 'isManager', 'isDosen', 'statusFilter', 'logs', 'pendingCount'));
+    }
+
+    public function storeLog(Request $request, CapstoneProject $project)
+    {
+        $user = $this->ensureModuleAccess();
+        if (! $this->isManager($user) && ! $this->isMember($user, $project)) {
+            abort(403, 'Hanya anggota tim atau Kaprodi/Admin yang dapat menambahkan log bimbingan.');
+        }
+
+        $validated = $request->validate([
+            'session_date' => ['required', 'date'],
+            'milestone' => ['required', Rule::in(array_keys(CapstoneProject::MILESTONES))],
+            'topic' => ['required', 'string', 'max:255'],
+            'progress_notes' => ['required', 'string', 'max:4000'],
+            'next_plan' => ['nullable', 'string', 'max:2000'],
+            'attachment_url' => ['nullable', 'url', 'max:255'],
+        ]);
+
+        CapstoneMentoringLog::create([
+            'capstone_project_id' => $project->id,
+            'submitted_by' => $user->id,
+            'session_date' => $validated['session_date'],
+            'milestone' => $validated['milestone'],
+            'topic' => $validated['topic'],
+            'progress_notes' => $validated['progress_notes'],
+            'next_plan' => $validated['next_plan'] ?? null,
+            'attachment_url' => $validated['attachment_url'] ?? null,
+            'status' => CapstoneMentoringLog::STATUS_PENDING,
+        ]);
+
+        return back()->with('success', 'Log bimbingan Capstone berhasil dicatat.');
+    }
+
+    public function reviewLog(Request $request, CapstoneMentoringLog $log)
+    {
+        $user = $this->ensureModuleAccess();
+        $project = $log->project;
+        $this->ensureCanReview($user, $project);
+
+        $validated = $request->validate([
+            'status' => ['required', Rule::in([CapstoneMentoringLog::STATUS_APPROVED, CapstoneMentoringLog::STATUS_REVISION])],
+            'supervisor_feedback' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $log->update([
+            'status' => $validated['status'],
+            'supervisor_feedback' => $validated['supervisor_feedback'] ?? null,
+            'reviewed_by' => $user->id,
+            'reviewed_at' => now(),
+        ]);
+
+        return back()->with('success', 'Review log bimbingan berhasil disimpan.');
+    }
+
+    public function updateDeliverables(Request $request, CapstoneProject $project)
+    {
+        $user = $this->ensureModuleAccess();
+        if (! $this->isManager($user) && ! $this->isMember($user, $project)) {
+            abort(403, 'Hanya anggota tim atau Kaprodi/Admin yang dapat memperbarui tautan luaran.');
+        }
+
+        $validated = $request->validate([
+            'proposal_url' => ['nullable', 'url', 'max:255'],
+            'prototype_url' => ['nullable', 'url', 'max:255'],
+            'repo_url' => ['nullable', 'url', 'max:255'],
+            'final_report_url' => ['nullable', 'url', 'max:255'],
+            'presentation_date' => ['nullable', 'date'],
+        ]);
+
+        $data = [
+            'proposal_url' => $validated['proposal_url'] ?? null,
+            'prototype_url' => $validated['prototype_url'] ?? null,
+            'repo_url' => $validated['repo_url'] ?? null,
+            'final_report_url' => $validated['final_report_url'] ?? null,
+        ];
+
+        if ($this->isManager($user)) {
+            $data['presentation_date'] = $validated['presentation_date'] ?? $project->presentation_date;
+        }
+
+        $project->update($data);
+
+        return back()->with('success', 'Tautan luaran Capstone Project berhasil diperbarui.');
+    }
+
+    public function evaluate(Request $request, CapstoneProject $project)
+    {
+        $user = $this->ensureModuleAccess();
+        $this->ensureCanReview($user, $project);
+
+        $validated = $request->validate([
+            'final_score' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'evaluation_notes' => ['nullable', 'string', 'max:2000'],
+            'presentation_date' => ['nullable', 'date'],
+            'mark_completed' => ['nullable', 'boolean'],
+            'member_scores' => ['nullable', 'array'],
+            'member_scores.*' => ['nullable', 'numeric', 'min:0', 'max:100'],
+        ]);
+
+        DB::transaction(function () use ($project, $validated, $request) {
+            $finalScore = isset($validated['final_score']) && $validated['final_score'] !== ''
+                ? (float) $validated['final_score']
+                : null;
+            $markCompleted = $request->boolean('mark_completed');
+
+            $project->update([
+                'final_score' => $finalScore,
+                'final_grade' => CapstoneProject::scoreToGrade($finalScore),
+                'evaluation_notes' => $validated['evaluation_notes'] ?? null,
+                'presentation_date' => $validated['presentation_date'] ?? $project->presentation_date,
+                'status' => $markCompleted ? CapstoneProject::STATUS_COMPLETED : $project->status,
+                'completed_at' => $markCompleted ? ($project->completed_at ?? now()) : $project->completed_at,
+            ]);
+
+            foreach ($validated['member_scores'] ?? [] as $memberId => $score) {
+                if ($score === null || $score === '') {
+                    continue;
+                }
+                $numeric = (float) $score;
+                $project->members()
+                    ->where('id', (int) $memberId)
+                    ->update([
+                        'individual_score' => $numeric,
+                        'individual_grade' => CapstoneProject::scoreToGrade($numeric),
+                    ]);
+            }
+        });
+
+        return back()->with('success', 'Penilaian Capstone Project berhasil disimpan.');
+    }
+}

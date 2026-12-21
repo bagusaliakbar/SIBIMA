@@ -1,0 +1,167 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class CapstoneProject extends Model
+{
+    public const STATUS_PENDING = 'pending';
+    public const STATUS_REVISION = 'revision';
+    public const STATUS_ACTIVE = 'active';
+    public const STATUS_COMPLETED = 'completed';
+    public const STATUS_REJECTED = 'rejected';
+
+    public const STATUSES = [
+        self::STATUS_PENDING => 'Menunggu Verifikasi',
+        self::STATUS_REVISION => 'Perlu Revisi',
+        self::STATUS_ACTIVE => 'Aktif Berjalan',
+        self::STATUS_COMPLETED => 'Selesai',
+        self::STATUS_REJECTED => 'Ditolak',
+    ];
+
+    public const MILESTONES = [
+        'proposal' => 'Proposal & Rumusan Masalah',
+        'design' => 'Perancangan & Desain Sistem',
+        'development' => 'Pengembangan / Prototype',
+        'testing' => 'Pengujian & Evaluasi',
+        'final' => 'Presentasi & Laporan Akhir',
+    ];
+
+    public const CATEGORIES = [
+        'Aplikasi Web',
+        'Aplikasi Mobile',
+        'Sistem Informasi',
+        'AI & Data Science',
+        'IoT & Embedded',
+        'Keamanan Siber',
+        'Lainnya',
+    ];
+
+    protected $fillable = [
+        'academic_period_id',
+        'team_name',
+        'title',
+        'category',
+        'description',
+        'partner_name',
+        'supervisor_id',
+        'status',
+        'is_legacy',
+        'proposal_url',
+        'prototype_url',
+        'repo_url',
+        'final_report_url',
+        'presentation_date',
+        'review_notes',
+        'reviewed_by',
+        'reviewed_at',
+        'final_score',
+        'final_grade',
+        'evaluation_notes',
+        'completed_at',
+        'created_by',
+    ];
+
+    protected $casts = [
+        'is_legacy' => 'boolean',
+        'presentation_date' => 'date',
+        'reviewed_at' => 'datetime',
+        'completed_at' => 'datetime',
+        'final_score' => 'float',
+    ];
+
+    public static function scoreToGrade(?float $score): ?string
+    {
+        if ($score === null) {
+            return null;
+        }
+
+        return match (true) {
+            $score >= 85 => 'A',
+            $score >= 80 => 'A-',
+            $score >= 75 => 'B+',
+            $score >= 70 => 'B',
+            $score >= 65 => 'B-',
+            $score >= 60 => 'C+',
+            $score >= 55 => 'C',
+            $score >= 45 => 'D',
+            default => 'E',
+        };
+    }
+
+    public function getStatusBadgeAttribute(): array
+    {
+        return match ($this->status) {
+            self::STATUS_ACTIVE => ['type' => 'info', 'label' => self::STATUSES[self::STATUS_ACTIVE]],
+            self::STATUS_COMPLETED => ['type' => 'success', 'label' => self::STATUSES[self::STATUS_COMPLETED]],
+            self::STATUS_REVISION => ['type' => 'warning', 'label' => self::STATUSES[self::STATUS_REVISION]],
+            self::STATUS_REJECTED => ['type' => 'danger', 'label' => self::STATUSES[self::STATUS_REJECTED]],
+            default => ['type' => 'warning', 'label' => self::STATUSES[self::STATUS_PENDING]],
+        };
+    }
+
+    public function getMilestoneProgressAttribute(): int
+    {
+        if ($this->status === self::STATUS_COMPLETED) {
+            return 100;
+        }
+
+        $approved = $this->mentoringLogs->where('status', 'approved');
+        if ($approved->isEmpty()) {
+            return 0;
+        }
+
+        $keys = array_keys(self::MILESTONES);
+        $maxIndex = 0;
+        foreach ($approved as $log) {
+            $idx = array_search($log->milestone, $keys, true);
+            if ($idx !== false && $idx > $maxIndex) {
+                $maxIndex = $idx;
+            }
+        }
+
+        return (int) round((($maxIndex + 1) / count($keys)) * 100);
+    }
+
+    public function academicPeriod()
+    {
+        return $this->belongsTo(AcademicPeriod::class, 'academic_period_id');
+    }
+
+    public function supervisor()
+    {
+        return $this->belongsTo(User::class, 'supervisor_id');
+    }
+
+    public function reviewer()
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    public function creator()
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function members()
+    {
+        return $this->hasMany(CapstoneMember::class, 'capstone_project_id')
+            ->orderByRaw("CASE WHEN member_role = 'leader' THEN 0 ELSE 1 END")
+            ->orderBy('id');
+    }
+
+    public function students()
+    {
+        return $this->belongsToMany(User::class, 'capstone_members', 'capstone_project_id', 'student_id')
+            ->withPivot(['member_role', 'individual_score', 'individual_grade', 'notes'])
+            ->withTimestamps();
+    }
+
+    public function mentoringLogs()
+    {
+        return $this->hasMany(CapstoneMentoringLog::class, 'capstone_project_id')
+            ->orderByDesc('session_date')
+            ->orderByDesc('id');
+    }
+}

@@ -146,6 +146,22 @@ Route::middleware('auth')->group(function () {
     Route::post('/mbkm/import', [App\Http\Controllers\MbkmPhase2Controller::class, 'importExcel'])->name('mbkm.import.store');
     Route::post('/mbkm/remind-overdue-logbooks', [App\Http\Controllers\MbkmPhase2Controller::class, 'remindOverdueLogbooks'])->name('mbkm.logbooks.remind-overdue');
 
+    // Modul Bimbingan Capstone Project (Semester 5 + Data Lama Sem > 5)
+    Route::get('/capstone', [App\Http\Controllers\CapstoneProjectController::class, 'index'])->name('capstone.index');
+    Route::get('/capstone/ajukan', [App\Http\Controllers\CapstoneProjectController::class, 'create'])->name('capstone.create');
+    Route::post('/capstone/projects', [App\Http\Controllers\CapstoneProjectController::class, 'store'])->name('capstone.projects.store');
+    Route::get('/capstone/bimbingan', [App\Http\Controllers\CapstoneProjectController::class, 'mentoringIndex'])->name('capstone.mentoring.index');
+    Route::post('/capstone/bimbingan/{log}/review', [App\Http\Controllers\CapstoneProjectController::class, 'reviewLog'])->name('capstone.mentoring.review');
+    Route::get('/capstone/projects/{project}', [App\Http\Controllers\CapstoneProjectController::class, 'show'])->name('capstone.projects.show');
+    Route::put('/capstone/projects/{project}', [App\Http\Controllers\CapstoneProjectController::class, 'update'])->name('capstone.projects.update');
+    Route::delete('/capstone/projects/{project}', [App\Http\Controllers\CapstoneProjectController::class, 'destroy'])->name('capstone.projects.destroy');
+    Route::post('/capstone/projects/{project}/review', [App\Http\Controllers\CapstoneProjectController::class, 'review'])->name('capstone.projects.review');
+    Route::post('/capstone/projects/{project}/members', [App\Http\Controllers\CapstoneProjectController::class, 'storeMember'])->name('capstone.members.store');
+    Route::delete('/capstone/projects/{project}/members/{member}', [App\Http\Controllers\CapstoneProjectController::class, 'destroyMember'])->name('capstone.members.destroy');
+    Route::post('/capstone/projects/{project}/logs', [App\Http\Controllers\CapstoneProjectController::class, 'storeLog'])->name('capstone.logs.store');
+    Route::put('/capstone/projects/{project}/deliverables', [App\Http\Controllers\CapstoneProjectController::class, 'updateDeliverables'])->name('capstone.projects.deliverables');
+    Route::post('/capstone/projects/{project}/evaluate', [App\Http\Controllers\CapstoneProjectController::class, 'evaluate'])->name('capstone.projects.evaluate');
+
     Route::get('/users/{user}/avatar', [App\Http\Controllers\UserController::class, 'avatar'])
         ->name('users.avatar');
 

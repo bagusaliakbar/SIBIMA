@@ -26,12 +26,15 @@ class PortalController extends Controller
         $configuredModules = config('modules.items', []);
         $role = $user->role ?? 'mahasiswa';
         $isAlumniEligible = $user->isAlumniEligible();
+        $isCapstoneEligible = $user->isCapstoneEligible($activePeriod);
+        $effectiveSemester = $role === 'mahasiswa' ? $user->getEffectiveSemester($activePeriod) : null;
 
         $lastModuleKey = session('active_module') ?? $request->cookie('sibima_last_module');
         $lastModule = ($lastModuleKey
             && isset($configuredModules[$lastModuleKey])
             && ($configuredModules[$lastModuleKey]['is_available'] ?? false)
             && ($lastModuleKey !== 'alumni' || $isAlumniEligible)
+            && ($lastModuleKey !== 'capstone' || $isCapstoneEligible)
             && in_array($role, $configuredModules[$lastModuleKey]['roles'] ?? [], true))
             ? $configuredModules[$lastModuleKey]
             : null;
@@ -52,9 +55,9 @@ class PortalController extends Controller
 
         $modules = collect($configuredModules)
             ->filter(fn (array $mod) => in_array($role, $mod['roles'] ?? [], true))
-            ->map(function (array $mod) use ($activePeriod, $role, $thesisSummary, $activeThesisCount, $lastModuleKey, $isAlumniEligible) {
+            ->map(function (array $mod) use ($activePeriod, $role, $thesisSummary, $activeThesisCount, $lastModuleKey, $isAlumniEligible, $isCapstoneEligible, $effectiveSemester) {
                 $statusText = match ($mod['key']) {
-                    'skripsi', 'perwalian', 'mbkm', 'tracer_study' => $activePeriod
+                    'skripsi', 'perwalian', 'mbkm', 'capstone', 'tracer_study' => $activePeriod
                         ? 'Periode: ' . $activePeriod->name
                         : 'Periode belum aktif',
                     'executive' => $activePeriod
@@ -66,18 +69,38 @@ class PortalController extends Controller
                 };
 
                 $isAvailable = (bool) ($mod['is_available'] ?? false);
-                $isLocked = $isAvailable && $mod['key'] === 'alumni' && ! $isAlumniEligible;
+                $isAlumniLocked = $isAvailable && $mod['key'] === 'alumni' && ! $isAlumniEligible;
+                $isCapstoneLocked = $isAvailable && $mod['key'] === 'capstone' && ! $isCapstoneEligible;
+                $isLocked = $isAlumniLocked || $isCapstoneLocked;
+
+                $lockBadge = null;
+                $lockTitle = null;
+                $lockMessage = null;
+                $lockType = null;
+
+                if ($isAlumniLocked) {
+                    $lockType = 'alumni';
+                    $lockBadge = 'Khusus Lulusan';
+                    $lockTitle = 'Anda Belum Berstatus Alumni';
+                    $lockMessage = 'Modul Pengelolaan Alumni hanya dapat diakses setelah status kelulusan Anda terverifikasi di sistem.';
+                } elseif ($isCapstoneLocked) {
+                    $lockType = 'capstone';
+                    $lockBadge = 'Khusus Semester 5';
+                    $lockTitle = 'Modul Khusus Mahasiswa Semester 5';
+                    $semInfo = $effectiveSemester ? "Saat ini Anda terdeteksi berada di Semester {$effectiveSemester}." : 'Data angkatan/semester Anda belum tercatat di sistem.';
+                    $lockMessage = "Modul Bimbingan Capstone Project aktif otomatis untuk mahasiswa Semester 5. {$semInfo} Jika Anda mahasiswa Semester > 5 yang sudah pernah mengambil atau mengulang Capstone Project, silakan hubungi Kaprodi agar data tim Anda diinput ke sistem.";
+                }
 
                 return array_merge($mod, [
                     'is_available' => $isAvailable,
                     'is_locked' => $isLocked,
-                    'lock_title' => $isLocked ? 'Anda Belum Berstatus Alumni' : null,
-                    'lock_message' => $isLocked
-                        ? 'Modul Pengelolaan Alumni hanya dapat diakses setelah status kelulusan Anda terverifikasi di sistem.'
-                        : null,
+                    'lock_type' => $lockType,
+                    'lock_badge' => $lockBadge,
+                    'lock_title' => $lockTitle,
+                    'lock_message' => $lockMessage,
                     'status_text' => ! $isAvailable
                         ? 'Sedang dalam pengembangan'
-                        : ($isLocked ? 'Khusus Lulusan / Alumni' : $statusText),
+                        : ($isLocked ? $lockBadge : $statusText),
                     'is_last' => $isAvailable && ! $isLocked && $lastModuleKey === $mod['key'],
                     'switch_url' => ($isAvailable && ! $isLocked) ? route('portal.switch', $mod['key']) : null,
                 ]);
@@ -268,6 +291,18 @@ class PortalController extends Controller
             return redirect()->route('portal.index')
                 ->with('alumni_locked', true)
                 ->with('info', 'Modul Pengelolaan Alumni hanya aktif bagi mahasiswa yang sudah dinyatakan lulus / menjadi alumni.');
+        }
+
+        if ($module === 'capstone' && ! $user->isCapstoneEligible()) {
+            $sem = $user->getEffectiveSemester();
+            $semInfo = $sem ? "Saat ini Anda terdeteksi berada di Semester {$sem}." : 'Data angkatan/semester Anda belum tercatat di sistem.';
+            $msg = "Modul Bimbingan Capstone Project aktif otomatis untuk mahasiswa Semester 5. {$semInfo} Jika Anda mahasiswa Semester > 5 yang sudah pernah mengambil atau mengulang Capstone Project, silakan hubungi Kaprodi agar data tim Anda diinput ke sistem.";
+
+            return redirect()->route('portal.index')
+                ->with('capstone_locked', true)
+                ->with('locked_title', 'Modul Khusus Mahasiswa Semester 5')
+                ->with('locked_message', $msg)
+                ->with('info', $msg);
         }
 
         $request->session()->put('active_module', $module);
