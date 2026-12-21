@@ -626,6 +626,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/tracer-study/kelola-survei/toggle-reminder', [App\Http\Controllers\SatisfactionSurveyQuestionController::class, 'toggleReminder'])->name('tracer-study.manage-surveys.toggle-reminder');
     Route::post('/tracer-study/kelola-survei/toggle-mahasiswa-reminder', [App\Http\Controllers\SatisfactionSurveyQuestionController::class, 'toggleMahasiswaReminder'])->name('tracer-study.manage-surveys.toggle-mahasiswa-reminder');
     Route::post('/tracer-study/kelola-survei/toggle-mitra-reminder', [App\Http\Controllers\SatisfactionSurveyQuestionController::class, 'toggleMitraReminder'])->name('tracer-study.manage-surveys.toggle-mitra-reminder');
+    Route::post('/tracer-study/kelola-survei/toggle-seminar-defense-gate', [App\Http\Controllers\SatisfactionSurveyQuestionController::class, 'toggleSeminarDefenseGate'])->name('tracer-study.manage-surveys.toggle-seminar-defense-gate');
     Route::post('/tracer-study/survei-pengguna/remind/{dosen}', [App\Http\Controllers\TracerStudyController::class, 'remindDosenSurvey'])->name('tracer-study.remind-dosen');
     Route::post('/tracer-study/survei-pengguna/remind-mahasiswa/{mahasiswa}', [App\Http\Controllers\TracerStudyController::class, 'remindMahasiswaSurvey'])->name('tracer-study.remind-mahasiswa');
     Route::put('/tracer-study/kelola-survei/{question}', [App\Http\Controllers\SatisfactionSurveyQuestionController::class, 'update'])->name('tracer-study.manage-surveys.update');

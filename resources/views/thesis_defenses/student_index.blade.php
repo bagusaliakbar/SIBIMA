@@ -538,6 +538,11 @@
                     @endphp
 
                     @if($application->status === 'rejected')
+                        @if(!($surveyGate['is_complete'] ?? true))
+                            <div class="mb-8">
+                                @include('partials.satisfaction_survey_gate', ['surveyGate' => $surveyGate, 'stageLabel' => 'perbaikan pendaftaran Sidang Skripsi'])
+                            </div>
+                        @else
                         <div class="mb-8 pb-6 border-b border-slate-200 dark:border-slate-800">
                             <div class="flex items-center gap-3 mb-5 p-4 bg-amber-50 dark:bg-amber-950/30 rounded-2xl border border-amber-200 dark:border-amber-800/60">
                                 <div class="p-2 bg-amber-100 dark:bg-amber-900/60 rounded-xl shrink-0">
@@ -671,6 +676,7 @@
                                 </div>
                             </form>
                         </div>
+                        @endif
                     @endif
 
                     <!-- Quick Status Filter Pills for 20-Card Grid -->
@@ -808,6 +814,8 @@
                     </div>
                 </div>
             </div>
+        @elseif(!($surveyGate['is_complete'] ?? true))
+            @include('partials.satisfaction_survey_gate', ['surveyGate' => $surveyGate, 'stageLabel' => 'Sidang Skripsi'])
         @else
             <!-- New Registration Form: Digital Form (Tahap 1) + 19 Google Drive Links (Tahap 2) -->
             <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden"

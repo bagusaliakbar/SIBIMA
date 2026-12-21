@@ -62,8 +62,9 @@ class SeminarApplicationController extends Controller
             $isEligible = $thesis && $thesis->isAccUpFinal();
             $template = SeminarTemplate::where('is_active', true)->latest()->first();
             $defaultAcademicPeriod = SeminarApplication::getDefaultAcademicPeriod();
+            $surveyGate = \App\Models\SatisfactionSurvey::getStudentSurveyGateStatus($user, null, 'seminar');
 
-            return view('seminars.student_index', compact('thesis', 'application', 'isEligible', 'template', 'activeWave', 'defaultAcademicPeriod'));
+            return view('seminars.student_index', compact('thesis', 'application', 'isEligible', 'template', 'activeWave', 'defaultAcademicPeriod', 'surveyGate'));
         }
 
         if ($user->role === 'admin' || $user->role === 'kaprodi') {
@@ -138,7 +139,11 @@ class SeminarApplicationController extends Controller
                 ->sortBy(fn($t) => $t->student->name)
                 ->values();
             
-            return view('seminars.admin_index', compact('applications', 'template', 'waves', 'selectedWaveId', 'activeWave', 'search', 'status', 'stats', 'candidateTheses'));
+            $surveyCounts = \App\Models\SatisfactionSurvey::getStudentSurveyCountsForUsers(
+                $applications->getCollection()->pluck('thesis.student_id')->filter()->all()
+            );
+
+            return view('seminars.admin_index', compact('applications', 'template', 'waves', 'selectedWaveId', 'activeWave', 'search', 'status', 'stats', 'candidateTheses', 'surveyCounts'));
         }
 
         if ($user->role === 'dosen') {
@@ -454,6 +459,12 @@ class SeminarApplicationController extends Controller
             ->exists() || \App\Models\SeminarScheduleDetail::where('thesis_id', $thesis->id)->exists();
         if ($hasApprovedSeminar) {
             return redirect()->back()->with('error', 'Anda sudah melakukan pendaftaran seminar dan telah disetujui atau dijadwalkan.');
+        }
+
+        $surveyGate = \App\Models\SatisfactionSurvey::getStudentSurveyGateStatus(Auth::user(), null, 'seminar');
+        if (! $surveyGate['is_complete']) {
+            return redirect()->route('seminar-applications.index')
+                ->with('error', 'Anda wajib melengkapi Survei Kepuasan Mahasiswa (Layanan Kemahasiswaan & Proses Pendidikan) terlebih dahulu sebelum mendaftar Seminar Proposal.');
         }
 
         $files = ['file_acc_pembimbing', 'file_pembayaran', 'file_kartu_bimbingan', 'file_skripsi'];

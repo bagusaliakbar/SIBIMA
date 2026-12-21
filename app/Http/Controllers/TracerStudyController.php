@@ -1933,7 +1933,7 @@ class TracerStudyController extends Controller
         };
     }
 
-    public function satisfactionForm(string $category)
+    public function satisfactionForm(Request $request, string $category)
     {
         $user = $this->ensureModuleAccess();
         if (! array_key_exists($category, SatisfactionSurvey::CATEGORIES) || $category === 'pengguna_lulusan') {
@@ -1947,6 +1947,9 @@ class TracerStudyController extends Controller
         $meta = SatisfactionSurvey::CATEGORIES[$category];
         $activePeriod = AcademicPeriod::active();
         $currentYear = (int) date('Y');
+        $returnTo = in_array($request->query('return_to'), ['seminar', 'defense'], true)
+            ? (string) $request->query('return_to')
+            : null;
 
         $existing = SatisfactionSurvey::where('category', $category)
             ->where('user_id', $user->id)
@@ -1959,7 +1962,7 @@ class TracerStudyController extends Controller
 
         $questionSections = SatisfactionSurveyQuestion::groupedActiveForCategory($category);
 
-        return view('tracer-study.satisfaction_form', compact('user', 'category', 'meta', 'activePeriod', 'existing', 'questionSections'));
+        return view('tracer-study.satisfaction_form', compact('user', 'category', 'meta', 'activePeriod', 'existing', 'questionSections', 'returnTo'));
     }
 
     public function submitSatisfactionSurvey(Request $request, string $category)
@@ -2067,6 +2070,29 @@ class TracerStudyController extends Controller
         SatisfactionSurvey::updateOrCreate($keys, $payload);
 
         $title = SatisfactionSurvey::CATEGORIES[$category]['title'];
+        $returnTo = in_array($request->input('return_to'), ['seminar', 'defense'], true)
+            ? (string) $request->input('return_to')
+            : null;
+
+        if ($returnTo && $user->role === 'mahasiswa') {
+            $gate = SatisfactionSurvey::getStudentSurveyGateStatus($user, $activePeriod, $returnTo);
+            if ($gate['next_pending_category']) {
+                return redirect()
+                    ->route('tracer-study.satisfaction.form', [
+                        'category' => $gate['next_pending_category'],
+                        'return_to' => $returnTo,
+                    ])
+                    ->with('success', "Terima kasih! {$title} berhasil disimpan. Lengkapi 1 survei lagi untuk membuka formulir pendaftaran.");
+            }
+
+            $targetRoute = $returnTo === 'seminar'
+                ? 'seminar-applications.index'
+                : 'thesis-defense-applications.index';
+
+            return redirect()
+                ->route($targetRoute)
+                ->with('success', 'Terima kasih! Seluruh survei kepuasan mahasiswa sudah lengkap. Formulir pendaftaran kini telah terbuka.');
+        }
 
         return redirect()
             ->route('tracer-study.employer-surveys')

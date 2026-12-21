@@ -93,6 +93,7 @@ class SatisfactionSurveyQuestionController extends Controller
         $reminderEnabled = (string) Setting::get('dosen_survey_reminder_enabled', '1') === '1';
         $mahasiswaReminderEnabled = (string) Setting::get('mahasiswa_survey_reminder_enabled', '1') === '1';
         $mitraReminderEnabled = (string) Setting::get('mitra_survey_reminder_enabled', '1') === '1';
+        $seminarDefenseGateEnabled = SatisfactionSurvey::isSeminarDefenseGateEnabled();
 
         return view('tracer-study.manage_surveys', compact(
             'categories',
@@ -104,7 +105,8 @@ class SatisfactionSurveyQuestionController extends Controller
             'defaultScale',
             'reminderEnabled',
             'mahasiswaReminderEnabled',
-            'mitraReminderEnabled'
+            'mitraReminderEnabled',
+            'seminarDefenseGateEnabled'
         ));
     }
 
@@ -142,6 +144,18 @@ class SatisfactionSurveyQuestionController extends Controller
         $statusLabel = $next ? 'diaktifkan' : 'dinonaktifkan';
 
         return back()->with('success', "Himbauan pengisian survei kepuasan saat mitra login berhasil {$statusLabel}.");
+    }
+
+    public function toggleSeminarDefenseGate(Request $request)
+    {
+        $this->ensureManager();
+        $current = SatisfactionSurvey::isSeminarDefenseGateEnabled();
+        $next = ! $current;
+        Setting::set('require_survey_before_seminar_defense', $next ? '1' : '0', 'boolean');
+
+        $statusLabel = $next ? 'diaktifkan' : 'dinonaktifkan';
+
+        return back()->with('success', "Kewajiban survei kepuasan sebelum pendaftaran Seminar Proposal & Sidang Skripsi berhasil {$statusLabel}.");
     }
 
     public function store(Request $request)

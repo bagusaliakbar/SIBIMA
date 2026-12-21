@@ -69,6 +69,11 @@ class SatisfactionSurvey extends Model
         ],
     ];
 
+    public const STUDENT_REQUIRED_CATEGORIES = [
+        'mahasiswa',
+        'mahasiswa_pendidikan',
+    ];
+
     public const PENGGUNA_LULUSAN_KOMPETENSI_ITEMS = [
         'score_ethics' => 'Etika',
         'score_expertise' => 'Keahlian pada bidang ilmu (kompetensi utama)',
@@ -292,5 +297,134 @@ class SatisfactionSurvey extends Model
         $scores = array_map(fn ($col) => (int) $this->{$col}, array_keys(self::ASPECTS));
 
         return round(array_sum($scores) / count($scores), 2);
+    }
+
+    public static function isSeminarDefenseGateEnabled(): bool
+    {
+        try {
+            return (string) Setting::get('require_survey_before_seminar_defense', '1') === '1';
+        } catch (\Throwable $e) {
+            return true;
+        }
+    }
+
+    public static function getStudentSurveyGateStatus(User $student, ?AcademicPeriod $activePeriod = null, ?string $returnTo = null): array
+    {
+        $enabled = self::isSeminarDefenseGateEnabled();
+        $period = $activePeriod;
+        if (! $period) {
+            try {
+                $period = AcademicPeriod::active();
+            } catch (\Throwable $e) {
+                $period = null;
+            }
+        }
+        $currentYear = (int) date('Y');
+
+        $submittedMap = [];
+        try {
+            $rows = self::query()
+                ->where('user_id', $student->id)
+                ->whereIn('category', self::STUDENT_REQUIRED_CATEGORIES)
+                ->when(
+                    $period,
+                    fn ($q) => $q->where('academic_period_id', $period->id),
+                    fn ($q) => $q->where('survey_year', $currentYear)
+                )
+                ->get(['category', 'submitted_at', 'created_at']);
+
+            foreach ($rows as $row) {
+                $submittedMap[$row->category] = $row->submitted_at ?? $row->created_at;
+            }
+        } catch (\Throwable $e) {
+            $submittedMap = [];
+        }
+
+        $items = [];
+        $completedCount = 0;
+        $nextPendingCategory = null;
+        $nextPendingUrl = null;
+
+        foreach (self::STUDENT_REQUIRED_CATEGORIES as $cat) {
+            $meta = self::CATEGORIES[$cat] ?? [];
+            $isCompleted = array_key_exists($cat, $submittedMap);
+            if ($isCompleted) {
+                $completedCount++;
+            }
+
+            $routeParams = ['category' => $cat];
+            if ($returnTo) {
+                $routeParams['return_to'] = $returnTo;
+            }
+            $url = route('tracer-study.satisfaction.form', $routeParams);
+
+            if (! $isCompleted && $nextPendingCategory === null) {
+                $nextPendingCategory = $cat;
+                $nextPendingUrl = $url;
+            }
+
+            $items[] = [
+                'key' => $cat,
+                'short_label' => $meta['short_label'] ?? $cat,
+                'title' => $meta['title'] ?? $cat,
+                'is_completed' => $isCompleted,
+                'submitted_at' => $submittedMap[$cat] ?? null,
+                'url' => $url,
+            ];
+        }
+
+        $totalCount = count(self::STUDENT_REQUIRED_CATEGORIES);
+
+        return [
+            'enabled' => $enabled,
+            'completed_count' => $completedCount,
+            'total_count' => $totalCount,
+            'is_complete' => ! $enabled || $completedCount >= $totalCount,
+            'next_pending_category' => $nextPendingCategory,
+            'next_pending_url' => $nextPendingUrl,
+            'period_name' => $period?->name ?? (string) $currentYear,
+            'items' => $items,
+        ];
+    }
+
+    public static function getStudentSurveyCountsForUsers(array $userIds, ?AcademicPeriod $activePeriod = null): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $userIds))));
+        if (empty($ids)) {
+            return [];
+        }
+
+        $period = $activePeriod;
+        if (! $period) {
+            try {
+                $period = AcademicPeriod::active();
+            } catch (\Throwable $e) {
+                $period = null;
+            }
+        }
+        $currentYear = (int) date('Y');
+
+        $counts = [];
+        try {
+            $rows = self::query()
+                ->selectRaw('user_id, COUNT(DISTINCT category) as completed_total')
+                ->whereIn('user_id', $ids)
+                ->whereIn('category', self::STUDENT_REQUIRED_CATEGORIES)
+                ->when(
+                    $period,
+                    fn ($q) => $q->where('academic_period_id', $period->id),
+                    fn ($q) => $q->where('survey_year', $currentYear)
+                )
+                ->groupBy('user_id')
+                ->get();
+
+            foreach ($rows as $row) {
+                $counts[(int) $row->user_id] = (int) $row->completed_total;
+            }
+        } catch (\Throwable $e) {
+            $counts = [];
+        }
+
+        return $counts;
     }
 }

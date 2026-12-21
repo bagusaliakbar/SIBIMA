@@ -107,6 +107,15 @@
                             <span>Mitra: {{ $mitraReminderEnabled ? 'Aktif' : 'Nonaktif' }}</span>
                         </button>
                     </form>
+                    <form action="{{ route('tracer-study.manage-surveys.toggle-seminar-defense-gate') }}" method="POST" class="inline">
+                        @csrf
+                        <button type="submit"
+                                title="Wajibkan mahasiswa melengkapi kedua survei kepuasan sebelum membuka form daftar Seminar Proposal dan Sidang Skripsi"
+                                class="h-9 px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-2 transition cursor-pointer {{ ($seminarDefenseGateEnabled ?? true) ? 'bg-orange-50 hover:bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-950/50 dark:text-orange-300 dark:border-orange-800/60' : 'bg-white hover:bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-700' }}">
+                            <span class="w-2 h-2 rounded-full {{ ($seminarDefenseGateEnabled ?? true) ? 'bg-orange-500' : 'bg-slate-400' }}"></span>
+                            <span>Wajib Seminar/Sidang: {{ ($seminarDefenseGateEnabled ?? true) ? 'Aktif' : 'Nonaktif' }}</span>
+                        </button>
+                    </form>
                 </div>
             </div>
         </section>

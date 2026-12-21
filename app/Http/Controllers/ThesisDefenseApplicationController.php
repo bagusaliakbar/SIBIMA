@@ -85,7 +85,9 @@ class ThesisDefenseApplicationController extends Controller
                 'home_phone' => $user->home_phone ?: ($latestSeminarForm['home_phone'] ?? ''),
             ];
 
-            return view('thesis_defenses.student_index', compact('thesis', 'application', 'isEligible', 'template', 'activeWave', 'defaultAcademicPeriod', 'prefillBiodata'));
+            $surveyGate = \App\Models\SatisfactionSurvey::getStudentSurveyGateStatus($user, null, 'defense');
+
+            return view('thesis_defenses.student_index', compact('thesis', 'application', 'isEligible', 'template', 'activeWave', 'defaultAcademicPeriod', 'prefillBiodata', 'surveyGate'));
         }
 
         if ($user->role === 'admin' || $user->role === 'kaprodi') {
@@ -160,7 +162,11 @@ class ThesisDefenseApplicationController extends Controller
                 ->sortBy(fn($t) => $t->student->name)
                 ->values();
             
-            return view('thesis_defenses.admin_index', compact('applications', 'template', 'waves', 'selectedWaveId', 'activeWave', 'search', 'status', 'stats', 'candidateTheses'));
+            $surveyCounts = \App\Models\SatisfactionSurvey::getStudentSurveyCountsForUsers(
+                $applications->getCollection()->pluck('thesis.student_id')->filter()->all()
+            );
+
+            return view('thesis_defenses.admin_index', compact('applications', 'template', 'waves', 'selectedWaveId', 'activeWave', 'search', 'status', 'stats', 'candidateTheses', 'surveyCounts'));
         }
 
         if ($user->role === 'dosen') {
@@ -476,6 +482,12 @@ class ThesisDefenseApplicationController extends Controller
             ->exists() || \App\Models\ThesisDefenseScheduleDetail::where('thesis_id', $thesis->id)->exists();
         if ($hasApprovedDefense) {
             return redirect()->back()->with('error', 'Anda sudah melakukan pendaftaran sidang skripsi dan telah disetujui atau dijadwalkan.');
+        }
+
+        $surveyGate = \App\Models\SatisfactionSurvey::getStudentSurveyGateStatus(Auth::user(), null, 'defense');
+        if (! $surveyGate['is_complete']) {
+            return redirect()->route('thesis-defense-applications.index')
+                ->with('error', 'Anda wajib melengkapi Survei Kepuasan Mahasiswa (Layanan Kemahasiswaan & Proses Pendidikan) terlebih dahulu sebelum mendaftar Sidang Skripsi.');
         }
 
         $files = [

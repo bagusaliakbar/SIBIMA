@@ -15,6 +15,14 @@
     @endphp
 
     <div class="space-y-5 sm:space-y-6">
+        @if(!empty($returnTo))
+            <div class="rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 px-4 py-3.5 flex items-start gap-3 text-xs text-blue-800 dark:text-blue-200">
+                <svg class="w-4 h-4 shrink-0 mt-0.5 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <p class="leading-relaxed">
+                    Anda sedang melengkapi prasyarat wajib pendaftaran <strong>{{ $returnTo === 'seminar' ? 'Seminar Proposal' : 'Sidang Skripsi' }}</strong>. Setelah survei selesai dikirim, sistem akan otomatis melanjutkan ke survei berikutnya atau membuka formulir pendaftaran Anda.
+                </p>
+            </div>
+        @endif
         @if($errors->any())
             <div class="rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 px-4 py-3 text-xs text-rose-800 dark:text-rose-200">
                 <p class="font-semibold mb-1">Mohon lengkapi seluruh butir penilaian berikut:</p>
@@ -66,6 +74,9 @@
                 }"
             >
                 @csrf
+                @if(!empty($returnTo))
+                    <input type="hidden" name="return_to" value="{{ $returnTo }}">
+                @endif
 
                 {{-- Identitas Responden --}}
                 @if($category === 'mitra')

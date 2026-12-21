@@ -567,6 +567,18 @@
                                                 • Daftar: {{ $app->created_at->translatedFormat('d M Y, H:i') }}
                                             </span>
                                         @endif
+                                        @php
+                                            $sCount = (int) ($surveyCounts[$app->thesis->student_id] ?? 0);
+                                            $sBadgeClass = $sCount >= 2
+                                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60'
+                                                : ($sCount === 1
+                                                    ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60'
+                                                    : 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60');
+                                        @endphp
+                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-bold tabular-nums {{ $sBadgeClass }}"
+                                              title="Status pengisian Survei Kepuasan Mahasiswa (Layanan Kemahasiswaan & Proses Pendidikan) periode aktif">
+                                            Survei {{ $sCount }}/2
+                                        </span>
                                     </div>
 
                                     {{-- Thesis Title --}}
