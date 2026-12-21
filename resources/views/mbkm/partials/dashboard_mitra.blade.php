@@ -225,11 +225,23 @@
                         </div>
                     </div>
 
-                    {{-- Progress Bar Jam Magang (Sample 2) --}}
+                    {{-- Progress Bar Jam Magang --}}
+                    @php
+                        $workDaysEq = $regHours / 8;
+                        $loggedDaysCount = $attCount > 0 ? $attCount : $lbCount;
+                    @endphp
                     <div class="space-y-1">
-                        <div class="flex items-center justify-between text-[11px]">
-                            <span class="text-slate-500 dark:text-slate-400 font-medium">Progres Jam Lapangan</span>
-                            <span class="font-bold text-slate-700 dark:text-slate-200 tabular-nums">{{ number_format($regHours, 1) }} jam</span>
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                            <span class="text-slate-500 dark:text-slate-400 font-medium">
+                                Progres Jam Lapangan
+                                @if($loggedDaysCount > 0)
+                                    <span class="text-slate-400 dark:text-slate-500">&middot; {{ $loggedDaysCount }} hari tercatat</span>
+                                @endif
+                            </span>
+                            <span class="font-bold text-slate-700 dark:text-slate-200 tabular-nums">
+                                {{ number_format($regHours, 1) }} jam
+                                <span class="font-normal text-slate-500 dark:text-slate-400">(&plusmn;{{ number_format($workDaysEq, 1) }} hari kerja @ 8 jam)</span>
+                            </span>
                         </div>
                         <div class="h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
                             <div class="h-full rounded-full {{ $hourPct >= 80 ? 'bg-emerald-500' : 'bg-blue-500' }}" style="width: {{ $hourPct }}%"></div>
