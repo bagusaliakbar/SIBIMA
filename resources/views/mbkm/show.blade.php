@@ -1256,8 +1256,28 @@
                                 </td>
                                 <td class="px-4 py-3 text-slate-600 dark:text-slate-300">
                                     <div>{{ $att->check_in_location_note ?: ($att->notes ?: '-') }}</div>
-                                    @if($att->check_in_distance_m !== null)
-                                        <div class="text-[11px] text-slate-500 dark:text-slate-400">Jarak: {{ number_format($att->check_in_distance_m) }} m</div>
+                                    @if($att->check_in_distance_m !== null || ($att->check_in_lat !== null && $att->check_in_lng !== null))
+                                        <button type="button"
+                                                x-on:click="$dispatch('open-location-preview', {
+                                                    title: @js('Lokasi Absensi — ' . ($registration->student?->name ?? 'Mahasiswa')),
+                                                    subtitle: @js(($att->attendance_date?->translatedFormat('d M Y') ?? '-') . ($att->check_in_location_note ? ' · ' . $att->check_in_location_note : '')),
+                                                    partnerName: @js($registration->partner?->name ?? $registration->partner_name ?? 'Lokasi Mitra'),
+                                                    partnerLat: @js($registration->partner?->latitude),
+                                                    partnerLng: @js($registration->partner?->longitude),
+                                                    partnerRadius: @js($registration->partner?->geofence_radius_m ?? 200),
+                                                    checkInLat: @js($att->check_in_lat),
+                                                    checkInLng: @js($att->check_in_lng),
+                                                    checkInTime: @js($att->check_in_at?->format('H:i')),
+                                                    checkInDistance: @js($att->check_in_distance_m),
+                                                    checkOutLat: @js($att->check_out_lat),
+                                                    checkOutLng: @js($att->check_out_lng),
+                                                    checkOutTime: @js($att->check_out_at?->format('H:i')),
+                                                    photoUrl: @js($att->check_in_photo_path ? route('mbkm.attendance.file', [$att, 'check-in']) : ''),
+                                                })"
+                                                class="text-[11px] font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 hover:underline inline-flex items-center gap-1 cursor-pointer mr-2">
+                                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                                            <span>{{ $att->check_in_distance_m !== null ? 'Jarak: ' . number_format($att->check_in_distance_m) . ' m' : 'Lihat Lokasi' }}</span>
+                                        </button>
                                     @endif
                                     @if($att->check_in_photo_path)
                                         <button type="button"
@@ -1368,4 +1388,5 @@
         @endif
     </div>
     @include('mbkm.partials.photo_lightbox')
+    @include('mbkm.partials.location_preview_modal')
 </x-app-layout>
