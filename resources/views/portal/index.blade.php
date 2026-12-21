@@ -92,11 +92,11 @@
     <main
         class="flex-1 w-full px-4 sm:px-8 lg:px-12 py-8 sm:py-10 space-y-6"
         x-data="{
-            lockedModalOpen: @json((bool) (session('alumni_locked', false) || session('capstone_locked', false))),
-            lockedType: @json(session('capstone_locked', false) ? 'capstone' : 'alumni'),
-            lockedBadge: @json(session('capstone_locked', false) ? 'Khusus Semester 5' : 'Khusus Lulusan'),
-            lockedTitle: @json(session('locked_title') ?? (session('capstone_locked', false) ? 'Modul Khusus Mahasiswa Semester 5' : 'Anda Belum Berstatus Alumni')),
-            lockedMessage: @json(session('locked_message') ?? (session('capstone_locked', false) ? 'Modul Bimbingan Capstone Project aktif otomatis untuk mahasiswa Semester 5.' : 'Modul Pengelolaan Alumni hanya dapat diakses setelah status kelulusan Anda terverifikasi di sistem.')),
+            lockedModalOpen: @js((bool) (session('alumni_locked', false) || session('capstone_locked', false))),
+            lockedType: @js(session('capstone_locked', false) ? 'capstone' : 'alumni'),
+            lockedBadge: @js(session('capstone_locked', false) ? 'Khusus Semester 5' : 'Khusus Lulusan'),
+            lockedTitle: @js(session('locked_title') ?? (session('capstone_locked', false) ? 'Modul Khusus Mahasiswa Semester 5' : 'Anda Belum Berstatus Alumni')),
+            lockedMessage: @js(session('locked_message') ?? (session('capstone_locked', false) ? 'Modul Bimbingan Capstone Project aktif otomatis untuk mahasiswa Semester 5.' : 'Modul Pengelolaan Alumni hanya dapat diakses setelah status kelulusan Anda terverifikasi di sistem.')),
             dosenSurveyModalOpen: false,
             dosenReminderKey: 'sibima_dosen_survey_dismissed_' + @js($activePeriod?->id ?? date('Y')),
             mahasiswaSurveyModalOpen: false,
