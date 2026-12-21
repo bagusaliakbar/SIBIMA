@@ -163,7 +163,10 @@ class NeoFeederController extends Controller
             $khsPart = ($summary['khs_updated'] ?? 0) > 0
                 ? ", {$summary['khs_updated']} data KHS/nilai diperbarui"
                 : '';
-            $summaryText = "Periode {$period->name} ({$period->code}): {$summary['krs_submitted']} sudah isi KRS, {$summary['krs_not_submitted']} belum KRS, {$summary['akm_updated']} data IPS/IPK diperbarui{$khsPart}.";
+            $skippedNote = ! empty($summary['khs_skipped'])
+                ? ' (Catatan: penarikan KHS dilewati sementara karena respon server Neo Feeder sedang lambat)'
+                : '';
+            $summaryText = "Periode {$period->name} ({$period->code}): {$summary['krs_submitted']} sudah isi KRS, {$summary['krs_not_submitted']} belum KRS, {$summary['akm_updated']} data IPS/IPK diperbarui{$khsPart}.{$skippedNote}";
 
             $setting->update([
                 'last_synced_at' => now(),

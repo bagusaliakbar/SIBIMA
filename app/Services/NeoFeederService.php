@@ -11,6 +11,8 @@ use RuntimeException;
 
 class NeoFeederService
 {
+    private ?float $syncDeadline = null;
+
     /**
      * Validate endpoint URL against SSRF (scheme + non-private/loopback host).
      */
@@ -104,8 +106,19 @@ class NeoFeederService
             'token' => $token,
         ], $params);
 
-        $response = Http::connectTimeout(15)
-            ->timeout(60)
+        $timeout = 60;
+        $connectTimeout = 15;
+        if ($this->syncDeadline !== null) {
+            $remaining = (int) floor($this->syncDeadline - microtime(true));
+            if ($remaining < 5) {
+                throw new RuntimeException('Batas waktu sinkronisasi tercapai karena server Neo Feeder kampus sedang lambat. Silakan coba kembali beberapa saat lagi.');
+            }
+            $timeout = min(35, $remaining);
+            $connectTimeout = min(12, $remaining);
+        }
+
+        $response = Http::connectTimeout($connectTimeout)
+            ->timeout($timeout)
             ->withHeaders(['Accept-Encoding' => 'gzip, deflate'])
             ->acceptJson()
             ->post($setting->ws_url, $body);
@@ -189,8 +202,11 @@ class NeoFeederService
 
     public function syncPeriod(NeoFeederSetting $setting, AcademicPeriod $period, ?string $token = null): array
     {
-        @set_time_limit(180);
-        $token = $token ?: $this->getToken($setting);
+        @set_time_limit(90);
+        $this->syncDeadline = microtime(true) + 72.0;
+
+        try {
+            $token = $token ?: $this->getToken($setting);
 
         $localStudents = User::where('role', 'mahasiswa')
             ->where('is_active', true)
@@ -301,16 +317,20 @@ class NeoFeederService
         }
 
         $prevCode = $this->previousSemesterCode($periodCode);
-        if ($prevCode && $period->is_active) {
-            $akmPrevRows = $useProdiBulk
-                ? $this->fetchPaginated($setting, $token, 'GetListPerkuliahanMahasiswa', "id_semester = '{$prevCode}'{$prodiFilterSql}")
-                : $this->fetchByStudentNims(
-                    $setting,
-                    $token,
-                    'GetListPerkuliahanMahasiswa',
-                    "id_semester = '{$prevCode}'",
-                    $nimChunks
-                );
+        if ($prevCode && $period->is_active && ($this->syncDeadline - microtime(true)) >= 25.0) {
+            try {
+                $akmPrevRows = $useProdiBulk
+                    ? $this->fetchPaginated($setting, $token, 'GetListPerkuliahanMahasiswa', "id_semester = '{$prevCode}'{$prodiFilterSql}")
+                    : $this->fetchByStudentNims(
+                        $setting,
+                        $token,
+                        'GetListPerkuliahanMahasiswa',
+                        "id_semester = '{$prevCode}'",
+                        $nimChunks
+                    );
+            } catch (\Throwable $e) {
+                $akmPrevRows = [];
+            }
 
             foreach ($akmPrevRows as $row) {
                 $nim = strtolower(trim((string) ($row['nim'] ?? '')));
@@ -345,18 +365,25 @@ class NeoFeederService
 
         // 2b. Fetch KHS (course grades) for the target period gracefully
         $khsByStudentId = [];
-        try {
-            $khsRows = $useProdiBulk
-                ? $this->fetchPaginated($setting, $token, 'GetRekapKHSMahasiswa', "id_periode = '{$periodCode}'{$prodiFilterSql}")
-                : $this->fetchByStudentNims(
-                    $setting,
-                    $token,
-                    'GetRekapKHSMahasiswa',
-                    "id_periode = '{$periodCode}'",
-                    $nimChunks
-                );
-        } catch (\Throwable $e) {
+        $khsSkipped = false;
+        if (($this->syncDeadline - microtime(true)) >= 18.0) {
+            try {
+                $khsRows = $useProdiBulk
+                    ? $this->fetchPaginated($setting, $token, 'GetRekapKHSMahasiswa', "id_periode = '{$periodCode}'{$prodiFilterSql}")
+                    : $this->fetchByStudentNims(
+                        $setting,
+                        $token,
+                        'GetRekapKHSMahasiswa',
+                        "id_periode = '{$periodCode}'",
+                        $nimChunks
+                    );
+            } catch (\Throwable $e) {
+                $khsRows = [];
+                $khsSkipped = true;
+            }
+        } else {
             $khsRows = [];
+            $khsSkipped = true;
         }
 
         foreach ($khsRows as $row) {
@@ -526,8 +553,12 @@ class NeoFeederService
             'krs_not_submitted' => max(0, $localStudents->count() - $krsSubmittedCount),
             'akm_updated' => $akmUpdatedCount,
             'khs_updated' => $khsUpdatedCount,
+            'khs_skipped' => $khsSkipped,
             'failed_courses_total' => $failedCoursesTotal,
         ];
+        } finally {
+            $this->syncDeadline = null;
+        }
     }
 
     public function resolveOrCreatePeriod(string $periodCode): AcademicPeriod
@@ -1326,6 +1357,10 @@ class NeoFeederService
         $all = [];
 
         for ($page = 0; $page < $maxPages; $page++) {
+            if ($page > 0 && $this->syncDeadline !== null && ($this->syncDeadline - microtime(true)) < 12.0) {
+                break;
+            }
+
             $rows = $this->call($setting, $token, $act, [
                 'filter' => $filter,
                 'order' => '',
