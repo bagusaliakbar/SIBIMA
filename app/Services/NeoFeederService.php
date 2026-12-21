@@ -63,7 +63,9 @@ class NeoFeederService
 
         $this->validateEndpointUrl($setting->ws_url);
 
-        $response = Http::timeout(20)
+        $response = Http::connectTimeout(15)
+            ->timeout(30)
+            ->withHeaders(['Accept-Encoding' => 'gzip, deflate'])
             ->acceptJson()
             ->post($setting->ws_url, [
                 'act' => 'GetToken',
@@ -102,7 +104,9 @@ class NeoFeederService
             'token' => $token,
         ], $params);
 
-        $response = Http::timeout(30)
+        $response = Http::connectTimeout(15)
+            ->timeout(60)
+            ->withHeaders(['Accept-Encoding' => 'gzip, deflate'])
             ->acceptJson()
             ->post($setting->ws_url, $body);
 
