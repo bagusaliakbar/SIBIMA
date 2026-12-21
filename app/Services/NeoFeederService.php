@@ -113,7 +113,7 @@ class NeoFeederService
             if ($remaining < 5) {
                 throw new RuntimeException('Batas waktu sinkronisasi tercapai karena server Neo Feeder kampus sedang lambat. Silakan coba kembali beberapa saat lagi.');
             }
-            $timeout = min(35, $remaining);
+            $timeout = min(50, $remaining);
             $connectTimeout = min(12, $remaining);
         }
 
@@ -1352,7 +1352,7 @@ class NeoFeederService
         return $all;
     }
 
-    private function fetchPaginated(NeoFeederSetting $setting, string $token, string $act, string $filter, int $limit = 500, int $maxPages = 20): array
+    private function fetchPaginated(NeoFeederSetting $setting, string $token, string $act, string $filter, int $limit = 200, int $maxPages = 50): array
     {
         $all = [];
 
