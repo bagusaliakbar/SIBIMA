@@ -50,19 +50,16 @@ class ThesisPolicy
         if ($user->role === 'mahasiswa') {
             if (
                 $thesis->status === 'completed'
-                || $thesis->acc_up_p1
-                || $thesis->acc_up_p2
-                || $thesis->acc_sidang_p1
-                || $thesis->acc_sidang_p2
+                || $thesis->isAccSidangFinal()
             ) {
                 return false;
             }
 
-            return $user->id === $thesis->student_id;
+            return (int) $user->id === (int) $thesis->student_id;
         }
 
         if ($user->role === 'dosen') {
-            return $user->id === $thesis->pembimbing1_id || $user->id === $thesis->pembimbing2_id;
+            return (int) $user->id === (int) $thesis->pembimbing1_id || (int) $user->id === (int) $thesis->pembimbing2_id;
         }
 
         return false;

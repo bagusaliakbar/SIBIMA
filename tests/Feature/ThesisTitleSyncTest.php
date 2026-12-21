@@ -50,4 +50,52 @@ class ThesisTitleSyncTest extends TestCase
         $dashboardResponse->assertStatus(200);
         $dashboardResponse->assertSee($newTitle);
     }
+
+    public function test_student_can_revise_title_after_acc_up_but_not_after_acc_sidang_final_or_completed()
+    {
+        $student = User::factory()->create(['role' => 'mahasiswa']);
+        $dosen1 = User::factory()->create(['role' => 'dosen']);
+        $dosen2 = User::factory()->create(['role' => 'dosen']);
+
+        $thesis = Thesis::create([
+            'student_id' => $student->id,
+            'title' => 'Judul Sebelum Revisi Pasca UP',
+            'abstract' => 'Abstrak awal.',
+            'status' => 'active',
+            'pembimbing1_id' => $dosen1->id,
+            'pembimbing2_id' => $dosen2->id,
+            'acc_up_p1' => true,
+            'acc_up_p2' => true,
+            'acc_sidang_p1' => false,
+            'acc_sidang_p2' => false,
+        ]);
+
+        // Allowed after ACC UP (before final ACC Sidang)
+        $this->actingAs($student)
+            ->put(route('theses.update', $thesis), [
+                'title' => 'Judul Revisi Pasca Seminar UP',
+                'abstract' => 'Abstrak revisi.',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame('Judul Revisi Pasca Seminar UP', $thesis->fresh()->title);
+
+        // Forbidden after ACC Sidang final
+        $thesis->update(['acc_sidang_p1' => true, 'acc_sidang_p2' => true]);
+
+        $this->actingAs($student)
+            ->put(route('theses.update', $thesis), [
+                'title' => 'Percobaan Revisi Setelah ACC Sidang',
+            ])
+            ->assertForbidden();
+
+        // Forbidden when completed even without ACC Sidang flags
+        $thesis->update(['acc_sidang_p1' => false, 'acc_sidang_p2' => false, 'status' => 'completed']);
+
+        $this->actingAs($student)
+            ->put(route('theses.update', $thesis), [
+                'title' => 'Percobaan Revisi Setelah Lulus',
+            ])
+            ->assertForbidden();
+    }
 }

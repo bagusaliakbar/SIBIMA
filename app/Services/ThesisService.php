@@ -151,12 +151,9 @@ class ThesisService
         if (Auth::user()->role === 'mahasiswa') {
             if (
                 $thesis->status === 'completed'
-                || $thesis->acc_up_p1
-                || $thesis->acc_up_p2
-                || $thesis->acc_sidang_p1
-                || $thesis->acc_sidang_p2
+                || $thesis->isAccSidangFinal()
             ) {
-                abort(403, 'Judul skripsi tidak dapat diubah mandiri setelah mendapat ACC pembimbing atau dinyatakan lulus.');
+                abort(403, 'Judul skripsi tidak dapat diubah mandiri setelah mendapat ACC Sidang final atau dinyatakan lulus.');
             }
 
             $thesis->update([

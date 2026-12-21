@@ -16,7 +16,9 @@ class UpdateThesisRequest extends FormRequest
 
         if ($user->role === 'mahasiswa') {
             $thesis = $this->route('thesis');
-            return $user->id === $thesis->student_id && !$thesis->isAccSidangFinal();
+            return (int) $user->id === (int) $thesis->student_id
+                && $thesis->status !== 'completed'
+                && !$thesis->isAccSidangFinal();
         }
 
         return false;
