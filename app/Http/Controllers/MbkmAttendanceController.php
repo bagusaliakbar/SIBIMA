@@ -421,7 +421,7 @@ class MbkmAttendanceController extends Controller
             || ($registration && (
                 (int) $registration->student_id === (int) $user->id
                 || (int) $registration->supervisor_id === (int) $user->id
-                || (int) $registration->second_supervisor_id === (int) $user->id
+                || (int) $registration->supervisor2_id === (int) $user->id
                 || (int) $registration->mitra_user_id === (int) $user->id
             ));
 

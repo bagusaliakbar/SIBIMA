@@ -118,17 +118,29 @@ class ChatService
                         $q->where('supervisor_id', $user->id)
                             ->orWhere('supervisor2_id', $user->id);
                     })
-                    ->get(['student_id', 'supervisor_id', 'supervisor2_id']);
+                    ->get(['student_id', 'supervisor_id', 'supervisor2_id', 'mitra_user_id']);
 
                 foreach ($mbkmRegs as $reg) {
                     if ($reg->student_id) {
                         $studentIds[] = $reg->student_id;
                         if ((int) $reg->supervisor_id === (int) $user->id) {
                             $addContext((int) $reg->student_id, 'Mahasiswa Bimbingan 1 MBKM');
+                            if ($reg->supervisor2_id && (int) $reg->supervisor2_id !== (int) $user->id) {
+                                $studentIds[] = $reg->supervisor2_id;
+                                $addContext((int) $reg->supervisor2_id, 'Pembimbing 2 MBKM');
+                            }
                         }
                         if ((int) $reg->supervisor2_id === (int) $user->id) {
                             $addContext((int) $reg->student_id, 'Mahasiswa Bimbingan 2 MBKM');
+                            if ($reg->supervisor_id && (int) $reg->supervisor_id !== (int) $user->id) {
+                                $studentIds[] = $reg->supervisor_id;
+                                $addContext((int) $reg->supervisor_id, 'Pembimbing 1 MBKM');
+                            }
                         }
+                    }
+                    if (! empty($reg->mitra_user_id) && (int) $reg->mitra_user_id !== (int) $user->id) {
+                        $studentIds[] = $reg->mitra_user_id;
+                        $addContext((int) $reg->mitra_user_id, 'Mitra MBKM');
                     }
                 }
             }
@@ -138,24 +150,33 @@ class ChatService
                 $q->whereIn('id', $studentIds)->orWhereIn('role', ['admin', 'kaprodi']);
             });
         } elseif ($user->role === 'mitra') {
-            $studentIds = [];
+            $contactIds = [];
             if (Schema::hasTable('mbkm_registrations')) {
-                $studentIds = MbkmRegistration::where(function ($q) use ($user) {
+                $mbkmRegs = MbkmRegistration::where(function ($q) use ($user) {
                         $q->where('mitra_user_id', $user->id)
                             ->orWhere('supervisor2_id', $user->id);
                     })
-                    ->pluck('student_id')
-                    ->filter()
-                    ->unique()
-                    ->values()
-                    ->all();
-                foreach ($studentIds as $sid) {
-                    $addContext((int) $sid, 'Peserta MBKM');
+                    ->get(['student_id', 'supervisor_id', 'supervisor2_id', 'mitra_user_id']);
+
+                foreach ($mbkmRegs as $reg) {
+                    if ($reg->student_id) {
+                        $contactIds[] = (int) $reg->student_id;
+                        $addContext((int) $reg->student_id, 'Peserta MBKM');
+                    }
+                    if ($reg->supervisor_id && (int) $reg->supervisor_id !== (int) $user->id) {
+                        $contactIds[] = (int) $reg->supervisor_id;
+                        $addContext((int) $reg->supervisor_id, 'Pembimbing 1 MBKM');
+                    }
+                    if ($reg->supervisor2_id && (int) $reg->supervisor2_id !== (int) $user->id) {
+                        $contactIds[] = (int) $reg->supervisor2_id;
+                        $addContext((int) $reg->supervisor2_id, 'Pembimbing 2 MBKM');
+                    }
                 }
+                $contactIds = array_values(array_unique(array_filter($contactIds)));
             }
 
-            $query->where(function ($q) use ($studentIds) {
-                $q->whereIn('id', $studentIds)->orWhereIn('role', ['admin', 'kaprodi']);
+            $query->where(function ($q) use ($contactIds) {
+                $q->whereIn('id', $contactIds)->orWhereIn('role', ['admin', 'kaprodi']);
             });
         }
 
