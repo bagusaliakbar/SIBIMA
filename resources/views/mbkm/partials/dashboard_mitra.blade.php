@@ -300,12 +300,16 @@
                 @endforeach
             </div>
         @else
-            <div class="py-10 text-center rounded-xl bg-slate-50/60 dark:bg-slate-800/40 border border-dashed border-slate-200 dark:border-slate-700">
-                <p class="text-xs font-semibold text-slate-700 dark:text-slate-200">Tidak ada logbook yang menunggu validasi.</p>
+            <div class="py-5 px-4 text-center rounded-xl bg-slate-50/60 dark:bg-slate-800/40 border border-dashed border-slate-200 dark:border-slate-700">
+                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Tidak ada logbook yang menunggu validasi saat ini.</p>
             </div>
         @endif
 
-        {{-- Kehadiran Hari Ini & Verifikasi Absensi --}}
+        {{-- Kehadiran Hari Ini & Verifikasi Absensi (Tanpa Duplikasi) --}}
+        @php
+            $todayIds = $todayAttendances->pluck('id');
+            $olderPendingAttendances = $pendingAttendances->reject(fn ($p) => $todayIds->contains($p->id))->values();
+        @endphp
         <div class="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
             <div class="flex items-center justify-between gap-2">
                 <div>
@@ -318,18 +322,74 @@
             </div>
 
             @if($todayAttendances->isNotEmpty())
-                <div class="space-y-2">
+                <div class="space-y-2.5">
                     @foreach($todayAttendances as $att)
-                        <div class="p-2.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 flex items-center justify-between gap-2 text-xs">
-                            <div class="min-w-0">
-                                <div class="font-bold text-slate-800 dark:text-slate-100 truncate">{{ $att->student?->name ?? '-' }}</div>
-                                <div class="text-[11px] text-slate-500 dark:text-slate-400">
-                                    {{ $att->status_badge['label'] }}
-                                    @if($att->check_in_at) &middot; Masuk {{ $att->check_in_at->format('H:i') }} @endif
-                                    @if($att->check_in_distance_m !== null) &middot; {{ number_format($att->check_in_distance_m) }} m @endif
+                        @php $isPendingAtt = $att->verification_status === \App\Models\MbkmAttendance::VERIFICATION_PENDING; @endphp
+                        <div class="p-3 rounded-xl border text-xs space-y-2 {{ $isPendingAtt ? 'bg-amber-50/50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800/60' : 'bg-slate-50/70 dark:bg-slate-800/40 border-slate-200/80 dark:border-slate-700/80' }}">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0">
+                                    <div class="font-bold text-slate-800 dark:text-slate-100 truncate">{{ $att->student?->name ?? '-' }}</div>
+                                    <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                                        {{ $att->status_badge['label'] }}{{ $att->check_in_at ? ' · Masuk ' . $att->check_in_at->format('H:i') : '' }}
+                                    </div>
                                 </div>
+                                <x-status-badge :type="$att->verification_badge['type']" :label="$att->verification_badge['label']" />
                             </div>
-                            <x-status-badge :type="$att->verification_badge['type']" :label="$att->verification_badge['label']" />
+
+                            <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                                <div class="flex flex-wrap items-center gap-2.5 text-[11px]">
+                                    @if($att->check_in_distance_m !== null || ($att->check_in_lat !== null && $att->check_in_lng !== null))
+                                        <button type="button"
+                                                x-on:click="$dispatch('open-location-preview', {
+                                                    title: @js('Lokasi Absensi — ' . ($att->student?->name ?? 'Mahasiswa')),
+                                                    subtitle: @js(($att->attendance_date?->translatedFormat('d M Y') ?? '-') . ($att->check_in_location_note ? ' · ' . $att->check_in_location_note : '')),
+                                                    partnerName: @js($att->registration?->partner?->name ?? $att->registration?->partner_name ?? 'Lokasi Mitra'),
+                                                    partnerLat: @js($att->registration?->partner?->latitude),
+                                                    partnerLng: @js($att->registration?->partner?->longitude),
+                                                    partnerRadius: @js($att->registration?->partner?->geofence_radius_m ?? 200),
+                                                    checkInLat: @js($att->check_in_lat),
+                                                    checkInLng: @js($att->check_in_lng),
+                                                    checkInTime: @js($att->check_in_at?->format('H:i')),
+                                                    checkInDistance: @js($att->check_in_distance_m),
+                                                    checkOutLat: @js($att->check_out_lat),
+                                                    checkOutLng: @js($att->check_out_lng),
+                                                    checkOutTime: @js($att->check_out_at?->format('H:i')),
+                                                    photoUrl: @js($att->check_in_photo_path ? route('mbkm.attendance.file', [$att, 'check-in']) : ''),
+                                                })"
+                                                class="font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 hover:underline inline-flex items-center gap-1 cursor-pointer">
+                                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                                            <span>{{ $att->check_in_distance_m !== null ? number_format($att->check_in_distance_m) . ' m' : 'Lokasi' }}</span>
+                                        </button>
+                                    @endif
+                                    @if($att->check_in_photo_path)
+                                        <button type="button"
+                                                x-on:click="$dispatch('open-photo-preview', {
+                                                    url: @js(route('mbkm.attendance.file', [$att, 'check-in'])),
+                                                    title: @js('Foto Kehadiran — ' . ($att->student?->name ?? 'Mahasiswa')),
+                                                    subtitle: @js(($att->attendance_date?->translatedFormat('d M Y') ?? '-') . ($att->check_in_distance_m !== null ? ' · Jarak ' . number_format($att->check_in_distance_m) . ' m' : '')),
+                                                })"
+                                                class="font-semibold text-orange-600 hover:text-orange-700 hover:underline inline-flex items-center gap-1 cursor-pointer">
+                                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+                                            <span>Foto</span>
+                                        </button>
+                                    @endif
+                                </div>
+
+                                @if($isPendingAtt)
+                                    <div class="flex items-center gap-1.5 shrink-0">
+                                        <form action="{{ route('mbkm.attendance.verify', $att) }}" method="POST" class="inline">
+                                            @csrf
+                                            <input type="hidden" name="verification_status" value="approved">
+                                            <button type="submit" class="h-7 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold cursor-pointer transition-colors">Setujui</button>
+                                        </form>
+                                        <form action="{{ route('mbkm.attendance.verify', $att) }}" method="POST" class="inline">
+                                            @csrf
+                                            <input type="hidden" name="verification_status" value="rejected">
+                                            <button type="submit" class="h-7 px-2.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold cursor-pointer transition-colors">Tolak</button>
+                                        </form>
+                                    </div>
+                                @endif
+                            </div>
                         </div>
                     @endforeach
                 </div>
@@ -337,16 +397,15 @@
                 <p class="text-[11px] text-slate-500 dark:text-slate-400">Belum ada peserta yang mencatat kehadiran hari ini.</p>
             @endif
 
-            @if($pendingAttendances->isNotEmpty())
-                <div class="pt-2 space-y-2">
-                    <p class="text-[11px] font-bold text-amber-700 dark:text-amber-300">Perlu Verifikasi Mitra ({{ $pendingAttendances->count() }})</p>
-                    @foreach($pendingAttendances as $pAtt)
+            @if($olderPendingAttendances->isNotEmpty())
+                <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
+                    <p class="text-[11px] font-bold text-amber-700 dark:text-amber-300">Perlu Verifikasi Hari Sebelumnya ({{ $olderPendingAttendances->count() }})</p>
+                    @foreach($olderPendingAttendances as $pAtt)
                         <div class="p-2.5 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/60 flex items-center justify-between gap-2 text-xs">
                             <div class="min-w-0">
                                 <div class="font-bold text-slate-800 dark:text-slate-100">{{ $pAtt->student?->name }} &middot; {{ $pAtt->attendance_date?->format('d M') }}</div>
                                 <div class="text-[11px] text-slate-600 dark:text-slate-300">
-                                    {{ $pAtt->status_badge['label'] }}
-                                    @if($pAtt->check_in_distance_m !== null) &middot; Jarak {{ number_format($pAtt->check_in_distance_m) }} m @endif
+                                    {{ $pAtt->status_badge['label'] }}{{ $pAtt->check_in_distance_m !== null ? ' · Jarak ' . number_format($pAtt->check_in_distance_m) . ' m' : '' }}
                                 </div>
                             </div>
                             <div class="flex items-center gap-1 shrink-0">
@@ -368,3 +427,6 @@
         </div>
     </div>
 </section>
+
+@include('mbkm.partials.photo_lightbox')
+@include('mbkm.partials.location_preview_modal')
