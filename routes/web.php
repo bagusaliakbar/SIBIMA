@@ -126,6 +126,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/mbkm/registrations/{registration}/attendance/check-in', [App\Http\Controllers\MbkmAttendanceController::class, 'checkIn'])->name('mbkm.attendance.check-in');
     Route::post('/mbkm/registrations/{registration}/attendance/check-out', [App\Http\Controllers\MbkmAttendanceController::class, 'checkOut'])->name('mbkm.attendance.check-out');
     Route::post('/mbkm/registrations/{registration}/attendance-mode', [App\Http\Controllers\MbkmAttendanceController::class, 'updateAttendanceMode'])->name('mbkm.attendance.mode');
+    Route::get('/mbkm/attendances/{attendance}/file/{type}', [App\Http\Controllers\MbkmAttendanceController::class, 'viewFile'])
+        ->whereIn('type', ['check-in', 'check-out', 'proof'])
+        ->name('mbkm.attendance.file');
     Route::post('/mbkm/attendances/{attendance}/verify', [App\Http\Controllers\MbkmAttendanceController::class, 'verify'])->name('mbkm.attendance.verify');
     Route::delete('/mbkm/attendances/{attendance}', [App\Http\Controllers\MbkmAttendanceController::class, 'destroy'])->name('mbkm.attendance.destroy');
     Route::post('/mbkm/registrations/{registration}/attendance/sync-logbooks', [App\Http\Controllers\MbkmAttendanceController::class, 'syncFromLogbooks'])->name('mbkm.attendance.sync-logbooks');

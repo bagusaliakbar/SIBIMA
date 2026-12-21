@@ -409,6 +409,41 @@ class MbkmAttendanceController extends Controller
         return back()->with('success', 'Status verifikasi absensi berhasil diperbarui.');
     }
 
+    public function viewFile(MbkmAttendance $attendance, string $type)
+    {
+        $user = Auth::user();
+        if (! $user) {
+            abort(403);
+        }
+
+        $registration = $attendance->registration;
+        $isAllowed = in_array($user->role, ['admin', 'kaprodi'], true)
+            || ($registration && (
+                (int) $registration->student_id === (int) $user->id
+                || (int) $registration->supervisor_id === (int) $user->id
+                || (int) $registration->second_supervisor_id === (int) $user->id
+                || (int) $registration->mitra_user_id === (int) $user->id
+            ));
+
+        if (! $isAllowed) {
+            abort(403, 'Anda tidak memiliki akses untuk melihat foto absensi ini.');
+        }
+
+        $column = match ($type) {
+            'check-in' => 'check_in_photo_path',
+            'check-out' => 'check_out_photo_path',
+            'proof' => 'proof_path',
+            default => null,
+        };
+
+        $relativePath = $column ? $attendance->{$column} : null;
+        if (! $relativePath || ! Storage::disk('public')->exists($relativePath)) {
+            abort(404, 'File foto absensi tidak ditemukan.');
+        }
+
+        return response()->file(Storage::disk('public')->path($relativePath));
+    }
+
     public function destroy(MbkmAttendance $attendance): RedirectResponse
     {
         $user = Auth::user();

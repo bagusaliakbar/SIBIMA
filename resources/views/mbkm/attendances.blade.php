@@ -176,7 +176,7 @@
                                             <span class="text-slate-500 dark:text-slate-400">Jarak: {{ number_format($att->check_in_distance_m) }} m</span>
                                         @endif
                                         @if($att->check_in_photo_path)
-                                            <a href="{{ asset('storage/' . $att->check_in_photo_path) }}" target="_blank" class="font-semibold text-orange-600 hover:underline">Lihat Foto</a>
+                                            <a href="{{ route('mbkm.attendance.file', [$att, 'check-in']) }}" target="_blank" class="font-semibold text-orange-600 hover:underline">Lihat Foto</a>
                                         @endif
                                     </div>
                                 </td>
