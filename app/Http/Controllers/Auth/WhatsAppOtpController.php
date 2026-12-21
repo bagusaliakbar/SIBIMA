@@ -224,12 +224,9 @@ class WhatsAppOtpController extends Controller
 
         ActivityLog::log('Login OTP WhatsApp', 'User masuk menggunakan OTP WhatsApp.', 'Auth');
 
-        $intendedPath = parse_url((string) $request->session()->get('url.intended', ''), PHP_URL_PATH);
-        if (in_array($intendedPath, ['/', '/dashboard'], true)) {
-            $request->session()->forget('url.intended');
-        }
+        $request->session()->forget('url.intended');
 
-        return redirect()->intended(route('portal.index', absolute: false));
+        return redirect()->to(route('portal.index', absolute: false));
     }
 
     public function verifyReset(Request $request): RedirectResponse

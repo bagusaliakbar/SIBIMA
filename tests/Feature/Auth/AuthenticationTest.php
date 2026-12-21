@@ -79,7 +79,7 @@ class AuthenticationTest extends TestCase
         $response->assertRedirect(route('portal.index', absolute: false));
     }
 
-    public function test_login_preserves_deep_link_intended_url(): void
+    public function test_login_ignores_deep_link_intended_url_and_always_redirects_to_portal(): void
     {
         $user = User::factory()->create(['identifier' => '1234567892']);
 
@@ -90,7 +90,7 @@ class AuthenticationTest extends TestCase
             ]);
 
         $this->assertAuthenticated();
-        $response->assertRedirect('http://sibima.test/mbkm/bimbingan');
+        $response->assertRedirect(route('portal.index', absolute: false));
     }
 
     public function test_authenticated_user_visiting_login_redirects_to_portal(): void
