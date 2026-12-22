@@ -36,10 +36,6 @@
     <div class="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col justify-between gap-4">
         <div class="flex items-start justify-between gap-3">
             <div>
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                    Portal Pembimbing Mitra / Lapangan
-                </span>
                 <h2 class="text-base sm:text-lg font-bold text-slate-800 dark:text-slate-100 mt-2">{{ $user->name }}</h2>
                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Validasi logbook harian dan berikan penilaian 5 kriteria peserta MBKM.</p>
             </div>
