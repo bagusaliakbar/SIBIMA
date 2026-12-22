@@ -173,8 +173,13 @@
                                         if (!this.soundEnabled) return;
                                         const audio = document.getElementById('notif-sound');
                                         if (audio) {
-                                            audio.currentTime = 0;
-                                            audio.play().catch(e => console.log('Audio play failed:', e));
+                                            try {
+                                                audio.currentTime = 0;
+                                                const playPromise = audio.play();
+                                                if (playPromise && typeof playPromise.catch === 'function') {
+                                                    playPromise.catch(() => {});
+                                                }
+                                            } catch (_) {}
                                         }
                                     },
 

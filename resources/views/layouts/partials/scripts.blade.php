@@ -44,8 +44,13 @@
                             // Play sound
                             const audio = document.getElementById('notif-sound');
                             if (audio) {
-                                audio.currentTime = 0;
-                                audio.play().catch(() => {});
+                                try {
+                                    audio.currentTime = 0;
+                                    const playPromise = audio.play();
+                                    if (playPromise && typeof playPromise.catch === 'function') {
+                                        playPromise.catch(() => {});
+                                    }
+                                } catch (_) {}
                             }
 
                             // Refresh dropdown count if the function exists
@@ -72,8 +77,13 @@
                                 
                                 const audio = document.getElementById('notif-sound');
                                 if (audio) {
-                                    audio.currentTime = 0;
-                                    audio.play().catch(() => {});
+                                    try {
+                                        audio.currentTime = 0;
+                                        const playPromise = audio.play();
+                                        if (playPromise && typeof playPromise.catch === 'function') {
+                                            playPromise.catch(() => {});
+                                        }
+                                    } catch (_) {}
                                 }
                             }
                         });

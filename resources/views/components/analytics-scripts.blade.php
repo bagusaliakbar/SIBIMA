@@ -19,7 +19,7 @@
         ? $rawSentryLoader
         : '';
 
-    $appVersion = (string) config('changelog.current_version', 'v2.9.0');
+    $appVersion = (string) config('changelog.current_version', 'v3.0.0');
     $sentryEnv = (string) config('analytics.sentry.environment', app()->environment());
     $sentryRelease = trim((string) config('analytics.sentry.release', '')) ?: ('sibima@' . ltrim($appVersion, 'v'));
 @endphp
@@ -53,6 +53,18 @@
                     environment: @js($sentryEnv),
                     release: @js($sentryRelease),
                     sendDefaultPii: false,
+                    denyUrls: [
+                        /^chrome-extension:\/\//i,
+                        /^moz-extension:\/\//i,
+                        /^safari-extension:\/\//i,
+                        /^safari-web-extension:\/\//i
+                    ],
+                    ignoreErrors: [
+                        'The play method is not allowed by the user agent',
+                        'play() failed because the user didn\'t interact',
+                        'ResizeObserver loop limit exceeded',
+                        'ResizeObserver loop completed with undelivered notifications'
+                    ],
                     initialScope: {
                         tags: {
                             app: 'sibima',
