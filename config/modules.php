@@ -35,7 +35,7 @@ return [
             'tagline' => 'Proposal, Seminar, Sidang & SKL',
             'description' => 'Pengajuan judul, bimbingan terstruktur, validasi Seminar UP dan Sidang Skripsi, revisi penguji, hingga Yudisium & SKL.',
             'route' => 'dashboard',
-            'badge' => 'Produksi v2.9',
+            'badge' => 'Produksi v3.0',
             'accent' => 'orange',
             'is_available' => true,
             'roles' => ['mahasiswa', 'dosen', 'kaprodi', 'admin'],

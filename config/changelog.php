@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'current_version' => 'v2.9.0',
+    'current_version' => 'v3.0.0',
 
     'section_meta' => [
         'added' => [
@@ -33,10 +33,43 @@ return [
 
     'releases' => [
         [
-            'version' => 'v2.9.0',
-            'date' => '8–9 Des 2026',
+            'version' => 'v3.0.0',
+            'date' => '10–22 Des 2026',
             'badge' => 'Terbaru',
             'badge_type' => 'emerald',
+            'title' => 'Platform Multi-Modul Terpadu (Portal 3D, Perwalian, MBKM, Alumni, Tracer Study, Dashboard Eksekutif & LMS)',
+            'sections' => [
+                'added' => [
+                    'Portal App Launcher modern (/portal) dengan ikon studio 3D kustom untuk setiap modul, strip ringkas ulang tahun civitas hari ini beserta modal ucapan, serta banner informasi WhatsApp Bot yang rapi dan otomatis menyesuaikan mode maintenance.',
+                    'Modul Bimbingan Akademik & Non Akademik (Perwalian) lengkap dengan integrasi data KRS, KHS, AKM, dan status mahasiswa dari Neo Feeder PDDIKTI.',
+                    'Modul Bimbingan MBKM / PDPS mencakup pendaftaran, logbook kegiatan, absensi berbasis lokasi (geofence) dengan pratinjau lightbox foto serta peta interaktif MapLibre, penilaian pembimbing & mitra, konversi SKS, hingga sertifikat MBKM.',
+                    'Modul Pengelolaan Alumni (dashboard khusus terpisah dari direktori, riwayat karier, serta penguncian otomatis khusus lulusan) dan Modul Tracer Study & Survei Kepuasan (dashboard khusus, kuesioner, dan manajemen instrumen survei).',
+                    'Prasyarat wajib pengisian 2 Survei Kepuasan Mahasiswa (Layanan Kemahasiswaan & Proses Pendidikan) per periode akademik sebelum pendaftaran Seminar Proposal dan Sidang Skripsi, lengkap dengan alur auto-return berantai, badge status Survei X/2 pada tabel admin/kaprodi, serta saklar ON/OFF di menu Kelola Survei.',
+                    'Modul Dashboard Eksekutif terpadu 5 pilar (Tugas Akhir, MBKM, Perwalian, Perkuliahan/PBM, serta Alumni & Kepuasan) beserta integrasi LMS Moodle (lms.unsub.ac.id) dengan filter pohon kategori Fasilkom/SI, grafik Rekap Pembelajaran LMS skala 1–4, dan tab perbandingan realisasi Feeder vs LMS.',
+                    'Tampilan kontak dua arah pada fitur Pesan untuk menampilkan Pembimbing 1/2 MBKM di sisi Mitra serta Mitra/Co-Pembimbing di sisi Dosen.',
+                ],
+                'changed' => [
+                    'Seluruh jalur login (Password, WhatsApp OTP, Google, GitHub, dan Passkey) untuk semua peran kini wajib diarahkan ke halaman Portal (/portal) terlebih dahulu dengan tetap menampilkan label Terakhir Dibuka pada modul terakhir yang dikunjungi.',
+                    'Logo SIBIMA pada sidebar kini dapat diklik untuk kembali langsung ke halaman Portal (/portal) dari modul mana pun.',
+                    'Konsolidasi menu analitik, grafik statistik, peta sebaran, rekap & early warning perwalian, masa studi kritikal, monitoring mingguan, radar keaktifan, dan LKPS alumni ke Dashboard Eksekutif, disertai perampingan sidebar di seluruh modul untuk Kaprodi/Admin.',
+                    'Redesain Command Bar dan tab Detail & Verifikasi pada halaman detail MBKM (responsif desktop & mobile, progres masa pelaksanaan, grid berkas, serta timeline tahapan kegiatan), penyatuan daftar kehadiran & verifikasi di dashboard Mitra MBKM dengan aksi cepat inline, kejelasan metrik total jam lapangan beserta ekuivalensi hari kerja, label Nilai Mitra, serta tombol Detail berikon.',
+                    'Penyempurnaan tata letak toolbar 2-tier dan tab responsif mobile pada halaman Monitoring Mahasiswa, perapian toolbar Monitoring PBM, pemindahan Revisi Seminar/Sidang & Nilai Sidang ke menu terkait, serta perubahan label Monitoring Bimbingan menjadi Progress Bimbingan di bawah Pengajuan & Bimbingan.',
+                ],
+                'fixed' => [
+                    'Perbaikan error 403 Forbidden saat mahasiswa merevisi judul tugas akhir di dashboard pasca-ACC Seminar UP dengan menyelaraskan aturan otorisasi antara UI, FormRequest, Policy, dan Service (tetap terkunci setelah ACC Sidang final atau status lulus).',
+                    'Perbaikan akses 403 Forbidden pada foto absensi MBKM dengan route controller terotorisasi (menggantikan URL langsung /storage), perbaikan kolom supervisor2_id, serta perbaikan ParseError Blade akibat shorthand Alpine @error menjadi x-on:error.',
+                    'Perbaikan perhitungan IPK kumulatif Neo Feeder agar dihitung dari Transkrip/KHS (mengambil nilai tertinggi untuk mata kuliah mengulang dan mengabaikan nilai kosong/0), penurunan ukuran batch pagination menjadi 200 baris, pengaktifan gzip, serta batas waktu sinkronisasi aman 72 detik dengan skip KHS sementara guna mencegah 504 Gateway Time-out Cloudflare.',
+                    'Perbaikan nama endpoint Neo Feeder realisasi ajar menjadi GetDosenPengajarKelasKuliah (dengan fallback) untuk tab Feeder vs LMS.',
+                    'Perbaikan query database pada Dashboard Eksekutif & Alumni (scheduled_at pada sesi bimbingan, created_at pada respon tracer study, dan student_id pada tabel graduations).',
+                    'Perbaikan kebocoran atribut HTML pada x-data halaman portal dengan migrasi ke @js(...), serta redirect aman untuk akses GET /logout agar tidak memunculkan error 405 Method Not Allowed.',
+                ],
+            ],
+        ],
+        [
+            'version' => 'v2.9.0',
+            'date' => '8–9 Des 2026',
+            'badge' => 'Auth & Keamanan',
+            'badge_type' => 'blue',
             'title' => 'Autentikasi Modern (OAuth, OTP WhatsApp & Passkey), Redesain Profil & Audit Keamanan Menyeluruh',
             'sections' => [
                 'added' => [
