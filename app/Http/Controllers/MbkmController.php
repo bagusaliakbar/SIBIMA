@@ -159,9 +159,40 @@ class MbkmController extends Controller
             })->count();
             $scoredValues = $allScoped->pluck('final_score')->filter(fn ($v) => $v !== null);
 
-            $pendingQuery = MbkmLogbook::query()
-                ->whereIn('mbkm_registration_id', $scopedIds ?: [-1])
-                ->where('status', MbkmLogbook::STATUS_PENDING);
+            $p1RegIds = $allScoped
+                ->filter(fn ($r) => (int) $r->supervisor_id === (int) $user->id)
+                ->pluck('id')
+                ->all();
+            $p2RegIds = $allScoped
+                ->filter(fn ($r) => (int) $r->supervisor2_id === (int) $user->id)
+                ->pluck('id')
+                ->all();
+
+            $pendingQuery = MbkmLogbook::query();
+            if (empty($p1RegIds) && empty($p2RegIds)) {
+                $pendingQuery->whereRaw('1 = 0');
+            } else {
+                $pendingQuery->where(function ($outer) use ($p1RegIds, $p2RegIds) {
+                    if (! empty($p1RegIds)) {
+                        $outer->orWhere(function ($q) use ($p1RegIds) {
+                            $q->whereIn('mbkm_registration_id', $p1RegIds)
+                                ->where(function ($sq) {
+                                    $sq->where('supervisor1_status', MbkmLogbook::STATUS_PENDING)
+                                        ->orWhere(fn ($nq) => $nq->whereNull('supervisor1_status')->where('status', MbkmLogbook::STATUS_PENDING));
+                                });
+                        });
+                    }
+                    if (! empty($p2RegIds)) {
+                        $outer->orWhere(function ($q) use ($p2RegIds) {
+                            $q->whereIn('mbkm_registration_id', $p2RegIds)
+                                ->where(function ($sq) {
+                                    $sq->where('supervisor2_status', MbkmLogbook::STATUS_PENDING)
+                                        ->orWhere(fn ($nq) => $nq->whereNull('supervisor2_status')->where('status', MbkmLogbook::STATUS_PENDING));
+                                });
+                        });
+                    }
+                });
+            }
 
             $unscoredList = (clone $scopedQuery)
                 ->whereIn('status', [MbkmRegistration::STATUS_APPROVED, MbkmRegistration::STATUS_COMPLETED])
@@ -215,7 +246,10 @@ class MbkmController extends Controller
         } elseif ($user->role === 'mitra') {
             $pendingQuery = MbkmLogbook::query()
                 ->whereIn('mbkm_registration_id', $scopedIds ?: [-1])
-                ->where('status', MbkmLogbook::STATUS_PENDING);
+                ->where(function ($sq) {
+                    $sq->where('supervisor2_status', MbkmLogbook::STATUS_PENDING)
+                        ->orWhere(fn ($nq) => $nq->whereNull('supervisor2_status')->where('status', MbkmLogbook::STATUS_PENDING));
+                });
 
             $eligibleScoreRegs = $allScoped->filter(
                 fn ($r) => in_array($r->status, [MbkmRegistration::STATUS_APPROVED, MbkmRegistration::STATUS_COMPLETED], true)

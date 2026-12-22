@@ -95,7 +95,7 @@
                                 <p class="text-xs text-slate-600 dark:text-slate-300 line-clamp-2">{{ $log->activity_summary }}</p>
                                 <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">{{ $log->registration?->activity_title }} &middot; {{ $log->registration?->partner_name }}</p>
                             </div>
-                            <a href="{{ route('mbkm.registrations.show', $log->mbkm_registration_id) }}"
+                            <a href="{{ route('mbkm.registrations.show', ['registration' => $log->mbkm_registration_id, 'tab' => 'logbooks']) }}"
                                class="h-9 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center shrink-0 transition-colors">
                                 Tinjau &rarr;
                             </a>
