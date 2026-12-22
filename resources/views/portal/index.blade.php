@@ -128,54 +128,69 @@
             }
         }"
     >
-        <div class="max-w-7xl mx-auto space-y-3">
+        @php
+            $modCount = count($modules);
+            $portalContainerMaxClass = match ($modCount) {
+                1 => 'max-w-sm',
+                2 => 'max-w-2xl',
+                3 => 'max-w-4xl',
+                5, 6 => 'max-w-5xl',
+                default => 'max-w-7xl',
+            };
+        @endphp
+        <div class="{{ $portalContainerMaxClass }} mx-auto space-y-3">
         @if($whatsappMaintenance ?? false)
-            <div role="alert" class="p-4 sm:p-5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-sm">
-                <div class="flex items-start gap-3">
-                    <span class="w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-900/60 text-rose-700 dark:text-rose-300 flex items-center justify-center shrink-0">
+            <div role="alert" class="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 border-l-4 border-l-rose-500 rounded-2xl p-4 sm:px-5 sm:py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 sm:gap-4 shadow-sm">
+                <div class="flex items-start gap-3.5 min-w-0">
+                    <span class="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200/70 dark:border-rose-800/60 text-rose-600 dark:text-rose-300 flex items-center justify-center shrink-0">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
                     </span>
-                    <div>
+                    <div class="min-w-0">
                         <div class="flex flex-wrap items-center gap-2 mb-1">
-                            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-rose-100 text-rose-800 border border-rose-200 dark:bg-rose-900/60 dark:text-rose-200 dark:border-rose-800/80">
-                                Pengumuman
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-rose-50 text-rose-700 border border-rose-200/80 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60">
+                                <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                                Maintenance
                             </span>
-                            <span class="text-[11px] font-semibold text-rose-700 dark:text-rose-300">Maintenance Layanan</span>
+                            <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Pengumuman Layanan</span>
                         </div>
-                        <p class="text-sm font-bold text-rose-950 dark:text-rose-100">Layanan Notifikasi WhatsApp Sedang Maintenance</p>
-                        <p class="text-xs text-rose-800 dark:text-rose-200 mt-0.5 leading-relaxed">
-                            Seluruh notifikasi WhatsApp SIBIMA sedang dimatikan sementara selama proses pemeliharaan berlangsung. Silakan pantau pembaruan informasi secara berkala langsung melalui dashboard atau ikon lonceng notifikasi di aplikasi.
+                        <p class="text-sm font-bold text-slate-900 dark:text-slate-100 leading-snug">Layanan Notifikasi WhatsApp Sedang Maintenance</p>
+                        <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5 leading-relaxed">
+                            Seluruh notifikasi WhatsApp SIBIMA sedang dimatikan sementara selama pemeliharaan. Pantau informasi terbaru melalui dashboard atau ikon lonceng notifikasi.
                         </p>
                     </div>
                 </div>
                 <div class="shrink-0">
-                    <span class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-rose-200 dark:border-rose-800/60 text-xs font-semibold text-rose-800 dark:text-rose-200">
+                    <span class="inline-flex items-center gap-2 h-10 px-3.5 rounded-xl bg-rose-50/70 dark:bg-rose-950/40 border border-rose-200/80 dark:border-rose-800/60 text-xs font-semibold text-rose-700 dark:text-rose-300 whitespace-nowrap">
                         <span class="w-2 h-2 rounded-full bg-rose-500"></span>
-                        Status WA: Nonaktif Sementara
+                        WA Nonaktif Sementara
                     </span>
                 </div>
             </div>
         @endif
 
         @if($showMahasiswaSurveyReminder ?? false)
-            <div class="p-4 sm:p-5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-sm">
-                <div class="flex items-start gap-3">
-                    <span class="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 border-l-4 border-l-amber-500 rounded-2xl p-4 sm:px-5 sm:py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 sm:gap-4 shadow-sm">
+                <div class="flex items-start gap-3.5 min-w-0">
+                    <span class="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200/70 dark:border-amber-800/60 text-amber-600 dark:text-amber-300 flex items-center justify-center shrink-0">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
                     </span>
-                    <div>
-                        <p class="text-sm font-bold text-amber-950 dark:text-amber-100">Himbauan Pengisian Survei Kepuasan Mahasiswa</p>
-                        <p class="text-xs text-amber-800 dark:text-amber-200 mt-0.5 leading-relaxed">
-                            Anda masih memiliki {{ count($pendingMahasiswaSurveys ?? []) }} survei kepuasan yang belum diisi
-                            @if($activePeriod) pada periode <strong>{{ $activePeriod->name }}</strong> @endif:
-                            <span class="font-semibold">{{ collect($pendingMahasiswaSurveys ?? [])->pluck('title')->implode(', ') }}</span>.
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2 mb-1">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-200/80 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">
+                                Survei{{ $activePeriod ? ' · ' . $activePeriod->name : '' }}
+                            </span>
+                        </div>
+                        <p class="text-sm font-bold text-slate-900 dark:text-slate-100 leading-snug">Himbauan Pengisian Survei Kepuasan Mahasiswa</p>
+                        <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5 leading-relaxed">
+                            Anda masih memiliki {{ count($pendingMahasiswaSurveys ?? []) }} survei kepuasan yang belum diisi:
+                            <span class="font-semibold text-slate-800 dark:text-slate-200">{{ collect($pendingMahasiswaSurveys ?? [])->pluck('title')->implode(', ') }}</span>.
                         </p>
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2 shrink-0">
                     @foreach($pendingMahasiswaSurveys ?? [] as $pendingSurvey)
                         <a href="{{ $pendingSurvey['url'] }}"
-                           class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+                           class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 dark:bg-orange-600 dark:hover:bg-orange-500 text-white text-xs font-semibold shadow-sm inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap">
                             <span>Isi {{ $pendingSurvey['key'] === 'mahasiswa' ? 'Layanan Kemahasiswaan' : 'Proses Pendidikan' }}</span>
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                         </a>
@@ -184,55 +199,66 @@
             </div>
         @endif
         @if($showMitraSurveyReminder ?? false)
-            <div class="p-4 sm:p-5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
-                <div class="flex items-start gap-3">
-                    <span class="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 border-l-4 border-l-amber-500 rounded-2xl p-4 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4 shadow-sm">
+                <div class="flex items-start gap-3.5 min-w-0">
+                    <span class="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200/70 dark:border-amber-800/60 text-amber-600 dark:text-amber-300 flex items-center justify-center shrink-0">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
                     </span>
-                    <div>
-                        <p class="text-sm font-bold text-amber-950 dark:text-amber-100">Himbauan Pengisian Survei Kepuasan Mitra</p>
-                        <p class="text-xs text-amber-800 dark:text-amber-200 mt-0.5 leading-relaxed">
-                            Anda belum mengisi Survei Kepuasan Mitra Terhadap Manajemen Fakultas
-                            @if($activePeriod) pada periode <strong>{{ $activePeriod->name }}</strong> @endif.
-                            Masukan Bapak/Ibu sangat berarti bagi peningkatan mutu layanan kerja sama fakultas.
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2 mb-1">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-200/80 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">
+                                Survei{{ $activePeriod ? ' · ' . $activePeriod->name : '' }}
+                            </span>
+                        </div>
+                        <p class="text-sm font-bold text-slate-900 dark:text-slate-100 leading-snug">Himbauan Pengisian Survei Kepuasan Mitra</p>
+                        <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5 leading-relaxed">
+                            Anda belum mengisi Survei Kepuasan Mitra Terhadap Manajemen Fakultas@if($activePeriod) pada periode <strong class="font-semibold text-slate-800 dark:text-slate-200">{{ $activePeriod->name }}</strong>@endif. Masukan Bapak/Ibu sangat berarti bagi peningkatan mutu layanan kerja sama fakultas.
                         </p>
                     </div>
                 </div>
                 <a href="{{ route('tracer-study.satisfaction.form', 'mitra') }}"
-                   class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap">
+                   class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 dark:bg-orange-600 dark:hover:bg-orange-500 text-white text-xs font-semibold shadow-sm inline-flex items-center justify-center gap-1.5 transition-colors shrink-0 whitespace-nowrap">
                     <span>Isi Survei Sekarang</span>
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                 </a>
             </div>
         @endif
         @if($showDosenSurveyReminder ?? false)
-            <div class="p-4 sm:p-5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
-                <div class="flex items-start gap-3">
-                    <span class="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 border-l-4 border-l-amber-500 rounded-2xl p-4 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4 shadow-sm">
+                <div class="flex items-start gap-3.5 min-w-0">
+                    <span class="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200/70 dark:border-amber-800/60 text-amber-600 dark:text-amber-300 flex items-center justify-center shrink-0">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
                     </span>
-                    <div>
-                        <p class="text-sm font-bold text-amber-950 dark:text-amber-100">Himbauan Pengisian Survei Kepuasan Dosen</p>
-                        <p class="text-xs text-amber-800 dark:text-amber-200 mt-0.5 leading-relaxed">
-                            Anda belum mengisi Survei Kepuasan Dosen Terhadap Layanan Manajemen Fakultas
-                            @if($activePeriod) pada periode <strong>{{ $activePeriod->name }}</strong> @endif.
-                            Partisipasi Bapak/Ibu sangat membantu peningkatan mutu layanan fakultas.
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2 mb-1">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-200/80 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">
+                                Survei{{ $activePeriod ? ' · ' . $activePeriod->name : '' }}
+                            </span>
+                        </div>
+                        <p class="text-sm font-bold text-slate-900 dark:text-slate-100 leading-snug">Himbauan Pengisian Survei Kepuasan Dosen</p>
+                        <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5 leading-relaxed">
+                            Anda belum mengisi Survei Kepuasan Dosen Terhadap Layanan Manajemen Fakultas@if($activePeriod) pada periode <strong class="font-semibold text-slate-800 dark:text-slate-200">{{ $activePeriod->name }}</strong>@endif. Partisipasi Bapak/Ibu sangat membantu peningkatan mutu layanan fakultas.
                         </p>
                     </div>
                 </div>
                 <a href="{{ route('tracer-study.satisfaction.form', 'dosen') }}"
-                   class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap">
+                   class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 dark:bg-orange-600 dark:hover:bg-orange-500 text-white text-xs font-semibold shadow-sm inline-flex items-center justify-center gap-1.5 transition-colors shrink-0 whitespace-nowrap">
                     <span>Isi Survei Sekarang</span>
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
                 </a>
             </div>
         @endif
         @if(session('info'))
-            <div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 flex items-center gap-3">
-                <span class="w-8 h-8 rounded-full bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+            <div class="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 border-l-4 border-l-amber-500 rounded-2xl p-4 sm:px-5 sm:py-3.5 flex items-start sm:items-center gap-3.5 shadow-sm">
+                <span class="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200/70 dark:border-amber-800/60 text-amber-600 dark:text-amber-300 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                 </span>
-                <p class="text-xs sm:text-sm font-semibold text-amber-900 dark:text-amber-200">{{ session('info') }}</p>
+                <div class="min-w-0">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-200/80 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60 mb-1">
+                        Info
+                    </span>
+                    <p class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 leading-relaxed">{{ session('info') }}</p>
+                </div>
             </div>
         @endif
         </div>
@@ -247,7 +273,7 @@
                     return !q || text.toLowerCase().includes(q);
                 }
             }"
-            class="max-w-7xl mx-auto space-y-8 pt-3"
+            class="{{ $portalContainerMaxClass }} mx-auto space-y-8 pt-3"
         >
             {{-- Centered Welcome & Search --}}
             <section class="text-center space-y-3">
@@ -288,14 +314,13 @@
                 @endif
             </section>
 
-            {{-- Compact App Launcher Grid (Balanced & Centered by Module Count) --}}
+            {{-- Compact App Launcher Grid (Aligned with Container Width) --}}
             @php
-                $modCount = count($modules);
                 $launcherGridClass = match ($modCount) {
-                    1 => 'max-w-sm mx-auto grid-cols-1',
-                    2 => 'max-w-2xl mx-auto grid-cols-1 sm:grid-cols-2',
-                    3 => 'max-w-4xl mx-auto grid-cols-1 sm:grid-cols-3',
-                    5, 6 => 'max-w-5xl mx-auto grid-cols-1 sm:grid-cols-2 lg:grid-cols-3',
+                    1 => 'grid-cols-1',
+                    2 => 'grid-cols-1 sm:grid-cols-2',
+                    3 => 'grid-cols-1 sm:grid-cols-3',
+                    5, 6 => 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3',
                     default => 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4',
                 };
             @endphp
@@ -455,7 +480,7 @@
         </div>
 
         {{-- Bottom Utility Strips aligned with launcher --}}
-        <div class="max-w-7xl mx-auto space-y-3">
+        <div class="{{ $portalContainerMaxClass }} mx-auto space-y-3">
         {{-- Compact Birthday Strip (Sample 1) --}}
         <x-birthday-strip :birthdays="$todayBirthdays ?? collect()" :wishedUserIds="$wishedUserIds ?? []" />
 
@@ -473,22 +498,25 @@
                     x-transition:leave="transition ease-in duration-150"
                     x-transition:leave-start="opacity-100 scale-100"
                     x-transition:leave-end="opacity-0 scale-95"
-                    class="bg-emerald-50/90 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 rounded-2xl px-4 py-3.5 sm:px-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4"
+                    class="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 border-l-4 border-l-emerald-500 rounded-2xl p-4 sm:px-5 sm:py-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4"
                 >
-                    <div class="flex items-center gap-3 min-w-0">
-                        <div class="w-9 h-9 rounded-xl bg-emerald-600 dark:bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-sm">
-                            <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                    <div class="flex items-start sm:items-center gap-3.5 min-w-0">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/70 dark:border-emerald-800/60 text-emerald-600 dark:text-emerald-300 flex items-center justify-center shrink-0">
+                            <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
                                 <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/>
                             </svg>
                         </div>
                         <div class="min-w-0">
-                            <p class="text-xs font-bold uppercase tracking-wide text-emerald-950 dark:text-emerald-100">
-                                Pemberitahuan WhatsApp Bot SIBIMA
-                            </p>
-                            <p class="text-xs text-emerald-800 dark:text-emerald-300/90 leading-relaxed mt-0.5">
-                                Agar notifikasi akademik (bimbingan TA, perwalian, MBKM, revisi, &amp; jadwal sidang) masuk lancar tanpa terblokir, mohon
-                                <strong class="font-bold text-emerald-950 dark:text-white">simpan nomor {{ $botNumberRaw }}</strong>
-                                ke kontak HP Anda.
+                            <div class="flex flex-wrap items-center gap-2 mb-1">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60">
+                                    WhatsApp Bot
+                                </span>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-md font-mono text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200/80 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700">
+                                    {{ $botNumberRaw }}
+                                </span>
+                            </div>
+                            <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                                Simpan nomor bot di atas ke kontak HP Anda agar notifikasi akademik (bimbingan TA, perwalian, MBKM, revisi, &amp; jadwal sidang) masuk lancar tanpa terblokir.
                             </p>
                         </div>
                     </div>
@@ -499,7 +527,7 @@
                                 href="https://wa.me/{{ $botNumberFormatted }}?text={{ urlencode('Halo Bot SIBIMA, saya menyimpan nomor ini untuk menerima notifikasi akademik.') }}"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                class="flex-1 sm:flex-none h-9 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-slate-950 text-xs font-semibold shadow-sm inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+                                class="flex-1 sm:flex-none h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white text-xs font-semibold shadow-sm inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
                             >
                                 <svg class="w-3.5 h-3.5 fill-current shrink-0" viewBox="0 0 24 24" aria-hidden="true"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
                                 <span>Chat / Simpan Bot</span>
@@ -508,7 +536,7 @@
                         <button
                             type="button"
                             @click="dismissed = true; localStorage.setItem('hide_wa_bot_banner', 'true')"
-                            class="w-9 h-9 rounded-xl text-emerald-700/80 hover:text-emerald-950 hover:bg-emerald-200/60 dark:text-emerald-400 dark:hover:text-white dark:hover:bg-emerald-900/50 transition-colors flex items-center justify-center shrink-0 cursor-pointer"
+                            class="w-9 h-9 rounded-xl bg-white hover:bg-slate-50 text-slate-500 hover:text-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-400 dark:hover:text-slate-100 border border-slate-200 dark:border-slate-700 transition-colors flex items-center justify-center shrink-0 cursor-pointer"
                             title="Tutup pemberitahuan"
                             aria-label="Tutup pemberitahuan bot WhatsApp"
                         >
