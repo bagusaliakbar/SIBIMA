@@ -786,7 +786,7 @@ class MbkmController extends Controller
         }
 
         if (! in_array($registration->status, [MbkmRegistration::STATUS_APPROVED, MbkmRegistration::STATUS_COMPLETED], true)) {
-            return redirect()->route('mbkm.registrations.show', $registration)
+            return redirect()->route('mbkm.registrations.show', ['registration' => $registration, 'tab' => 'logbooks'])
                 ->with('error', 'Logbook hanya dapat diisi setelah pengajuan MBKM berstatus Aktif Berjalan.');
         }
 
@@ -814,7 +814,7 @@ class MbkmController extends Controller
                     ? 'Anda belum melakukan Absen Masuk hari ini. Silakan catat absensi terlebih dahulu di Dashboard MBKM sebelum mengisi logbook hari ini.'
                     : 'Anda belum memulai Sesi Kegiatan hari ini. Silakan mulai sesi kegiatan terlebih dahulu di Dashboard MBKM sebelum mengisi logbook hari ini.';
 
-                return redirect()->route('mbkm.registrations.show', $registration)
+                return redirect()->route('mbkm.registrations.show', ['registration' => $registration, 'tab' => 'logbooks'])
                     ->withInput()
                     ->with('error', $errMsg);
             }
@@ -825,7 +825,7 @@ class MbkmController extends Controller
             ->exists();
 
         if ($alreadyLogged) {
-            return redirect()->route('mbkm.registrations.show', $registration)
+            return redirect()->route('mbkm.registrations.show', ['registration' => $registration, 'tab' => 'logbooks'])
                 ->withInput()
                 ->with('error', 'Logbook untuk tanggal ' . $logDate->translatedFormat('d M Y') . ' sudah tercatat. Setiap tanggal hanya diperbolehkan 1 entri logbook.');
         }
@@ -866,7 +866,7 @@ class MbkmController extends Controller
             'status' => MbkmLogbook::STATUS_PENDING,
         ]);
 
-        return redirect()->route('mbkm.registrations.show', $registration)
+        return redirect()->route('mbkm.registrations.show', ['registration' => $registration, 'tab' => 'logbooks'])
             ->with('success', 'Catatan logbook kegiatan berhasil ditambahkan.');
     }
 
@@ -880,7 +880,7 @@ class MbkmController extends Controller
         }
 
         if ($logbook->status === MbkmLogbook::STATUS_APPROVED) {
-            return redirect()->route('mbkm.registrations.show', $registration)
+            return redirect()->route('mbkm.registrations.show', ['registration' => $registration, 'tab' => 'logbooks'])
                 ->with('error', 'Logbook yang sudah disetujui lengkap tidak dapat diubah.');
         }
 
@@ -930,7 +930,7 @@ class MbkmController extends Controller
         $logbook->syncAggregateStatus($registration);
         $logbook->save();
 
-        return redirect()->route('mbkm.registrations.show', $registration)
+        return redirect()->route('mbkm.registrations.show', ['registration' => $registration, 'tab' => 'logbooks'])
             ->with('success', 'Perbaikan logbook berhasil disimpan dan dikirim ulang untuk validasi pembimbing.');
     }
 
@@ -1007,7 +1007,7 @@ class MbkmController extends Controller
                 ->with('success', $msg);
         }
 
-        return redirect()->route('mbkm.registrations.show', $registration)
+        return redirect()->route('mbkm.registrations.show', ['registration' => $registration, 'tab' => 'logbooks'])
             ->with('success', $msg);
     }
 
@@ -1103,13 +1103,13 @@ class MbkmController extends Controller
         }
 
         if (empty($updates)) {
-            return redirect()->route('mbkm.registrations.show', $registration)
+            return redirect()->route('mbkm.registrations.show', ['registration' => $registration, 'tab' => 'evaluation'])
                 ->with('error', 'Masukkan minimal satu tautan Google Drive dokumen akhir MBKM.');
         }
 
         $registration->update($updates);
 
-        return redirect()->route('mbkm.registrations.show', $registration)
+        return redirect()->route('mbkm.registrations.show', ['registration' => $registration, 'tab' => 'evaluation'])
             ->with('success', 'Tautan dokumen akhir MBKM berhasil disimpan.');
     }
 
@@ -1229,7 +1229,7 @@ class MbkmController extends Controller
             $registration
         );
 
-        return redirect()->route('mbkm.registrations.show', $registration)
+        return redirect()->route('mbkm.registrations.show', ['registration' => $registration, 'tab' => 'evaluation'])
             ->with('success', 'Nilai evaluasi MBKM berhasil disimpan.');
     }
 
@@ -1266,7 +1266,7 @@ class MbkmController extends Controller
             'approved_by' => $user->id,
         ]);
 
-        return redirect()->route('mbkm.registrations.show', $registration)
+        return redirect()->route('mbkm.registrations.show', ['registration' => $registration, 'tab' => 'conversions'])
             ->with('success', 'Mata kuliah konversi SKS MBKM berhasil ditambahkan.');
     }
 
@@ -1288,7 +1288,7 @@ class MbkmController extends Controller
             'approved_by' => $user->id,
         ]);
 
-        return redirect()->route('mbkm.registrations.show', $conversion->mbkm_registration_id)
+        return redirect()->route('mbkm.registrations.show', ['registration' => $conversion->mbkm_registration_id, 'tab' => 'conversions'])
             ->with('success', "Nilai akhir MK {$conversion->course_code} berhasil disesuaikan menjadi {$score} ({$conversion->grade_letter}).");
     }
 
@@ -1302,7 +1302,7 @@ class MbkmController extends Controller
         $registrationId = $conversion->mbkm_registration_id;
         $conversion->delete();
 
-        return redirect()->route('mbkm.registrations.show', $registrationId)
+        return redirect()->route('mbkm.registrations.show', ['registration' => $registrationId, 'tab' => 'conversions'])
             ->with('success', 'Mata kuliah konversi SKS berhasil dihapus.');
     }
 

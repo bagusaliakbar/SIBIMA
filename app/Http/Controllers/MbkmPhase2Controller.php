@@ -336,7 +336,7 @@ class MbkmPhase2Controller extends Controller
                 (int) Auth::id()
             );
         } catch (\Throwable $e) {
-            return redirect()->route('mbkm.registrations.show', $registration)
+            return redirect()->route('mbkm.registrations.show', ['registration' => $registration, 'tab' => 'logbooks'])
                 ->with('error', 'Gagal mengimpor logbook: ' . $e->getMessage());
         }
 
@@ -346,7 +346,7 @@ class MbkmPhase2Controller extends Controller
 
         ActivityLog::log('Import Logbook MBKM', $msg, 'MBKM', $registration);
 
-        return redirect()->route('mbkm.registrations.show', $registration)
+        return redirect()->route('mbkm.registrations.show', ['registration' => $registration, 'tab' => 'logbooks'])
             ->with('success', $msg);
     }
 
@@ -363,7 +363,7 @@ class MbkmPhase2Controller extends Controller
             $registration
         );
 
-        return redirect()->route('mbkm.registrations.show', $registration)
+        return redirect()->route('mbkm.registrations.show', ['registration' => $registration, 'tab' => 'logbooks'])
             ->with('success', "Seluruh {$deleted} entri logbook berhasil dihapus.");
     }
 
@@ -382,7 +382,7 @@ class MbkmPhase2Controller extends Controller
             $registration
         );
 
-        return redirect()->route('mbkm.registrations.show', $registration)
+        return redirect()->route('mbkm.registrations.show', ['registration' => $registration, 'tab' => 'logbooks'])
             ->with('success', '1 entri logbook berhasil dihapus.');
     }
 
