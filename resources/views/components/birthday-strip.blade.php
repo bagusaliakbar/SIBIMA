@@ -1,4 +1,4 @@
-@props(['birthdays' => collect(), 'wishedUserIds' => []])
+@props(['birthdays' => collect(), 'wishedUserIds' => [], 'variant' => 'strip'])
 
 @if(isset($birthdays) && $birthdays->isNotEmpty())
     @php
@@ -21,6 +21,7 @@
     @endphp
 
     <section
+        @if($variant === 'pill') class="inline-flex" @endif
         x-data="{
             listOpen: false,
             activeUser: null,
@@ -86,37 +87,51 @@
         }"
         @keydown.escape.window="closeAll()"
     >
-        {{-- Compact 1-Row Strip --}}
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-3 sm:px-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-3 min-w-0">
-                <div class="flex -space-x-2 shrink-0">
-                    @foreach($bItems->take(3) as $av)
-                        <span class="w-8 h-8 rounded-full bg-orange-100 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300 border-2 border-white dark:border-slate-900 flex items-center justify-center text-[11px] font-bold">
-                            {{ $av['initials'] }}
-                        </span>
-                    @endforeach
-                    @if($bCount > 3)
-                        <span class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 border-2 border-white dark:border-slate-900 flex items-center justify-center text-[10px] font-bold">
-                            +{{ $bCount - 3 }}
-                        </span>
-                    @endif
-                </div>
-                <p class="text-xs sm:text-sm text-slate-700 dark:text-slate-200 truncate">
-                    <span class="font-bold text-slate-800 dark:text-slate-100">Ulang tahun hari ini:</span>
-                    {{ $bNames }}
-                    <span class="text-slate-500 dark:text-slate-400">({{ $bCount }} orang)</span>
-                </p>
-            </div>
-
+        @if($variant === 'pill')
+            {{-- Compact Action Pill --}}
             <button
                 type="button"
                 @click="listOpen = true; activeUser = null; feedback = null;"
-                class="h-9 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-1.5 cursor-pointer transition-colors shrink-0"
+                class="h-9 px-3.5 rounded-full bg-orange-50 hover:bg-orange-100/80 dark:bg-orange-950/50 dark:hover:bg-orange-950/80 border border-orange-200 dark:border-orange-800/70 text-orange-800 dark:text-orange-300 text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
             >
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
-                <span>Kirim Ucapan</span>
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
+                </svg>
+                <span>Ulang Tahun Hari Ini ({{ $bCount }})</span>
             </button>
-        </div>
+        @else
+            {{-- Compact 1-Row Strip --}}
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-3 sm:px-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="flex -space-x-2 shrink-0">
+                        @foreach($bItems->take(3) as $av)
+                            <span class="w-8 h-8 rounded-full bg-orange-100 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300 border-2 border-white dark:border-slate-900 flex items-center justify-center text-[11px] font-bold">
+                                {{ $av['initials'] }}
+                            </span>
+                        @endforeach
+                        @if($bCount > 3)
+                            <span class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 border-2 border-white dark:border-slate-900 flex items-center justify-center text-[10px] font-bold">
+                                +{{ $bCount - 3 }}
+                            </span>
+                        @endif
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-700 dark:text-slate-200 truncate">
+                        <span class="font-bold text-slate-800 dark:text-slate-100">Ulang tahun hari ini:</span>
+                        {{ $bNames }}
+                        <span class="text-slate-500 dark:text-slate-400">({{ $bCount }} orang)</span>
+                    </p>
+                </div>
+
+                <button
+                    type="button"
+                    @click="listOpen = true; activeUser = null; feedback = null;"
+                    class="h-9 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-1.5 cursor-pointer transition-colors shrink-0"
+                >
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+                    <span>Kirim Ucapan</span>
+                </button>
+            </div>
+        @endif
 
         {{-- Modal List & Composer --}}
         <div
@@ -124,7 +139,7 @@
             x-cloak
             x-transition.opacity
             @click.self="closeAll()"
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm text-left"
             role="dialog"
             aria-modal="true"
             aria-label="Ulang Tahun Hari Ini"
