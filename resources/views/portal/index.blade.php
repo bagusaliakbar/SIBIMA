@@ -212,7 +212,12 @@
                         </div>
                         <p class="text-sm font-bold text-slate-900 dark:text-slate-100 leading-snug">Himbauan Pengisian Survei Kepuasan Mitra</p>
                         <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5 leading-relaxed">
-                            Anda belum mengisi Survei Kepuasan Mitra Terhadap Manajemen Fakultas@if($activePeriod) pada periode <strong class="font-semibold text-slate-800 dark:text-slate-200">{{ $activePeriod->name }}</strong>@endif. Masukan Bapak/Ibu sangat berarti bagi peningkatan mutu layanan kerja sama fakultas.
+                            @if($activePeriod)
+                                Anda belum mengisi Survei Kepuasan Mitra Terhadap Manajemen Fakultas pada periode <strong class="font-semibold text-slate-800 dark:text-slate-200">{{ $activePeriod->name }}</strong>.
+                            @else
+                                Anda belum mengisi Survei Kepuasan Mitra Terhadap Manajemen Fakultas.
+                            @endif
+                            Masukan Bapak/Ibu sangat berarti bagi peningkatan mutu layanan kerja sama fakultas.
                         </p>
                     </div>
                 </div>
@@ -237,7 +242,12 @@
                         </div>
                         <p class="text-sm font-bold text-slate-900 dark:text-slate-100 leading-snug">Himbauan Pengisian Survei Kepuasan Dosen</p>
                         <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5 leading-relaxed">
-                            Anda belum mengisi Survei Kepuasan Dosen Terhadap Layanan Manajemen Fakultas@if($activePeriod) pada periode <strong class="font-semibold text-slate-800 dark:text-slate-200">{{ $activePeriod->name }}</strong>@endif. Partisipasi Bapak/Ibu sangat membantu peningkatan mutu layanan fakultas.
+                            @if($activePeriod)
+                                Anda belum mengisi Survei Kepuasan Dosen Terhadap Layanan Manajemen Fakultas pada periode <strong class="font-semibold text-slate-800 dark:text-slate-200">{{ $activePeriod->name }}</strong>.
+                            @else
+                                Anda belum mengisi Survei Kepuasan Dosen Terhadap Layanan Manajemen Fakultas.
+                            @endif
+                            Partisipasi Bapak/Ibu sangat membantu peningkatan mutu layanan fakultas.
                         </p>
                     </div>
                 </div>
