@@ -46,24 +46,29 @@ class WaTemplateController extends Controller implements HasMiddleware
             ->pluck('count', 'category')
             ->toArray();
         $birthdayStudentScope = Setting::getBirthdayStudentScope();
+        $birthdayAlumniEnabled = Setting::isBirthdayAlumniEnabled();
 
-        return view('wa_templates.index', compact('templates', 'categories', 'selectedCategory', 'isWhatsAppGloballyEnabled', 'isCircuitTripped', 'circuitReason', 'totalCount', 'categoryCounts', 'birthdayStudentScope'));
+        return view('wa_templates.index', compact('templates', 'categories', 'selectedCategory', 'isWhatsAppGloballyEnabled', 'isCircuitTripped', 'circuitReason', 'totalCount', 'categoryCounts', 'birthdayStudentScope', 'birthdayAlumniEnabled'));
     }
 
     public function updateBirthdayScope(Request $request)
     {
         $validated = $request->validate([
             'scope' => ['required', 'in:all_active,thesis_only'],
+            'alumni_enabled' => ['nullable', 'boolean'],
         ]);
 
         Setting::setBirthdayStudentScope($validated['scope']);
+        $alumniEnabled = $request->boolean('alumni_enabled');
+        Setting::setBirthdayAlumniEnabled($alumniEnabled);
 
         $label = $validated['scope'] === 'all_active'
             ? 'Semua Mahasiswa Aktif (Global)'
             : 'Hanya Mahasiswa Skripsi Aktif';
+        $alumniLabel = $alumniEnabled ? 'Aktif' : 'Nonaktif';
 
         return redirect()->route('wa-templates.index', ['category' => 'Ulang Tahun'])
-            ->with('success', "Target penerima ucapan ulang tahun mahasiswa diubah ke: {$label}.");
+            ->with('success', "Pengaturan ucapan ulang tahun disimpan — Mahasiswa: {$label}, Alumni: {$alumniLabel}.");
     }
 
     /**
@@ -142,6 +147,7 @@ class WaTemplateController extends Controller implements HasMiddleware
             'kaprodi_critical_summary',
             'birthday_student',
             'birthday_lecturer',
+            'birthday_alumni',
             'skl_published',
             'graduation_rejected',
             'dosen_belum_selesai_bimbingan',
@@ -177,18 +183,20 @@ class WaTemplateController extends Controller implements HasMiddleware
 
         // Ensure any birthday templates with legacy/different category or old student title are synced
         try {
-            WaTemplate::whereIn('code', ['birthday_student', 'birthday_lecturer'])
+            WaTemplate::whereIn('code', ['birthday_student', 'birthday_lecturer', 'birthday_alumni'])
                 ->where('category', '!=', 'Ulang Tahun')
                 ->update(['category' => 'Ulang Tahun']);
 
             $birthdayStudentTpl = WaTemplate::where('code', 'birthday_student')->first();
-            if ($birthdayStudentTpl && (
+            $birthdayAlumniExists = WaTemplate::where('code', 'birthday_alumni')->exists();
+            if (! $birthdayAlumniExists || ($birthdayStudentTpl && (
                 $birthdayStudentTpl->name !== 'Ucapan Selamat Ulang Tahun (ke Mahasiswa)'
                 || ! array_key_exists('prodi', $birthdayStudentTpl->available_variables ?? [])
-            )) {
+            ))) {
                 $seeder = new \Database\Seeders\WaTemplateSeeder();
                 $seeder->run();
                 WaTemplate::clearCache('birthday_student');
+                WaTemplate::clearCache('birthday_alumni');
             }
         } catch (\Throwable $e) {
             // Ignore

@@ -237,7 +237,7 @@ class PortalController extends Controller
         $wishedUserIds = [];
         try {
             $todayBirthdays = User::query()
-                ->birthdayToday()
+                ->activeBirthdayCelebrants()
                 ->selectRaw('id, name, role, identifier, email, birth_date, CASE WHEN avatar IS NOT NULL AND avatar != "" THEN 1 ELSE 0 END as has_avatar')
                 ->orderByRaw("CASE WHEN role = 'dosen' THEN 1 WHEN role = 'kaprodi' THEN 2 ELSE 3 END")
                 ->orderBy('name')

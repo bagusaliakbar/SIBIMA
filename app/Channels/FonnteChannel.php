@@ -66,8 +66,13 @@ class FonnteChannel
         // Apply Anti-Spam decorator: spintax parsing and unique fingerprint
         $decoratedMessage = $this->applyAntiSpamDecorators($message);
 
-        // Calculate intelligent sequential staggered schedule timestamp to prevent burst bans
-        $slot = $this->reserveNextDispatchSlot();
+        // Use notification's explicit Fonnte schedule timestamp if provided (keeps long birthday pacing isolated from urgent queue)
+        $customSchedule = method_exists($notification, 'fonnteScheduleTimestamp')
+            ? $notification->fonnteScheduleTimestamp()
+            : null;
+        $slot = ($customSchedule !== null && $customSchedule > 0)
+            ? ['schedule' => $customSchedule]
+            : $this->reserveNextDispatchSlot();
         $typing = (bool) config('services.whatsapp.typing', true);
 
         try {

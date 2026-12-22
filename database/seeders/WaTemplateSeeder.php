@@ -421,6 +421,20 @@ class WaTemplateSeeder extends Seeder
                 ],
             ],
             [
+                'code' => 'birthday_alumni',
+                'name' => 'Ucapan Selamat Ulang Tahun (ke Alumni / Lulusan)',
+                'category' => 'Ulang Tahun',
+                'content' => "🎂 *SELAMAT ULANG TAHUN, {nama_alumni}!* 🎉\n\nKeluarga Besar Fakultas Ilmu Komputer (FASILKOM) Universitas Subang mengucapkan selamat bertambah usia untuk alumni kebanggaan kami! ✨\n\nSemoga senantiasa diberikan kesehatan, kebahagiaan, keberkahan rezeki, serta kesuksesan yang semakin gemilang dalam berkarier dan berkarya.\n\nTerima kasih telah menjadi bagian dari keluarga besar Program Studi *{prodi}* (Angkatan {angkatan}). Semoga tali silaturahmi bersama *Ikatan Alumni FASILKOM UNSUB* selalu terjaga. 🎓🤝\n\n_Salam hangat & doa terbaik,_\n*SIBIMA FASILKOM UNSUB*",
+                'available_variables' => [
+                    'nama_alumni' => 'Nama Lengkap Alumni',
+                    'umur'        => 'Usia / Umur Alumni',
+                    'prodi'       => 'Program Studi',
+                    'angkatan'    => 'Tahun Angkatan',
+                    'tahun_lulus' => 'Tahun Lulus',
+                    'hari_ini'    => 'Tanggal Hari Ini',
+                ],
+            ],
+            [
                 'code' => 'skl_published',
                 'name' => 'Penerbitan SKL Digital (ke Mahasiswa)',
                 'category' => 'Yudisium',

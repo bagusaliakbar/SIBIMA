@@ -69,6 +69,32 @@ class User extends Authenticatable
         return $this->birth_date ? $this->birth_date->age : null;
     }
 
+    public const WITHDRAWN_PDDIKTI_KEYWORDS = [
+        'keluar',
+        'putus',
+        'mengundurkan',
+        'dikeluarkan',
+        'wafat',
+        'meninggal',
+        'mutasi',
+        'drop out',
+    ];
+
+    public const NON_ACTIVE_PDDIKTI_KEYWORDS = [
+        'keluar',
+        'putus',
+        'mengundurkan',
+        'dikeluarkan',
+        'wafat',
+        'meninggal',
+        'mutasi',
+        'drop out',
+        'lulus',
+        'non-aktif',
+        'non aktif',
+        'nonaktif',
+    ];
+
     /**
      * Scope a query to only include users whose birthday is today
      */
@@ -77,6 +103,57 @@ class User extends Authenticatable
         return $query->whereNotNull('birth_date')
             ->whereMonth('birth_date', now()->month)
             ->whereDay('birth_date', now()->day);
+    }
+
+    /**
+     * Scope: active celebrants (active students not graduated/withdrawn + active dosen/kaprodi).
+     */
+    public function scopeActiveBirthdayCelebrants($query)
+    {
+        return $query->birthdayToday()
+            ->where('is_active', true)
+            ->where(function ($q) {
+                $q->whereIn('role', ['dosen', 'kaprodi'])
+                    ->orWhere(function ($sq) {
+                        $sq->where('role', 'mahasiswa')
+                            ->where(function ($pq) {
+                                $pq->whereNull('pddikti_status')
+                                    ->orWhere(function ($kq) {
+                                        $kq->whereRaw('LOWER(TRIM(pddikti_status)) != ?', ['do']);
+                                        foreach (self::NON_ACTIVE_PDDIKTI_KEYWORDS as $kw) {
+                                            $kq->whereRaw('LOWER(pddikti_status) NOT LIKE ?', ['%' . $kw . '%']);
+                                        }
+                                    });
+                            })
+                            ->whereDoesntHave('thesis', fn ($t) => $t->where('status', 'completed'))
+                            ->whereDoesntHave('graduations', fn ($g) => $g->where('status', 'approved'))
+                            ->whereDoesntHave('alumniProfile');
+                    });
+            });
+    }
+
+    /**
+     * Scope: verified graduated alumni whose birthday is today (strictly excluding withdrawn/DO/deceased).
+     */
+    public function scopeGraduatedAlumniBirthdayCelebrants($query)
+    {
+        return $query->birthdayToday()
+            ->where('role', 'mahasiswa')
+            ->where(function ($pq) {
+                $pq->whereNull('pddikti_status')
+                    ->orWhere(function ($kq) {
+                        $kq->whereRaw('LOWER(TRIM(pddikti_status)) != ?', ['do']);
+                        foreach (self::WITHDRAWN_PDDIKTI_KEYWORDS as $kw) {
+                            $kq->whereRaw('LOWER(pddikti_status) NOT LIKE ?', ['%' . $kw . '%']);
+                        }
+                    });
+            })
+            ->where(function ($gq) {
+                $gq->whereRaw('LOWER(COALESCE(pddikti_status, "")) LIKE ?', ['%lulus%'])
+                    ->orWhereHas('thesis', fn ($t) => $t->where('status', 'completed'))
+                    ->orWhereHas('graduations', fn ($g) => $g->where('status', 'approved'))
+                    ->orWhereHas('alumniProfile');
+            });
     }
 
     public const ONLINE_INDEX_CACHE_KEY = 'sibima_online_user_index';
@@ -299,6 +376,16 @@ class User extends Authenticatable
     public function thesis()
     {
         return $this->hasOne(Thesis::class, 'student_id');
+    }
+
+    public function graduations()
+    {
+        return $this->hasMany(Graduation::class, 'student_id');
+    }
+
+    public function alumniProfile()
+    {
+        return $this->hasOne(AlumniProfile::class, 'user_id');
     }
 
     /**

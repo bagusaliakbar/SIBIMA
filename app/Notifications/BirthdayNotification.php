@@ -16,9 +16,31 @@ class BirthdayNotification extends Notification implements ShouldQueue
     /**
      * Create a new notification instance.
      */
-    public function __construct()
-    {
+    public function __construct(
+        public string $recipientType = 'auto',
+        public ?int $scheduledTimestamp = null
+    ) {
         //
+    }
+
+    public function fonnteScheduleTimestamp(): ?int
+    {
+        return $this->scheduledTimestamp;
+    }
+
+    private function resolveRecipientType($notifiable): string
+    {
+        if (in_array($this->recipientType, ['student', 'alumni', 'lecturer'], true)) {
+            return $this->recipientType;
+        }
+
+        if ($notifiable->role === 'mahasiswa') {
+            return (method_exists($notifiable, 'isAlumniEligible') && $notifiable->isAlumniEligible())
+                ? 'alumni'
+                : 'student';
+        }
+
+        return 'lecturer';
     }
 
     /**
@@ -42,8 +64,24 @@ class BirthdayNotification extends Notification implements ShouldQueue
     {
         $todayFormatted = Carbon::now()->locale('id')->translatedFormat('l, d F Y');
         $age = $notifiable->age ? "{$notifiable->age} tahun" : '';
+        $type = $this->resolveRecipientType($notifiable);
 
-        if ($notifiable->role === 'mahasiswa') {
+        if ($type === 'alumni') {
+            $gradYear = $notifiable->alumniProfile?->graduation_year
+                ?? $notifiable->graduations->where('status', 'approved')->sortByDesc('id')->first()?->graduation_year
+                ?? '-';
+
+            return WaTemplate::parse('birthday_alumni', [
+                'nama_alumni' => $notifiable->name,
+                'umur'        => $age,
+                'prodi'       => $notifiable->study_program ?: 'FASILKOM UNSUB',
+                'angkatan'    => $notifiable->entry_year ?: '-',
+                'tahun_lulus' => $gradYear,
+                'hari_ini'    => $todayFormatted,
+            ]);
+        }
+
+        if ($type === 'student') {
             $thesis = $notifiable->thesis;
             $thesisTitle = $thesis ? ($thesis->final_title ?: $thesis->title) : '-';
             $p1Name = $thesis?->pembimbing1?->name ?: 'Dosen Pembimbing';
@@ -75,13 +113,17 @@ class BirthdayNotification extends Notification implements ShouldQueue
      */
     public function toArray($notifiable)
     {
-        $isStudent = $notifiable->role === 'mahasiswa';
+        $type = $this->resolveRecipientType($notifiable);
+
+        $message = match ($type) {
+            'alumni' => "Selamat ulang tahun, {$notifiable->name}! Semoga selalu sehat, sukses dalam karier & karya, serta silaturahmi bersama Ikatan Alumni FASILKOM UNSUB selalu terjaga!",
+            'student' => "Selamat ulang tahun, {$notifiable->name}! Semoga selalu sehat, diberi kelancaran dalam studi serta bimbingan akademik di FASILKOM UNSUB!",
+            default => "Selamat bertambah usia, {$notifiable->name}! Terima kasih atas dedikasi dan bimbingan yang tulus bagi kemajuan mahasiswa.",
+        };
 
         return [
             'title' => 'Selamat Ulang Tahun! 🎂🎉',
-            'message' => $isStudent
-                ? "Selamat ulang tahun, {$notifiable->name}! Semoga selalu sehat, diberi kelancaran dalam studi serta bimbingan akademik di FASILKOM UNSUB!"
-                : "Selamat bertambah usia, {$notifiable->name}! Terima kasih atas dedikasi dan bimbingan yang tulus bagi kemajuan mahasiswa.",
+            'message' => $message,
             'icon' => 'cake',
             'type' => 'birthday',
             'url' => route('portal.index'),

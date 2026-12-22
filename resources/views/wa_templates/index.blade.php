@@ -141,14 +141,19 @@
                     </p>
                 </div>
 
-                <form method="POST" action="{{ route('wa-templates.birthday-scope') }}" class="flex flex-wrap items-center gap-2.5 shrink-0">
+                <form method="POST" action="{{ route('wa-templates.birthday-scope') }}" class="flex flex-wrap items-center gap-3 shrink-0">
                     @csrf
                     <select name="scope" class="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 pl-3.5 pr-9">
                         <option value="all_active" @selected(($birthdayStudentScope ?? 'all_active') === 'all_active')>Semua Mahasiswa Aktif (Global)</option>
                         <option value="thesis_only" @selected(($birthdayStudentScope ?? 'all_active') === 'thesis_only')>Hanya Mahasiswa Skripsi Aktif</option>
                     </select>
+                    <label class="inline-flex items-center gap-2 h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
+                        <input type="hidden" name="alumni_enabled" value="0">
+                        <input type="checkbox" name="alumni_enabled" value="1" @checked($birthdayAlumniEnabled ?? true) class="rounded border-slate-300 text-orange-600 focus:ring-orange-500">
+                        <span>Kirim WA ke Alumni</span>
+                    </label>
                     <button type="submit" class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">
-                        Simpan Cakupan
+                        Simpan Pengaturan
                     </button>
                 </form>
             </div>

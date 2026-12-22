@@ -263,6 +263,16 @@ class Setting extends Model
         self::set('wa_birthday_student_scope', $normalized);
     }
 
+    public static function isBirthdayAlumniEnabled(): bool
+    {
+        return (string) self::get('wa_birthday_alumni_enabled', '1') === '1';
+    }
+
+    public static function setBirthdayAlumniEnabled(bool $enabled): void
+    {
+        self::set('wa_birthday_alumni_enabled', $enabled ? '1' : '0', 'boolean');
+    }
+
     protected static function castValue($value, string $type)
     {
         return match ($type) {
