@@ -53,9 +53,29 @@ class PortalController extends Controller
             $activeThesisCount = Thesis::where('status', 'active')->count();
         }
 
+        $mitraPreviewDisabledKeys = ['perwalian', 'skripsi', 'capstone'];
+
         $modules = collect($configuredModules)
-            ->filter(fn (array $mod) => in_array($role, $mod['roles'] ?? [], true))
+            ->filter(fn (array $mod) => in_array($role, $mod['roles'] ?? [], true)
+                || ($role === 'mitra' && in_array($mod['key'], $mitraPreviewDisabledKeys, true)))
             ->map(function (array $mod) use ($activePeriod, $role, $thesisSummary, $activeThesisCount, $lastModuleKey, $isAlumniEligible, $isCapstoneEligible, $effectiveSemester) {
+                $isRoleAllowed = in_array($role, $mod['roles'] ?? [], true);
+                if (! $isRoleAllowed) {
+                    return array_merge($mod, [
+                        'is_available' => false,
+                        'is_disabled' => true,
+                        'disabled_badge' => 'Khusus Civitas Internal',
+                        'is_locked' => false,
+                        'lock_type' => null,
+                        'lock_badge' => null,
+                        'lock_title' => null,
+                        'lock_message' => null,
+                        'status_text' => 'Khusus Civitas Internal',
+                        'is_last' => false,
+                        'switch_url' => null,
+                    ]);
+                }
+
                 $statusText = match ($mod['key']) {
                     'skripsi', 'perwalian', 'mbkm', 'capstone', 'tracer_study' => $activePeriod
                         ? 'Periode: ' . $activePeriod->name
@@ -93,6 +113,8 @@ class PortalController extends Controller
 
                 return array_merge($mod, [
                     'is_available' => $isAvailable,
+                    'is_disabled' => false,
+                    'disabled_badge' => null,
                     'is_locked' => $isLocked,
                     'lock_type' => $lockType,
                     'lock_badge' => $lockBadge,
