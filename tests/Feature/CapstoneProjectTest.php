@@ -515,4 +515,38 @@ class CapstoneProjectTest extends TestCase
             ->assertSee($this->sem6b->name)
             ->assertSee($otherStudent->name);
     }
+
+    public function test_capstone_dashboard_renders_role_specific_views_for_student_dosen_and_kaprodi(): void
+    {
+        // Kaprodi dashboard
+        $this->actingAs($this->kaprodi)
+            ->get(route('capstone.index'))
+            ->assertOk()
+            ->assertSee('Ringkasan Operasional Capstone')
+            ->assertSee('Plot Mahasiswa Capstone')
+            ->assertSee('Plot Dosen Capstone')
+            ->assertSee('Daftar Tim Capstone Project');
+
+        // Plotted dosen dashboard
+        \App\Models\CapstoneLecturer::create([
+            'dosen_id' => $this->dosen->id,
+            'assigned_by' => $this->kaprodi->id,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($this->dosen)
+            ->get(route('capstone.index'))
+            ->assertOk()
+            ->assertSee('Tim Bimbingan')
+            ->assertSee('Antrean Log Bimbingan')
+            ->assertSee('Daftar Tim Bimbingan Anda');
+
+        // Sem 6 student dashboard
+        $this->actingAs($this->sem6a)
+            ->get(route('capstone.index'))
+            ->assertOk()
+            ->assertSee('Tahapan Capstone Anda')
+            ->assertSee('Proyek Capstone Anda')
+            ->assertSee('Kelompok Capstone Anda');
+    }
 }

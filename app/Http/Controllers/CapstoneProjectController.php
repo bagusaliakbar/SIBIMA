@@ -113,9 +113,12 @@ class CapstoneProjectController extends Controller
     public function index(Request $request)
     {
         $user = $this->ensureModuleAccess();
+        $request->session()->put('active_module', 'capstone');
+
         $isManager = $this->isManager($user);
         $isDosen = $user->role === 'dosen';
         $activePeriod = AcademicPeriod::active();
+        $activePeriodId = $activePeriod?->id;
         $periods = AcademicPeriod::orderByDesc('start_date')->orderByDesc('id')->get();
 
         $baseQuery = CapstoneProject::query()
@@ -181,6 +184,99 @@ class CapstoneProjectController extends Controller
             $canStudentCreate = ! $hasOpenProject && $user->isCapstoneSemesterEligible($activePeriod);
         }
 
+        $scopePeriod = fn ($query) => $query->when(
+            $activePeriodId !== null,
+            fn ($q) => $q->where('academic_period_id', $activePeriodId),
+            fn ($q) => $q->whereNull('academic_period_id')
+        );
+
+        $managerDashboard = null;
+        $dosenDashboard = null;
+        $studentDashboard = null;
+
+        if ($isManager) {
+            $periodInterests = $scopePeriod(CapstoneRoleInterest::query())->get(['id', 'preferred_role']);
+            $periodPlots = $scopePeriod(CapstoneStudentPlot::query())->get(['id', 'group_number']);
+
+            $managerDashboard = [
+                'interest_count' => $periodInterests->count(),
+                'interest_by_role' => [
+                    CapstoneRoleInterest::ROLE_PROJECT_MANAGER => $periodInterests->where('preferred_role', CapstoneRoleInterest::ROLE_PROJECT_MANAGER)->count(),
+                    CapstoneRoleInterest::ROLE_ANALYST => $periodInterests->where('preferred_role', CapstoneRoleInterest::ROLE_ANALYST)->count(),
+                    CapstoneRoleInterest::ROLE_PROGRAMMER => $periodInterests->where('preferred_role', CapstoneRoleInterest::ROLE_PROGRAMMER)->count(),
+                    CapstoneRoleInterest::ROLE_UIUX => $periodInterests->where('preferred_role', CapstoneRoleInterest::ROLE_UIUX)->count(),
+                ],
+                'plotted_students' => $periodPlots->count(),
+                'plotted_groups' => $periodPlots->pluck('group_number')->unique()->count(),
+                'plotted_lecturers' => CapstoneLecturer::where('is_active', true)->count(),
+            ];
+        } elseif ($isDosen) {
+            $periodPlots = $scopePeriod(CapstoneStudentPlot::query())->get(['id', 'group_number']);
+            $dosenProjectIds = $statsSource->pluck('id')->all();
+
+            $pendingLogs = empty($dosenProjectIds)
+                ? collect()
+                : CapstoneMentoringLog::query()
+                    ->with(['project:id,team_name,title', 'submitter:id,name'])
+                    ->whereIn('capstone_project_id', $dosenProjectIds)
+                    ->where('status', CapstoneMentoringLog::STATUS_PENDING)
+                    ->orderByDesc('session_date')
+                    ->orderByDesc('id')
+                    ->limit(5)
+                    ->get();
+
+            $dosenDashboard = [
+                'plotted_groups' => $periodPlots->pluck('group_number')->unique()->count(),
+                'interest_count' => $scopePeriod(CapstoneRoleInterest::query())->count(),
+                'pending_logs' => $pendingLogs,
+            ];
+        } else {
+            $studentInterest = $scopePeriod(CapstoneRoleInterest::query())
+                ->where('student_id', $user->id)
+                ->first()
+                ?? CapstoneRoleInterest::where('student_id', $user->id)
+                    ->orderByDesc('submitted_at')
+                    ->orderByDesc('id')
+                    ->first();
+
+            $studentPlot = $scopePeriod(CapstoneStudentPlot::query())
+                ->where('student_id', $user->id)
+                ->first();
+
+            $slotOrder = array_flip(array_keys(CapstoneStudentPlot::ROLE_SLOTS));
+            $groupPlots = collect();
+            $groupInterests = collect();
+
+            if ($studentPlot) {
+                $groupPlots = $scopePeriod(CapstoneStudentPlot::query())
+                    ->with(['student:id,name,identifier,phone_number'])
+                    ->where('group_number', $studentPlot->group_number)
+                    ->get()
+                    ->sortBy(fn (CapstoneStudentPlot $p) => [$slotOrder[$p->role_slot] ?? 99, $p->id])
+                    ->values();
+
+                $teammateIds = $groupPlots->pluck('student_id')->all();
+                $groupInterests = $scopePeriod(CapstoneRoleInterest::query())
+                    ->whereIn('student_id', $teammateIds)
+                    ->get()
+                    ->keyBy('student_id');
+            }
+
+            $studentProject = $statsSource->sortByDesc('id')->first();
+            $recentLogs = $studentProject
+                ? $studentProject->mentoringLogs->take(5)->values()
+                : collect();
+
+            $studentDashboard = [
+                'interest' => $studentInterest,
+                'plot' => $studentPlot,
+                'group_plots' => $groupPlots,
+                'group_interests' => $groupInterests,
+                'project' => $studentProject,
+                'recent_logs' => $recentLogs,
+            ];
+        }
+
         return view('capstone.index', compact(
             'user',
             'isManager',
@@ -193,7 +289,10 @@ class CapstoneProjectController extends Controller
             'statusFilter',
             'typeFilter',
             'search',
-            'canStudentCreate'
+            'canStudentCreate',
+            'managerDashboard',
+            'dosenDashboard',
+            'studentDashboard'
         ));
     }
 
