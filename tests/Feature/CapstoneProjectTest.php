@@ -168,4 +168,73 @@ class CapstoneProjectTest extends TestCase
         $this->assertSame('A', $project->final_grade);
         $this->assertSame('A', $member->fresh()->individual_grade);
     }
+
+    public function test_student_can_submit_and_update_role_interest_and_kaprodi_sees_recap(): void
+    {
+        $this->actingAs($this->sem6a)
+            ->get(route('capstone.role-interest.index'))
+            ->assertOk()
+            ->assertSee('Minat Peran Mahasiswa')
+            ->assertSee('Programmer / Developer')
+            ->assertSee('Keahlian Teknis Koding');
+
+        // Store initial response
+        $this->actingAs($this->sem6a)
+            ->post(route('capstone.role-interest.store'), [
+                'full_name' => 'Mahasiswa Uji',
+                'npm' => 'D1A240001',
+                'email' => 'uji@unsub.ac.id',
+                'whatsapp' => '081234567890',
+                'preferred_role' => 'programmer',
+                'skill_coding' => 5,
+                'skill_project_manager' => 3,
+                'skill_analyst' => 4,
+                'skill_uiux' => 2,
+                'has_it_experience' => '1',
+                'experience_role' => 'Backend Developer proyek kampus',
+            ])
+            ->assertRedirect(route('capstone.role-interest.index'))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('capstone_role_interests', [
+            'student_id' => $this->sem6a->id,
+            'preferred_role' => 'programmer',
+            'skill_coding' => 5,
+            'has_it_experience' => 1,
+            'experience_role' => 'Backend Developer proyek kampus',
+        ]);
+
+        // Update existing response
+        $this->actingAs($this->sem6a)
+            ->post(route('capstone.role-interest.store'), [
+                'full_name' => 'Mahasiswa Uji',
+                'npm' => 'D1A240001',
+                'email' => 'uji@unsub.ac.id',
+                'whatsapp' => '081234567899',
+                'preferred_role' => 'project_manager',
+                'skill_coding' => 4,
+                'skill_project_manager' => 5,
+                'skill_analyst' => 4,
+                'skill_uiux' => 3,
+                'has_it_experience' => '0',
+                'experience_role' => 'Seharusnya direset',
+            ])
+            ->assertRedirect(route('capstone.role-interest.index'));
+
+        $this->assertDatabaseHas('capstone_role_interests', [
+            'student_id' => $this->sem6a->id,
+            'preferred_role' => 'project_manager',
+            'whatsapp' => '081234567899',
+            'has_it_experience' => 0,
+            'experience_role' => null,
+        ]);
+
+        // Kaprodi sees recap
+        $this->actingAs($this->kaprodi)
+            ->get(route('capstone.role-interest.index'))
+            ->assertOk()
+            ->assertSee('Daftar Isian Minat Peran Mahasiswa')
+            ->assertSee('Mahasiswa Uji')
+            ->assertSee('Project Manager');
+    }
 }

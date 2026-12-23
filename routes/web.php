@@ -148,6 +148,8 @@ Route::middleware('auth')->group(function () {
 
     // Modul Bimbingan Capstone Project (Semester 6 + Data Lama Sem > 6)
     Route::get('/capstone', [App\Http\Controllers\CapstoneProjectController::class, 'index'])->name('capstone.index');
+    Route::get('/capstone/minat-peran', [App\Http\Controllers\CapstoneProjectController::class, 'roleInterestIndex'])->name('capstone.role-interest.index');
+    Route::post('/capstone/minat-peran', [App\Http\Controllers\CapstoneProjectController::class, 'storeRoleInterest'])->name('capstone.role-interest.store');
     Route::get('/capstone/ajukan', [App\Http\Controllers\CapstoneProjectController::class, 'create'])->name('capstone.create');
     Route::post('/capstone/projects', [App\Http\Controllers\CapstoneProjectController::class, 'store'])->name('capstone.projects.store');
     Route::get('/capstone/bimbingan', [App\Http\Controllers\CapstoneProjectController::class, 'mentoringIndex'])->name('capstone.mentoring.index');

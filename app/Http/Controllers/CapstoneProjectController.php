@@ -6,6 +6,7 @@ use App\Models\AcademicPeriod;
 use App\Models\CapstoneMember;
 use App\Models\CapstoneMentoringLog;
 use App\Models\CapstoneProject;
+use App\Models\CapstoneRoleInterest;
 use App\Models\User;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
@@ -739,5 +740,146 @@ class CapstoneProjectController extends Controller
         });
 
         return back()->with('success', 'Penilaian Capstone Project berhasil disimpan.');
+    }
+
+    public function roleInterestIndex(Request $request)
+    {
+        $user = $this->ensureModuleAccess();
+        $request->session()->put('active_module', 'capstone');
+
+        $isManager = $this->isManager($user);
+        $isDosen = $user->role === 'dosen';
+        $activePeriod = AcademicPeriod::active();
+        $periods = AcademicPeriod::orderByDesc('start_date')->orderByDesc('id')->get();
+        $roles = CapstoneRoleInterest::ROLES;
+        $roleDescriptions = CapstoneRoleInterest::ROLE_DESCRIPTIONS;
+        $skillFields = CapstoneRoleInterest::SKILL_FIELDS;
+
+        if ($user->role === 'mahasiswa') {
+            $interest = CapstoneRoleInterest::where('student_id', $user->id)
+                ->when($activePeriod, fn ($q) => $q->where('academic_period_id', $activePeriod->id))
+                ->first()
+                ?? CapstoneRoleInterest::where('student_id', $user->id)->latest('updated_at')->first();
+
+            return view('capstone.role_interest', compact(
+                'user',
+                'isManager',
+                'isDosen',
+                'activePeriod',
+                'periods',
+                'roles',
+                'roleDescriptions',
+                'skillFields',
+                'interest'
+            ));
+        }
+
+        $filters = [
+            'period_id' => trim((string) $request->input('period_id', '')),
+            'role' => trim((string) $request->input('role', '')),
+            'search' => trim((string) $request->input('search', '')),
+        ];
+
+        $baseQuery = CapstoneRoleInterest::query()
+            ->with(['student:id,name,identifier,study_program,entry_year', 'academicPeriod:id,name'])
+            ->when($filters['period_id'] !== '', fn ($q) => $q->where('academic_period_id', (int) $filters['period_id']));
+
+        $statsSource = (clone $baseQuery)->get(['id', 'preferred_role']);
+        $roleStats = [
+            'total' => $statsSource->count(),
+            CapstoneRoleInterest::ROLE_PROGRAMMER => $statsSource->where('preferred_role', CapstoneRoleInterest::ROLE_PROGRAMMER)->count(),
+            CapstoneRoleInterest::ROLE_PROJECT_MANAGER => $statsSource->where('preferred_role', CapstoneRoleInterest::ROLE_PROJECT_MANAGER)->count(),
+            CapstoneRoleInterest::ROLE_ANALYST => $statsSource->where('preferred_role', CapstoneRoleInterest::ROLE_ANALYST)->count(),
+            CapstoneRoleInterest::ROLE_UIUX => $statsSource->where('preferred_role', CapstoneRoleInterest::ROLE_UIUX)->count(),
+        ];
+
+        $interests = (clone $baseQuery)
+            ->when($filters['role'] !== '' && array_key_exists($filters['role'], $roles), fn ($q) => $q->where('preferred_role', $filters['role']))
+            ->when($filters['search'] !== '', function ($q) use ($filters) {
+                $s = $filters['search'];
+                $q->where(function ($sub) use ($s) {
+                    $sub->where('full_name', 'like', "%{$s}%")
+                        ->orWhere('npm', 'like', "%{$s}%")
+                        ->orWhere('email', 'like', "%{$s}%")
+                        ->orWhere('whatsapp', 'like', "%{$s}%")
+                        ->orWhere('experience_role', 'like', "%{$s}%");
+                });
+            })
+            ->orderByDesc('submitted_at')
+            ->orderByDesc('id')
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('capstone.role_interest', compact(
+            'user',
+            'isManager',
+            'isDosen',
+            'activePeriod',
+            'periods',
+            'roles',
+            'roleDescriptions',
+            'skillFields',
+            'filters',
+            'roleStats',
+            'interests'
+        ));
+    }
+
+    public function storeRoleInterest(Request $request)
+    {
+        $user = $this->ensureModuleAccess();
+        if ($user->role !== 'mahasiswa') {
+            abort(403, 'Hanya mahasiswa yang dapat mengisi form minat peran Capstone Project.');
+        }
+
+        $validated = $request->validate([
+            'full_name' => ['required', 'string', 'max:150'],
+            'npm' => ['required', 'string', 'max:40'],
+            'email' => ['required', 'email', 'max:150'],
+            'whatsapp' => ['required', 'string', 'max:30'],
+            'preferred_role' => ['required', Rule::in(array_keys(CapstoneRoleInterest::ROLES))],
+            'skill_coding' => ['required', 'integer', 'min:1', 'max:5'],
+            'skill_project_manager' => ['required', 'integer', 'min:1', 'max:5'],
+            'skill_analyst' => ['required', 'integer', 'min:1', 'max:5'],
+            'skill_uiux' => ['required', 'integer', 'min:1', 'max:5'],
+            'has_it_experience' => ['required', Rule::in(['0', '1', 0, 1, true, false])],
+            'experience_role' => ['nullable', 'string', 'max:255', 'required_if:has_it_experience,1'],
+        ], [
+            'experience_role.required_if' => 'Mohon jelaskan peran Anda pada proyek IT sebelumnya.',
+        ]);
+
+        $hasExp = filter_var($validated['has_it_experience'], FILTER_VALIDATE_BOOLEAN);
+        $activePeriod = AcademicPeriod::active();
+
+        $existing = CapstoneRoleInterest::where('student_id', $user->id)
+            ->when($activePeriod, fn ($q) => $q->where('academic_period_id', $activePeriod->id))
+            ->first();
+
+        CapstoneRoleInterest::updateOrCreate(
+            [
+                'academic_period_id' => $activePeriod?->id,
+                'student_id' => $user->id,
+            ],
+            [
+                'full_name' => trim($validated['full_name']),
+                'npm' => trim($validated['npm']),
+                'email' => trim($validated['email']),
+                'whatsapp' => trim($validated['whatsapp']),
+                'preferred_role' => $validated['preferred_role'],
+                'skill_coding' => (int) $validated['skill_coding'],
+                'skill_project_manager' => (int) $validated['skill_project_manager'],
+                'skill_analyst' => (int) $validated['skill_analyst'],
+                'skill_uiux' => (int) $validated['skill_uiux'],
+                'has_it_experience' => $hasExp,
+                'experience_role' => $hasExp ? trim((string) ($validated['experience_role'] ?? '')) : null,
+                'submitted_at' => now(),
+            ]
+        );
+
+        $msg = $existing
+            ? 'Data minat peran Capstone Project Anda berhasil diperbarui.'
+            : 'Terima kasih! Data minat peran Capstone Project Anda berhasil disimpan.';
+
+        return redirect()->route('capstone.role-interest.index')->with('success', $msg);
     }
 }
