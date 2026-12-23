@@ -971,6 +971,17 @@ class CapstoneProjectController extends Controller
         ]);
     }
 
+    public function destroyRoleInterest(CapstoneRoleInterest $interest)
+    {
+        $this->ensureManager();
+
+        $name = $interest->full_name ?: 'Mahasiswa';
+        $interest->delete();
+
+        return redirect()->route('capstone.role-interest.index')
+            ->with('success', "Data minat peran milik {$name} berhasil dihapus.");
+    }
+
     public function lecturersIndex(Request $request)
     {
         $user = $this->ensureManager();

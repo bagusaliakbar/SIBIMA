@@ -235,13 +235,31 @@ class CapstoneProjectTest extends TestCase
             'experience_role' => null,
         ]);
 
-        // Kaprodi sees recap
+        // Kaprodi sees recap and delete action
+        $interest = \App\Models\CapstoneRoleInterest::where('student_id', $this->sem6a->id)->firstOrFail();
+
         $this->actingAs($this->kaprodi)
             ->get(route('capstone.role-interest.index'))
             ->assertOk()
             ->assertSee('Daftar Isian Minat Peran Mahasiswa')
             ->assertSee('Mahasiswa Uji')
-            ->assertSee('Project Manager');
+            ->assertSee('Project Manager')
+            ->assertSee('Hapus');
+
+        // Student cannot delete role interest entry
+        $this->actingAs($this->sem6a)
+            ->delete(route('capstone.role-interest.destroy', $interest))
+            ->assertForbidden();
+
+        // Kaprodi can delete role interest entry
+        $this->actingAs($this->kaprodi)
+            ->delete(route('capstone.role-interest.destroy', $interest))
+            ->assertRedirect(route('capstone.role-interest.index'))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseMissing('capstone_role_interests', [
+            'id' => $interest->id,
+        ]);
     }
 
     public function test_only_plotted_dosen_can_access_capstone_module(): void
