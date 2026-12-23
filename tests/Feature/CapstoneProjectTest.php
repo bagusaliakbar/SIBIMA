@@ -470,7 +470,23 @@ class CapstoneProjectTest extends TestCase
             'assigned_by' => $this->kaprodi->id,
         ]);
 
-        // Sem 6 student sees own group highlight and teammate
+        // Plot a third student into Kelompok 2
+        $otherStudent = User::factory()->create([
+            'role' => 'mahasiswa',
+            'entry_year' => 2024,
+            'identifier' => 'D1A240099',
+            'name' => 'Mahasiswa Kelompok Dua',
+        ]);
+
+        \App\Models\CapstoneStudentPlot::create([
+            'academic_period_id' => $this->period->id,
+            'group_number' => 2,
+            'role_slot' => \App\Models\CapstoneStudentPlot::SLOT_PROGRAMMER,
+            'student_id' => $otherStudent->id,
+            'assigned_by' => $this->kaprodi->id,
+        ]);
+
+        // Sem 6 student sees ONLY their own group (Kelompok 1), not Kelompok 2
         $this->actingAs($this->sem6a)
             ->get(route('capstone.groups.index'))
             ->assertOk()
@@ -478,9 +494,11 @@ class CapstoneProjectTest extends TestCase
             ->assertSee('Kelompok Anda')
             ->assertSee('Kelompok 1')
             ->assertSee('Project Manager')
-            ->assertSee($this->sem6b->name);
+            ->assertSee($this->sem6b->name)
+            ->assertDontSee('Kelompok 2')
+            ->assertDontSee($otherStudent->name);
 
-        // Plot dosen so dosen can access module and view groups list
+        // Plot dosen so dosen can access module and view ALL groups
         \App\Models\CapstoneLecturer::create([
             'dosen_id' => $this->dosen->id,
             'assigned_by' => $this->kaprodi->id,
@@ -492,7 +510,9 @@ class CapstoneProjectTest extends TestCase
             ->assertOk()
             ->assertSee('Daftar Kelompok Capstone')
             ->assertSee('Kelompok 1')
+            ->assertSee('Kelompok 2')
             ->assertSee($this->sem6a->name)
-            ->assertSee($this->sem6b->name);
+            ->assertSee($this->sem6b->name)
+            ->assertSee($otherStudent->name);
     }
 }

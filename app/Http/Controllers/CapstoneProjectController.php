@@ -1568,7 +1568,11 @@ class CapstoneProjectController extends Controller
             ->map($sortPlots)
             ->sortKeys();
 
-        if ($searchLower !== '') {
+        if ($isMahasiswa) {
+            $groups = $myPlot
+                ? collect([$myPlot->group_number => $myGroupPlots])
+                : collect();
+        } elseif ($searchLower !== '') {
             $groups = $groups->filter(function ($groupPlots, $groupNumber) use ($searchLower) {
                 if (str_contains("kelompok {$groupNumber}", $searchLower) || (string) $groupNumber === $searchLower) {
                     return true;

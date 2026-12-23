@@ -22,15 +22,39 @@
                     Kelompok Capstone
                 </h1>
                 <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-                    Daftar pembagian kelompok Capstone Project beserta peran masing-masing anggota yang telah diplot oleh Kaprodi.
+                    @if($isMahasiswa)
+                        Informasi kelompok Capstone Project dan anggota tim Anda yang telah diplot oleh Kaprodi.
+                    @else
+                        Daftar pembagian kelompok Capstone Project beserta peran masing-masing anggota yang telah diplot oleh Kaprodi.
+                    @endif
                 </p>
             </div>
         </div>
     </x-slot>
 
     <div x-data="{ viewMode: 'cards' }" class="w-full pb-12 space-y-6">
-        {{-- Highlight Card for Mahasiswa --}}
+        {{-- Highlight Card for Mahasiswa (Hanya menampilkan kelompok sendiri) --}}
         @if($isMahasiswa)
+            @if($periods->isNotEmpty())
+                <form method="GET" action="{{ route('capstone.groups.index') }}" class="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-3 shadow-sm">
+                    <div class="flex items-center gap-2">
+                        <label for="student_group_period_id" class="text-xs font-semibold text-slate-600 dark:text-slate-300">Periode Akademik:</label>
+                        <select
+                            id="student_group_period_id"
+                            name="period_id"
+                            onchange="this.form.submit()"
+                            class="h-10 min-w-[200px] pl-3.5 pr-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
+                        >
+                            @foreach($periods as $p)
+                                <option value="{{ $p->id }}" @selected((int) $selectedPeriodId === (int) $p->id)>
+                                    {{ $p->name }}{{ $p->is_active ? ' (Aktif)' : '' }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                </form>
+            @endif
+
             @if($myPlot)
                 <section class="bg-white dark:bg-slate-900 border border-orange-200 dark:border-orange-800/60 rounded-2xl shadow-sm overflow-hidden">
                     <div class="px-5 py-4 bg-orange-50/70 dark:bg-orange-950/30 border-b border-orange-200/70 dark:border-orange-800/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -123,9 +147,8 @@
                     @endif
                 </section>
             @endif
-        @endif
-
-        {{-- KPI Cards --}}
+        @else
+        {{-- KPI Cards (Dosen / Kaprodi / Admin) --}}
         <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm flex items-start justify-between gap-3">
                 <div>
@@ -398,5 +421,6 @@
                 </div>
             @endif
         </section>
+        @endif
     </div>
 </x-app-layout>
