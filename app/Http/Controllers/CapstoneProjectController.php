@@ -163,7 +163,7 @@ class CapstoneProjectController extends Controller
             $hasOpenProject = CapstoneProject::whereHas('members', fn ($q) => $q->where('student_id', $user->id))
                 ->whereIn('status', [CapstoneProject::STATUS_PENDING, CapstoneProject::STATUS_REVISION, CapstoneProject::STATUS_ACTIVE])
                 ->exists();
-            $canStudentCreate = ! $hasOpenProject && $user->getEffectiveSemester($activePeriod) === 6;
+            $canStudentCreate = ! $hasOpenProject && $user->isCapstoneSemesterEligible($activePeriod);
         }
 
         return view('capstone.index', compact(
@@ -202,9 +202,11 @@ class CapstoneProjectController extends Controller
                 return redirect()->route('capstone.index')
                     ->with('info', 'Anda sudah terdaftar pada tim Capstone Project yang sedang aktif atau menunggu verifikasi.');
             }
-            if ($user->getEffectiveSemester($activePeriod) !== 6) {
+            if (! $user->isCapstoneSemesterEligible($activePeriod)) {
+                $allowedLabel = implode(' / ', User::capstoneEligibleSemesters());
+
                 return redirect()->route('capstone.index')
-                    ->with('info', 'Pengajuan tim baru hanya dibuka untuk mahasiswa Semester 6.');
+                    ->with('info', "Pengajuan tim baru hanya dibuka untuk mahasiswa Semester {$allowedLabel}.");
             }
         }
 
@@ -243,16 +245,20 @@ class CapstoneProjectController extends Controller
                         return false;
                     }
 
-                    return $s->getEffectiveSemester($activePeriod) === 6;
+                    return $s->isCapstoneSemesterEligible($activePeriod);
                 })
-                ->map(fn (User $s) => [
-                    'id' => $s->id,
-                    'name' => $s->name,
-                    'identifier' => $s->identifier ?? '-',
-                    'entry_year' => $s->entry_year,
-                    'semester' => 6,
-                    'label' => $s->name . ' (' . ($s->identifier ?? '-') . ' · Sem 6)',
-                ])->values();
+                ->map(function (User $s) use ($activePeriod) {
+                    $sem = $s->getEffectiveSemester($activePeriod);
+
+                    return [
+                        'id' => $s->id,
+                        'name' => $s->name,
+                        'identifier' => $s->identifier ?? '-',
+                        'entry_year' => $s->entry_year,
+                        'semester' => $sem,
+                        'label' => $s->name . ' (' . ($s->identifier ?? '-') . ($sem ? " · Sem {$sem}" : '') . ')',
+                    ];
+                })->values();
         }
 
         return view('capstone.create', compact(
@@ -314,8 +320,10 @@ class CapstoneProjectController extends Controller
             if ($hasOpenProject) {
                 return back()->withErrors(['title' => 'Anda sudah terdaftar pada tim Capstone Project yang aktif atau menunggu verifikasi.'])->withInput();
             }
-            if ($user->getEffectiveSemester($activePeriod) !== 6) {
-                return back()->withErrors(['title' => 'Pengajuan tim baru hanya dibuka untuk mahasiswa Semester 6.'])->withInput();
+            if (! $user->isCapstoneSemesterEligible($activePeriod)) {
+                $allowedLabel = implode(' / ', User::capstoneEligibleSemesters());
+
+                return back()->withErrors(['title' => "Pengajuan tim baru hanya dibuka untuk mahasiswa Semester {$allowedLabel}."])->withInput();
             }
         }
 

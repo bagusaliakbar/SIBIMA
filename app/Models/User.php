@@ -656,6 +656,37 @@ class User extends Authenticatable
     }
 
     /**
+     * Get the list of student semesters allowed to access Capstone Project.
+     * Defaults to [5, 6] during development; set CAPSTONE_ELIGIBLE_SEMESTERS=6 in .env to lock back to Semester 6.
+     *
+     * @return array<int, int>
+     */
+    public static function capstoneEligibleSemesters(): array
+    {
+        $configured = config('modules.capstone_eligible_semesters', [5, 6]);
+        if (! is_array($configured)) {
+            return [5, 6];
+        }
+
+        $semesters = array_values(array_unique(array_filter(
+            array_map('intval', $configured),
+            fn (int $sem) => $sem > 0
+        )));
+
+        return $semesters !== [] ? $semesters : [6];
+    }
+
+    /**
+     * Determine whether the student's current effective semester is eligible for Capstone Project.
+     */
+    public function isCapstoneSemesterEligible(?AcademicPeriod $activePeriod = null): bool
+    {
+        $semester = $this->getEffectiveSemester($activePeriod);
+
+        return $semester !== null && in_array($semester, self::capstoneEligibleSemesters(), true);
+    }
+
+    /**
      * Determine whether the user is eligible to access the Bimbingan Capstone Project module (Option B).
      */
     public function isCapstoneEligible(?AcademicPeriod $activePeriod = null): bool
@@ -672,7 +703,7 @@ class User extends Authenticatable
             // Table may not exist yet before migration
         }
 
-        return $this->getEffectiveSemester($activePeriod) === 6;
+        return $this->isCapstoneSemesterEligible($activePeriod);
     }
 }
 

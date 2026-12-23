@@ -3,6 +3,11 @@
 return [
     'default' => 'skripsi',
 
+    'capstone_eligible_semesters' => array_values(array_filter(
+        array_map('intval', explode(',', (string) env('CAPSTONE_ELIGIBLE_SEMESTERS', '5,6'))),
+        fn (int $sem) => $sem > 0
+    )) ?: [5, 6],
+
     'items' => [
         'perwalian' => [
             'key' => 'perwalian',
