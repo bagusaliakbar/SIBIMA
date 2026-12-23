@@ -659,6 +659,12 @@
                                 <span class="sidebar-text">Log Bimbingan</span>
                             </a>
                             @if(in_array(Auth::user()->role, ['admin', 'kaprodi'], true))
+                                <a href="{{ route('capstone.lecturers.index') }}"
+                                   data-tooltip="Plot Dosen Capstone" title="Plot Dosen Capstone"
+                                   class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('capstone.lecturers.*') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
+                                    <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('capstone.lecturers.*') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
+                                    <span class="sidebar-text">Plot Dosen Capstone</span>
+                                </a>
                                 <a href="{{ route('capstone.create', ['legacy' => 1]) }}"
                                    data-tooltip="Input Data Lama" title="Input Data Lama (Sem > 6)"
                                    class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('capstone.create') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">

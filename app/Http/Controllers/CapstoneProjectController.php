@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AcademicPeriod;
+use App\Models\CapstoneLecturer;
 use App\Models\CapstoneMember;
 use App\Models\CapstoneMentoringLog;
 use App\Models\CapstoneProject;
@@ -22,6 +23,18 @@ class CapstoneProjectController extends Controller
         $allowedRoles = config('modules.items.capstone.roles', ['mahasiswa', 'dosen', 'kaprodi', 'admin']);
         if (! $user || ! in_array($user->role, $allowedRoles, true)) {
             abort(403, 'Anda tidak memiliki akses ke modul Bimbingan Capstone Project.');
+        }
+
+        if ($user->role === 'dosen' && ! $user->isCapstoneEligible()) {
+            $msg = 'Modul Bimbingan Capstone Project hanya dapat diakses oleh dosen yang telah diplot oleh Kaprodi melalui menu Plot Dosen Capstone.';
+
+            throw new HttpResponseException(
+                redirect()->route('portal.index')
+                    ->with('capstone_locked', true)
+                    ->with('locked_title', 'Khusus Dosen Capstone Terplot')
+                    ->with('locked_message', $msg)
+                    ->with('info', $msg)
+            );
         }
 
         if ($user->role === 'mahasiswa' && ! $user->isCapstoneEligible()) {
@@ -956,5 +969,96 @@ class CapstoneProjectController extends Controller
         }, $filename, [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
+    }
+
+    public function lecturersIndex(Request $request)
+    {
+        $user = $this->ensureManager();
+        $request->session()->put('active_module', 'capstone');
+
+        $search = trim((string) $request->input('search', ''));
+
+        $plotted = CapstoneLecturer::query()
+            ->with([
+                'dosen:id,name,identifier,email,study_program',
+                'assigner:id,name',
+            ])
+            ->when($search !== '', function ($q) use ($search) {
+                $q->whereHas('dosen', function ($dq) use ($search) {
+                    $dq->where('name', 'like', "%{$search}%")
+                        ->orWhere('identifier', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%");
+                });
+            })
+            ->orderByDesc('created_at')
+            ->get();
+
+        $allPlottedIds = CapstoneLecturer::pluck('dosen_id')->all();
+
+        $availableLecturers = User::query()
+            ->where('role', 'dosen')
+            ->where('is_active', true)
+            ->when(! empty($allPlottedIds), fn ($q) => $q->whereNotIn('id', $allPlottedIds))
+            ->orderBy('name')
+            ->get(['id', 'name', 'identifier', 'email']);
+
+        $totalDosen = User::where('role', 'dosen')->where('is_active', true)->count();
+        $plottedCount = CapstoneLecturer::where('is_active', true)->count();
+
+        $stats = [
+            'total_dosen' => $totalDosen,
+            'plotted_count' => $plottedCount,
+            'unplotted_count' => max(0, $totalDosen - $plottedCount),
+        ];
+
+        return view('capstone.lecturers', compact(
+            'user',
+            'plotted',
+            'availableLecturers',
+            'stats',
+            'search'
+        ));
+    }
+
+    public function storeLecturer(Request $request)
+    {
+        $user = $this->ensureManager();
+
+        $validated = $request->validate([
+            'dosen_id' => [
+                'required',
+                'integer',
+                Rule::exists('users', 'id')->where(fn ($q) => $q->where('role', 'dosen')),
+            ],
+            'notes' => ['nullable', 'string', 'max:255'],
+        ], [
+            'dosen_id.required' => 'Pilih dosen yang akan diplot.',
+            'dosen_id.exists' => 'Akun dosen tidak valid.',
+        ]);
+
+        CapstoneLecturer::updateOrCreate(
+            ['dosen_id' => (int) $validated['dosen_id']],
+            [
+                'assigned_by' => $user->id,
+                'notes' => isset($validated['notes']) && trim($validated['notes']) !== '' ? trim($validated['notes']) : null,
+                'is_active' => true,
+            ]
+        );
+
+        $dosen = User::find((int) $validated['dosen_id']);
+
+        return redirect()->route('capstone.lecturers.index')
+            ->with('success', ($dosen?->name ?? 'Dosen') . ' berhasil diplot dan kini dapat mengakses modul Capstone Project.');
+    }
+
+    public function destroyLecturer(CapstoneLecturer $lecturer)
+    {
+        $this->ensureManager();
+
+        $name = $lecturer->dosen?->name ?? 'Dosen';
+        $lecturer->delete();
+
+        return redirect()->route('capstone.lecturers.index')
+            ->with('success', "Akses Capstone Project untuk {$name} telah dicabut.");
     }
 }

@@ -104,11 +104,18 @@ class PortalController extends Controller
                     $lockTitle = 'Anda Belum Berstatus Alumni';
                     $lockMessage = 'Modul Pengelolaan Alumni hanya dapat diakses setelah status kelulusan Anda terverifikasi di sistem.';
                 } elseif ($isCapstoneLocked) {
-                    $lockType = 'capstone';
-                    $lockBadge = 'Khusus Semester 6';
-                    $lockTitle = 'Modul Khusus Mahasiswa Semester 6';
-                    $semInfo = $effectiveSemester ? "Saat ini Anda terdeteksi berada di Semester {$effectiveSemester}." : 'Data angkatan/semester Anda belum tercatat di sistem.';
-                    $lockMessage = "Modul Bimbingan Capstone Project aktif otomatis untuk mahasiswa Semester 6. {$semInfo} Jika Anda mahasiswa Semester > 6 yang sudah pernah mengambil atau mengulang Capstone Project, silakan hubungi Kaprodi agar data tim Anda diinput ke sistem.";
+                    if ($role === 'dosen') {
+                        $lockType = 'capstone_dosen';
+                        $lockBadge = 'Khusus Dosen Capstone';
+                        $lockTitle = 'Khusus Dosen Capstone Terplot';
+                        $lockMessage = 'Modul Bimbingan Capstone Project hanya dapat diakses oleh dosen yang telah diplot oleh Kaprodi melalui menu Plot Dosen Capstone.';
+                    } else {
+                        $lockType = 'capstone';
+                        $lockBadge = 'Khusus Semester 6';
+                        $lockTitle = 'Modul Khusus Mahasiswa Semester 6';
+                        $semInfo = $effectiveSemester ? "Saat ini Anda terdeteksi berada di Semester {$effectiveSemester}." : 'Data angkatan/semester Anda belum tercatat di sistem.';
+                        $lockMessage = "Modul Bimbingan Capstone Project aktif otomatis untuk mahasiswa Semester 6. {$semInfo} Jika Anda mahasiswa Semester > 6 yang sudah pernah mengambil atau mengulang Capstone Project, silakan hubungi Kaprodi agar data tim Anda diinput ke sistem.";
+                    }
                 }
 
                 return array_merge($mod, [
@@ -316,6 +323,16 @@ class PortalController extends Controller
         }
 
         if ($module === 'capstone' && ! $user->isCapstoneEligible()) {
+            if ($user->role === 'dosen') {
+                $msg = 'Modul Bimbingan Capstone Project hanya dapat diakses oleh dosen yang telah diplot oleh Kaprodi melalui menu Plot Dosen Capstone.';
+
+                return redirect()->route('portal.index')
+                    ->with('capstone_locked', true)
+                    ->with('locked_title', 'Khusus Dosen Capstone Terplot')
+                    ->with('locked_message', $msg)
+                    ->with('info', $msg);
+            }
+
             $sem = $user->getEffectiveSemester();
             $semInfo = $sem ? "Saat ini Anda terdeteksi berada di Semester {$sem}." : 'Data angkatan/semester Anda belum tercatat di sistem.';
             $msg = "Modul Bimbingan Capstone Project aktif otomatis untuk mahasiswa Semester 6. {$semInfo} Jika Anda mahasiswa Semester > 6 yang sudah pernah mengambil atau mengulang Capstone Project, silakan hubungi Kaprodi agar data tim Anda diinput ke sistem.";

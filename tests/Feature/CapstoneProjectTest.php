@@ -143,6 +143,12 @@ class CapstoneProjectTest extends TestCase
 
         $log = CapstoneMentoringLog::firstOrFail();
 
+        \App\Models\CapstoneLecturer::create([
+            'dosen_id' => $this->dosen->id,
+            'assigned_by' => $this->kaprodi->id,
+            'is_active' => true,
+        ]);
+
         $this->actingAs($this->dosen)
             ->post(route('capstone.mentoring.review', $log), [
                 'status' => CapstoneMentoringLog::STATUS_APPROVED,
@@ -236,5 +242,54 @@ class CapstoneProjectTest extends TestCase
             ->assertSee('Daftar Isian Minat Peran Mahasiswa')
             ->assertSee('Mahasiswa Uji')
             ->assertSee('Project Manager');
+    }
+
+    public function test_only_plotted_dosen_can_access_capstone_module(): void
+    {
+        // Unplotted dosen is locked on portal and redirected from /capstone
+        $this->assertFalse($this->dosen->isCapstoneEligible($this->period));
+
+        $this->actingAs($this->dosen)
+            ->get(route('portal.index'))
+            ->assertOk()
+            ->assertSee('Khusus Dosen Capstone');
+
+        $this->actingAs($this->dosen)
+            ->get(route('capstone.index'))
+            ->assertRedirect(route('portal.index'))
+            ->assertSessionHas('capstone_locked', true);
+
+        // Kaprodi plots dosen
+        $this->actingAs($this->kaprodi)
+            ->get(route('capstone.lecturers.index'))
+            ->assertOk()
+            ->assertSee('Plot Dosen Capstone');
+
+        $this->actingAs($this->kaprodi)
+            ->post(route('capstone.lecturers.store'), [
+                'dosen_id' => $this->dosen->id,
+                'notes' => 'Koordinator Capstone Kelas A',
+            ])
+            ->assertRedirect(route('capstone.lecturers.index'))
+            ->assertSessionHas('success');
+
+        $plot = \App\Models\CapstoneLecturer::where('dosen_id', $this->dosen->id)->firstOrFail();
+        $this->assertTrue($this->dosen->fresh()->isCapstoneEligible($this->period));
+
+        // Plotted dosen can now open /capstone
+        $this->actingAs($this->dosen)
+            ->get(route('capstone.index'))
+            ->assertOk();
+
+        // Kaprodi revokes plot -> dosen is locked again
+        $this->actingAs($this->kaprodi)
+            ->delete(route('capstone.lecturers.destroy', $plot))
+            ->assertRedirect(route('capstone.lecturers.index'));
+
+        $this->assertFalse($this->dosen->fresh()->isCapstoneEligible($this->period));
+        $this->actingAs($this->dosen)
+            ->get(route('capstone.index'))
+            ->assertRedirect(route('portal.index'))
+            ->assertSessionHas('capstone_locked', true);
     }
 }

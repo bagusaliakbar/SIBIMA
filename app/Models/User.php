@@ -627,6 +627,11 @@ class User extends Authenticatable
         return $this->hasMany(CapstoneMember::class, 'student_id');
     }
 
+    public function capstoneLecturerPlot()
+    {
+        return $this->hasOne(CapstoneLecturer::class, 'dosen_id');
+    }
+
     /**
      * Compute student's effective semester using active academic period (fallback to current calendar date).
      */
@@ -691,8 +696,22 @@ class User extends Authenticatable
      */
     public function isCapstoneEligible(?AcademicPeriod $activePeriod = null): bool
     {
-        if ($this->role !== 'mahasiswa') {
+        if (in_array($this->role, ['admin', 'kaprodi'], true)) {
             return true;
+        }
+
+        if ($this->role === 'dosen') {
+            try {
+                return CapstoneLecturer::where('dosen_id', $this->id)
+                    ->where('is_active', true)
+                    ->exists();
+            } catch (\Throwable $e) {
+                return false;
+            }
+        }
+
+        if ($this->role !== 'mahasiswa') {
+            return false;
         }
 
         try {
