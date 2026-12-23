@@ -720,6 +720,13 @@ class CapstoneProjectTest extends TestCase
         $this->assertSame(CapstoneProject::STATUS_ACTIVE, $project->status);
         $this->assertSame($this->dosen->id, $project->reviewed_by);
 
+        // Validasi button is hidden on group card once approved (Detail remains)
+        $this->actingAs($this->dosen)
+            ->get(route('capstone.groups.index'))
+            ->assertOk()
+            ->assertDontSee('openValidateModal(1)', false)
+            ->assertSee('Detail');
+
         // Kaprodi can also validate and assign supervisor
         $this->actingAs($this->kaprodi)
             ->post(route('capstone.projects.review', $project), [

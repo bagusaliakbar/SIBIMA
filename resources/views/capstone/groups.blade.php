@@ -715,14 +715,16 @@
                                     @endif
                                     @if($canValidateProject)
                                         <div class="pt-1 flex items-center gap-2">
-                                            <button
-                                                type="button"
-                                                @click="openValidateModal({{ (int) $groupNumber }})"
-                                                class="h-8 px-3 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
-                                            >
-                                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                                                <span>Validasi</span>
-                                            </button>
+                                            @if(! in_array($groupProject->status, [\App\Models\CapstoneProject::STATUS_ACTIVE, \App\Models\CapstoneProject::STATUS_COMPLETED], true))
+                                                <button
+                                                    type="button"
+                                                    @click="openValidateModal({{ (int) $groupNumber }})"
+                                                    class="h-8 px-3 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
+                                                >
+                                                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                                    <span>Validasi</span>
+                                                </button>
+                                            @endif
                                             <a
                                                 href="{{ route('capstone.projects.show', $groupProject) }}"
                                                 class="h-8 px-3 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold inline-flex items-center transition-colors"
