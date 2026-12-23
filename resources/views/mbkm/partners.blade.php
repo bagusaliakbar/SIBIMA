@@ -381,7 +381,7 @@
                                 <td class="px-4 py-3.5 text-center font-bold tabular-nums">{{ $p->registrations_count }}</td>
                                 <td class="px-5 py-3.5 text-right whitespace-nowrap space-x-2">
                                     <button type="button" @click="openEdit(@js($editPayload))" class="text-orange-600 hover:text-orange-700 font-semibold cursor-pointer">Edit</button>
-                                    <form action="{{ route('mbkm.partners.destroy', $p) }}" method="POST" class="inline" onsubmit="return confirm('Hapus data mitra ini?')">
+                                    <form action="{{ route('mbkm.partners.destroy', $p) }}" method="POST" class="inline" data-confirm="Hapus data mitra ini secara permanen?" data-confirm-title="Hapus Data Mitra" data-confirm-type="danger" data-confirm-button="Ya, Hapus">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="text-rose-600 hover:text-rose-700 font-semibold cursor-pointer">Hapus</button>

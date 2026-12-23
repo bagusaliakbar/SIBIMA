@@ -20,9 +20,9 @@
 {{-- Banner Pengingat Lengkapi NIP/NIK (Jika Masih Kosong) --}}
 @if(empty($user->nip_nik))
     <div class="px-4 py-3 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-900 dark:text-amber-200 shadow-sm">
-        <div class="flex items-center gap-2.5">
+        <div class="flex items-center gap-2.5 min-w-0">
             <svg class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-            <span><strong>Lengkapi profile</strong></span>
+            <span><strong>NIP/NIK belum dilengkapi.</strong> Lengkapi di halaman profil agar tercantum otomatis pada Berita Acara &amp; Lembar Penilaian PDF.</span>
         </div>
         <a href="{{ route('profile.edit') }}" class="h-8 px-3.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold inline-flex items-center transition-colors shrink-0">
             Lengkapi Profil &rarr;
@@ -251,7 +251,7 @@
                             <svg class="w-3.5 h-3.5 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                             <span>PDF Nilai</span>
                         </a>
-                        <a href="{{ route('mbkm.registrations.show', $reg) }}"
+                        <a href="{{ route('mbkm.registrations.show', ['registration' => $reg, 'tab' => $reg->mitra_score === null ? 'evaluation' : 'logbooks']) }}"
                            class="h-8 px-3.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold inline-flex items-center transition-colors shadow-2xs">
                             {{ $reg->mitra_score === null ? 'Input Nilai & Validasi' : 'Validasi & Nilai' }} &rarr;
                         </a>
@@ -306,7 +306,7 @@
                                         Setujui
                                     </button>
                                 </form>
-                                <a href="{{ route('mbkm.registrations.show', $log->mbkm_registration_id) }}"
+                                <a href="{{ route('mbkm.registrations.show', ['registration' => $log->mbkm_registration_id, 'tab' => 'logbooks']) }}"
                                    class="h-7 px-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold inline-flex items-center transition-colors">
                                     Detail
                                 </a>
@@ -417,24 +417,66 @@
                 <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
                     <p class="text-[11px] font-bold text-amber-700 dark:text-amber-300">Perlu Verifikasi Hari Sebelumnya ({{ $olderPendingAttendances->count() }})</p>
                     @foreach($olderPendingAttendances as $pAtt)
-                        <div class="p-2.5 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/60 flex items-center justify-between gap-2 text-xs">
-                            <div class="min-w-0">
-                                <div class="font-bold text-slate-800 dark:text-slate-100">{{ $pAtt->student?->name }} &middot; {{ $pAtt->attendance_date?->format('d M') }}</div>
-                                <div class="text-[11px] text-slate-600 dark:text-slate-300">
-                                    {{ $pAtt->status_badge['label'] }}{{ $pAtt->check_in_distance_m !== null ? ' · Jarak ' . number_format($pAtt->check_in_distance_m) . ' m' : '' }}
+                        <div class="p-3 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/60 text-xs space-y-2">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0">
+                                    <div class="font-bold text-slate-800 dark:text-slate-100">{{ $pAtt->student?->name }} &middot; {{ $pAtt->attendance_date?->format('d M') }}</div>
+                                    <div class="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">
+                                        {{ $pAtt->status_badge['label'] }}{{ $pAtt->check_in_at ? ' · Masuk ' . $pAtt->check_in_at->format('H:i') : '' }}
+                                    </div>
                                 </div>
+                                <x-status-badge :type="$pAtt->verification_badge['type']" :label="$pAtt->verification_badge['label']" />
                             </div>
-                            <div class="flex items-center gap-1 shrink-0">
-                                <form action="{{ route('mbkm.attendance.verify', $pAtt) }}" method="POST" class="inline">
-                                    @csrf
-                                    <input type="hidden" name="verification_status" value="approved">
-                                    <button type="submit" class="h-7 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold cursor-pointer">Setujui</button>
-                                </form>
-                                <form action="{{ route('mbkm.attendance.verify', $pAtt) }}" method="POST" class="inline">
-                                    @csrf
-                                    <input type="hidden" name="verification_status" value="rejected">
-                                    <button type="submit" class="h-7 px-2.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold cursor-pointer">Tolak</button>
-                                </form>
+                            <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                                <div class="flex flex-wrap items-center gap-2.5 text-[11px]">
+                                    @if($pAtt->check_in_distance_m !== null || ($pAtt->check_in_lat !== null && $pAtt->check_in_lng !== null))
+                                        <button type="button"
+                                                x-on:click="$dispatch('open-location-preview', {
+                                                    title: @js('Lokasi Absensi — ' . ($pAtt->student?->name ?? 'Mahasiswa')),
+                                                    subtitle: @js(($pAtt->attendance_date?->translatedFormat('d M Y') ?? '-') . ($pAtt->check_in_location_note ? ' · ' . $pAtt->check_in_location_note : '')),
+                                                    partnerName: @js($pAtt->registration?->partner?->name ?? $pAtt->registration?->partner_name ?? 'Lokasi Mitra'),
+                                                    partnerLat: @js($pAtt->registration?->partner?->latitude),
+                                                    partnerLng: @js($pAtt->registration?->partner?->longitude),
+                                                    partnerRadius: @js($pAtt->registration?->partner?->geofence_radius_m ?? 200),
+                                                    checkInLat: @js($pAtt->check_in_lat),
+                                                    checkInLng: @js($pAtt->check_in_lng),
+                                                    checkInTime: @js($pAtt->check_in_at?->format('H:i')),
+                                                    checkInDistance: @js($pAtt->check_in_distance_m),
+                                                    checkOutLat: @js($pAtt->check_out_lat),
+                                                    checkOutLng: @js($pAtt->check_out_lng),
+                                                    checkOutTime: @js($pAtt->check_out_at?->format('H:i')),
+                                                    photoUrl: @js($pAtt->check_in_photo_path ? route('mbkm.attendance.file', [$pAtt, 'check-in']) : ''),
+                                                })"
+                                                class="font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 hover:underline inline-flex items-center gap-1 cursor-pointer">
+                                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                                            <span>{{ $pAtt->check_in_distance_m !== null ? number_format($pAtt->check_in_distance_m) . ' m' : 'Lokasi' }}</span>
+                                        </button>
+                                    @endif
+                                    @if($pAtt->check_in_photo_path)
+                                        <button type="button"
+                                                x-on:click="$dispatch('open-photo-preview', {
+                                                    url: @js(route('mbkm.attendance.file', [$pAtt, 'check-in'])),
+                                                    title: @js('Foto Kehadiran — ' . ($pAtt->student?->name ?? 'Mahasiswa')),
+                                                    subtitle: @js(($pAtt->attendance_date?->translatedFormat('d M Y') ?? '-') . ($pAtt->check_in_distance_m !== null ? ' · Jarak ' . number_format($pAtt->check_in_distance_m) . ' m' : '')),
+                                                })"
+                                                class="font-semibold text-orange-600 hover:text-orange-700 hover:underline inline-flex items-center gap-1 cursor-pointer">
+                                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+                                            <span>Foto</span>
+                                        </button>
+                                    @endif
+                                </div>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <form action="{{ route('mbkm.attendance.verify', $pAtt) }}" method="POST" class="inline">
+                                        @csrf
+                                        <input type="hidden" name="verification_status" value="approved">
+                                        <button type="submit" class="h-7 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold cursor-pointer">Setujui</button>
+                                    </form>
+                                    <form action="{{ route('mbkm.attendance.verify', $pAtt) }}" method="POST" class="inline">
+                                        @csrf
+                                        <input type="hidden" name="verification_status" value="rejected">
+                                        <button type="submit" class="h-7 px-2.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold cursor-pointer">Tolak</button>
+                                    </form>
+                                </div>
                             </div>
                         </div>
                     @endforeach

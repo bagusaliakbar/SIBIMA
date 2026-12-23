@@ -273,7 +273,10 @@
                         <span x-text="selectedEntryIds.length"></span> logbook dipilih untuk dibatalkan persetujuannya.
                     </div>
                     <form action="{{ route('mbkm.logbooks.bulk-unapprove') }}" method="POST"
-                          onsubmit="return confirm('Batalkan persetujuan untuk semua logbook yang dipilih agar mahasiswa dapat mengedit kembali?');"
+                          data-confirm="Batalkan persetujuan untuk semua logbook yang dipilih agar mahasiswa dapat mengedit kembali?"
+                          data-confirm-title="Batalkan Persetujuan Logbook"
+                          data-confirm-type="warning"
+                          data-confirm-button="Ya, Batalkan"
                           class="inline-flex items-center gap-2">
                         @csrf
                         <input type="hidden" name="validator_slot" value="both">

@@ -1,6 +1,6 @@
 <x-app-layout>
     @php
-        $hasActiveFilter = $filters['period_id'] !== '' || $filters['program_type'] !== '' || $filters['status'] !== '' || $filters['search'] !== '';
+        $hasActiveFilter = $filters['period_id'] !== '' || $filters['program_type'] !== '' || $filters['status'] !== '' || $filters['search'] !== '' || !empty($filters['missing_supervisor']);
         $pageTitle = match ($user->role) {
             'mahasiswa' => 'Kegiatan MBKM Saya',
             'mitra' => 'Peserta MBKM',
@@ -81,9 +81,9 @@
         @endif
 
         {{-- 2-Tier Management Table Card --}}
-        <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+        <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
             {{-- Tier 1 --}}
-            <div class="px-5 py-4 sm:px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="px-5 py-4 sm:px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 rounded-t-2xl">
                 <div>
                     <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">Daftar {{ $pageTitle }}</h2>
                     <p class="text-xs text-slate-500 dark:text-slate-400">
@@ -98,30 +98,49 @@
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
                             <span>Import Excel (GForm)</span>
                         </button>
-                        <form method="POST" action="{{ route('mbkm.logbooks.remind-overdue') }}" class="inline">
+                        <form method="POST" action="{{ route('mbkm.logbooks.remind-overdue') }}" class="inline"
+                              data-confirm="Kirim pengingat WhatsApp ke mahasiswa MBKM aktif yang belum mengisi logbook lebih dari 7 hari?"
+                              data-confirm-title="Kirim Pengingat Logbook WA"
+                              data-confirm-type="warning"
+                              data-confirm-button="Ya, Kirim">
                             @csrf
                             <button type="submit"
-                                    data-confirm="Kirim pengingat WhatsApp ke mahasiswa MBKM aktif yang belum mengisi logbook lebih dari 7 hari?"
-                                    data-confirm-title="Kirim Pengingat Logbook WA"
-                                    data-confirm-type="warning"
-                                    data-confirm-button="Ya, Kirim"
                                     class="h-10 px-3.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 dark:text-emerald-300 dark:border-emerald-800/60 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" /></svg>
                                 <span>Pengingat Logbook WA</span>
                             </button>
                         </form>
-                        <a href="{{ route('mbkm.export.excel', request()->query()) }}"
-                           class="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5">
-                            Export Excel
-                        </a>
-                        <a href="{{ route('mbkm.export.conversions-excel', request()->query()) }}"
-                           class="h-10 px-3.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 dark:bg-blue-950/40 dark:hover:bg-blue-900/50 dark:text-blue-300 dark:border-blue-800/60 text-xs font-semibold inline-flex items-center gap-1.5">
-                            Konversi SKS (Excel)
-                        </a>
-                        <a href="{{ route('mbkm.export.pdf', request()->query()) }}" target="_blank"
-                           class="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5">
-                            Export PDF
-                        </a>
+                        <div class="relative" x-data="{ exportOpen: false }" @click.away="exportOpen = false" @keydown.escape.window="exportOpen = false">
+                            <button type="button"
+                                    @click="exportOpen = !exportOpen"
+                                    :aria-expanded="exportOpen"
+                                    class="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+                                <svg class="w-4 h-4 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                                <span>Ekspor</span>
+                                <svg class="w-3.5 h-3.5 text-slate-400 transition-transform" :class="exportOpen ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+                            </button>
+                            <div x-show="exportOpen"
+                                 x-cloak
+                                 x-transition.opacity.duration.150ms
+                                 class="absolute right-0 mt-2 w-52 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-lg py-1.5 z-30">
+                                <a href="{{ route('mbkm.export.excel', request()->query()) }}"
+                                   class="flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                                    <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                                    <span>Export Excel</span>
+                                </a>
+                                <a href="{{ route('mbkm.export.conversions-excel', request()->query()) }}"
+                                   class="flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-blue-700 dark:text-blue-300 hover:bg-blue-50/60 dark:hover:bg-blue-950/40 transition-colors">
+                                    <svg class="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
+                                    <span>Konversi SKS (Excel)</span>
+                                </a>
+                                <div class="my-1 border-t border-slate-100 dark:border-slate-800"></div>
+                                <a href="{{ route('mbkm.export.pdf', request()->query()) }}" target="_blank"
+                                   class="flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                                    <svg class="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
+                                    <span>Export PDF</span>
+                                </a>
+                            </div>
+                        </div>
                     </div>
                 @elseif($user->role === 'mahasiswa' && ! ($hasActiveSemesterRegistration ?? false))
                     <a href="{{ route('mbkm.create') }}"
@@ -135,6 +154,9 @@
             {{-- Tier 2: Filter Toolbar --}}
             <div class="px-5 py-3.5 sm:px-6 border-t border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40">
                 <form method="GET" action="{{ route('mbkm.students.index') }}" class="flex flex-wrap items-center gap-2.5">
+                    @if(!empty($filters['missing_supervisor']))
+                        <input type="hidden" name="missing_supervisor" value="1">
+                    @endif
                     <div class="relative w-full sm:w-64">
                         <span class="pointer-events-none absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 dark:text-slate-500">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
@@ -174,6 +196,14 @@
                         @endforeach
                     </select>
 
+                    @if(!empty($filters['missing_supervisor']))
+                        <a href="{{ route('mbkm.students.index', collect(request()->query())->except('missing_supervisor')->all()) }}"
+                           class="h-10 px-3.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 dark:text-rose-300 dark:border-rose-800/60 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
+                            <span>Filter: P1/P2 Kosong</span>
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                        </a>
+                    @endif
+
                     @if($hasActiveFilter)
                         <a href="{{ route('mbkm.students.index') }}" class="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center">
                             Reset
@@ -190,7 +220,10 @@
                         <strong x-text="selectedIds.length"></strong> peserta MBKM aktif dipilih untuk diselesaikan &amp; diterbitkan sertifikatnya.
                     </span>
                     <form method="POST" action="{{ route('mbkm.registrations.bulk-complete') }}" class="flex items-center gap-2"
-                          onsubmit="return confirm('Selesaikan peserta terpilih dan buka akses unduh Sertifikat MBKM?')">
+                          data-confirm="Selesaikan peserta terpilih dan buka akses unduh Sertifikat MBKM?"
+                          data-confirm-title="Selesaikan Peserta Terpilih"
+                          data-confirm-type="warning"
+                          data-confirm-button="Ya, Selesaikan">
                         @csrf
                         <template x-for="id in selectedIds" :key="id">
                             <input type="hidden" name="registration_ids[]" :value="id">
@@ -206,7 +239,7 @@
             @endif
 
             {{-- Table --}}
-            <div class="overflow-x-auto border-t border-slate-100 dark:border-slate-800">
+            <div class="overflow-x-auto border-t border-slate-100 dark:border-slate-800 {{ $registrations->hasPages() ? '' : 'rounded-b-2xl' }}">
                 <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-left text-xs">
                     <thead class="bg-slate-50/70 dark:bg-slate-800/50">
                         <tr>

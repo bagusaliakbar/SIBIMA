@@ -84,6 +84,12 @@
             @if($pendingLogbooks->isNotEmpty())
                 <div class="divide-y divide-slate-100 dark:divide-slate-800">
                     @foreach($pendingLogbooks as $log)
+                        @php
+                            $logReg = $log->registration;
+                            $isP1Slot = (int) ($logReg?->supervisor_id) === (int) $user->id;
+                            $isP2Slot = (int) ($logReg?->supervisor2_id) === (int) $user->id;
+                            $dosenSlot = ($isP1Slot && ! $isP2Slot) ? 'p1' : (($isP2Slot && ! $isP1Slot) ? 'p2' : 'both');
+                        @endphp
                         <div class="py-3.5 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div class="min-w-0 space-y-1">
                                 <div class="flex flex-wrap items-center gap-2 text-xs">
@@ -93,12 +99,24 @@
                                     <span class="text-[11px] text-slate-500 dark:text-slate-400">{{ $log->log_date?->format('d M Y') }} ({{ number_format((float) $log->hours, 1) }} jam)</span>
                                 </div>
                                 <p class="text-xs text-slate-600 dark:text-slate-300 line-clamp-2">{{ $log->activity_summary }}</p>
-                                <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">{{ $log->registration?->activity_title }} &middot; {{ $log->registration?->partner_name }}</p>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">{{ $logReg?->activity_title }} &middot; {{ $logReg?->partner_name }}</p>
                             </div>
-                            <a href="{{ route('mbkm.registrations.show', ['registration' => $log->mbkm_registration_id, 'tab' => 'logbooks']) }}"
-                               class="h-9 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center shrink-0 transition-colors">
-                                Tinjau &rarr;
-                            </a>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <form action="{{ route('mbkm.logbooks.review', $log) }}" method="POST" class="inline">
+                                    @csrf
+                                    <input type="hidden" name="status" value="approved">
+                                    <input type="hidden" name="validator_slot" value="{{ $dosenSlot }}">
+                                    <input type="hidden" name="return_to" value="dashboard">
+                                    <button type="submit"
+                                            class="h-9 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer transition-colors">
+                                        Setujui
+                                    </button>
+                                </form>
+                                <a href="{{ route('mbkm.registrations.show', ['registration' => $log->mbkm_registration_id, 'tab' => 'logbooks']) }}"
+                                   class="h-9 px-3 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center transition-colors">
+                                    Detail
+                                </a>
+                            </div>
                         </div>
                     @endforeach
                 </div>
@@ -160,7 +178,7 @@
                                     </span>
                                 </div>
                             </div>
-                            <a href="{{ route('mbkm.registrations.show', $item) }}"
+                            <a href="{{ route('mbkm.registrations.show', ['registration' => $item, 'tab' => 'evaluation']) }}"
                                class="h-8 px-3 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-semibold inline-flex items-center shrink-0 transition-colors">
                                 Beri Nilai &rarr;
                             </a>

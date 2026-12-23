@@ -27,20 +27,23 @@
                 </span>
             </div>
 
-            {{-- 3 Operational Alert Tiles --}}
+            {{-- 3 Clickable Operational Alert Tiles --}}
             <div class="grid grid-cols-3 gap-2.5">
-                <div class="p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60">
-                    <p class="text-[11px] font-medium text-amber-800 dark:text-amber-300">Perlu Verifikasi</p>
+                <a href="{{ route('mbkm.students.index', ['status' => 'pending']) }}"
+                   class="group p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 hover:ring-2 hover:ring-amber-300/60 dark:hover:ring-amber-700/60 transition-all block">
+                    <p class="text-[11px] font-medium text-amber-800 dark:text-amber-300 group-hover:underline">Perlu Verifikasi</p>
                     <p class="text-xl font-bold text-amber-700 dark:text-amber-300 tabular-nums mt-0.5">{{ number_format($stats['pending']) }}</p>
-                </div>
-                <div class="p-3 rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/60">
-                    <p class="text-[11px] font-medium text-rose-800 dark:text-rose-300">P1/P2 Kosong</p>
+                </a>
+                <a href="{{ route('mbkm.students.index', ['missing_supervisor' => 1]) }}"
+                   class="group p-3 rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/60 hover:ring-2 hover:ring-rose-300/60 dark:hover:ring-rose-700/60 transition-all block">
+                    <p class="text-[11px] font-medium text-rose-800 dark:text-rose-300 group-hover:underline">P1/P2 Kosong</p>
                     <p class="text-xl font-bold text-rose-700 dark:text-rose-300 tabular-nums mt-0.5">{{ number_format($missingSupervisor) }}</p>
-                </div>
-                <div class="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60">
-                    <p class="text-[11px] font-medium text-emerald-800 dark:text-emerald-300">Mitra Aktif</p>
+                </a>
+                <a href="{{ route('mbkm.partners.index') }}"
+                   class="group p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 hover:ring-2 hover:ring-emerald-300/60 dark:hover:ring-emerald-700/60 transition-all block">
+                    <p class="text-[11px] font-medium text-emerald-800 dark:text-emerald-300 group-hover:underline">Mitra Aktif</p>
                     <p class="text-xl font-bold text-emerald-700 dark:text-emerald-300 tabular-nums mt-0.5">{{ number_format($activePartners) }}</p>
-                </div>
+                </a>
             </div>
 
             {{-- Quick Action Grid --}}

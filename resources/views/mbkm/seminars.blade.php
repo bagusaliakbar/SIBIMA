@@ -522,7 +522,7 @@
                                                     class="h-8 w-8 rounded-lg bg-white hover:bg-slate-50 text-slate-600 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700 inline-flex items-center justify-center cursor-pointer transition-colors">
                                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
                                             </button>
-                                            <form method="POST" action="{{ route('mbkm.seminars.destroy', $item) }}" onsubmit="return confirm('Hapus jadwal seminar ini?');" class="inline">
+                                            <form method="POST" action="{{ route('mbkm.seminars.destroy', $item) }}" data-confirm="Hapus jadwal seminar ini secara permanen?" data-confirm-title="Hapus Jadwal Seminar" data-confirm-type="danger" data-confirm-button="Ya, Hapus" class="inline">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" title="Hapus Jadwal"

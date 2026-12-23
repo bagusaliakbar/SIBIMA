@@ -778,7 +778,10 @@
                             </button>
                             @if($registration->logbooks->isNotEmpty())
                                 <form action="{{ route('mbkm.logbooks.clear', $registration) }}" method="POST"
-                                      onsubmit="return confirm('Hapus seluruh {{ $registration->logbooks->count() }} entri logbook mahasiswa ini? Tindakan ini tidak dapat dibatalkan.');">
+                                      data-confirm="Hapus seluruh {{ $registration->logbooks->count() }} entri logbook mahasiswa ini? Tindakan ini tidak dapat dibatalkan."
+                                      data-confirm-title="Hapus Seluruh Logbook"
+                                      data-confirm-type="danger"
+                                      data-confirm-button="Ya, Hapus Semua">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit"
@@ -807,7 +810,10 @@
                         </label>
                         <form x-show="selectedLogbooks.length > 0" x-cloak
                               action="{{ route('mbkm.logbooks.bulk-unapprove') }}" method="POST"
-                              onsubmit="return confirm('Batalkan persetujuan untuk logbook yang dipilih agar mahasiswa dapat mengedit kembali?');"
+                              data-confirm="Batalkan persetujuan untuk logbook yang dipilih agar mahasiswa dapat mengedit kembali?"
+                              data-confirm-title="Batalkan Persetujuan Logbook"
+                              data-confirm-type="warning"
+                              data-confirm-button="Ya, Batalkan"
                               class="inline-flex items-center gap-2">
                             @csrf
                             <input type="hidden" name="validator_slot" value="both">
@@ -872,7 +878,10 @@
                                     @endif
                                     @if($isManager)
                                         <form action="{{ route('mbkm.logbooks.destroy', $log) }}" method="POST"
-                                              onsubmit="return confirm('Hapus catatan logbook tanggal {{ $log->log_date->format('d M Y') }}?');">
+                                              data-confirm="Hapus catatan logbook tanggal {{ $log->log_date->format('d M Y') }}?"
+                                              data-confirm-title="Hapus Entri Logbook"
+                                              data-confirm-type="danger"
+                                              data-confirm-button="Ya, Hapus">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" title="Hapus entri logbook"
@@ -928,7 +937,10 @@
                                         </span>
                                         @if($s1Status === 'approved' && ($isManager || $isSup1User))
                                             <form action="{{ route('mbkm.logbooks.review', $log) }}" method="POST"
-                                                  onsubmit="return confirm('Batalkan persetujuan Pembimbing 1 pada logbook ini?');">
+                                                  data-confirm="Batalkan persetujuan Pembimbing 1 pada logbook ini?"
+                                                  data-confirm-title="Batalkan Persetujuan P1"
+                                                  data-confirm-type="warning"
+                                                  data-confirm-button="Ya, Batalkan">
                                                 @csrf
                                                 <input type="hidden" name="status" value="pending">
                                                 <input type="hidden" name="validator_slot" value="p1">
@@ -959,7 +971,10 @@
                                             </span>
                                             @if($s2Status === 'approved' && ($isManager || $isSup2User))
                                                 <form action="{{ route('mbkm.logbooks.review', $log) }}" method="POST"
-                                                      onsubmit="return confirm('Batalkan persetujuan Pembimbing 2 pada logbook ini?');">
+                                                      data-confirm="Batalkan persetujuan Pembimbing 2 pada logbook ini?"
+                                                      data-confirm-title="Batalkan Persetujuan P2"
+                                                      data-confirm-type="warning"
+                                                      data-confirm-button="Ya, Batalkan">
                                                     @csrf
                                                     <input type="hidden" name="status" value="pending">
                                                     <input type="hidden" name="validator_slot" value="p2">
@@ -1500,7 +1515,10 @@
                 <div class="flex flex-wrap items-center gap-2">
                     @if($isManager)
                         <form action="{{ route('mbkm.attendance.sync-logbooks', $registration) }}" method="POST" class="inline"
-                              onsubmit="return confirm('Tarik riwayat logbook yang belum memiliki absensi ke daftar hadir?')">
+                              data-confirm="Tarik riwayat logbook yang belum memiliki absensi ke daftar hadir?"
+                              data-confirm-title="Tarik dari Logbook"
+                              data-confirm-type="warning"
+                              data-confirm-button="Ya, Tarik">
                             @csrf
                             <button type="submit" class="h-9 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
                                 <svg class="w-4 h-4 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
@@ -1607,7 +1625,10 @@
                                             @endif
                                             @if($isManager)
                                                 <form action="{{ route('mbkm.attendance.destroy', $att) }}" method="POST" class="inline"
-                                                      onsubmit="return confirm('Hapus catatan absensi ini?')">
+                                                      data-confirm="Hapus catatan absensi ini secara permanen?"
+                                                      data-confirm-title="Hapus Absensi"
+                                                      data-confirm-type="danger"
+                                                      data-confirm-button="Ya, Hapus">
                                                     @csrf
                                                     @method('DELETE')
                                                     <button type="submit" title="Hapus absensi"

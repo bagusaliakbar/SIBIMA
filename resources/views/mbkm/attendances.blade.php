@@ -228,7 +228,10 @@
                                         @endif
                                         @if($isManager)
                                             <form action="{{ route('mbkm.attendance.destroy', $att) }}" method="POST" class="inline"
-                                                  onsubmit="return confirm('Hapus catatan absensi ini?')">
+                                                  data-confirm="Hapus catatan absensi ini secara permanen?"
+                                                  data-confirm-title="Hapus Absensi"
+                                                  data-confirm-type="danger"
+                                                  data-confirm-button="Ya, Hapus">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="h-7 px-2.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 dark:text-rose-300 dark:border-rose-800/60 text-[11px] font-semibold cursor-pointer">

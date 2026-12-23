@@ -44,6 +44,7 @@ class MbkmController extends Controller
             'program_type' => trim((string) $request->input('program_type', '')),
             'status' => trim((string) $request->input('status', '')),
             'search' => trim((string) $request->input('search', '')),
+            'missing_supervisor' => $request->boolean('missing_supervisor'),
         ];
 
         $scopedQuery = MbkmRegistration::query()
@@ -356,6 +357,7 @@ class MbkmController extends Controller
             ->when($filters['period_id'] !== '', fn ($q) => $q->where('academic_period_id', (int) $filters['period_id']))
             ->when($filters['program_type'] !== '' && in_array($filters['program_type'], $programCodes, true), fn ($q) => $q->where('program_type', $filters['program_type']))
             ->when($filters['status'] !== '', fn ($q) => $q->where('status', $filters['status']))
+            ->when($filters['missing_supervisor'], fn ($q) => $q->where(fn ($sub) => $sub->whereNull('supervisor_id')->orWhere(fn ($s2) => $s2->whereNull('supervisor2_id')->whereNull('mitra_user_id'))))
             ->when($filters['search'] !== '', function ($q) use ($filters) {
                 $s = $filters['search'];
                 $q->where(function ($sub) use ($s) {
@@ -413,6 +415,7 @@ class MbkmController extends Controller
             'program_type' => trim((string) $request->input('program_type', '')),
             'status' => trim((string) $request->input('status', '')),
             'search' => trim((string) $request->input('search', '')),
+            'missing_supervisor' => $request->boolean('missing_supervisor'),
         ];
 
         $scopedQuery = MbkmRegistration::query()
@@ -452,6 +455,7 @@ class MbkmController extends Controller
             ->when($filters['period_id'] !== '', fn ($q) => $q->where('academic_period_id', (int) $filters['period_id']))
             ->when($filters['program_type'] !== '' && in_array($filters['program_type'], $programCodes, true), fn ($q) => $q->where('program_type', $filters['program_type']))
             ->when($filters['status'] !== '', fn ($q) => $q->where('status', $filters['status']))
+            ->when($filters['missing_supervisor'], fn ($q) => $q->where(fn ($sub) => $sub->whereNull('supervisor_id')->orWhere(fn ($s2) => $s2->whereNull('supervisor2_id')->whereNull('mitra_user_id'))))
             ->when($filters['search'] !== '', function ($q) use ($filters) {
                 $s = $filters['search'];
                 $q->where(function ($sub) use ($s) {
@@ -471,7 +475,8 @@ class MbkmController extends Controller
             $hasActiveFilter = $filters['period_id'] !== ''
                 || $filters['program_type'] !== ''
                 || $filters['status'] !== ''
-                || $filters['search'] !== '';
+                || $filters['search'] !== ''
+                || $filters['missing_supervisor'];
 
             if (! $request->boolean('list') && ! $hasActiveFilter && $allScoped->isNotEmpty()) {
                 $statusPriority = [

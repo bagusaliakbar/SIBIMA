@@ -306,7 +306,7 @@
                                 @endif
 
                                 @if($canDeleteItem)
-                                    <form method="POST" action="{{ route('mbkm.mentoring.destroy', $item) }}" onsubmit="return confirm('Hapus catatan bimbingan ini?');" class="inline">
+                                    <form method="POST" action="{{ route('mbkm.mentoring.destroy', $item) }}" data-confirm="Hapus catatan bimbingan ini secara permanen?" data-confirm-title="Hapus Catatan Bimbingan" data-confirm-type="danger" data-confirm-button="Ya, Hapus" class="inline">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit"
@@ -477,7 +477,7 @@
                                         @endif
 
                                         @if($canDeleteItem)
-                                            <form method="POST" action="{{ route('mbkm.mentoring.destroy', $item) }}" onsubmit="return confirm('Hapus catatan bimbingan ini?');" class="inline">
+                                            <form method="POST" action="{{ route('mbkm.mentoring.destroy', $item) }}" data-confirm="Hapus catatan bimbingan ini secara permanen?" data-confirm-title="Hapus Catatan Bimbingan" data-confirm-type="danger" data-confirm-button="Ya, Hapus" class="inline">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit"
