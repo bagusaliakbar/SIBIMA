@@ -155,6 +155,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/capstone/plot-dosen', [App\Http\Controllers\CapstoneProjectController::class, 'lecturersIndex'])->name('capstone.lecturers.index');
     Route::post('/capstone/plot-dosen', [App\Http\Controllers\CapstoneProjectController::class, 'storeLecturer'])->name('capstone.lecturers.store');
     Route::delete('/capstone/plot-dosen/{lecturer}', [App\Http\Controllers\CapstoneProjectController::class, 'destroyLecturer'])->name('capstone.lecturers.destroy');
+    Route::get('/capstone/plot-mahasiswa', [App\Http\Controllers\CapstoneProjectController::class, 'studentPlotsIndex'])->name('capstone.student-plots.index');
+    Route::post('/capstone/plot-mahasiswa', [App\Http\Controllers\CapstoneProjectController::class, 'storeStudentPlot'])->name('capstone.student-plots.store');
+    Route::post('/capstone/plot-mahasiswa/auto-plot', [App\Http\Controllers\CapstoneProjectController::class, 'autoPlotStudents'])->name('capstone.student-plots.auto-plot');
+    Route::delete('/capstone/plot-mahasiswa/reset', [App\Http\Controllers\CapstoneProjectController::class, 'resetStudentPlots'])->name('capstone.student-plots.reset');
+    Route::get('/capstone/plot-mahasiswa/export', [App\Http\Controllers\CapstoneProjectController::class, 'exportStudentPlots'])->name('capstone.student-plots.export');
+    Route::delete('/capstone/plot-mahasiswa/{plot}', [App\Http\Controllers\CapstoneProjectController::class, 'destroyStudentPlot'])->name('capstone.student-plots.destroy');
     Route::get('/capstone/ajukan', [App\Http\Controllers\CapstoneProjectController::class, 'create'])->name('capstone.create');
     Route::post('/capstone/projects', [App\Http\Controllers\CapstoneProjectController::class, 'store'])->name('capstone.projects.store');
     Route::get('/capstone/bimbingan', [App\Http\Controllers\CapstoneProjectController::class, 'mentoringIndex'])->name('capstone.mentoring.index');

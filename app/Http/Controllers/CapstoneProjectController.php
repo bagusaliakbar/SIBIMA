@@ -8,6 +8,7 @@ use App\Models\CapstoneMember;
 use App\Models\CapstoneMentoringLog;
 use App\Models\CapstoneProject;
 use App\Models\CapstoneRoleInterest;
+use App\Models\CapstoneStudentPlot;
 use App\Models\User;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
@@ -1071,5 +1072,438 @@ class CapstoneProjectController extends Controller
 
         return redirect()->route('capstone.lecturers.index')
             ->with('success', "Akses Capstone Project untuk {$name} telah dicabut.");
+    }
+
+    public function studentPlotsIndex(Request $request)
+    {
+        $user = $this->ensureManager();
+        $request->session()->put('active_module', 'capstone');
+
+        $periods = AcademicPeriod::orderByDesc('start_date')->orderByDesc('id')->get();
+        $activePeriod = AcademicPeriod::active();
+
+        $periodParam = $request->query('period_id');
+        if ($periodParam !== null && $periodParam !== '') {
+            $selectedPeriodId = (int) $periodParam;
+        } else {
+            $selectedPeriodId = $activePeriod?->id ?? $periods->first()?->id;
+        }
+        $selectedPeriod = $selectedPeriodId ? $periods->firstWhere('id', $selectedPeriodId) : $activePeriod;
+
+        $plots = CapstoneStudentPlot::query()
+            ->with(['student:id,name,identifier,email,entry_year'])
+            ->when(
+                $selectedPeriodId !== null,
+                fn ($q) => $q->where('academic_period_id', $selectedPeriodId),
+                fn ($q) => $q->whereNull('academic_period_id')
+            )
+            ->orderBy('group_number')
+            ->orderBy('id')
+            ->get();
+
+        $interestsQuery = CapstoneRoleInterest::query()
+            ->when(
+                $selectedPeriodId !== null,
+                fn ($q) => $q->where('academic_period_id', $selectedPeriodId),
+                fn ($q) => $q->orderByDesc('submitted_at')->orderByDesc('id')
+            );
+
+        $interestsByStudent = $selectedPeriodId !== null
+            ? $interestsQuery->get()->keyBy('student_id')
+            : $interestsQuery->get()->unique('student_id')->keyBy('student_id');
+
+        $matrix = [];
+        foreach ($plots as $plot) {
+            $matrix[$plot->group_number][$plot->role_slot] = $plot;
+        }
+
+        $requestedGroups = max(0, min(30, (int) $request->query('groups', 5)));
+        $groupCount = max(5, (int) ($plots->max('group_number') ?? 0), $requestedGroups);
+
+        $plottedStudentIds = $plots->pluck('student_id')->all();
+
+        $availableStudents = User::query()
+            ->where('role', 'mahasiswa')
+            ->where('is_active', true)
+            ->when(! empty($plottedStudentIds), fn ($q) => $q->whereNotIn('id', $plottedStudentIds))
+            ->orderBy('name')
+            ->get(['id', 'name', 'identifier', 'email', 'entry_year', 'study_program'])
+            ->filter(function (User $s) use ($interestsByStudent, $selectedPeriod) {
+                return $interestsByStudent->has($s->id) || $s->isCapstoneSemesterEligible($selectedPeriod);
+            })
+            ->sortBy(function (User $s) use ($interestsByStudent) {
+                return ($interestsByStudent->has($s->id) ? '0_' : '1_') . mb_strtolower((string) $s->name);
+            })
+            ->values();
+
+        $stats = [
+            'group_count' => $plots->pluck('group_number')->unique()->count(),
+            'plotted_count' => $plots->count(),
+            'unplotted_count' => $availableStudents->count(),
+            'interest_count' => $interestsByStudent->count(),
+        ];
+
+        $roleSlots = CapstoneStudentPlot::ROLE_SLOTS;
+        $coreSlots = CapstoneStudentPlot::CORE_SLOTS;
+
+        return view('capstone.student_plots', compact(
+            'user',
+            'periods',
+            'activePeriod',
+            'selectedPeriod',
+            'selectedPeriodId',
+            'plots',
+            'matrix',
+            'groupCount',
+            'interestsByStudent',
+            'availableStudents',
+            'stats',
+            'roleSlots',
+            'coreSlots'
+        ));
+    }
+
+    public function storeStudentPlot(Request $request)
+    {
+        $user = $this->ensureManager();
+
+        $validated = $request->validate([
+            'academic_period_id' => ['nullable', 'exists:academic_periods,id'],
+            'group_number' => ['required', 'integer', 'min:1', 'max:50'],
+            'role_slot' => ['required', Rule::in(array_keys(CapstoneStudentPlot::ROLE_SLOTS))],
+            'student_id' => [
+                'required',
+                'integer',
+                Rule::exists('users', 'id')->where(fn ($q) => $q->where('role', 'mahasiswa')),
+            ],
+            'notes' => ['nullable', 'string', 'max:255'],
+        ], [
+            'student_id.required' => 'Pilih mahasiswa yang akan diplot.',
+            'student_id.exists' => 'Akun mahasiswa tidak valid.',
+            'group_number.required' => 'Nomor kelompok wajib diisi.',
+            'role_slot.required' => 'Peran wajib dipilih.',
+        ]);
+
+        $periodId = ! empty($validated['academic_period_id'])
+            ? (int) $validated['academic_period_id']
+            : AcademicPeriod::active()?->id;
+        $groupNumber = (int) $validated['group_number'];
+        $roleSlot = $validated['role_slot'];
+        $studentId = (int) $validated['student_id'];
+
+        $existingStudentPlot = CapstoneStudentPlot::query()
+            ->when($periodId !== null, fn ($q) => $q->where('academic_period_id', $periodId), fn ($q) => $q->whereNull('academic_period_id'))
+            ->where('student_id', $studentId)
+            ->first();
+
+        if ($existingStudentPlot) {
+            return redirect()
+                ->route('capstone.student-plots.index', array_filter(['period_id' => $periodId, 'groups' => max(5, $groupNumber)], fn ($v) => $v !== null))
+                ->withErrors(['student_id' => "Mahasiswa tersebut sudah terplot pada Kelompok {$existingStudentPlot->group_number} ({$existingStudentPlot->role_slot_label})."]);
+        }
+
+        $existingSlot = CapstoneStudentPlot::query()
+            ->when($periodId !== null, fn ($q) => $q->where('academic_period_id', $periodId), fn ($q) => $q->whereNull('academic_period_id'))
+            ->where('group_number', $groupNumber)
+            ->where('role_slot', $roleSlot)
+            ->first();
+
+        if ($existingSlot) {
+            $slotLabel = CapstoneStudentPlot::ROLE_SLOTS[$roleSlot] ?? $roleSlot;
+
+            return redirect()
+                ->route('capstone.student-plots.index', array_filter(['period_id' => $periodId, 'groups' => max(5, $groupNumber)], fn ($v) => $v !== null))
+                ->withErrors(['role_slot' => "Slot {$slotLabel} pada Kelompok {$groupNumber} sudah terisi. Hapus terlebih dahulu jika ingin mengganti."]);
+        }
+
+        CapstoneStudentPlot::create([
+            'academic_period_id' => $periodId,
+            'group_number' => $groupNumber,
+            'role_slot' => $roleSlot,
+            'student_id' => $studentId,
+            'assigned_by' => $user->id,
+            'notes' => isset($validated['notes']) && trim($validated['notes']) !== '' ? trim($validated['notes']) : null,
+        ]);
+
+        $student = User::find($studentId);
+        $slotLabel = CapstoneStudentPlot::ROLE_SLOTS[$roleSlot] ?? $roleSlot;
+
+        return redirect()
+            ->route('capstone.student-plots.index', array_filter(['period_id' => $periodId, 'groups' => max(5, $groupNumber)], fn ($v) => $v !== null))
+            ->with('success', ($student?->name ?? 'Mahasiswa') . " berhasil diplot ke Kelompok {$groupNumber} sebagai {$slotLabel}.");
+    }
+
+    public function destroyStudentPlot(Request $request, CapstoneStudentPlot $plot)
+    {
+        $this->ensureManager();
+
+        $name = $plot->student?->name ?? 'Mahasiswa';
+        $group = $plot->group_number;
+        $periodId = $plot->academic_period_id;
+        $groupsParam = $request->input('groups');
+
+        $plot->delete();
+
+        $query = array_filter([
+            'period_id' => $periodId,
+            'groups' => $groupsParam ? (int) $groupsParam : null,
+        ], fn ($v) => $v !== null);
+
+        return redirect()
+            ->route('capstone.student-plots.index', $query)
+            ->with('success', "{$name} telah dihapus dari plot Kelompok {$group}.");
+    }
+
+    public function autoPlotStudents(Request $request)
+    {
+        $user = $this->ensureManager();
+
+        $validated = $request->validate([
+            'academic_period_id' => ['nullable', 'exists:academic_periods,id'],
+            'group_count' => ['nullable', 'integer', 'min:1', 'max:50'],
+        ]);
+
+        $periodId = ! empty($validated['academic_period_id'])
+            ? (int) $validated['academic_period_id']
+            : AcademicPeriod::active()?->id;
+
+        $existingPlots = CapstoneStudentPlot::query()
+            ->when($periodId !== null, fn ($q) => $q->where('academic_period_id', $periodId), fn ($q) => $q->whereNull('academic_period_id'))
+            ->get();
+
+        $plottedStudentIds = $existingPlots->pluck('student_id')->all();
+
+        $unplottedInterests = CapstoneRoleInterest::query()
+            ->when($periodId !== null, fn ($q) => $q->where('academic_period_id', $periodId), fn ($q) => $q->whereNull('academic_period_id'))
+            ->when(! empty($plottedStudentIds), fn ($q) => $q->whereNotIn('student_id', $plottedStudentIds))
+            ->get();
+
+        if ($unplottedInterests->isEmpty()) {
+            return redirect()
+                ->route('capstone.student-plots.index', array_filter(['period_id' => $periodId], fn ($v) => $v !== null))
+                ->with('info', 'Tidak ada mahasiswa responden minat peran yang belum diplot pada periode ini.');
+        }
+
+        $targetGroups = ! empty($validated['group_count'])
+            ? (int) $validated['group_count']
+            : max(1, (int) floor($unplottedInterests->count() / 4));
+
+        $maxExistingGroup = (int) ($existingPlots->max('group_number') ?? 0);
+        if (empty($validated['group_count']) && $maxExistingGroup > $targetGroups) {
+            $targetGroups = $maxExistingGroup;
+        }
+
+        $skillMap = [
+            CapstoneStudentPlot::SLOT_PROJECT_MANAGER => 'skill_project_manager',
+            CapstoneStudentPlot::SLOT_ANALYST => 'skill_analyst',
+            CapstoneStudentPlot::SLOT_PROGRAMMER => 'skill_coding',
+            CapstoneStudentPlot::SLOT_UIUX => 'skill_uiux',
+        ];
+
+        $assignedCount = 0;
+        $finalMaxGroup = $targetGroups;
+
+        DB::transaction(function () use (
+            $unplottedInterests,
+            $existingPlots,
+            $targetGroups,
+            $skillMap,
+            $periodId,
+            $user,
+            &$assignedCount,
+            &$finalMaxGroup
+        ) {
+            $occupied = [];
+            foreach ($existingPlots as $p) {
+                $occupied["{$p->group_number}:{$p->role_slot}"] = true;
+            }
+
+            $remaining = $unplottedInterests->keyBy('student_id');
+
+            $assign = function (int $groupNumber, string $slot, CapstoneRoleInterest $interest) use (
+                &$occupied,
+                &$remaining,
+                &$assignedCount,
+                &$finalMaxGroup,
+                $periodId,
+                $user
+            ) {
+                CapstoneStudentPlot::create([
+                    'academic_period_id' => $periodId,
+                    'group_number' => $groupNumber,
+                    'role_slot' => $slot,
+                    'student_id' => $interest->student_id,
+                    'assigned_by' => $user->id,
+                    'notes' => 'Auto-plot dari Minat Peran',
+                ]);
+                $occupied["{$groupNumber}:{$slot}"] = true;
+                $remaining->forget($interest->student_id);
+                $assignedCount++;
+                if ($groupNumber > $finalMaxGroup) {
+                    $finalMaxGroup = $groupNumber;
+                }
+            };
+
+            // Pass 1: exact preference match
+            foreach (CapstoneStudentPlot::CORE_SLOTS as $slot) {
+                $skillCol = $skillMap[$slot];
+                $candidates = $remaining
+                    ->filter(fn (CapstoneRoleInterest $i) => $i->preferred_role === $slot)
+                    ->sort(function (CapstoneRoleInterest $a, CapstoneRoleInterest $b) use ($skillCol) {
+                        return ((int) $b->{$skillCol} <=> (int) $a->{$skillCol})
+                            ?: ((int) $b->has_it_experience <=> (int) $a->has_it_experience)
+                            ?: ($a->id <=> $b->id);
+                    })
+                    ->values();
+
+                $candidateIndex = 0;
+                for ($g = 1; $g <= $targetGroups; $g++) {
+                    if (isset($occupied["{$g}:{$slot}"])) {
+                        continue;
+                    }
+                    if (! isset($candidates[$candidateIndex])) {
+                        break;
+                    }
+                    $assign($g, $slot, $candidates[$candidateIndex]);
+                    $candidateIndex++;
+                }
+            }
+
+            // Pass 2: best-fit fill for remaining empty core slots
+            for ($g = 1; $g <= $targetGroups; $g++) {
+                foreach (CapstoneStudentPlot::CORE_SLOTS as $slot) {
+                    if ($remaining->isEmpty()) {
+                        break 2;
+                    }
+                    if (isset($occupied["{$g}:{$slot}"])) {
+                        continue;
+                    }
+                    $skillCol = $skillMap[$slot];
+                    $best = $remaining->sort(function (CapstoneRoleInterest $a, CapstoneRoleInterest $b) use ($skillCol) {
+                        return ((int) $b->{$skillCol} <=> (int) $a->{$skillCol})
+                            ?: ((int) $b->has_it_experience <=> (int) $a->has_it_experience)
+                            ?: ($a->id <=> $b->id);
+                    })->first();
+
+                    if ($best) {
+                        $assign($g, $slot, $best);
+                    }
+                }
+            }
+
+            // Pass 3: overflow into 5th (additional) row
+            for ($g = 1; $g <= $targetGroups; $g++) {
+                if ($remaining->isEmpty()) {
+                    break;
+                }
+                if (isset($occupied["{$g}:" . CapstoneStudentPlot::SLOT_ADDITIONAL])) {
+                    continue;
+                }
+                $next = $remaining->sortBy('id')->first();
+                if ($next) {
+                    $assign($g, CapstoneStudentPlot::SLOT_ADDITIONAL, $next);
+                }
+            }
+
+            // Still remaining beyond 5 members per target group: create new groups
+            $newGroup = $finalMaxGroup + 1;
+            while ($remaining->isNotEmpty()) {
+                $placed = false;
+                $first = $remaining->sortBy('id')->first();
+                $preferredSlot = in_array($first->preferred_role, CapstoneStudentPlot::CORE_SLOTS, true)
+                    ? $first->preferred_role
+                    : CapstoneStudentPlot::SLOT_PROGRAMMER;
+
+                if (! isset($occupied["{$newGroup}:{$preferredSlot}"])) {
+                    $assign($newGroup, $preferredSlot, $first);
+                    $placed = true;
+                } else {
+                    foreach (array_keys(CapstoneStudentPlot::ROLE_SLOTS) as $slot) {
+                        if (! isset($occupied["{$newGroup}:{$slot}"])) {
+                            $assign($newGroup, $slot, $first);
+                            $placed = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (! $placed) {
+                    $newGroup++;
+                }
+            }
+        });
+
+        return redirect()
+            ->route('capstone.student-plots.index', array_filter([
+                'period_id' => $periodId,
+                'groups' => max(5, $finalMaxGroup),
+            ], fn ($v) => $v !== null))
+            ->with('success', "Berhasil melakukan auto-plot untuk {$assignedCount} mahasiswa ke dalam {$finalMaxGroup} kelompok berdasarkan minat peran dan skor keahlian.");
+    }
+
+    public function resetStudentPlots(Request $request)
+    {
+        $this->ensureManager();
+
+        $periodParam = $request->input('academic_period_id');
+        $periodId = ($periodParam !== null && $periodParam !== '')
+            ? (int) $periodParam
+            : AcademicPeriod::active()?->id;
+
+        $deleted = CapstoneStudentPlot::query()
+            ->when($periodId !== null, fn ($q) => $q->where('academic_period_id', $periodId), fn ($q) => $q->whereNull('academic_period_id'))
+            ->delete();
+
+        return redirect()
+            ->route('capstone.student-plots.index', array_filter(['period_id' => $periodId], fn ($v) => $v !== null))
+            ->with('success', "Seluruh plot mahasiswa ({$deleted} data) pada periode ini telah direset.");
+    }
+
+    public function exportStudentPlots(Request $request)
+    {
+        $this->ensureManager();
+
+        $periodParam = $request->input('period_id');
+        $periodId = ($periodParam !== null && $periodParam !== '')
+            ? (int) $periodParam
+            : AcademicPeriod::active()?->id;
+
+        $plots = CapstoneStudentPlot::query()
+            ->with(['student:id,name,identifier'])
+            ->when($periodId !== null, fn ($q) => $q->where('academic_period_id', $periodId), fn ($q) => $q->whereNull('academic_period_id'))
+            ->orderBy('group_number')
+            ->get();
+
+        $matrix = [];
+        foreach ($plots as $plot) {
+            $matrix[$plot->group_number][$plot->role_slot] = $plot->student?->name ?? '';
+        }
+
+        $maxGroup = max(5, (int) ($plots->max('group_number') ?? 0), min(30, (int) $request->input('groups', 5)));
+        $filename = 'plot-mahasiswa-capstone-' . now()->format('Ymd') . '.csv';
+
+        return response()->streamDownload(function () use ($matrix, $maxGroup) {
+            $handle = fopen('php://output', 'w');
+            // UTF-8 BOM for Microsoft Excel compatibility
+            fwrite($handle, "\xEF\xBB\xBF");
+
+            $header = ['Peran'];
+            for ($g = 1; $g <= $maxGroup; $g++) {
+                $header[] = "Kelompok {$g}";
+            }
+            fputcsv($handle, $header);
+
+            foreach (CapstoneStudentPlot::ROLE_SLOTS as $slotKey => $slotLabel) {
+                $row = [$slotKey === CapstoneStudentPlot::SLOT_ADDITIONAL ? '' : $slotLabel];
+                for ($g = 1; $g <= $maxGroup; $g++) {
+                    $row[] = $matrix[$g][$slotKey] ?? '';
+                }
+                fputcsv($handle, $row);
+            }
+
+            fclose($handle);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
     }
 }

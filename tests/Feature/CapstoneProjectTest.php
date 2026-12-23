@@ -310,4 +310,133 @@ class CapstoneProjectTest extends TestCase
             ->assertRedirect(route('portal.index'))
             ->assertSessionHas('capstone_locked', true);
     }
+
+    public function test_kaprodi_can_plot_auto_plot_export_and_reset_capstone_students(): void
+    {
+        // Mahasiswa is redirected (locked/forbidden) or gets 403
+        $this->actingAs($this->sem6a)
+            ->get(route('capstone.student-plots.index'))
+            ->assertForbidden();
+
+        // Plotted dosen also gets 403 (manager only)
+        \App\Models\CapstoneLecturer::create([
+            'dosen_id' => $this->dosen->id,
+            'assigned_by' => $this->kaprodi->id,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($this->dosen)
+            ->get(route('capstone.student-plots.index'))
+            ->assertForbidden();
+
+        // Kaprodi can view Plot Mahasiswa Capstone matrix
+        $this->actingAs($this->kaprodi)
+            ->get(route('capstone.student-plots.index'))
+            ->assertOk()
+            ->assertSee('Plot Mahasiswa Capstone')
+            ->assertSee('Matriks Plot Kelompok Mahasiswa')
+            ->assertSee('Project Manager')
+            ->assertSee('System / Business Analyst')
+            ->assertSee('Programmer / Developer')
+            ->assertSee('UI/UX')
+            ->assertSee('Kelompok 1');
+
+        // Manual plot into Kelompok 1 Project Manager
+        $this->actingAs($this->kaprodi)
+            ->post(route('capstone.student-plots.store'), [
+                'academic_period_id' => $this->period->id,
+                'group_number' => 1,
+                'role_slot' => \App\Models\CapstoneStudentPlot::SLOT_PROJECT_MANAGER,
+                'student_id' => $this->sem6a->id,
+                'notes' => 'Dipilih manual',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $plot = \App\Models\CapstoneStudentPlot::where('student_id', $this->sem6a->id)->firstOrFail();
+
+        $this->actingAs($this->kaprodi)
+            ->get(route('capstone.student-plots.index'))
+            ->assertOk()
+            ->assertSee($this->sem6a->name);
+
+        // Export CSV contains matrix header and student name
+        $exportResponse = $this->actingAs($this->kaprodi)
+            ->get(route('capstone.student-plots.export', ['period_id' => $this->period->id]));
+        $exportResponse->assertOk();
+        $csvContent = $exportResponse->streamedContent();
+        $this->assertStringContainsString('Kelompok 1', $csvContent);
+        $this->assertStringContainsString('Project Manager', $csvContent);
+        $this->assertStringContainsString($this->sem6a->name, $csvContent);
+
+        // Delete single plot
+        $this->actingAs($this->kaprodi)
+            ->delete(route('capstone.student-plots.destroy', $plot))
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseMissing('capstone_student_plots', ['id' => $plot->id]);
+
+        // Auto-plot from CapstoneRoleInterest records (5 students -> 1 group w/ 4 core + 1 additional)
+        $students = [
+            [$this->sem6a, 'project_manager', 3, 5, 3, 2],
+            [$this->sem6b, 'analyst', 3, 3, 5, 3],
+            [User::factory()->create(['role' => 'mahasiswa', 'entry_year' => 2024, 'identifier' => 'D1A240003', 'name' => 'Dev Satu']), 'programmer', 5, 2, 3, 3],
+            [User::factory()->create(['role' => 'mahasiswa', 'entry_year' => 2024, 'identifier' => 'D1A240004', 'name' => 'Desainer Satu']), 'uiux', 2, 2, 3, 5],
+            [User::factory()->create(['role' => 'mahasiswa', 'entry_year' => 2024, 'identifier' => 'D1A240005', 'name' => 'Tambahan Lima']), 'programmer', 4, 2, 2, 2],
+        ];
+
+        foreach ($students as [$student, $role, $sc, $spm, $sa, $su]) {
+            \App\Models\CapstoneRoleInterest::create([
+                'academic_period_id' => $this->period->id,
+                'student_id' => $student->id,
+                'full_name' => $student->name,
+                'npm' => $student->identifier,
+                'email' => $student->email,
+                'whatsapp' => '081234567890',
+                'preferred_role' => $role,
+                'skill_coding' => $sc,
+                'skill_project_manager' => $spm,
+                'skill_analyst' => $sa,
+                'skill_uiux' => $su,
+                'has_it_experience' => false,
+                'submitted_at' => now(),
+            ]);
+        }
+
+        $this->actingAs($this->kaprodi)
+            ->post(route('capstone.student-plots.auto-plot'), [
+                'academic_period_id' => $this->period->id,
+                'group_count' => 1,
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseCount('capstone_student_plots', 5);
+        $this->assertDatabaseHas('capstone_student_plots', [
+            'group_number' => 1,
+            'role_slot' => 'project_manager',
+            'student_id' => $this->sem6a->id,
+        ]);
+        $this->assertDatabaseHas('capstone_student_plots', [
+            'group_number' => 1,
+            'role_slot' => 'analyst',
+            'student_id' => $this->sem6b->id,
+        ]);
+        $this->assertDatabaseHas('capstone_student_plots', [
+            'group_number' => 1,
+            'role_slot' => 'additional',
+            'student_id' => $students[4][0]->id,
+        ]);
+
+        // Reset all plots
+        $this->actingAs($this->kaprodi)
+            ->delete(route('capstone.student-plots.reset'), [
+                'academic_period_id' => $this->period->id,
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseCount('capstone_student_plots', 0);
+    }
 }
