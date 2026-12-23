@@ -73,10 +73,52 @@
                 </div>
             @endif
 
+            {{-- Petunjuk Pengisian & Keterangan Skala --}}
+            <section class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+                <div class="flex items-start gap-3">
+                    <span class="w-10 h-10 rounded-xl bg-orange-50 dark:bg-orange-950/40 border border-orange-200/80 dark:border-orange-800/60 text-orange-600 dark:text-orange-400 flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                    </span>
+                    <div class="space-y-2 min-w-0">
+                        <h2 class="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100">Petunjuk Pengisian Formulir</h2>
+                        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                            Formulir ini bertujuan untuk memetakan minat dan keahlian mahasiswa sebagai dasar penentuan peran dalam Capstone Project. Data yang dikumpulkan akan digunakan untuk membantu pembentukan tim yang seimbang dan sesuai kompetensi, meliputi peran:
+                        </p>
+                        <div class="flex flex-wrap gap-2 pt-0.5">
+                            @foreach($roles as $roleLabel)
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-50 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700">
+                                    {{ $roleLabel }}
+                                </span>
+                            @endforeach
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                            Mahasiswa diminta mengisi formulir ini dengan jujur dan sesuai kemampuan agar pembagian peran dan tim Capstone Project dapat berjalan optimal. Seluruh data yang diberikan hanya digunakan untuk keperluan akademik dan tidak disebarluaskan di luar kepentingan Capstone Project.
+                        </p>
+                        <p class="text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 leading-relaxed">
+                            Mohon pastikan seluruh pertanyaan diisi dengan lengkap sebelum mengirimkan formulir. Terima kasih atas partisipasi dan kerja samanya.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+                    <p class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        Keterangan Skala Linear Pengukuran Keahlian Teknis
+                    </p>
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                        @foreach([1 => 'Tidak Bisa', 2 => 'Kurang Mahir', 3 => 'Cukup Mahir', 4 => 'Mahir', 5 => 'Sangat Mahir'] as $scaleVal => $scaleText)
+                            <div class="px-3 py-2 rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/80 flex items-center gap-2 text-xs">
+                                <span class="w-6 h-6 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-orange-600 dark:text-orange-400 font-bold flex items-center justify-center shrink-0 tabular-nums">{{ $scaleVal }}</span>
+                                <span class="font-semibold text-slate-700 dark:text-slate-200 leading-tight">{{ $scaleText }}</span>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            </section>
+
             <form
                 method="POST"
                 action="{{ route('capstone.role-interest.store') }}"
-                class="max-w-4xl space-y-5"
+                class="w-full space-y-5"
                 x-data="{
                     preferredRole: @js((string) $selectedRole),
                     hasExp: @js((string) $hasExpValue),
@@ -197,6 +239,15 @@
                     </div>
 
                     <div class="space-y-4">
+                        @php
+                            $skillScaleLabels = [
+                                1 => 'Tidak Bisa',
+                                2 => 'Kurang Mahir',
+                                3 => 'Cukup Mahir',
+                                4 => 'Mahir',
+                                5 => 'Sangat Mahir',
+                            ];
+                        @endphp
                         @foreach($skillFields as $fieldKey => $fieldLabel)
                             <div class="p-4 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 space-y-3">
                                 <div class="flex flex-wrap items-center justify-between gap-2">
@@ -208,29 +259,24 @@
                                     </span>
                                 </div>
 
-                                <div class="flex items-center justify-between gap-2 sm:gap-4">
-                                    <span class="hidden sm:inline text-xs font-medium text-slate-500 dark:text-slate-400 w-24 shrink-0">Tidak Bisa</span>
-
-                                    <div class="flex-1 grid grid-cols-5 gap-2">
-                                        @for($score = 1; $score <= 5; $score++)
-                                            <label
-                                                :class="skills.{{ $fieldKey }} === '{{ $score }}' ? 'bg-orange-600 border-orange-600 text-white shadow-sm' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-orange-400 dark:hover:border-orange-500'"
-                                                class="h-10 rounded-xl border flex items-center justify-center text-xs sm:text-sm font-bold cursor-pointer transition-all tabular-nums"
-                                            >
-                                                <input
-                                                    type="radio"
-                                                    name="{{ $fieldKey }}"
-                                                    value="{{ $score }}"
-                                                    x-model="skills.{{ $fieldKey }}"
-                                                    required
-                                                    class="sr-only"
-                                                />
-                                                <span>{{ $score }}</span>
-                                            </label>
-                                        @endfor
-                                    </div>
-
-                                    <span class="hidden sm:inline text-xs font-medium text-slate-500 dark:text-slate-400 w-28 text-right shrink-0">Sangat Mahir</span>
+                                <div class="grid grid-cols-5 gap-2 sm:gap-3">
+                                    @foreach($skillScaleLabels as $score => $scoreLabel)
+                                        <label
+                                            :class="skills.{{ $fieldKey }} === '{{ $score }}' ? 'bg-orange-600 border-orange-600 text-white shadow-sm' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-orange-400 dark:hover:border-orange-500'"
+                                            class="py-2.5 px-2 rounded-xl border flex flex-col items-center justify-center text-center gap-0.5 cursor-pointer transition-all"
+                                        >
+                                            <input
+                                                type="radio"
+                                                name="{{ $fieldKey }}"
+                                                value="{{ $score }}"
+                                                x-model="skills.{{ $fieldKey }}"
+                                                required
+                                                class="sr-only"
+                                            />
+                                            <span class="text-sm font-bold tabular-nums">{{ $score }}</span>
+                                            <span :class="skills.{{ $fieldKey }} === '{{ $score }}' ? 'text-orange-100' : 'text-slate-500 dark:text-slate-400'" class="hidden sm:block text-[11px] font-medium leading-tight">{{ $scoreLabel }}</span>
+                                        </label>
+                                    @endforeach
                                 </div>
                                 <div class="flex sm:hidden items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
                                     <span>1 = Tidak Bisa</span>
