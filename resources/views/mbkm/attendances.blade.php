@@ -8,7 +8,8 @@
         <div class="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
                 <x-breadcrumb :items="[
-                    ['label' => 'Dashboard MBKM', 'route' => route('mbkm.index')],
+                    ['label' => 'Portal Modul', 'route' => route('portal.index')],
+                    ['label' => 'MBKM & Praktik Kerja', 'route' => route('mbkm.index')],
                     ['label' => 'Monitoring Absensi MBKM', 'route' => null],
                 ]" />
                 <h1 class="text-xl sm:text-2xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">

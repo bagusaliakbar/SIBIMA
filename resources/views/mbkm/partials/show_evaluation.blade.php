@@ -1,0 +1,328 @@
+        {{-- Tab 3: Final Report & Evaluation --}}
+        <section x-show="tab === 'evaluation'" x-cloak class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-4">
+                <div class="border-b border-slate-100 dark:border-slate-800 pb-3">
+                    <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Dokumen Laporan Akhir &amp; Luaran MBKM (Link Google Drive)</h2>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Pastikan akses tautan Google Drive diatur agar dapat dilihat oleh dosen pembimbing &amp; kaprodi.</p>
+                </div>
+
+                @if($user->role === 'mahasiswa')
+                    <form action="{{ route('mbkm.registrations.final-submission', $registration) }}" method="POST" class="space-y-3.5">
+                        @csrf
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">1. Laporan Akhir MBKM Final (Link Google Drive)</label>
+                            <input type="url" name="final_report_url"
+                                   value="{{ old('final_report_url', preg_match('#^https?://#i', (string) $registration->final_report_path) ? $registration->final_report_path : '') }}"
+                                   placeholder="https://drive.google.com/..."
+                                   class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">2. Video Dokumentasi (Link Google Drive)</label>
+                            <input type="url" name="video_doc_url"
+                                   value="{{ old('video_doc_url', $registration->video_doc_url) }}"
+                                   placeholder="https://drive.google.com/..."
+                                   class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">3. Foto Dokumentasi (Link Google Drive)</label>
+                            <input type="url" name="photo_doc_url"
+                                   value="{{ old('photo_doc_url', $registration->photo_doc_url) }}"
+                                   placeholder="https://drive.google.com/..."
+                                   class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
+                        </div>
+                        @if($registration->program_type === 'studi_independen')
+                            <div>
+                                <label class="block text-xs font-semibold text-orange-700 dark:text-orange-300 mb-1">4. Aplikasi / Prototype (Khusus Studi / Proyek Independen — Link Google Drive)</label>
+                                <input type="url" name="prototype_url"
+                                       value="{{ old('prototype_url', $registration->prototype_url) }}"
+                                       placeholder="https://drive.google.com/..."
+                                       class="w-full h-10 rounded-xl border border-orange-200 dark:border-orange-800/60 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
+                            </div>
+                        @endif
+                        <button type="submit" class="h-10 px-5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">
+                            Simpan Tautan Dokumen Akhir
+                        </button>
+                    </form>
+                @endif
+
+                @php
+                    $finalDocs = [
+                        ['label' => 'Laporan Akhir MBKM Final', 'val' => $registration->final_report_path],
+                        ['label' => 'Video Dokumentasi', 'val' => $registration->video_doc_url],
+                        ['label' => 'Foto Dokumentasi', 'val' => $registration->photo_doc_url],
+                    ];
+                    if ($registration->program_type === 'studi_independen') {
+                        $finalDocs[] = ['label' => 'Aplikasi / Prototype', 'val' => $registration->prototype_url];
+                    }
+                @endphp
+
+                <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Status Tautan Dokumen Akhir</p>
+                    <div class="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                        @foreach($finalDocs as $fDoc)
+                            @php
+                                $hasVal = ! empty($fDoc['val']);
+                                $isUrl = $hasVal && preg_match('#^https?://#i', (string) $fDoc['val']);
+                            @endphp
+                            <div class="py-2 flex items-center justify-between gap-2">
+                                <span class="font-medium text-slate-700 dark:text-slate-200">{{ $fDoc['label'] }}</span>
+                                @if($hasVal)
+                                    <a href="{{ $isUrl ? $fDoc['val'] : route('download.private', ['path' => $fDoc['val']]) }}"
+                                       target="_blank" @if($isUrl) rel="noopener noreferrer" @endif
+                                       class="font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 shrink-0">
+                                        Buka Tautan &nearr;
+                                    </a>
+                                @else
+                                    <span class="text-[11px] text-slate-400">Belum diisi</span>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            </div>
+
+            @php
+                $isP2Mitra = $registration->isSupervisor2Mitra();
+                $canEditP1 = $isManager || (int) $registration->supervisor_id === (int) $user->id;
+                $canEditP2 = $isManager || (int) $registration->supervisor2_id === (int) $user->id || (int) $registration->mitra_user_id === (int) $user->id;
+                $mitraCriteriaMap = \App\Models\MbkmRegistration::MITRA_EVALUATION_CRITERIA;
+                $savedMitraCriteria = is_array($registration->mitra_evaluation_criteria) ? $registration->mitra_evaluation_criteria : [];
+            @endphp
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-5">
+                <div class="border-b border-slate-100 dark:border-slate-800 pb-3 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">
+                            {{ $isP2Mitra ? 'Penilaian Dosen Pembimbing 1 & Pembimbing Lapangan (Mitra)' : 'Penilaian Dosen Pembimbing 1 & Pembimbing 2' }}
+                        </h2>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                            Bobot penilaian gabungan 50% Pembimbing 1 dan 50% {{ $isP2Mitra ? 'Mitra (5 Kriteria)' : 'Pembimbing 2 (Dosen Prodi)' }}.
+                        </p>
+                    </div>
+                    @if($isP2Mitra)
+                        <a href="{{ route('mbkm.registrations.mitra-evaluation-pdf', $registration) }}" target="_blank"
+                           class="h-9 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
+                            <svg class="w-4 h-4 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
+                            <span>Cetak Penilaian Mitra (PDF)</span>
+                        </a>
+                    @endif
+                </div>
+
+                {{-- Score Summary Strip --}}
+                <div class="grid grid-cols-4 gap-2 p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 text-center text-xs">
+                    <div>
+                        <p class="text-[10px] font-medium text-slate-500 dark:text-slate-400">Nilai P1 (Dosen)</p>
+                        <p class="font-bold text-slate-800 dark:text-slate-100 tabular-nums mt-0.5">{{ $registration->supervisor_score ?? '-' }}</p>
+                    </div>
+                    <div>
+                        <p class="text-[10px] font-medium text-slate-500 dark:text-slate-400">{{ $isP2Mitra ? 'Nilai Mitra' : 'Nilai P2 (Dosen)' }}</p>
+                        <p class="font-bold text-slate-800 dark:text-slate-100 tabular-nums mt-0.5">{{ $registration->mitra_score ?? '-' }}</p>
+                    </div>
+                    <div>
+                        <p class="text-[10px] font-medium text-slate-500 dark:text-slate-400">Nilai Akhir</p>
+                        <p class="font-bold text-emerald-600 dark:text-emerald-400 tabular-nums mt-0.5">{{ $registration->final_score !== null ? number_format($registration->final_score, 2) : '-' }}</p>
+                    </div>
+                    <div>
+                        <p class="text-[10px] font-medium text-slate-500 dark:text-slate-400">Huruf</p>
+                        <p class="font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">{{ $registration->final_grade ?? '-' }}</p>
+                    </div>
+                </div>
+
+                @if(in_array($user->role, ['admin', 'kaprodi', 'dosen', 'mitra'], true))
+                    <form action="{{ route('mbkm.registrations.evaluate', $registration) }}" method="POST" class="space-y-5">
+                        @csrf
+
+                        {{-- A. RUBRIK KHUSUS MITRA (5 KRITERIA + SARAN) --}}
+                        @if($isP2Mitra && $canEditP2)
+                            <div class="rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden"
+                                 x-data="{
+                                     scores: {
+                                         @foreach($mitraCriteriaMap as $k => $lbl)
+                                             '{{ $k }}': @js(old('mitra_criteria.' . $k, $savedMitraCriteria[$k] ?? '')),
+                                         @endforeach
+                                     },
+                                     get avgScore() {
+                                         const vals = Object.values(this.scores).map(v => parseFloat(v)).filter(v => !isNaN(v) && v > 0);
+                                         if (!vals.length) return '-';
+                                         return (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2);
+                                     }
+                                 }">
+                                <div class="px-4 py-3 bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                                    <div>
+                                        <h3 class="text-xs font-bold text-slate-800 dark:text-slate-100">Form Penilaian Pembimbing Lapangan (Mitra)</h3>
+                                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Isi nilai skala 1–100 pada setiap kriteria penilaian di bawah ini.</p>
+                                    </div>
+                                    <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60 text-[11px] font-bold tabular-nums">
+                                        Rata-rata: <span x-text="avgScore">-</span>
+                                    </span>
+                                </div>
+                                <div class="overflow-x-auto">
+                                    <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-xs">
+                                        <thead class="bg-slate-50/60 dark:bg-slate-800/40 text-slate-500 dark:text-slate-400">
+                                            <tr>
+                                                <th class="px-4 py-2.5 text-center w-12 font-bold">No</th>
+                                                <th class="px-4 py-2.5 text-left font-bold">Kriteria Penilaian</th>
+                                                <th class="px-4 py-2.5 text-center w-40 font-bold">Nilai (1–100)</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                                            @foreach($mitraCriteriaMap as $cKey => $cLabel)
+                                                <tr>
+                                                    <td class="px-4 py-2.5 text-center font-semibold text-slate-500 dark:text-slate-400">{{ $loop->iteration }}</td>
+                                                    <td class="px-4 py-2.5 font-medium text-slate-800 dark:text-slate-100">{{ $cLabel }}</td>
+                                                    <td class="px-4 py-2.5 text-center">
+                                                        <input type="number" step="0.01" min="1" max="100"
+                                                               name="mitra_criteria[{{ $cKey }}]"
+                                                               x-model="scores['{{ $cKey }}']"
+                                                               placeholder="1–100"
+                                                               class="w-28 h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-center font-semibold tabular-nums px-2.5">
+                                                    </td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="p-4 bg-slate-50/50 dark:bg-slate-800/30 border-t border-slate-200 dark:border-slate-700">
+                                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Saran dari Mitra</label>
+                                    <textarea name="mitra_suggestion" rows="2" placeholder="Tuliskan saran atau masukan untuk mahasiswa/prodi..."
+                                              class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs p-3">{{ old('mitra_suggestion', $registration->mitra_suggestion) }}</textarea>
+                                </div>
+                            </div>
+                        @elseif($isP2Mitra && ! empty($savedMitraCriteria))
+                            <div class="rounded-xl border border-slate-200 dark:border-slate-700 p-4 bg-slate-50/50 dark:bg-slate-800/30 space-y-2 text-xs">
+                                <div class="font-bold text-slate-800 dark:text-slate-100">Rincian Penilaian Mitra (Rata-rata: {{ $registration->mitra_score ?? '-' }})</div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                                    @foreach($mitraCriteriaMap as $cKey => $cLabel)
+                                        <div class="flex items-center justify-between px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700">
+                                            <span class="text-slate-600 dark:text-slate-300">{{ $loop->iteration }}. {{ $cLabel }}</span>
+                                            <span class="font-bold text-slate-800 dark:text-slate-100 tabular-nums">{{ $savedMitraCriteria[$cKey] ?? '-' }}</span>
+                                        </div>
+                                    @endforeach
+                                </div>
+                                @if($registration->mitra_suggestion)
+                                    <p class="text-slate-600 dark:text-slate-300 pt-1"><strong>Saran Mitra:</strong> {{ $registration->mitra_suggestion }}</p>
+                                @endif
+                            </div>
+                        @endif
+
+                        {{-- B. PENILAIAN DOSEN PRODI BERDASARKAN MATA KULIAH KONVERSI --}}
+                        @if($canEditP1 || ($canEditP2 && ! $isP2Mitra))
+                            @if($registration->conversions->isNotEmpty())
+                                <div class="rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+                                    <div class="px-4 py-3 bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
+                                        <div>
+                                            <h3 class="text-xs font-bold text-slate-800 dark:text-slate-100">Penilaian Dosen Prodi per Mata Kuliah Konversi</h3>
+                                            <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                                                Nilai Akhir tiap MK otomatis dihitung 50% P1 + 50% {{ $isP2Mitra ? 'Mitra' : 'P2' }}.
+                                                @if($isManager) Kaprodi/Admin dapat menyesuaikan nilai akhir tiap MK secara manual. @endif
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <div class="overflow-x-auto">
+                                        <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-xs">
+                                            <thead class="bg-slate-50/60 dark:bg-slate-800/40 text-slate-500 dark:text-slate-400">
+                                                <tr>
+                                                    <th class="px-4 py-2.5 text-left font-bold">Mata Kuliah Konversi</th>
+                                                    <th class="px-3 py-2.5 text-center font-bold w-16">SKS</th>
+                                                    <th class="px-3 py-2.5 text-center font-bold w-32">Nilai P1 (50%)</th>
+                                                    <th class="px-3 py-2.5 text-center font-bold w-32">{{ $isP2Mitra ? 'Nilai Mitra (50%)' : 'Nilai P2 (50%)' }}</th>
+                                                    <th class="px-4 py-2.5 text-center font-bold w-36">Nilai Akhir MK</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                                                @foreach($registration->conversions as $conv)
+                                                    <tr>
+                                                        <td class="px-4 py-2.5">
+                                                            <span class="font-mono text-[11px] text-slate-500 dark:text-slate-400">{{ $conv->course_code }}</span>
+                                                            <div class="font-semibold text-slate-800 dark:text-slate-100">{{ $conv->course_name }}</div>
+                                                        </td>
+                                                        <td class="px-3 py-2.5 text-center tabular-nums">{{ $conv->sks }}</td>
+                                                        <td class="px-3 py-2.5 text-center">
+                                                            @if($canEditP1)
+                                                                <input type="number" step="0.01" min="0" max="100"
+                                                                       name="conversion_p1[{{ $conv->id }}]"
+                                                                       value="{{ old('conversion_p1.' . $conv->id, $conv->supervisor1_score) }}"
+                                                                       placeholder="0–100"
+                                                                       class="w-24 h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-center font-semibold tabular-nums px-2">
+                                                            @else
+                                                                <span class="font-semibold tabular-nums">{{ $conv->supervisor1_score ?? '-' }}</span>
+                                                            @endif
+                                                        </td>
+                                                        <td class="px-3 py-2.5 text-center">
+                                                            @if(! $isP2Mitra && $canEditP2)
+                                                                <input type="number" step="0.01" min="0" max="100"
+                                                                       name="conversion_p2[{{ $conv->id }}]"
+                                                                       value="{{ old('conversion_p2.' . $conv->id, $conv->supervisor2_score) }}"
+                                                                       placeholder="0–100"
+                                                                       class="w-24 h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-center font-semibold tabular-nums px-2">
+                                                            @elseif($isP2Mitra)
+                                                                <span class="font-semibold text-blue-700 dark:text-blue-300 tabular-nums">{{ $registration->mitra_score ?? '-' }}</span>
+                                                            @else
+                                                                <span class="font-semibold tabular-nums">{{ $conv->supervisor2_score ?? '-' }}</span>
+                                                            @endif
+                                                        </td>
+                                                        <td class="px-4 py-2.5 text-center">
+                                                            @if($isManager)
+                                                                <div class="inline-flex items-center gap-1.5">
+                                                                    <input type="number" step="0.01" min="0" max="100"
+                                                                           name="conversion_final[{{ $conv->id }}]"
+                                                                           value="{{ old('conversion_final.' . $conv->id, $conv->numeric_score) }}"
+                                                                           title="Kosongkan untuk hitung otomatis 50%+50%, atau isi untuk penyesuaian Kaprodi"
+                                                                           class="w-20 h-9 rounded-lg border border-orange-200 dark:border-orange-800/60 bg-orange-50/40 dark:bg-orange-950/20 text-xs text-center font-bold tabular-nums px-2">
+                                                                    <span class="font-bold text-emerald-700 dark:text-emerald-300">{{ $conv->grade_letter ?? '-' }}</span>
+                                                                </div>
+                                                            @else
+                                                                <span class="font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">
+                                                                    {{ $conv->numeric_score !== null ? number_format($conv->numeric_score, 2) : '-' }} ({{ $conv->grade_letter ?? '-' }})
+                                                                </span>
+                                                            @endif
+                                                        </td>
+                                                    </tr>
+                                                @endforeach
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            @else
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    @if($canEditP1)
+                                        <div>
+                                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Nilai Pembimbing 1 (0–100)</label>
+                                            <input type="number" step="0.01" min="0" max="100" name="supervisor_score" value="{{ old('supervisor_score', $registration->supervisor_score) }}"
+                                                   class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3.5">
+                                        </div>
+                                    @endif
+                                    @if(! $isP2Mitra && $canEditP2)
+                                        <div>
+                                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Nilai Pembimbing 2 (0–100)</label>
+                                            <input type="number" step="0.01" min="0" max="100" name="mitra_score" value="{{ old('mitra_score', $registration->mitra_score) }}"
+                                                   class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3.5">
+                                        </div>
+                                    @endif
+                                </div>
+                            @endif
+                        @endif
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Catatan Evaluasi</label>
+                            <textarea name="evaluation_notes" rows="2" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs p-3">{{ old('evaluation_notes', $registration->evaluation_notes) }}</textarea>
+                        </div>
+                        @if($isManager)
+                            <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
+                                <input type="checkbox" name="mark_completed" value="1" @checked($registration->status === \App\Models\MbkmRegistration::STATUS_COMPLETED) class="rounded border-slate-300 text-orange-600 focus:ring-orange-500">
+                                <span>Tandai Kegiatan Selesai</span>
+                            </label>
+                        @endif
+                        <button type="submit" class="w-full h-10 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">
+                            Simpan Penilaian
+                        </button>
+                    </form>
+                @else
+                    <p class="text-xs text-slate-600 dark:text-slate-300">
+                        Nilai Akhir Anda: <strong>{{ $registration->final_score ?? '-' }} ({{ $registration->final_grade ?? '-' }})</strong>
+                        @if($registration->evaluation_notes)
+                            <span class="block mt-1.5 text-slate-500 dark:text-slate-400">Catatan evaluasi: {{ $registration->evaluation_notes }}</span>
+                        @endif
+                    </p>
+                @endif
+            </div>
+        </section>

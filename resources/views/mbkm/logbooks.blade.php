@@ -8,6 +8,11 @@
         {{-- Header Card --}}
         <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div class="space-y-1.5">
+                <x-breadcrumb :items="[
+                    ['label' => 'Portal Modul', 'route' => route('portal.index')],
+                    ['label' => 'MBKM & Praktik Kerja', 'route' => route('mbkm.index')],
+                    ['label' => 'Monitoring Logbook MBKM', 'route' => null],
+                ]" />
                 <div class="flex flex-wrap items-center gap-2">
                     <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-orange-50 text-orange-700 border border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800/60">
                         <span class="w-1.5 h-1.5 rounded-full bg-orange-500"></span>

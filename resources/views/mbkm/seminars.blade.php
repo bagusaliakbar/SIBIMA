@@ -2,6 +2,11 @@
     <x-slot name="header">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
+                <x-breadcrumb :items="[
+                    ['label' => 'Portal Modul', 'route' => route('portal.index')],
+                    ['label' => 'MBKM & Praktik Kerja', 'route' => route('mbkm.index')],
+                    ['label' => 'Seminar MBKM (UTS & UAS)', 'route' => null],
+                ]" />
                 <h1 class="text-xl sm:text-2xl font-bold text-slate-800 dark:text-slate-100">
                     Seminar MBKM (UTS &amp; UAS)
                 </h1>

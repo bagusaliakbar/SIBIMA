@@ -18,7 +18,8 @@
         <div class="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
                 <x-breadcrumb :items="[
-                    ['label' => 'Dashboard MBKM', 'route' => route('mbkm.index')],
+                    ['label' => 'Portal Modul', 'route' => route('portal.index')],
+                    ['label' => 'MBKM & Praktik Kerja', 'route' => route('mbkm.index')],
                     ['label' => $pageTitle, 'route' => null],
                 ]" />
                 <h1 class="text-xl sm:text-2xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">{{ $pageTitle }}</h1>
@@ -452,7 +453,7 @@
                                 <span x-text="editForm.student_name"></span> (<span class="font-mono" x-text="editForm.student_npm"></span>)
                             </p>
                         </div>
-                        <button type="button" @click="editModalOpen = false" class="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer">&times;</button>
+                        <button type="button" @click="editModalOpen = false" aria-label="Tutup dialog" class="w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-center shrink-0 transition-colors cursor-pointer"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg></button>
                     </div>
 
                     <form :action="editAction" method="POST" class="p-6 space-y-4">
@@ -574,7 +575,7 @@
                             <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Import Data MBKM dari Excel / Google Form</h3>
                             <p class="text-xs text-slate-500 dark:text-slate-400">Otomatis melewati data duplikat dan menautkan Pembimbing 1 &amp; Pembimbing 2 jika diisi.</p>
                         </div>
-                        <button type="button" @click="importModalOpen = false" class="p-1.5 text-slate-400 hover:text-slate-700 cursor-pointer">&times;</button>
+                        <button type="button" @click="importModalOpen = false" aria-label="Tutup dialog" class="w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-center shrink-0 transition-colors cursor-pointer"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg></button>
                     </div>
 
                     <form action="{{ route('mbkm.import.store') }}" method="POST" enctype="multipart/form-data" class="p-6 space-y-4">
