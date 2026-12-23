@@ -64,6 +64,7 @@
                         $isModuleHomeActive = match ($activeModule) {
                             'perwalian' => request()->routeIs('perwalian.index'),
                             'mbkm' => request()->routeIs('mbkm.index'),
+                            'capstone' => request()->routeIs('capstone.index') || request()->routeIs('capstone.projects.show'),
                             'executive' => request()->routeIs('executive.index'),
                             'alumni' => request()->routeIs('alumni.dashboard'),
                             'tracer_study' => request()->routeIs($moduleHomeRoute),
@@ -80,7 +81,7 @@
                         <p class="sidebar-section-title text-[11px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-[0.18em]">Menu Utama</p>
                         <div class="sidebar-section-divider hidden w-6 h-0.5 bg-white/10 rounded-full mx-auto my-2" title="Menu Utama"></div>
                     </div>
-                    <nav class="space-y-1 {{ in_array($activeModule, ['perwalian', 'mbkm', 'skripsi', 'alumni', 'tracer_study'], true) && in_array($sidebarUserRole, ['admin', 'kaprodi'], true) ? 'mb-1' : ($hideGeneralUtilityLinks ? 'mb-4' : 'mb-10') }}">
+                    <nav class="space-y-1 {{ in_array($activeModule, ['perwalian', 'mbkm', 'skripsi', 'capstone', 'alumni', 'tracer_study'], true) && in_array($sidebarUserRole, ['admin', 'kaprodi'], true) ? 'mb-1' : ($hideGeneralUtilityLinks ? 'mb-4' : 'mb-10') }}">
                         <a href="{{ route($moduleHomeRoute) }}" 
                            data-tooltip="Dashboard" title="Dashboard"
                            class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ $isModuleHomeActive ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
@@ -632,12 +633,6 @@
                         @endif
                         <nav class="space-y-1.5 {{ $hideGeneralUtilityLinks ? 'mt-4' : '' }}">
                             @if(Auth::user()->role === 'mahasiswa')
-                                <a href="{{ route('capstone.index') }}"
-                                   data-tooltip="Dashboard Capstone" title="Dashboard Capstone"
-                                   class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('capstone.index') || request()->routeIs('capstone.projects.show') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                    <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('capstone.index') || request()->routeIs('capstone.projects.show') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
-                                    <span class="sidebar-text">Dashboard Capstone</span>
-                                </a>
                                 <a href="{{ route('capstone.role-interest.index') }}"
                                    data-tooltip="Minat Peran Mahasiswa" title="Minat Peran Mahasiswa"
                                    class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('capstone.role-interest.*') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
@@ -651,12 +646,6 @@
                                     <span class="sidebar-text">Kelompok Capstone</span>
                                 </a>
                             @else
-                                <a href="{{ route('capstone.index') }}"
-                                   data-tooltip="Dashboard Capstone" title="Dashboard Capstone"
-                                   class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('capstone.index') || request()->routeIs('capstone.projects.show') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                    <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('capstone.index') || request()->routeIs('capstone.projects.show') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
-                                    <span class="sidebar-text">Dashboard Capstone</span>
-                                </a>
                                 <a href="{{ route('capstone.role-interest.index') }}"
                                    data-tooltip="Hasil Minat Peran Mahasiswa" title="Hasil Minat Peran Mahasiswa"
                                    class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('capstone.role-interest.*') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
