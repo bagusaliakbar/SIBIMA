@@ -468,6 +468,7 @@ Route::middleware('auth')->group(function () {
         // Yudisium & Bebas Tanggungan Management (Admin & Kaprodi)
         Route::get('/admin/graduations', [App\Http\Controllers\GraduationController::class, 'adminIndex'])->name('graduations.index');
         Route::post('/admin/graduations/{graduation}/verify', [App\Http\Controllers\GraduationController::class, 'adminVerify'])->name('graduations.verify');
+        Route::delete('/admin/graduations/{graduation}', [App\Http\Controllers\GraduationController::class, 'adminDestroy'])->name('graduations.destroy');
 
         // User Management
         Route::get('/users/export', [App\Http\Controllers\UserController::class, 'export'])->name('users.export');

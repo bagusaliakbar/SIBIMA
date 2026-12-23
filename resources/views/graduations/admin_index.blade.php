@@ -182,6 +182,22 @@
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
                                 <span>Verifikasi</span>
                             </button>
+                            <form method="POST"
+                                  action="{{ route('graduations.destroy', $item) }}"
+                                  data-confirm="Hapus data yudisium milik {{ $student->name ?? 'mahasiswa ini' }}{{ $item->skl_number ? ' (SKL No. ' . $item->skl_number . ')' : '' }}? Tindakan ini tidak dapat dibatalkan."
+                                  data-confirm-title="Hapus Data Yudisium & SKL"
+                                  data-confirm-type="danger"
+                                  data-confirm-button="Ya, Hapus"
+                                  class="inline shrink-0">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit"
+                                        title="Hapus Data Yudisium"
+                                        aria-label="Hapus data yudisium {{ $student->name ?? 'mahasiswa' }}"
+                                        class="h-9 w-9 inline-flex items-center justify-center rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 dark:text-rose-400 border border-rose-200 dark:border-rose-800/60 transition-colors cursor-pointer">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                </button>
+                            </form>
                         </div>
                     </div>
                 @empty
@@ -356,6 +372,23 @@
                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
                                         <span>Verifikasi</span>
                                     </button>
+
+                                    <form method="POST"
+                                          action="{{ route('graduations.destroy', $item) }}"
+                                          data-confirm="Hapus data yudisium milik {{ $student->name ?? 'mahasiswa ini' }}{{ $item->skl_number ? ' (SKL No. ' . $item->skl_number . ')' : '' }}? Tindakan ini tidak dapat dibatalkan."
+                                          data-confirm-title="Hapus Data Yudisium & SKL"
+                                          data-confirm-type="danger"
+                                          data-confirm-button="Ya, Hapus"
+                                          class="inline">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit"
+                                                title="Hapus Data Yudisium"
+                                                aria-label="Hapus data yudisium {{ $student->name ?? 'mahasiswa' }}"
+                                                class="p-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 dark:text-rose-400 border border-rose-200 dark:border-rose-800/60 transition-all shadow-2xs cursor-pointer">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                        </button>
+                                    </form>
                                 </div>
                             </td>
                         </tr>

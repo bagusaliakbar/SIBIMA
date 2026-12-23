@@ -405,6 +405,33 @@ class GraduationController extends Controller
     }
 
     /**
+     * Admin/Kaprodi delete graduation & SKL record.
+     */
+    public function adminDestroy(Graduation $graduation)
+    {
+        $user = Auth::user();
+        if (!in_array($user->role, ['admin', 'kaprodi'], true)) {
+            abort(403);
+        }
+
+        $graduation->loadMissing('student');
+        $studentName = $graduation->student?->name ?? 'Mahasiswa';
+        $sklNumber = $graduation->skl_number;
+
+        ActivityLog::log(
+            'Penghapusan Data Yudisium',
+            "Petugas {$user->name} menghapus data yudisium/bebas tanggungan milik {$studentName}" . ($sklNumber ? " (SKL: {$sklNumber})" : '') . '.',
+            'Yudisium',
+            $graduation
+        );
+
+        $graduation->delete();
+
+        return redirect()->route('graduations.index')
+            ->with('success', "Data yudisium milik {$studentName} berhasil dihapus.");
+    }
+
+    /**
      * Download Surat Keterangan Lulus (SKL) PDF.
      */
     public function downloadSkl(Graduation $graduation)
