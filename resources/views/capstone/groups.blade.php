@@ -32,7 +32,7 @@
         </div>
     </x-slot>
 
-    <div x-data="{ viewMode: 'cards' }" class="w-full pb-12 space-y-6">
+    <div x-data="capstoneGroupsPage()" class="w-full pb-12 space-y-6">
         @if(session('success'))
             <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 flex items-center gap-3">
                 <span class="w-8 h-8 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
@@ -386,6 +386,9 @@
                                     @if($myGroupProject->supervisor)
                                         <span class="text-[11px] text-slate-500 dark:text-slate-400">Pembimbing: <strong class="text-slate-700 dark:text-slate-200">{{ $myGroupProject->supervisor->name }}</strong></span>
                                     @endif
+                                    @if($myGroupProject->reviewer)
+                                        <span class="text-[11px] text-slate-500 dark:text-slate-400">&middot; Divalidasi oleh <strong class="text-slate-700 dark:text-slate-200">{{ $myGroupProject->reviewer->name }}</strong></span>
+                                    @endif
                                 </div>
                                 <h3 class="text-base font-bold text-slate-800 dark:text-slate-100 leading-snug">{{ $myGroupProject->title }}</h3>
                                 @if($myGroupProject->description)
@@ -693,7 +696,7 @@
                             </ul>
                             @php $groupProject = $projectsByGroup->get($groupNumber); @endphp
                             @if($groupProject)
-                                <div class="px-4 py-3 bg-slate-50/70 dark:bg-slate-800/40 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
+                                <div class="px-4 py-3 bg-slate-50/70 dark:bg-slate-800/40 border-t border-slate-100 dark:border-slate-800 space-y-2">
                                     <div class="flex items-center justify-between gap-2">
                                         <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Project Tim</span>
                                         @php $gpBadge = $groupProject->status_badge; @endphp
@@ -704,6 +707,29 @@
                                         <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                                             {{ collect([$groupProject->tech_languages, $groupProject->tech_frameworks, $groupProject->tech_databases])->filter()->implode(' · ') }}
                                         </p>
+                                    @endif
+                                    @if($groupProject->reviewer)
+                                        <p class="text-[10px] text-slate-500 dark:text-slate-400">
+                                            Divalidasi: <strong class="text-slate-700 dark:text-slate-200">{{ $groupProject->reviewer->name }}</strong>
+                                        </p>
+                                    @endif
+                                    @if($canValidateProject)
+                                        <div class="pt-1 flex items-center gap-2">
+                                            <button
+                                                type="button"
+                                                @click="openValidateModal({{ (int) $groupNumber }})"
+                                                class="h-8 px-3 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
+                                            >
+                                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                                <span>Validasi</span>
+                                            </button>
+                                            <a
+                                                href="{{ route('capstone.projects.show', $groupProject) }}"
+                                                class="h-8 px-3 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold inline-flex items-center transition-colors"
+                                            >
+                                                Detail
+                                            </a>
+                                        </div>
                                     @endif
                                 </div>
                             @endif
@@ -768,7 +794,151 @@
             @endif
         </section>
         @endif
+
+        {{-- Modal: Validasi Project & Tech Stack (Dosen Capstone Terplot / Kaprodi / Admin) --}}
+        @if(! $isMahasiswa && $canValidateProject)
+            <div
+                x-show="showValidateModal && activeProject"
+                x-cloak
+                @keydown.escape.window="showValidateModal = false"
+                class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="validate-modal-title"
+            >
+                <div @click.outside="showValidateModal = false" class="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+                    <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+                        <div>
+                            <h3 id="validate-modal-title" class="text-base font-bold text-slate-800 dark:text-slate-100">
+                                Validasi Project &amp; Tech Stack
+                            </h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5" x-text="activeProject ? activeProject.team_name : ''"></p>
+                        </div>
+                        <button
+                            type="button"
+                            @click="showValidateModal = false"
+                            aria-label="Tutup modal"
+                            class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:text-slate-200 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer"
+                        >
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                        </button>
+                    </div>
+
+                    <form method="POST" :action="activeProject ? activeProject.review_url : '#'" class="p-5 space-y-4">
+                        @csrf
+                        <template x-if="activeProject">
+                            <div class="space-y-3">
+                                <div>
+                                    <p class="text-xs font-bold text-slate-800 dark:text-slate-100" x-text="activeProject.title"></p>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5" x-text="activeProject.category || '-'"></p>
+                                </div>
+                                <div class="grid grid-cols-2 gap-2 text-[11px]">
+                                    <div class="p-2.5 rounded-xl bg-blue-50/60 dark:bg-blue-950/30 border border-blue-200/70 dark:border-blue-800/50">
+                                        <p class="text-[10px] font-bold uppercase text-blue-700 dark:text-blue-300">Bahasa</p>
+                                        <p class="font-semibold text-slate-800 dark:text-slate-100 mt-0.5" x-text="activeProject.tech_languages || '-'"></p>
+                                    </div>
+                                    <div class="p-2.5 rounded-xl bg-amber-50/60 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/50">
+                                        <p class="text-[10px] font-bold uppercase text-amber-700 dark:text-amber-300">Framework</p>
+                                        <p class="font-semibold text-slate-800 dark:text-slate-100 mt-0.5" x-text="activeProject.tech_frameworks || '-'"></p>
+                                    </div>
+                                    <div class="p-2.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/50">
+                                        <p class="text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-300">Database</p>
+                                        <p class="font-semibold text-slate-800 dark:text-slate-100 mt-0.5" x-text="activeProject.tech_databases || '-'"></p>
+                                    </div>
+                                    <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                                        <p class="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">Tools</p>
+                                        <p class="font-semibold text-slate-800 dark:text-slate-100 mt-0.5" x-text="activeProject.tech_tools || '-'"></p>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+
+                        <div>
+                            <label for="val_status" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">Keputusan Validasi</label>
+                            <select
+                                id="val_status"
+                                name="status"
+                                x-model="validateStatus"
+                                required
+                                class="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100"
+                            >
+                                <option value="active">Setujui (Aktif Berjalan)</option>
+                                <option value="revision">Perlu Revisi</option>
+                                <option value="pending">Menunggu Verifikasi</option>
+                                <option value="rejected">Ditolak</option>
+                                @if($isManager)
+                                    <option value="completed">Selesai</option>
+                                @endif
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="val_notes" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">Catatan Validasi / Tech Stack</label>
+                            <textarea
+                                id="val_notes"
+                                name="review_notes"
+                                x-model="validateNotes"
+                                rows="3"
+                                placeholder="Tuliskan catatan persetujuan atau revisi tech stack..."
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100"
+                            ></textarea>
+                        </div>
+
+                        <div class="pt-2 flex items-center justify-end gap-2">
+                            <button type="button" @click="showValidateModal = false" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer">
+                                Batal
+                            </button>
+                            <button type="submit" class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">
+                                Simpan Validasi
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        @endif
     </div>
+
+    @php
+        $groupProjectsPayload = $projectsByGroup->map(function ($p) {
+            return [
+                'id' => (int) $p->id,
+                'team_name' => (string) $p->team_name,
+                'title' => (string) $p->title,
+                'category' => (string) ($p->category ?? ''),
+                'tech_languages' => (string) ($p->tech_languages ?? ''),
+                'tech_frameworks' => (string) ($p->tech_frameworks ?? ''),
+                'tech_databases' => (string) ($p->tech_databases ?? ''),
+                'tech_tools' => (string) ($p->tech_tools ?? ''),
+                'status' => (string) $p->status,
+                'review_notes' => (string) ($p->review_notes ?? ''),
+                'review_url' => route('capstone.projects.review', $p),
+            ];
+        });
+    @endphp
+
+    <script>
+        window.__capstoneGroupProjects = @js($groupProjectsPayload);
+
+        function capstoneGroupsPage() {
+            return {
+                viewMode: 'cards',
+                showValidateModal: false,
+                activeProject: null,
+                validateStatus: 'active',
+                validateNotes: '',
+
+                openValidateModal(groupNumber) {
+                    const map = window.__capstoneGroupProjects || {};
+                    const proj = map[groupNumber] || map[String(groupNumber)] || null;
+                    if (!proj) return;
+                    this.activeProject = proj;
+                    this.validateStatus = proj.status === 'pending' ? 'active' : proj.status;
+                    this.validateNotes = proj.review_notes || '';
+                    this.showValidateModal = true;
+                },
+            };
+        }
+    </script>
 
     @if($isMahasiswa && $canEditGroupProject)
         <script>

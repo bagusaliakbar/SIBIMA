@@ -639,4 +639,98 @@ class CapstoneProjectTest extends TestCase
             ])
             ->assertForbidden();
     }
+
+    public function test_plotted_dosen_and_kaprodi_can_validate_project_and_tech_stack(): void
+    {
+        \App\Models\CapstoneStudentPlot::create([
+            'academic_period_id' => $this->period->id,
+            'group_number' => 1,
+            'role_slot' => \App\Models\CapstoneStudentPlot::SLOT_PROJECT_MANAGER,
+            'student_id' => $this->sem6a->id,
+            'assigned_by' => $this->kaprodi->id,
+        ]);
+
+        $this->actingAs($this->sem6a)
+            ->post(route('capstone.groups.project.save'), [
+                'academic_period_id' => $this->period->id,
+                'title' => 'Platform Analitik UMKM',
+                'category' => 'Aplikasi Web',
+                'tech_languages' => 'PHP, TypeScript',
+                'tech_frameworks' => 'Laravel, React',
+                'tech_databases' => 'PostgreSQL',
+            ])
+            ->assertRedirect();
+
+        $project = CapstoneProject::where('group_number', 1)->firstOrFail();
+
+        // Student cannot validate
+        $this->actingAs($this->sem6a)
+            ->post(route('capstone.projects.review', $project), [
+                'status' => CapstoneProject::STATUS_ACTIVE,
+            ])
+            ->assertForbidden();
+
+        // Unplotted dosen is redirected to portal
+        $this->actingAs($this->dosen)
+            ->post(route('capstone.projects.review', $project), [
+                'status' => CapstoneProject::STATUS_ACTIVE,
+            ])
+            ->assertRedirect(route('portal.index'));
+
+        // Plot dosen -> can inspect & validate tech stack without altering supervisor_id
+        \App\Models\CapstoneLecturer::create([
+            'dosen_id' => $this->dosen->id,
+            'assigned_by' => $this->kaprodi->id,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($this->dosen)
+            ->get(route('capstone.projects.show', $project))
+            ->assertOk()
+            ->assertSee('Platform Analitik UMKM')
+            ->assertSee('PostgreSQL');
+
+        $this->actingAs($this->dosen)
+            ->get(route('capstone.groups.index'))
+            ->assertOk()
+            ->assertSee('Validasi');
+
+        $this->actingAs($this->dosen)
+            ->post(route('capstone.projects.review', $project), [
+                'status' => CapstoneProject::STATUS_REVISION,
+                'review_notes' => 'Perjelas penggunaan PostgreSQL untuk skala demo.',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $project->refresh();
+        $this->assertSame(CapstoneProject::STATUS_REVISION, $project->status);
+        $this->assertSame($this->dosen->id, $project->reviewed_by);
+        $this->assertNull($project->supervisor_id);
+
+        // Plotted dosen approves
+        $this->actingAs($this->dosen)
+            ->post(route('capstone.projects.review', $project), [
+                'status' => CapstoneProject::STATUS_ACTIVE,
+                'review_notes' => 'Tech stack disetujui.',
+            ])
+            ->assertRedirect();
+
+        $project->refresh();
+        $this->assertSame(CapstoneProject::STATUS_ACTIVE, $project->status);
+        $this->assertSame($this->dosen->id, $project->reviewed_by);
+
+        // Kaprodi can also validate and assign supervisor
+        $this->actingAs($this->kaprodi)
+            ->post(route('capstone.projects.review', $project), [
+                'status' => CapstoneProject::STATUS_ACTIVE,
+                'supervisor_id' => $this->dosen->id,
+                'review_notes' => 'Disetujui Kaprodi.',
+            ])
+            ->assertRedirect();
+
+        $project->refresh();
+        $this->assertSame($this->kaprodi->id, $project->reviewed_by);
+        $this->assertSame($this->dosen->id, $project->supervisor_id);
+    }
 }

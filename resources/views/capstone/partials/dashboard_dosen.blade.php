@@ -82,6 +82,42 @@
     </a>
 </section>
 
+{{-- Antrean Validasi Project & Tech Stack --}}
+@if($dosenDashboard['pending_projects']->isNotEmpty())
+    <section class="bg-white dark:bg-slate-900 border border-blue-200 dark:border-blue-800/60 rounded-2xl shadow-sm overflow-hidden">
+        <div class="px-5 py-4 bg-blue-50/60 dark:bg-blue-950/30 border-b border-blue-200/70 dark:border-blue-800/50 flex items-center justify-between gap-3">
+            <div>
+                <h2 class="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100">Antrean Validasi Project &amp; Tech Stack</h2>
+                <p class="text-xs text-slate-600 dark:text-slate-300">Tinjau judul dan pilihan environment tech stack yang diajukan oleh Project Manager tiap kelompok.</p>
+            </div>
+            <a href="{{ route('capstone.groups.index') }}" class="text-xs font-semibold text-orange-600 dark:text-orange-400 hover:underline shrink-0">
+                Lihat Kelompok
+            </a>
+        </div>
+        <ul class="divide-y divide-slate-100 dark:divide-slate-800">
+            @foreach($dosenDashboard['pending_projects'] as $pp)
+                <li class="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
+                    <div class="min-w-0">
+                        <p class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
+                            {{ $pp->team_name }} — {{ $pp->title }}
+                        </p>
+                        @if($pp->has_tech_stack)
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                                {{ collect([$pp->tech_languages, $pp->tech_frameworks, $pp->tech_databases])->filter()->implode(' · ') }}
+                            </p>
+                        @endif
+                    </div>
+                    <a href="{{ route('capstone.projects.show', $pp) }}"
+                       class="h-8 px-3 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold inline-flex items-center gap-1 shrink-0 self-start sm:self-center">
+                        <span>Validasi</span>
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+                    </a>
+                </li>
+            @endforeach
+        </ul>
+    </section>
+@endif
+
 {{-- Antrean Review Log Bimbingan --}}
 @if($pendingLogs->isNotEmpty())
     <section class="bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800/60 rounded-2xl shadow-sm overflow-hidden">

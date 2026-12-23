@@ -261,52 +261,70 @@
             </div>
 
             <div class="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
-                <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100 border-b border-slate-100 dark:border-slate-800 pb-3">Verifikasi &amp; Pembimbing</h3>
+                <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100 border-b border-slate-100 dark:border-slate-800 pb-3">
+                    {{ $isManager ? 'Verifikasi & Pembimbing' : 'Validasi Project & Tech Stack' }}
+                </h3>
 
-                @if($isManager)
+                @if($canValidateProject)
+                    @php
+                        $reviewStatuses = $isManager
+                            ? \App\Models\CapstoneProject::STATUSES
+                            : collect(\App\Models\CapstoneProject::STATUSES)->except([\App\Models\CapstoneProject::STATUS_COMPLETED])->all();
+                    @endphp
                     <form method="POST" action="{{ route('capstone.projects.review', $project) }}" class="space-y-3.5">
                         @csrf
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Status Proyek</label>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Status Proyek / Tech Stack</label>
                             <select name="status" class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
-                                @foreach(\App\Models\CapstoneProject::STATUSES as $k => $lbl)
+                                @foreach($reviewStatuses as $k => $lbl)
                                     <option value="{{ $k }}" @selected($project->status === $k)>{{ $lbl }}</option>
                                 @endforeach
                             </select>
                         </div>
+                        @if($isManager)
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Dosen Pembimbing</label>
+                                <select name="supervisor_id" class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
+                                    <option value="">-- Pilih Dosen Pembimbing --</option>
+                                    @foreach($supervisors as $sup)
+                                        <option value="{{ $sup->id }}" @selected((int) $project->supervisor_id === (int) $sup->id)>{{ $sup->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer">
+                                <input type="checkbox" name="is_legacy" value="1" @checked($project->is_legacy) class="rounded border-slate-300 text-teal-600 focus:ring-teal-500">
+                                <span>Tandai sebagai Data Lama (Semester &gt; 6)</span>
+                            </label>
+                        @endif
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Dosen Pembimbing</label>
-                            <select name="supervisor_id" class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
-                                <option value="">-- Pilih Dosen Pembimbing --</option>
-                                @foreach($supervisors as $sup)
-                                    <option value="{{ $sup->id }}" @selected((int) $project->supervisor_id === (int) $sup->id)>{{ $sup->name }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer">
-                            <input type="checkbox" name="is_legacy" value="1" @checked($project->is_legacy) class="rounded border-slate-300 text-teal-600 focus:ring-teal-500">
-                            <span>Tandai sebagai Data Lama (Semester &gt; 6)</span>
-                        </label>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Catatan Verifikasi</label>
-                            <textarea name="review_notes" rows="3" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 p-3">{{ old('review_notes', $project->review_notes) }}</textarea>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Catatan Validasi / Tech Stack</label>
+                            <textarea name="review_notes" rows="3" placeholder="Berikan masukan kesesuaian judul atau environment tech stack..." class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 p-3">{{ old('review_notes', $project->review_notes) }}</textarea>
                         </div>
                         <button type="submit" class="w-full h-10 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">
-                            Simpan Verifikasi &amp; Pembimbing
+                            {{ $isManager ? 'Simpan Verifikasi & Pembimbing' : 'Simpan Validasi Project & Tech' }}
                         </button>
                     </form>
+
+                    @if($project->reviewer)
+                        <div class="pt-3 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
+                            Terakhir divalidasi oleh <strong class="text-slate-700 dark:text-slate-200">{{ $project->reviewer->name }}</strong>
+                            @if($project->reviewed_at)
+                                pada {{ $project->reviewed_at->translatedFormat('d M Y, H:i') }} WIB
+                            @endif
+                        </div>
+                    @endif
                 @else
                     <div class="space-y-3 text-xs">
                         <div class="p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-700/70">
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Diverifikasi oleh</p>
-                            <p class="font-bold text-slate-800 dark:text-slate-100 mt-0.5">{{ $project->reviewer?->name ?? 'Menunggu verifikasi Kaprodi' }}</p>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Divalidasi oleh</p>
+                            <p class="font-bold text-slate-800 dark:text-slate-100 mt-0.5">{{ $project->reviewer?->name ?? 'Menunggu validasi Dosen Capstone / Kaprodi' }}</p>
                             @if($project->reviewed_at)
                                 <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{{ $project->reviewed_at->translatedFormat('d M Y, H:i') }} WIB</p>
                             @endif
                         </div>
                         @if($project->review_notes)
                             <div class="p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border-l-4 border-orange-500">
-                                <p class="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Catatan Kaprodi</p>
+                                <p class="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Catatan Validasi</p>
                                 <p class="text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-line">{{ $project->review_notes }}</p>
                             </div>
                         @endif

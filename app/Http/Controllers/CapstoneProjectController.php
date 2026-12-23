@@ -88,6 +88,9 @@ class CapstoneProjectController extends Controller
         if ($this->isManager($user)) {
             return;
         }
+        if ($user->role === 'dosen' && $user->isCapstoneEligible()) {
+            return;
+        }
         if ((int) $project->supervisor_id === (int) $user->id) {
             return;
         }
@@ -225,10 +228,18 @@ class CapstoneProjectController extends Controller
                     ->limit(5)
                     ->get();
 
+            $pendingProjects = $scopePeriod(CapstoneProject::query())
+                ->with(['members.student:id,name,identifier', 'reviewer:id,name'])
+                ->where('status', CapstoneProject::STATUS_PENDING)
+                ->orderByDesc('id')
+                ->limit(8)
+                ->get();
+
             $dosenDashboard = [
                 'plotted_groups' => $periodPlots->pluck('group_number')->unique()->count(),
                 'interest_count' => $scopePeriod(CapstoneRoleInterest::query())->count(),
                 'pending_logs' => $pendingLogs,
+                'pending_projects' => $pendingProjects,
             ];
         } else {
             $studentInterest = $scopePeriod(CapstoneRoleInterest::query())
@@ -540,6 +551,7 @@ class CapstoneProjectController extends Controller
         ]);
 
         $isManager = $this->isManager($user);
+        $canValidateProject = $isManager || ($user->role === 'dosen' && $user->isCapstoneEligible());
         $canReview = $isManager || (int) $project->supervisor_id === (int) $user->id;
         $isMember = $this->isMember($user, $project);
         $isLeader = $this->isLeader($user, $project);
@@ -572,6 +584,7 @@ class CapstoneProjectController extends Controller
             'user',
             'project',
             'isManager',
+            'canValidateProject',
             'canReview',
             'isMember',
             'isLeader',
@@ -630,28 +643,53 @@ class CapstoneProjectController extends Controller
 
     public function review(Request $request, CapstoneProject $project)
     {
-        $user = $this->ensureManager();
+        $user = $this->ensureModuleAccess();
+        $isManager = $this->isManager($user);
+        $isPlottedDosen = $user->role === 'dosen' && $user->isCapstoneEligible();
 
-        $validated = $request->validate([
-            'status' => ['required', Rule::in(array_keys(CapstoneProject::STATUSES))],
-            'supervisor_id' => ['nullable', 'exists:users,id'],
+        if (! $isManager && ! $isPlottedDosen) {
+            abort(403, 'Hanya Dosen Capstone terplot atau Kaprodi/Admin yang dapat memvalidasi project dan tech stack.');
+        }
+
+        $allowedStatuses = $isManager
+            ? array_keys(CapstoneProject::STATUSES)
+            : [
+                CapstoneProject::STATUS_PENDING,
+                CapstoneProject::STATUS_REVISION,
+                CapstoneProject::STATUS_ACTIVE,
+                CapstoneProject::STATUS_REJECTED,
+            ];
+
+        $rules = [
+            'status' => ['required', Rule::in($allowedStatuses)],
             'review_notes' => ['nullable', 'string', 'max:2000'],
-            'is_legacy' => ['nullable', 'boolean'],
-        ]);
+        ];
 
-        $project->update([
+        if ($isManager) {
+            $rules['supervisor_id'] = ['nullable', 'exists:users,id'];
+            $rules['is_legacy'] = ['nullable', 'boolean'];
+        }
+
+        $validated = $request->validate($rules);
+
+        $data = [
             'status' => $validated['status'],
-            'supervisor_id' => $validated['supervisor_id'] ?? null,
             'review_notes' => $validated['review_notes'] ?? null,
-            'is_legacy' => $request->has('is_legacy') ? $request->boolean('is_legacy') : $project->is_legacy,
             'reviewed_by' => $user->id,
             'reviewed_at' => now(),
-            'completed_at' => $validated['status'] === CapstoneProject::STATUS_COMPLETED
-                ? ($project->completed_at ?? now())
-                : null,
-        ]);
+        ];
 
-        return back()->with('success', 'Verifikasi dan penetapan pembimbing Capstone berhasil disimpan.');
+        if ($isManager) {
+            $data['supervisor_id'] = $validated['supervisor_id'] ?? null;
+            $data['is_legacy'] = $request->has('is_legacy') ? $request->boolean('is_legacy') : $project->is_legacy;
+            $data['completed_at'] = $validated['status'] === CapstoneProject::STATUS_COMPLETED
+                ? ($project->completed_at ?? now())
+                : null;
+        }
+
+        $project->update($data);
+
+        return back()->with('success', "Validasi project & tech stack {$project->team_name} berhasil disimpan.");
     }
 
     public function storeMember(Request $request, CapstoneProject $project)
@@ -1694,7 +1732,7 @@ class CapstoneProjectController extends Controller
         }
 
         $projectsByGroup = CapstoneProject::query()
-            ->with(['supervisor:id,name'])
+            ->with(['supervisor:id,name', 'reviewer:id,name'])
             ->when(
                 $selectedPeriodId !== null,
                 fn ($q) => $q->where('academic_period_id', $selectedPeriodId),
@@ -1703,6 +1741,8 @@ class CapstoneProjectController extends Controller
             ->whereNotNull('group_number')
             ->get()
             ->keyBy('group_number');
+
+        $canValidateProject = $isManager || ($user->role === 'dosen' && $user->isCapstoneEligible());
 
         $myGroupProject = null;
         $pmPlot = null;
@@ -1720,7 +1760,7 @@ class CapstoneProjectController extends Controller
 
             if (! $myGroupProject) {
                 $myGroupProject = CapstoneProject::query()
-                    ->with(['supervisor:id,name'])
+                    ->with(['supervisor:id,name', 'reviewer:id,name'])
                     ->when(
                         $selectedPeriodId !== null,
                         fn ($q) => $q->where('academic_period_id', $selectedPeriodId),
@@ -1763,6 +1803,7 @@ class CapstoneProjectController extends Controller
             'search',
             'stats',
             'projectsByGroup',
+            'canValidateProject',
             'myGroupProject',
             'pmPlot',
             'canManageGroupProject',
