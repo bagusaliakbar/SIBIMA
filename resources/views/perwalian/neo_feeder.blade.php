@@ -3,6 +3,7 @@
         <div class="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
                 <x-breadcrumb :items="[
+                    ['label' => 'Portal Modul', 'route' => route('portal.index')],
                     ['label' => 'Perwalian Akademik', 'route' => route('perwalian.index')],
                     ['label' => 'Integrasi Neo Feeder', 'route' => null],
                 ]" />

@@ -71,9 +71,15 @@
                             </span>
                         @endforeach
 
-                        <a href="{{ route('chat.show', $st) }}" class="ml-1 inline-flex items-center px-2.5 py-1 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold transition-colors">
-                            Hubungi
+                        <a href="{{ route('perwalian.students.index', ['search' => $st->identifier ?: $st->name]) }}" class="ml-1 inline-flex items-center px-2.5 py-1 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold transition-colors">
+                            Tinjau &rarr;
                         </a>
+                        @php $waPhone = $st->phone ? \App\Helpers\PhoneHelper::formatForWhatsApp($st->phone) : null; @endphp
+                        @if($waPhone)
+                            <a href="https://wa.me/{{ $waPhone }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 dark:text-emerald-300 dark:border-emerald-800/60 text-[11px] font-semibold transition-colors">
+                                WhatsApp
+                            </a>
+                        @endif
                     </div>
                 </li>
             @endforeach

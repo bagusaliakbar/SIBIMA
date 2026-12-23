@@ -331,7 +331,10 @@
                                                 <form
                                                     action="{{ route('perwalian.sessions.destroy', $session) }}"
                                                     method="POST"
-                                                    onsubmit="return confirm('Yakin ingin menghapus riwayat perwalian ini?');"
+                                                    data-confirm="Yakin ingin menghapus riwayat perwalian ini secara permanen?"
+                                                    data-confirm-title="Hapus Riwayat Perwalian"
+                                                    data-confirm-type="danger"
+                                                    data-confirm-button="Ya, Hapus"
                                                     class="inline"
                                                 >
                                                     @csrf
