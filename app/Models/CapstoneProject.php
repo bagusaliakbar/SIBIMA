@@ -38,11 +38,23 @@ class CapstoneProject extends Model
         'Lainnya',
     ];
 
+    public const TECH_PRESETS = [
+        'languages' => ['PHP', 'JavaScript', 'TypeScript', 'Python', 'Dart', 'Java', 'Kotlin', 'Go'],
+        'frameworks' => ['Laravel', 'React', 'Vue.js', 'Next.js', 'Flutter', 'Node.js / Express', 'FastAPI', 'Tailwind CSS'],
+        'databases' => ['MySQL', 'PostgreSQL', 'SQLite', 'Firebase', 'MongoDB', 'Supabase', 'Redis'],
+        'tools' => ['GitHub', 'Figma', 'Docker', 'Postman', 'Vercel', 'cPanel / VPS', 'Railway'],
+    ];
+
     protected $fillable = [
         'academic_period_id',
+        'group_number',
         'team_name',
         'title',
         'category',
+        'tech_languages',
+        'tech_frameworks',
+        'tech_databases',
+        'tech_tools',
         'description',
         'partner_name',
         'supervisor_id',
@@ -64,12 +76,21 @@ class CapstoneProject extends Model
     ];
 
     protected $casts = [
+        'group_number' => 'integer',
         'is_legacy' => 'boolean',
         'presentation_date' => 'date',
         'reviewed_at' => 'datetime',
         'completed_at' => 'datetime',
         'final_score' => 'float',
     ];
+
+    public function getHasTechStackAttribute(): bool
+    {
+        return filled($this->tech_languages)
+            || filled($this->tech_frameworks)
+            || filled($this->tech_databases)
+            || filled($this->tech_tools);
+    }
 
     public static function scoreToGrade(?float $score): ?string
     {

@@ -549,4 +549,94 @@ class CapstoneProjectTest extends TestCase
             ->assertSee('Proyek Capstone Anda')
             ->assertSee('Kelompok Capstone Anda');
     }
+
+    public function test_project_manager_can_submit_group_project_and_tech_stack_while_other_members_cannot(): void
+    {
+        // Plot sem6a as PM and sem6b as Analyst in Kelompok 1
+        \App\Models\CapstoneStudentPlot::create([
+            'academic_period_id' => $this->period->id,
+            'group_number' => 1,
+            'role_slot' => \App\Models\CapstoneStudentPlot::SLOT_PROJECT_MANAGER,
+            'student_id' => $this->sem6a->id,
+            'assigned_by' => $this->kaprodi->id,
+        ]);
+
+        \App\Models\CapstoneStudentPlot::create([
+            'academic_period_id' => $this->period->id,
+            'group_number' => 1,
+            'role_slot' => \App\Models\CapstoneStudentPlot::SLOT_ANALYST,
+            'student_id' => $this->sem6b->id,
+            'assigned_by' => $this->kaprodi->id,
+        ]);
+
+        // Non-PM sees waiting notice and gets 403 on submit
+        $this->actingAs($this->sem6b)
+            ->get(route('capstone.groups.index'))
+            ->assertOk()
+            ->assertSee('Menunggu Input dari Project Manager')
+            ->assertSee($this->sem6a->name);
+
+        $this->actingAs($this->sem6b)
+            ->post(route('capstone.groups.project.save'), [
+                'academic_period_id' => $this->period->id,
+                'title' => 'Project Ilegal Non-PM',
+                'category' => 'Aplikasi Web',
+                'tech_languages' => 'PHP',
+                'tech_frameworks' => 'Laravel',
+                'tech_databases' => 'MySQL',
+            ])
+            ->assertForbidden();
+
+        // PM submits project and environment tech stack
+        $this->actingAs($this->sem6a)
+            ->post(route('capstone.groups.project.save'), [
+                'academic_period_id' => $this->period->id,
+                'title' => 'Sistem Smart Inventory Kampus',
+                'category' => 'Aplikasi Web',
+                'description' => 'Mengelola peminjaman dan stok alat laboratorium.',
+                'tech_languages' => 'PHP, JavaScript',
+                'tech_frameworks' => 'Laravel, Tailwind CSS',
+                'tech_databases' => 'MySQL',
+                'tech_tools' => 'GitHub, Figma',
+                'repo_url' => 'https://github.com/example/smart-inventory',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $project = CapstoneProject::where('group_number', 1)->firstOrFail();
+        $this->assertSame('Kelompok 1', $project->team_name);
+        $this->assertSame('Sistem Smart Inventory Kampus', $project->title);
+        $this->assertSame('Laravel, Tailwind CSS', $project->tech_frameworks);
+        $this->assertDatabaseHas('capstone_members', [
+            'capstone_project_id' => $project->id,
+            'student_id' => $this->sem6a->id,
+            'member_role' => 'leader',
+        ]);
+        $this->assertDatabaseHas('capstone_members', [
+            'capstone_project_id' => $project->id,
+            'student_id' => $this->sem6b->id,
+            'member_role' => 'member',
+        ]);
+
+        // Non-PM now sees submitted project read-only
+        $this->actingAs($this->sem6b)
+            ->get(route('capstone.groups.index'))
+            ->assertOk()
+            ->assertSee('Sistem Smart Inventory Kampus')
+            ->assertSee('Laravel, Tailwind CSS');
+
+        // After approval (status = active), PM can no longer edit
+        $project->update(['status' => CapstoneProject::STATUS_ACTIVE]);
+
+        $this->actingAs($this->sem6a)
+            ->post(route('capstone.groups.project.save'), [
+                'academic_period_id' => $this->period->id,
+                'title' => 'Ubah Setelah Disetujui',
+                'category' => 'Aplikasi Web',
+                'tech_languages' => 'PHP',
+                'tech_frameworks' => 'Laravel',
+                'tech_databases' => 'MySQL',
+            ])
+            ->assertForbidden();
+    }
 }

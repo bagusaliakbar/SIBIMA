@@ -168,6 +168,30 @@
                     </p>
                 </div>
 
+                @if($project->has_tech_stack)
+                    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+                        <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100 border-b border-slate-100 dark:border-slate-800 pb-3">Environment &amp; Tech Stack</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div class="p-3.5 rounded-xl bg-blue-50/60 dark:bg-blue-950/30 border border-blue-200/70 dark:border-blue-800/50">
+                                <p class="text-[10px] font-bold uppercase tracking-wider text-blue-700 dark:text-blue-300">Bahasa Pemrograman</p>
+                                <p class="text-xs font-semibold text-slate-800 dark:text-slate-100 mt-1">{{ $project->tech_languages ?: '-' }}</p>
+                            </div>
+                            <div class="p-3.5 rounded-xl bg-amber-50/60 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/50">
+                                <p class="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">Framework / Library</p>
+                                <p class="text-xs font-semibold text-slate-800 dark:text-slate-100 mt-1">{{ $project->tech_frameworks ?: '-' }}</p>
+                            </div>
+                            <div class="p-3.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/50">
+                                <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">Database</p>
+                                <p class="text-xs font-semibold text-slate-800 dark:text-slate-100 mt-1">{{ $project->tech_databases ?: '-' }}</p>
+                            </div>
+                            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Tools &amp; Deployment</p>
+                                <p class="text-xs font-semibold text-slate-800 dark:text-slate-100 mt-1">{{ $project->tech_tools ?: '-' }}</p>
+                            </div>
+                        </div>
+                    </div>
+                @endif
+
                 <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
                     <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
                         <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100">Anggota Tim ({{ $project->members->count() }})</h3>

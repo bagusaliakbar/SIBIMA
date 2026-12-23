@@ -153,6 +153,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/capstone/minat-peran/export', [App\Http\Controllers\CapstoneProjectController::class, 'exportRoleInterests'])->name('capstone.role-interest.export');
     Route::delete('/capstone/minat-peran/{interest}', [App\Http\Controllers\CapstoneProjectController::class, 'destroyRoleInterest'])->name('capstone.role-interest.destroy');
     Route::get('/capstone/kelompok', [App\Http\Controllers\CapstoneProjectController::class, 'groupsIndex'])->name('capstone.groups.index');
+    Route::post('/capstone/kelompok/project', [App\Http\Controllers\CapstoneProjectController::class, 'saveGroupProject'])->name('capstone.groups.project.save');
     Route::get('/capstone/plot-dosen', [App\Http\Controllers\CapstoneProjectController::class, 'lecturersIndex'])->name('capstone.lecturers.index');
     Route::post('/capstone/plot-dosen', [App\Http\Controllers\CapstoneProjectController::class, 'storeLecturer'])->name('capstone.lecturers.store');
     Route::delete('/capstone/plot-dosen/{lecturer}', [App\Http\Controllers\CapstoneProjectController::class, 'destroyLecturer'])->name('capstone.lecturers.destroy');

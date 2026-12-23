@@ -1693,6 +1693,52 @@ class CapstoneProjectController extends Controller
             }
         }
 
+        $projectsByGroup = CapstoneProject::query()
+            ->with(['supervisor:id,name'])
+            ->when(
+                $selectedPeriodId !== null,
+                fn ($q) => $q->where('academic_period_id', $selectedPeriodId),
+                fn ($q) => $q->whereNull('academic_period_id')
+            )
+            ->whereNotNull('group_number')
+            ->get()
+            ->keyBy('group_number');
+
+        $myGroupProject = null;
+        $pmPlot = null;
+        $canManageGroupProject = false;
+        $canEditGroupProject = false;
+
+        if ($isMahasiswa) {
+            if ($myPlot) {
+                $myGroupProject = $projectsByGroup->get($myPlot->group_number);
+                $pmPlot = $myGroupPlots->firstWhere('role_slot', CapstoneStudentPlot::SLOT_PROJECT_MANAGER);
+                $hasPmInGroup = $pmPlot !== null;
+                $isGroupPm = $myPlot->role_slot === CapstoneStudentPlot::SLOT_PROJECT_MANAGER;
+                $canManageGroupProject = $isGroupPm || ! $hasPmInGroup;
+            }
+
+            if (! $myGroupProject) {
+                $myGroupProject = CapstoneProject::query()
+                    ->with(['supervisor:id,name'])
+                    ->when(
+                        $selectedPeriodId !== null,
+                        fn ($q) => $q->where('academic_period_id', $selectedPeriodId),
+                        fn ($q) => $q->whereNull('academic_period_id')
+                    )
+                    ->whereHas('members', fn ($q) => $q->where('student_id', $user->id))
+                    ->latest('id')
+                    ->first();
+            }
+
+            $isProjectEditable = ! $myGroupProject
+                || in_array($myGroupProject->status, [CapstoneProject::STATUS_PENDING, CapstoneProject::STATUS_REVISION], true);
+            $canEditGroupProject = $canManageGroupProject && $isProjectEditable;
+        }
+
+        $techPresets = CapstoneProject::TECH_PRESETS;
+        $categories = CapstoneProject::CATEGORIES;
+
         $stats = [
             'total_groups' => $allPlots->pluck('group_number')->unique()->count(),
             'total_students' => $allPlots->count(),
@@ -1715,7 +1761,148 @@ class CapstoneProjectController extends Controller
             'myGroupPlots',
             'hasFilledInterest',
             'search',
-            'stats'
+            'stats',
+            'projectsByGroup',
+            'myGroupProject',
+            'pmPlot',
+            'canManageGroupProject',
+            'canEditGroupProject',
+            'techPresets',
+            'categories'
         ));
+    }
+
+    public function saveGroupProject(Request $request)
+    {
+        $user = $this->ensureModuleAccess();
+        if ($user->role !== 'mahasiswa') {
+            abort(403, 'Hanya mahasiswa anggota kelompok yang dapat mengajukan project tim.');
+        }
+
+        $periodParam = $request->input('academic_period_id');
+        $periodId = ($periodParam !== null && $periodParam !== '')
+            ? (int) $periodParam
+            : AcademicPeriod::active()?->id;
+
+        $scopePeriod = fn ($query) => $query->when(
+            $periodId !== null,
+            fn ($q) => $q->where('academic_period_id', $periodId),
+            fn ($q) => $q->whereNull('academic_period_id')
+        );
+
+        $myPlot = $scopePeriod(CapstoneStudentPlot::query())
+            ->where('student_id', $user->id)
+            ->first();
+
+        if (! $myPlot) {
+            abort(403, 'Anda belum diplot ke kelompok Capstone pada periode ini.');
+        }
+
+        $groupPlots = $scopePeriod(CapstoneStudentPlot::query())
+            ->where('group_number', $myPlot->group_number)
+            ->get();
+
+        $hasPmInGroup = $groupPlots->contains('role_slot', CapstoneStudentPlot::SLOT_PROJECT_MANAGER);
+        if ($hasPmInGroup && $myPlot->role_slot !== CapstoneStudentPlot::SLOT_PROJECT_MANAGER) {
+            abort(403, 'Hanya Project Manager kelompok yang dapat mengisi atau mengubah data project tim.');
+        }
+
+        $project = $scopePeriod(CapstoneProject::query())
+            ->where('group_number', $myPlot->group_number)
+            ->first();
+
+        if (! $project) {
+            $project = $scopePeriod(CapstoneProject::query())
+                ->whereHas('members', fn ($q) => $q->where('student_id', $user->id))
+                ->latest('id')
+                ->first();
+        }
+
+        if ($project && ! in_array($project->status, [CapstoneProject::STATUS_PENDING, CapstoneProject::STATUS_REVISION], true)) {
+            abort(403, 'Data project sudah disetujui dan terkunci.');
+        }
+
+        $validated = $request->validate([
+            'academic_period_id' => ['nullable', 'exists:academic_periods,id'],
+            'title' => ['required', 'string', 'max:255'],
+            'category' => ['required', 'string', Rule::in(CapstoneProject::CATEGORIES)],
+            'description' => ['nullable', 'string', 'max:5000'],
+            'tech_languages' => ['required', 'string', 'max:255'],
+            'tech_frameworks' => ['required', 'string', 'max:255'],
+            'tech_databases' => ['required', 'string', 'max:255'],
+            'tech_tools' => ['nullable', 'string', 'max:255'],
+            'repo_url' => ['nullable', 'url', 'max:255'],
+            'prototype_url' => ['nullable', 'url', 'max:255'],
+        ], [
+            'title.required' => 'Nama / judul project wajib diisi.',
+            'category.required' => 'Kategori / platform project wajib dipilih.',
+            'tech_languages.required' => 'Bahasa pemrograman wajib diisi.',
+            'tech_frameworks.required' => 'Framework / library wajib diisi.',
+            'tech_databases.required' => 'Database wajib diisi.',
+            'repo_url.url' => 'Format link repository tidak valid (awali dengan https://).',
+            'prototype_url.url' => 'Format link prototype / Figma tidak valid (awali dengan https://).',
+        ]);
+
+        $wasCreated = false;
+
+        DB::transaction(function () use ($project, $validated, $periodId, $myPlot, $groupPlots, $hasPmInGroup, $user, &$wasCreated) {
+            $payload = [
+                'academic_period_id' => $periodId,
+                'group_number' => $myPlot->group_number,
+                'team_name' => "Kelompok {$myPlot->group_number}",
+                'title' => trim($validated['title']),
+                'category' => $validated['category'],
+                'description' => isset($validated['description']) && trim($validated['description']) !== '' ? trim($validated['description']) : null,
+                'tech_languages' => trim($validated['tech_languages']),
+                'tech_frameworks' => trim($validated['tech_frameworks']),
+                'tech_databases' => trim($validated['tech_databases']),
+                'tech_tools' => isset($validated['tech_tools']) && trim($validated['tech_tools']) !== '' ? trim($validated['tech_tools']) : null,
+                'repo_url' => isset($validated['repo_url']) && trim($validated['repo_url']) !== '' ? trim($validated['repo_url']) : null,
+                'prototype_url' => isset($validated['prototype_url']) && trim($validated['prototype_url']) !== '' ? trim($validated['prototype_url']) : null,
+                'is_legacy' => false,
+            ];
+
+            if ($project) {
+                if ($project->status === CapstoneProject::STATUS_REVISION) {
+                    $payload['status'] = CapstoneProject::STATUS_PENDING;
+                }
+                $project->update($payload);
+            } else {
+                $payload['status'] = CapstoneProject::STATUS_PENDING;
+                $payload['created_by'] = $user->id;
+                $project = CapstoneProject::create($payload);
+                $wasCreated = true;
+            }
+
+            // Sync capstone_members from plotted group members (PM = leader, else current submitter = leader)
+            $memberIds = $groupPlots->pluck('student_id')->all();
+            CapstoneMember::where('capstone_project_id', $project->id)
+                ->whereNotIn('student_id', $memberIds)
+                ->delete();
+
+            foreach ($groupPlots as $gp) {
+                $isLeader = $hasPmInGroup
+                    ? ($gp->role_slot === CapstoneStudentPlot::SLOT_PROJECT_MANAGER)
+                    : ((int) $gp->student_id === (int) $user->id);
+
+                CapstoneMember::updateOrCreate(
+                    [
+                        'capstone_project_id' => $project->id,
+                        'student_id' => $gp->student_id,
+                    ],
+                    [
+                        'member_role' => $isLeader ? CapstoneMember::ROLE_LEADER : CapstoneMember::ROLE_MEMBER,
+                    ]
+                );
+            }
+        });
+
+        $msg = $wasCreated
+            ? "Data project dan environment tech stack Kelompok {$myPlot->group_number} berhasil disimpan dan menunggu verifikasi."
+            : "Perubahan project dan environment tech stack Kelompok {$myPlot->group_number} berhasil diperbarui.";
+
+        return redirect()
+            ->route('capstone.groups.index', array_filter(['period_id' => $periodId], fn ($v) => $v !== null))
+            ->with('success', $msg);
     }
 }

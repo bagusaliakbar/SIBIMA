@@ -51,8 +51,8 @@
             'status' => $project
                 ? (in_array($project->status, [\App\Models\CapstoneProject::STATUS_ACTIVE, \App\Models\CapstoneProject::STATUS_COMPLETED], true) ? 'selesai' : 'proses')
                 : 'belum',
-            'url' => $project ? route('capstone.projects.show', $project) : ($canStudentCreate ? route('capstone.create') : route('capstone.groups.index')),
-            'cta' => $project ? 'Detail Proyek' : ($canStudentCreate ? 'Ajukan Tim' : 'Belum Aktif'),
+            'url' => $project ? route('capstone.projects.show', $project) : ($plot ? route('capstone.groups.index') : ($canStudentCreate ? route('capstone.create') : route('capstone.groups.index'))),
+            'cta' => $project ? 'Detail Proyek' : ($plot ? 'Input Project & Tech' : ($canStudentCreate ? 'Ajukan Tim' : 'Belum Aktif')),
         ],
         [
             'num' => '4',

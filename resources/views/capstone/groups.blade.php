@@ -33,6 +33,26 @@
     </x-slot>
 
     <div x-data="{ viewMode: 'cards' }" class="w-full pb-12 space-y-6">
+        @if(session('success'))
+            <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 flex items-center gap-3">
+                <span class="w-8 h-8 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" /></svg>
+                </span>
+                <p class="text-xs sm:text-sm font-semibold text-emerald-800 dark:text-emerald-200">{{ session('success') }}</p>
+            </div>
+        @endif
+
+        @if($errors->any())
+            <div class="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 space-y-1">
+                <p class="text-xs font-bold text-rose-800 dark:text-rose-200">Mohon periksa kembali isian:</p>
+                <ul class="list-disc list-inside text-xs text-rose-700 dark:text-rose-300 space-y-0.5">
+                    @foreach($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         {{-- Highlight Card for Mahasiswa (Hanya menampilkan kelompok sendiri) --}}
         @if($isMahasiswa)
             @if($periods->isNotEmpty())
@@ -117,6 +137,316 @@
                             </div>
                         @endforeach
                     </div>
+                </section>
+
+                {{-- Project & Environment Tech Stack Card (Opsi A: Khusus Project Manager) --}}
+                <section
+                    x-data="capstoneTechForm()"
+                    class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden"
+                >
+                    <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">Project &amp; Environment Tech Stack Tim</h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                                @if($canEditGroupProject)
+                                    Sebagai <strong>{{ $pmPlot ? 'Project Manager' : 'anggota kelompok' }}</strong>, lengkapi judul project dan tech stack yang akan digunakan tim Anda.
+                                @elseif($myGroupProject && ! in_array($myGroupProject->status, [\App\Models\CapstoneProject::STATUS_PENDING, \App\Models\CapstoneProject::STATUS_REVISION], true))
+                                    Data project telah disetujui dan terkunci untuk menjaga konsistensi bimbingan.
+                                @else
+                                    Pengisian dan perubahan data project dilakukan oleh Project Manager kelompok.
+                                @endif
+                            </p>
+                        </div>
+
+                        @if($myGroupProject)
+                            @php $projBadge = $myGroupProject->status_badge; @endphp
+                            <x-status-badge :type="$projBadge['type']" :label="$projBadge['label']" />
+                        @endif
+                    </div>
+
+                    @if($myGroupProject && $myGroupProject->status === \App\Models\CapstoneProject::STATUS_REVISION && $myGroupProject->review_notes)
+                        <div class="mx-5 mt-5 p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-900 dark:text-amber-200 space-y-1">
+                            <p class="font-bold">Catatan Revisi dari Kaprodi / Dosen:</p>
+                            <p class="leading-relaxed">{{ $myGroupProject->review_notes }}</p>
+                        </div>
+                    @endif
+
+                    @if($canEditGroupProject)
+                        <form method="POST" action="{{ route('capstone.groups.project.save') }}" class="p-5 sm:p-6 space-y-5">
+                            @csrf
+                            <input type="hidden" name="academic_period_id" value="{{ $selectedPeriodId }}" />
+
+                            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                                <div class="lg:col-span-8">
+                                    <label for="project_title" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+                                        Nama / Judul Project <span class="text-rose-600">*</span>
+                                    </label>
+                                    <input
+                                        id="project_title"
+                                        type="text"
+                                        name="title"
+                                        value="{{ old('title', $myGroupProject?->title) }}"
+                                        required
+                                        maxlength="255"
+                                        placeholder="Contoh: Sistem Informasi Monitoring Inventaris Laboratorium Berbasis Web"
+                                        class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm text-slate-800 dark:text-slate-100 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
+                                    />
+                                </div>
+
+                                <div class="lg:col-span-4">
+                                    <label for="project_category" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+                                        Kategori / Platform <span class="text-rose-600">*</span>
+                                    </label>
+                                    <select
+                                        id="project_category"
+                                        name="category"
+                                        required
+                                        class="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm text-slate-800 dark:text-slate-100 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
+                                    >
+                                        <option value="">-- Pilih Kategori --</option>
+                                        @foreach($categories as $cat)
+                                            <option value="{{ $cat }}" @selected(old('category', $myGroupProject?->category) === $cat)>{{ $cat }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label for="project_description" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+                                    Deskripsi Singkat Masalah &amp; Solusi (Opsional)
+                                </label>
+                                <textarea
+                                    id="project_description"
+                                    name="description"
+                                    rows="3"
+                                    maxlength="5000"
+                                    placeholder="Jelaskan secara singkat latar belakang masalah dan solusi yang akan dibangun tim..."
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm text-slate-800 dark:text-slate-100 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
+                                >{{ old('description', $myGroupProject?->description) }}</textarea>
+                            </div>
+
+                            {{-- Environment & Tech Stack --}}
+                            <div class="p-4 sm:p-5 rounded-2xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/80 space-y-4">
+                                <div>
+                                    <h3 class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100">Environment &amp; Tech Stack</h3>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Klik chip preset untuk menambahkan cepat, atau ketik manual dipisahkan koma.</p>
+                                </div>
+
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label for="tech_languages" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+                                            Bahasa Pemrograman <span class="text-rose-600">*</span>
+                                        </label>
+                                        <input
+                                            id="tech_languages"
+                                            type="text"
+                                            name="tech_languages"
+                                            x-model="languages"
+                                            required
+                                            maxlength="255"
+                                            placeholder="Contoh: PHP, JavaScript"
+                                            class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
+                                        />
+                                        <div class="mt-2 flex flex-wrap gap-1.5">
+                                            @foreach($techPresets['languages'] as $preset)
+                                                <button type="button" @click="toggleChip('languages', @js($preset))"
+                                                        :class="hasChip('languages', @js($preset)) ? 'bg-orange-600 text-white border-orange-600' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-orange-300'"
+                                                        class="px-2 py-0.5 rounded-md border text-[10px] font-semibold transition-colors cursor-pointer">
+                                                    {{ $preset }}
+                                                </button>
+                                            @endforeach
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label for="tech_frameworks" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+                                            Framework / Library <span class="text-rose-600">*</span>
+                                        </label>
+                                        <input
+                                            id="tech_frameworks"
+                                            type="text"
+                                            name="tech_frameworks"
+                                            x-model="frameworks"
+                                            required
+                                            maxlength="255"
+                                            placeholder="Contoh: Laravel, Tailwind CSS"
+                                            class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
+                                        />
+                                        <div class="mt-2 flex flex-wrap gap-1.5">
+                                            @foreach($techPresets['frameworks'] as $preset)
+                                                <button type="button" @click="toggleChip('frameworks', @js($preset))"
+                                                        :class="hasChip('frameworks', @js($preset)) ? 'bg-orange-600 text-white border-orange-600' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-orange-300'"
+                                                        class="px-2 py-0.5 rounded-md border text-[10px] font-semibold transition-colors cursor-pointer">
+                                                    {{ $preset }}
+                                                </button>
+                                            @endforeach
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label for="tech_databases" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+                                            Database <span class="text-rose-600">*</span>
+                                        </label>
+                                        <input
+                                            id="tech_databases"
+                                            type="text"
+                                            name="tech_databases"
+                                            x-model="databases"
+                                            required
+                                            maxlength="255"
+                                            placeholder="Contoh: MySQL"
+                                            class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
+                                        />
+                                        <div class="mt-2 flex flex-wrap gap-1.5">
+                                            @foreach($techPresets['databases'] as $preset)
+                                                <button type="button" @click="toggleChip('databases', @js($preset))"
+                                                        :class="hasChip('databases', @js($preset)) ? 'bg-orange-600 text-white border-orange-600' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-orange-300'"
+                                                        class="px-2 py-0.5 rounded-md border text-[10px] font-semibold transition-colors cursor-pointer">
+                                                    {{ $preset }}
+                                                </button>
+                                            @endforeach
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label for="tech_tools" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+                                            Tools &amp; Deployment (Opsional)
+                                        </label>
+                                        <input
+                                            id="tech_tools"
+                                            type="text"
+                                            name="tech_tools"
+                                            x-model="tools"
+                                            maxlength="255"
+                                            placeholder="Contoh: GitHub, Figma, Docker"
+                                            class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
+                                        />
+                                        <div class="mt-2 flex flex-wrap gap-1.5">
+                                            @foreach($techPresets['tools'] as $preset)
+                                                <button type="button" @click="toggleChip('tools', @js($preset))"
+                                                        :class="hasChip('tools', @js($preset)) ? 'bg-orange-600 text-white border-orange-600' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-orange-300'"
+                                                        class="px-2 py-0.5 rounded-md border text-[10px] font-semibold transition-colors cursor-pointer">
+                                                    {{ $preset }}
+                                                </button>
+                                            @endforeach
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="project_repo_url" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+                                        Link Repository (GitHub/GitLab, Opsional)
+                                    </label>
+                                    <input
+                                        id="project_repo_url"
+                                        type="url"
+                                        name="repo_url"
+                                        value="{{ old('repo_url', $myGroupProject?->repo_url) }}"
+                                        placeholder="https://github.com/..."
+                                        class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
+                                    />
+                                </div>
+                                <div>
+                                    <label for="project_prototype_url" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+                                        Link Prototype / Figma (Opsional)
+                                    </label>
+                                    <input
+                                        id="project_prototype_url"
+                                        type="url"
+                                        name="prototype_url"
+                                        value="{{ old('prototype_url', $myGroupProject?->prototype_url) }}"
+                                        placeholder="https://www.figma.com/..."
+                                        class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
+                                    />
+                                </div>
+                            </div>
+
+                            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                                    Anggota tim disinkronkan otomatis dari hasil plot Kelompok {{ $myPlot->group_number }}.
+                                </p>
+                                <button
+                                    type="submit"
+                                    class="h-10 px-5 rounded-xl bg-orange-600 hover:bg-orange-700 dark:bg-orange-600 dark:hover:bg-orange-500 text-white text-xs sm:text-sm font-semibold shadow-sm inline-flex items-center gap-2 cursor-pointer transition-colors"
+                                >
+                                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
+                                    <span>{{ $myGroupProject ? 'Perbarui Project Tim' : 'Simpan Project Tim' }}</span>
+                                </button>
+                            </div>
+                        </form>
+                    @elseif($myGroupProject)
+                        <div class="p-5 sm:p-6 space-y-4">
+                            <div class="space-y-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    @if($myGroupProject->category)
+                                        <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700">{{ $myGroupProject->category }}</span>
+                                    @endif
+                                    @if($myGroupProject->supervisor)
+                                        <span class="text-[11px] text-slate-500 dark:text-slate-400">Pembimbing: <strong class="text-slate-700 dark:text-slate-200">{{ $myGroupProject->supervisor->name }}</strong></span>
+                                    @endif
+                                </div>
+                                <h3 class="text-base font-bold text-slate-800 dark:text-slate-100 leading-snug">{{ $myGroupProject->title }}</h3>
+                                @if($myGroupProject->description)
+                                    <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line">{{ $myGroupProject->description }}</p>
+                                @endif
+                            </div>
+
+                            @if($myGroupProject->has_tech_stack)
+                                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                                    <div class="p-3 rounded-xl bg-blue-50/60 dark:bg-blue-950/30 border border-blue-200/70 dark:border-blue-800/50">
+                                        <p class="text-[10px] font-bold uppercase tracking-wider text-blue-700 dark:text-blue-300">Bahasa</p>
+                                        <p class="text-xs font-semibold text-slate-800 dark:text-slate-100 mt-1">{{ $myGroupProject->tech_languages ?: '-' }}</p>
+                                    </div>
+                                    <div class="p-3 rounded-xl bg-amber-50/60 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/50">
+                                        <p class="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">Framework</p>
+                                        <p class="text-xs font-semibold text-slate-800 dark:text-slate-100 mt-1">{{ $myGroupProject->tech_frameworks ?: '-' }}</p>
+                                    </div>
+                                    <div class="p-3 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/50">
+                                        <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">Database</p>
+                                        <p class="text-xs font-semibold text-slate-800 dark:text-slate-100 mt-1">{{ $myGroupProject->tech_databases ?: '-' }}</p>
+                                    </div>
+                                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Tools / Deploy</p>
+                                        <p class="text-xs font-semibold text-slate-800 dark:text-slate-100 mt-1">{{ $myGroupProject->tech_tools ?: '-' }}</p>
+                                    </div>
+                                </div>
+                            @endif
+
+                            <div class="flex flex-wrap items-center gap-2.5 pt-1">
+                                <a href="{{ route('capstone.projects.show', $myGroupProject) }}" class="h-9 px-3.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm">
+                                    <span>Buka Detail Proyek</span>
+                                </a>
+                                @if($myGroupProject->repo_url)
+                                    <a href="{{ $myGroupProject->repo_url }}" target="_blank" rel="noopener noreferrer" class="h-9 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center">
+                                        Repository
+                                    </a>
+                                @endif
+                                @if($myGroupProject->prototype_url)
+                                    <a href="{{ $myGroupProject->prototype_url }}" target="_blank" rel="noopener noreferrer" class="h-9 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center">
+                                        Prototype / Figma
+                                    </a>
+                                @endif
+                            </div>
+                        </div>
+                    @else
+                        <div class="p-6 flex items-start gap-3">
+                            <span class="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                            </span>
+                            <div class="space-y-1">
+                                <p class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100">Menunggu Input dari Project Manager</p>
+                                <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                                    Project Manager kelompok Anda
+                                    @if($pmPlot?->student)
+                                        (<strong>{{ $pmPlot->student->name }}</strong>)
+                                    @endif
+                                    belum mengisi nama project dan environment tech stack. Silakan berkoordinasi dengan tim Anda.
+                                </p>
+                            </div>
+                        </div>
+                    @endif
                 </section>
             @else
                 <section class="p-4 sm:p-5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -361,6 +691,22 @@
                                     </li>
                                 @endforeach
                             </ul>
+                            @php $groupProject = $projectsByGroup->get($groupNumber); @endphp
+                            @if($groupProject)
+                                <div class="px-4 py-3 bg-slate-50/70 dark:bg-slate-800/40 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Project Tim</span>
+                                        @php $gpBadge = $groupProject->status_badge; @endphp
+                                        <x-status-badge :type="$gpBadge['type']" :label="$gpBadge['label']" />
+                                    </div>
+                                    <p class="text-xs font-semibold text-slate-800 dark:text-slate-100 line-clamp-2 leading-snug">{{ $groupProject->title }}</p>
+                                    @if($groupProject->has_tech_stack)
+                                        <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                            {{ collect([$groupProject->tech_languages, $groupProject->tech_frameworks, $groupProject->tech_databases])->filter()->implode(' · ') }}
+                                        </p>
+                                    @endif
+                                </div>
+                            @endif
                         </article>
                     @endforeach
                 </div>
@@ -423,4 +769,49 @@
         </section>
         @endif
     </div>
+
+    @if($isMahasiswa && $canEditGroupProject)
+        <script>
+            window.__capstoneTechInitial = @js([
+                'languages' => (string) old('tech_languages', $myGroupProject?->tech_languages ?? ''),
+                'frameworks' => (string) old('tech_frameworks', $myGroupProject?->tech_frameworks ?? ''),
+                'databases' => (string) old('tech_databases', $myGroupProject?->tech_databases ?? ''),
+                'tools' => (string) old('tech_tools', $myGroupProject?->tech_tools ?? ''),
+            ]);
+
+            function capstoneTechForm() {
+                const init = window.__capstoneTechInitial || {};
+                return {
+                    languages: init.languages || '',
+                    frameworks: init.frameworks || '',
+                    databases: init.databases || '',
+                    tools: init.tools || '',
+
+                    splitChips(val) {
+                        return String(val || '')
+                            .split(',')
+                            .map((s) => s.trim())
+                            .filter(Boolean);
+                    },
+
+                    hasChip(field, chip) {
+                        const target = String(chip).toLowerCase();
+                        return this.splitChips(this[field]).some((s) => s.toLowerCase() === target);
+                    },
+
+                    toggleChip(field, chip) {
+                        const items = this.splitChips(this[field]);
+                        const target = String(chip).toLowerCase();
+                        const idx = items.findIndex((s) => s.toLowerCase() === target);
+                        if (idx >= 0) {
+                            items.splice(idx, 1);
+                        } else {
+                            items.push(chip);
+                        }
+                        this[field] = items.join(', ');
+                    },
+                };
+            }
+        </script>
+    @endif
 </x-app-layout>

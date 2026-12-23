@@ -178,6 +178,11 @@
                                     @endif
                                 </div>
                                 <p class="text-slate-700 dark:text-slate-300 font-medium line-clamp-2 leading-relaxed">{{ $proj->title }}</p>
+                                @if($proj->has_tech_stack)
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                                        {{ collect([$proj->tech_languages, $proj->tech_frameworks, $proj->tech_databases])->filter()->implode(' · ') }}
+                                    </p>
+                                @endif
                                 <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">{{ $proj->academicPeriod?->name ?? '-' }}</p>
                             </td>
                             <td class="px-4 py-4 align-top">
