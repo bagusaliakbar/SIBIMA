@@ -698,14 +698,7 @@ class MentoringService
         ActivityLog::log('Pengajuan Bimbingan', "Mahasiswa mengajukan bimbingan: {$data['topic']}", 'Bimbingan', $session);
 
         $dosen = User::find($data['dosen_id']);
-        $dosen->notify(new GeneralNotification(
-            'Pengajuan Bimbingan',
-            "Mahasiswa " . Auth::user()->name . " mengajukan bimbingan: {$data['topic']}",
-            route('mentoring-sessions.index'),
-            'info'
-        ));
-        
-        $dosen->notify(new \App\Notifications\MentoringRequested($session));
+        $dosen?->notify(new \App\Notifications\MentoringRequested($session));
         
         return ['type' => 'student'];
     }
@@ -889,13 +882,6 @@ class MentoringService
 
                 return 'Catatan hasil bimbingan berhasil diperbarui.';
             }
-
-            $session->thesis?->student?->notify(new GeneralNotification(
-                'Status Bimbingan Diperbarui',
-                "Status bimbingan Anda ({$session->topic}) diperbarui menjadi: " . strtoupper($data['status']),
-                route('mentoring-sessions.index'),
-                $data['status'] === 'approved' ? 'success' : ($data['status'] === 'rejected' ? 'danger' : 'info')
-            ));
 
             if ($session->thesis?->student) {
                 $session->thesis->student->notify(new \App\Notifications\MentoringStatusUpdatedNotification(
