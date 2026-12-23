@@ -46,6 +46,77 @@ class StudentDistributionMapService
     ];
 
     /**
+     * Built-in coordinates for common neighboring districts around Kabupaten Subang.
+     * Keys are lowercase district names without "Kec." prefix.
+     */
+    private const BUILTIN_NEIGHBORING_DISTRICTS = [
+        // Kab. Indramayu
+        'gantar' => ['lat' => -6.5162, 'lng' => 107.9261, 'regency' => 'Kab. Indramayu', 'label' => 'Kec. Gantar, Kab. Indramayu'],
+        'anjatan' => ['lat' => -6.3446, 'lng' => 107.9686, 'regency' => 'Kab. Indramayu', 'label' => 'Kec. Anjatan, Kab. Indramayu'],
+        'haurgeulis' => ['lat' => -6.4536, 'lng' => 107.9437, 'regency' => 'Kab. Indramayu', 'label' => 'Kec. Haurgeulis, Kab. Indramayu'],
+        'patrol' => ['lat' => -6.3075, 'lng' => 107.9737, 'regency' => 'Kab. Indramayu', 'label' => 'Kec. Patrol, Kab. Indramayu'],
+        'sukra' => ['lat' => -6.2869, 'lng' => 107.9430, 'regency' => 'Kab. Indramayu', 'label' => 'Kec. Sukra, Kab. Indramayu'],
+        'kroya' => ['lat' => -6.5112, 'lng' => 108.0574, 'regency' => 'Kab. Indramayu', 'label' => 'Kec. Kroya, Kab. Indramayu'],
+        'bongas' => ['lat' => -6.3955, 'lng' => 108.0279, 'regency' => 'Kab. Indramayu', 'label' => 'Kec. Bongas, Kab. Indramayu'],
+        'kandanghaur' => ['lat' => -6.3389, 'lng' => 108.1112, 'regency' => 'Kab. Indramayu', 'label' => 'Kec. Kandanghaur, Kab. Indramayu'],
+        'terisi' => ['lat' => -6.4847, 'lng' => 108.1489, 'regency' => 'Kab. Indramayu', 'label' => 'Kec. Terisi, Kab. Indramayu'],
+        'cikedung' => ['lat' => -6.5446, 'lng' => 108.1657, 'regency' => 'Kab. Indramayu', 'label' => 'Kec. Cikedung, Kab. Indramayu'],
+        'gabuswetan' => ['lat' => -6.4591, 'lng' => 108.0815, 'regency' => 'Kab. Indramayu', 'label' => 'Kec. Gabuswetan, Kab. Indramayu'],
+        'losarang' => ['lat' => -6.3536, 'lng' => 108.1874, 'regency' => 'Kab. Indramayu', 'label' => 'Kec. Losarang, Kab. Indramayu'],
+        'jatibarang' => ['lat' => -6.4737, 'lng' => 108.3080, 'regency' => 'Kab. Indramayu', 'label' => 'Kec. Jatibarang, Kab. Indramayu'],
+        'indramayu' => ['lat' => -6.3276, 'lng' => 108.3249, 'regency' => 'Kab. Indramayu', 'label' => 'Kec. Indramayu, Kab. Indramayu'],
+        // Kab. Purwakarta
+        'campaka' => ['lat' => -6.5071, 'lng' => 107.5030, 'regency' => 'Kab. Purwakarta', 'label' => 'Kec. Campaka, Kab. Purwakarta'],
+        'bungursari' => ['lat' => -6.4648, 'lng' => 107.4796, 'regency' => 'Kab. Purwakarta', 'label' => 'Kec. Bungursari, Kab. Purwakarta'],
+        'cibatu' => ['lat' => -6.4981, 'lng' => 107.5515, 'regency' => 'Kab. Purwakarta', 'label' => 'Kec. Cibatu, Kab. Purwakarta'],
+        'purwakarta' => ['lat' => -6.5569, 'lng' => 107.4433, 'regency' => 'Kab. Purwakarta', 'label' => 'Kec. Purwakarta, Kab. Purwakarta'],
+        'babakancikao' => ['lat' => -6.5172, 'lng' => 107.4342, 'regency' => 'Kab. Purwakarta', 'label' => 'Kec. Babakancikao, Kab. Purwakarta'],
+        'pasawahan' => ['lat' => -6.5786, 'lng' => 107.4938, 'regency' => 'Kab. Purwakarta', 'label' => 'Kec. Pasawahan, Kab. Purwakarta'],
+        'wanayasa' => ['lat' => -6.6901, 'lng' => 107.5621, 'regency' => 'Kab. Purwakarta', 'label' => 'Kec. Wanayasa, Kab. Purwakarta'],
+        'kiarapedes' => ['lat' => -6.6632, 'lng' => 107.5687, 'regency' => 'Kab. Purwakarta', 'label' => 'Kec. Kiarapedes, Kab. Purwakarta'],
+        'bojong' => ['lat' => -6.6941, 'lng' => 107.5021, 'regency' => 'Kab. Purwakarta', 'label' => 'Kec. Bojong, Kab. Purwakarta'],
+        'darangdan' => ['lat' => -6.6979, 'lng' => 107.4337, 'regency' => 'Kab. Purwakarta', 'label' => 'Kec. Darangdan, Kab. Purwakarta'],
+        'plered' => ['lat' => -6.6458, 'lng' => 107.3924, 'regency' => 'Kab. Purwakarta', 'label' => 'Kec. Plered, Kab. Purwakarta'],
+        'jatiluhur' => ['lat' => -6.5269, 'lng' => 107.3867, 'regency' => 'Kab. Purwakarta', 'label' => 'Kec. Jatiluhur, Kab. Purwakarta'],
+        'sukatani' => ['lat' => -6.6122, 'lng' => 107.3845, 'regency' => 'Kab. Purwakarta', 'label' => 'Kec. Sukatani, Kab. Purwakarta'],
+        // Kab. Karawang
+        'cilamaya wetan' => ['lat' => -6.2712, 'lng' => 107.5818, 'regency' => 'Kab. Karawang', 'label' => 'Kec. Cilamaya Wetan, Kab. Karawang'],
+        'cilamaya kulon' => ['lat' => -6.2564, 'lng' => 107.5297, 'regency' => 'Kab. Karawang', 'label' => 'Kec. Cilamaya Kulon, Kab. Karawang'],
+        'jatisari' => ['lat' => -6.3484, 'lng' => 107.5305, 'regency' => 'Kab. Karawang', 'label' => 'Kec. Jatisari, Kab. Karawang'],
+        'cikampek' => ['lat' => -6.4184, 'lng' => 107.4573, 'regency' => 'Kab. Karawang', 'label' => 'Kec. Cikampek, Kab. Karawang'],
+        'kotabaru' => ['lat' => -6.4106, 'lng' => 107.4793, 'regency' => 'Kab. Karawang', 'label' => 'Kec. Kotabaru, Kab. Karawang'],
+        'banyusari' => ['lat' => -6.3189, 'lng' => 107.5471, 'regency' => 'Kab. Karawang', 'label' => 'Kec. Banyusari, Kab. Karawang'],
+        'karawang timur' => ['lat' => -6.3187, 'lng' => 107.3304, 'regency' => 'Kab. Karawang', 'label' => 'Kec. Karawang Timur, Kab. Karawang'],
+        'karawang barat' => ['lat' => -6.3042, 'lng' => 107.2950, 'regency' => 'Kab. Karawang', 'label' => 'Kec. Karawang Barat, Kab. Karawang'],
+        'telukjambe timur' => ['lat' => -6.3323, 'lng' => 107.2914, 'regency' => 'Kab. Karawang', 'label' => 'Kec. Telukjambe Timur, Kab. Karawang'],
+        'telukjambe barat' => ['lat' => -6.3745, 'lng' => 107.2347, 'regency' => 'Kab. Karawang', 'label' => 'Kec. Telukjambe Barat, Kab. Karawang'],
+        'klari' => ['lat' => -6.3642, 'lng' => 107.3676, 'regency' => 'Kab. Karawang', 'label' => 'Kec. Klari, Kab. Karawang'],
+        'rengasdengklok' => ['lat' => -6.1566, 'lng' => 107.2974, 'regency' => 'Kab. Karawang', 'label' => 'Kec. Rengasdengklok, Kab. Karawang'],
+        // Kab. Sumedang
+        'buahdua' => ['lat' => -6.7376, 'lng' => 107.9437, 'regency' => 'Kab. Sumedang', 'label' => 'Kec. Buahdua, Kab. Sumedang'],
+        'tanjungkerta' => ['lat' => -6.7745, 'lng' => 107.8825, 'regency' => 'Kab. Sumedang', 'label' => 'Kec. Tanjungkerta, Kab. Sumedang'],
+        'tanjungmedar' => ['lat' => -6.7438, 'lng' => 107.8617, 'regency' => 'Kab. Sumedang', 'label' => 'Kec. Tanjungmedar, Kab. Sumedang'],
+        'surian' => ['lat' => -6.6833, 'lng' => 107.8902, 'regency' => 'Kab. Sumedang', 'label' => 'Kec. Surian, Kab. Sumedang'],
+        'conggeang' => ['lat' => -6.7429, 'lng' => 107.9885, 'regency' => 'Kab. Sumedang', 'label' => 'Kec. Conggeang, Kab. Sumedang'],
+        'sumedang utara' => ['lat' => -6.8371, 'lng' => 107.9219, 'regency' => 'Kab. Sumedang', 'label' => 'Kec. Sumedang Utara, Kab. Sumedang'],
+        'sumedang selatan' => ['lat' => -6.8673, 'lng' => 107.9163, 'regency' => 'Kab. Sumedang', 'label' => 'Kec. Sumedang Selatan, Kab. Sumedang'],
+        'jatinangor' => ['lat' => -6.9293, 'lng' => 107.7720, 'regency' => 'Kab. Sumedang', 'label' => 'Kec. Jatinangor, Kab. Sumedang'],
+        'tanjungsari' => ['lat' => -6.9061, 'lng' => 107.8047, 'regency' => 'Kab. Sumedang', 'label' => 'Kec. Tanjungsari, Kab. Sumedang'],
+        // Kab. Bandung Barat
+        'lembang' => ['lat' => -6.8117, 'lng' => 107.6174, 'regency' => 'Kab. Bandung Barat', 'label' => 'Kec. Lembang, Kab. Bandung Barat'],
+        'cikalongwetan' => ['lat' => -6.7279, 'lng' => 107.4342, 'regency' => 'Kab. Bandung Barat', 'label' => 'Kec. Cikalongwetan, Kab. Bandung Barat'],
+        'cisarua' => ['lat' => -6.8091, 'lng' => 107.5582, 'regency' => 'Kab. Bandung Barat', 'label' => 'Kec. Cisarua, Kab. Bandung Barat'],
+        'padalarang' => ['lat' => -6.8424, 'lng' => 107.4796, 'regency' => 'Kab. Bandung Barat', 'label' => 'Kec. Padalarang, Kab. Bandung Barat'],
+    ];
+
+    /**
+     * Common village/kelurahan aliases from Feeder addresses without "Kec."/"Kab.".
+     */
+    private const BUILTIN_VILLAGE_ALIASES = [
+        'tanjungrasa' => ['district' => 'patokbeusi', 'regency' => 'Kab. Subang'],
+    ];
+
+    /**
      * Built-in coordinates for major West Java & Indonesian regencies/cities.
      */
     private const BUILTIN_REGENCIES = [
@@ -116,11 +187,12 @@ class StudentDistributionMapService
             return null;
         }
 
-        // Remove common noise: postal codes, RT/RW, Prov. ...
+        // Remove common noise: postal codes, RT/RW, Prov. ..., placeholder strings
         $cleaned = preg_replace('/\bRT\s*\d+\s*\/\s*RW\s*\d+\b/i', '', $raw);
         $cleaned = preg_replace('/\bProv(?:insi)?\.?\s+[A-Za-z\s]+/i', '', (string) $cleaned);
+        $cleaned = preg_replace('/\b(?:tidak ada|belum diisi|null)\b/i', '', (string) $cleaned);
         $cleaned = preg_replace('/\b\d{5}\b/', '', (string) $cleaned);
-        $cleaned = trim((string) preg_replace('/\s+/', ' ', (string) $cleaned));
+        $cleaned = trim((string) preg_replace('/\s+/', ' ', (string) $cleaned), " \t\n\r\0\x0B,.-");
 
         $district = null;
         $regency = null;
@@ -165,6 +237,16 @@ class StudentDistributionMapService
             }
         }
 
+        // Infer regency when structured "Kec. X" was matched without a regency segment
+        if ($district !== null && $regency === null) {
+            $distKey = mb_strtolower($district);
+            if (isset(self::BUILTIN_SUBANG_DISTRICTS[$distKey])) {
+                $regency = 'Kab. Subang';
+            } elseif (isset(self::BUILTIN_NEIGHBORING_DISTRICTS[$distKey])) {
+                $regency = self::BUILTIN_NEIGHBORING_DISTRICTS[$distKey]['regency'];
+            }
+        }
+
         // Fallback: match known Subang districts in free-text addresses (longer names first)
         if ($district === null) {
             $districtKeys = array_keys(self::BUILTIN_SUBANG_DISTRICTS);
@@ -175,6 +257,35 @@ class StudentDistributionMapService
                     $district = $this->normalizeRegionPart($distKey);
                     if ($regency === null) {
                         $regency = 'Kab. Subang';
+                    }
+                    break;
+                }
+            }
+        }
+
+        // Fallback: match known neighboring districts in free-text addresses (longer names first)
+        if ($district === null) {
+            $neighborKeys = array_keys(self::BUILTIN_NEIGHBORING_DISTRICTS);
+            usort($neighborKeys, fn ($a, $b) => strlen($b) <=> strlen($a));
+
+            foreach ($neighborKeys as $distKey) {
+                if (preg_match('/\b' . preg_quote($distKey, '/') . '\b/i', $lower)) {
+                    $district = $this->normalizeRegionPart($distKey);
+                    if ($regency === null) {
+                        $regency = self::BUILTIN_NEIGHBORING_DISTRICTS[$distKey]['regency'];
+                    }
+                    break;
+                }
+            }
+        }
+
+        // Fallback: match known village aliases (e.g. Feeder addresses with village only)
+        if ($district === null) {
+            foreach (self::BUILTIN_VILLAGE_ALIASES as $village => $target) {
+                if (preg_match('/\b' . preg_quote($village, '/') . '\b/i', $lower)) {
+                    $district = $this->normalizeRegionPart($target['district']);
+                    if ($regency === null) {
+                        $regency = $target['regency'];
                     }
                     break;
                 }
@@ -364,7 +475,13 @@ class StudentDistributionMapService
             }
             $processed++;
 
-            $query = trim(($parsed['district'] ? $parsed['district'] . ', ' : '') . ($parsed['regency'] ?? $parsed['label']) . ', Indonesia');
+            if ($parsed['district'] && $parsed['regency']) {
+                $query = "Kecamatan {$parsed['district']}, {$parsed['regency']}, Indonesia";
+            } elseif ($parsed['district']) {
+                $query = "Kecamatan {$parsed['district']}, Indonesia";
+            } else {
+                $query = ($parsed['regency'] ?? $parsed['label']) . ', Indonesia';
+            }
 
             try {
                 $response = Http::withHeaders([
@@ -445,6 +562,20 @@ class StudentDistributionMapService
             $distKey = mb_strtolower($parsed['district']);
             if (isset(self::BUILTIN_SUBANG_DISTRICTS[$distKey])) {
                 $entry = self::BUILTIN_SUBANG_DISTRICTS[$distKey];
+
+                return [
+                    'group_key' => $parsed['key'],
+                    'label' => $entry['label'],
+                    'lat' => $entry['lat'],
+                    'lng' => $entry['lng'],
+                ];
+            }
+        }
+
+        if ($parsed['district'] !== null) {
+            $distKey = mb_strtolower($parsed['district']);
+            if (isset(self::BUILTIN_NEIGHBORING_DISTRICTS[$distKey])) {
+                $entry = self::BUILTIN_NEIGHBORING_DISTRICTS[$distKey];
 
                 return [
                     'group_key' => $parsed['key'],
