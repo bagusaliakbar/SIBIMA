@@ -439,4 +439,60 @@ class CapstoneProjectTest extends TestCase
 
         $this->assertDatabaseCount('capstone_student_plots', 0);
     }
+
+    public function test_student_and_plotted_dosen_can_view_capstone_groups_list(): void
+    {
+        // Unplotted dosen and Sem 4 student are redirected to portal
+        $this->actingAs($this->dosen)
+            ->get(route('capstone.groups.index'))
+            ->assertRedirect(route('portal.index'))
+            ->assertSessionHas('capstone_locked', true);
+
+        $this->actingAs($this->sem4)
+            ->get(route('capstone.groups.index'))
+            ->assertRedirect(route('portal.index'))
+            ->assertSessionHas('capstone_locked', true);
+
+        // Plot two students into Kelompok 1
+        \App\Models\CapstoneStudentPlot::create([
+            'academic_period_id' => $this->period->id,
+            'group_number' => 1,
+            'role_slot' => \App\Models\CapstoneStudentPlot::SLOT_PROJECT_MANAGER,
+            'student_id' => $this->sem6a->id,
+            'assigned_by' => $this->kaprodi->id,
+        ]);
+
+        \App\Models\CapstoneStudentPlot::create([
+            'academic_period_id' => $this->period->id,
+            'group_number' => 1,
+            'role_slot' => \App\Models\CapstoneStudentPlot::SLOT_ANALYST,
+            'student_id' => $this->sem6b->id,
+            'assigned_by' => $this->kaprodi->id,
+        ]);
+
+        // Sem 6 student sees own group highlight and teammate
+        $this->actingAs($this->sem6a)
+            ->get(route('capstone.groups.index'))
+            ->assertOk()
+            ->assertSee('Kelompok Capstone')
+            ->assertSee('Kelompok Anda')
+            ->assertSee('Kelompok 1')
+            ->assertSee('Project Manager')
+            ->assertSee($this->sem6b->name);
+
+        // Plot dosen so dosen can access module and view groups list
+        \App\Models\CapstoneLecturer::create([
+            'dosen_id' => $this->dosen->id,
+            'assigned_by' => $this->kaprodi->id,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($this->dosen)
+            ->get(route('capstone.groups.index'))
+            ->assertOk()
+            ->assertSee('Daftar Kelompok Capstone')
+            ->assertSee('Kelompok 1')
+            ->assertSee($this->sem6a->name)
+            ->assertSee($this->sem6b->name);
+    }
 }

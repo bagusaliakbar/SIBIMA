@@ -1506,4 +1506,113 @@ class CapstoneProjectController extends Controller
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
     }
+
+    public function groupsIndex(Request $request)
+    {
+        $user = $this->ensureModuleAccess();
+        $request->session()->put('active_module', 'capstone');
+
+        $isManager = $this->isManager($user);
+        $isMahasiswa = $user->role === 'mahasiswa';
+        $periods = AcademicPeriod::orderByDesc('start_date')->orderByDesc('id')->get();
+        $activePeriod = AcademicPeriod::active();
+
+        $periodParam = $request->query('period_id');
+        if ($periodParam !== null && $periodParam !== '') {
+            $selectedPeriodId = (int) $periodParam;
+        } else {
+            $selectedPeriodId = $activePeriod?->id ?? $periods->first()?->id;
+        }
+        $selectedPeriod = $selectedPeriodId ? $periods->firstWhere('id', $selectedPeriodId) : $activePeriod;
+
+        $allPlots = CapstoneStudentPlot::query()
+            ->with(['student:id,name,identifier,email,phone_number'])
+            ->when(
+                $selectedPeriodId !== null,
+                fn ($q) => $q->where('academic_period_id', $selectedPeriodId),
+                fn ($q) => $q->whereNull('academic_period_id')
+            )
+            ->orderBy('group_number')
+            ->orderBy('id')
+            ->get();
+
+        $interestsQuery = CapstoneRoleInterest::query()
+            ->when(
+                $selectedPeriodId !== null,
+                fn ($q) => $q->where('academic_period_id', $selectedPeriodId),
+                fn ($q) => $q->orderByDesc('submitted_at')->orderByDesc('id')
+            );
+
+        $interestsByStudent = $selectedPeriodId !== null
+            ? $interestsQuery->get()->keyBy('student_id')
+            : $interestsQuery->get()->unique('student_id')->keyBy('student_id');
+
+        $roleSlots = CapstoneStudentPlot::ROLE_SLOTS;
+        $slotOrder = array_flip(array_keys($roleSlots));
+
+        $sortPlots = fn ($collection) => $collection
+            ->sortBy(fn (CapstoneStudentPlot $p) => [$slotOrder[$p->role_slot] ?? 99, $p->id])
+            ->values();
+
+        $myPlot = $isMahasiswa ? $allPlots->firstWhere('student_id', $user->id) : null;
+        $myGroupPlots = $myPlot
+            ? $sortPlots($allPlots->where('group_number', $myPlot->group_number))
+            : collect();
+        $hasFilledInterest = $isMahasiswa && $interestsByStudent->has($user->id);
+
+        $search = trim((string) $request->query('search', ''));
+        $searchLower = mb_strtolower($search);
+
+        $groups = $allPlots
+            ->groupBy('group_number')
+            ->map($sortPlots)
+            ->sortKeys();
+
+        if ($searchLower !== '') {
+            $groups = $groups->filter(function ($groupPlots, $groupNumber) use ($searchLower) {
+                if (str_contains("kelompok {$groupNumber}", $searchLower) || (string) $groupNumber === $searchLower) {
+                    return true;
+                }
+
+                return $groupPlots->contains(function (CapstoneStudentPlot $plot) use ($searchLower) {
+                    $name = mb_strtolower((string) ($plot->student?->name ?? ''));
+                    $npm = mb_strtolower((string) ($plot->student?->identifier ?? ''));
+
+                    return str_contains($name, $searchLower) || str_contains($npm, $searchLower);
+                });
+            });
+        }
+
+        $matrix = [];
+        foreach ($groups as $groupNumber => $groupPlots) {
+            foreach ($groupPlots as $plot) {
+                $matrix[$groupNumber][$plot->role_slot] = $plot;
+            }
+        }
+
+        $stats = [
+            'total_groups' => $allPlots->pluck('group_number')->unique()->count(),
+            'total_students' => $allPlots->count(),
+            'my_group_number' => $myPlot?->group_number,
+        ];
+
+        return view('capstone.groups', compact(
+            'user',
+            'isManager',
+            'isMahasiswa',
+            'periods',
+            'activePeriod',
+            'selectedPeriod',
+            'selectedPeriodId',
+            'groups',
+            'matrix',
+            'roleSlots',
+            'interestsByStudent',
+            'myPlot',
+            'myGroupPlots',
+            'hasFilledInterest',
+            'search',
+            'stats'
+        ));
+    }
 }
