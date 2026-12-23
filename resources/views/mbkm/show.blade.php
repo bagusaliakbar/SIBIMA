@@ -52,6 +52,7 @@
 
     @php
         $badge = $registration->status_badge;
+        $isP2Mitra = $registration->isSupervisor2Mitra();
         $studentName = $registration->student?->name ?? 'Mahasiswa';
         $studentInitials = collect(explode(' ', trim($studentName)))->filter()->take(2)->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))->implode('');
 
