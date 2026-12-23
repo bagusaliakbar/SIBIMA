@@ -646,10 +646,10 @@
                                     <span class="sidebar-text">Dashboard Capstone</span>
                                 </a>
                                 <a href="{{ route('capstone.role-interest.index') }}"
-                                   data-tooltip="Minat Peran Mahasiswa" title="Minat Peran Mahasiswa"
+                                   data-tooltip="Hasil Minat Peran Mahasiswa" title="Hasil Minat Peran Mahasiswa"
                                    class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('capstone.role-interest.*') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
                                     <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('capstone.role-interest.*') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
-                                    <span class="sidebar-text">Minat Peran Mahasiswa</span>
+                                    <span class="sidebar-text">Hasil Minat Peran Mahasiswa</span>
                                 </a>
                             @endif
                             <a href="{{ route('capstone.mentoring.index') }}"

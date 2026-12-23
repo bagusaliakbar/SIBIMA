@@ -1,14 +1,17 @@
 <x-app-layout>
+    @php
+        $pageTitle = $user->role === 'mahasiswa' ? 'Minat Peran Mahasiswa' : 'Hasil Minat Peran Mahasiswa';
+    @endphp
     <x-slot name="header">
         <div class="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
                 <x-breadcrumb :items="[
                     ['label' => 'Portal Modul', 'route' => route('portal.index')],
                     ['label' => 'Bimbingan Capstone Project', 'route' => route('capstone.index')],
-                    ['label' => 'Minat Peran Mahasiswa', 'route' => null],
+                    ['label' => $pageTitle, 'route' => null],
                 ]" />
                 <h1 class="text-xl sm:text-2xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">
-                    Minat Peran Mahasiswa
+                    {{ $pageTitle }}
                 </h1>
                 <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
                     @if($user->role === 'mahasiswa')
@@ -363,12 +366,22 @@
                         <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">Daftar Isian Minat Peran Mahasiswa</h2>
                         <p class="text-xs text-slate-500 dark:text-slate-400">Gunakan data ini untuk memetakan komposisi tim Capstone Project yang seimbang.</p>
                     </div>
+                    <a href="{{ route('capstone.role-interest.export', request()->query()) }}"
+                       class="h-10 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 dark:text-emerald-300 dark:border-emerald-800/60 text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                        <span>Export Excel (CSV)</span>
+                    </a>
                 </div>
 
                 <form method="GET" action="{{ route('capstone.role-interest.index') }}" class="px-4 sm:px-6 py-3.5 border-t border-b border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex flex-wrap items-center gap-2.5">
                     <div class="relative w-full sm:w-64 lg:w-72">
                         <svg class="w-4 h-4 text-slate-400 pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-                        <input type="text" name="search" value="{{ $filters['search'] }}" placeholder="Cari nama, NPM, atau email..." class="w-full h-10 pl-10 pr-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20" />
+                        <input type="text" name="search" value="{{ $filters['search'] }}" placeholder="Cari nama, NPM, atau email..." class="w-full h-10 pl-10 pr-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20" />
+                        @if($filters['search'] !== '')
+                            <button type="button" onclick="this.previousElementSibling.value=''; this.form.submit();" aria-label="Hapus pencarian" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                            </button>
+                        @endif
                     </div>
                     <select name="period_id" onchange="this.form.submit()" class="w-full sm:w-auto min-w-[180px] h-10 pl-3.5 pr-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200">
                         <option value="">Semua Periode</option>

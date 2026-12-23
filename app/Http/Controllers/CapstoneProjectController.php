@@ -882,4 +882,79 @@ class CapstoneProjectController extends Controller
 
         return redirect()->route('capstone.role-interest.index')->with('success', $msg);
     }
+
+    public function exportRoleInterests(Request $request)
+    {
+        $user = $this->ensureModuleAccess();
+        if (! in_array($user->role, ['admin', 'kaprodi', 'dosen'], true)) {
+            abort(403, 'Anda tidak memiliki akses untuk mengekspor hasil minat peran.');
+        }
+
+        $roles = CapstoneRoleInterest::ROLES;
+        $periodId = trim((string) $request->input('period_id', ''));
+        $role = trim((string) $request->input('role', ''));
+        $search = trim((string) $request->input('search', ''));
+
+        $rows = CapstoneRoleInterest::query()
+            ->with(['academicPeriod:id,name'])
+            ->when($periodId !== '', fn ($q) => $q->where('academic_period_id', (int) $periodId))
+            ->when($role !== '' && array_key_exists($role, $roles), fn ($q) => $q->where('preferred_role', $role))
+            ->when($search !== '', function ($q) use ($search) {
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('full_name', 'like', "%{$search}%")
+                        ->orWhere('npm', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%")
+                        ->orWhere('whatsapp', 'like', "%{$search}%")
+                        ->orWhere('experience_role', 'like', "%{$search}%");
+                });
+            })
+            ->orderByDesc('submitted_at')
+            ->orderByDesc('id')
+            ->get();
+
+        $filename = 'hasil-minat-peran-capstone-' . now()->format('Ymd') . '.csv';
+
+        return response()->streamDownload(function () use ($rows) {
+            $handle = fopen('php://output', 'w');
+            // UTF-8 BOM for Microsoft Excel compatibility
+            fwrite($handle, "\xEF\xBB\xBF");
+            fputcsv($handle, [
+                'Periode',
+                'NPM',
+                'Nama Lengkap',
+                'Email',
+                'WhatsApp',
+                'Minat Peran',
+                'Skor Koding',
+                'Skor Project Manager',
+                'Skor System/Business Analyst',
+                'Skor UI/UX Designer',
+                'Pengalaman Proyek IT',
+                'Peran Pengalaman',
+                'Waktu Pengisian',
+            ]);
+
+            foreach ($rows as $item) {
+                fputcsv($handle, [
+                    $item->academicPeriod?->name ?? '-',
+                    $item->npm,
+                    $item->full_name,
+                    $item->email,
+                    $item->whatsapp,
+                    $item->role_label,
+                    $item->skill_coding,
+                    $item->skill_project_manager,
+                    $item->skill_analyst,
+                    $item->skill_uiux,
+                    $item->has_it_experience ? 'Ya' : 'Tidak',
+                    $item->experience_role ?? '-',
+                    $item->submitted_at?->format('Y-m-d H:i:s') ?? $item->updated_at?->format('Y-m-d H:i:s'),
+                ]);
+            }
+
+            fclose($handle);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
 }
