@@ -171,6 +171,43 @@
                         </div>
                     @endif
 
+                    @if($myGroupProject && ! $myGroupProject->is_legacy && $plottedLecturers->isNotEmpty())
+                        @php
+                            $myProjValidations = $myGroupProject->validations->keyBy('validator_id');
+                            $myProjPlottedIds = $plottedLecturers->pluck('dosen_id')->all();
+                            $myProjApprovedCount = $myGroupProject->validations
+                                ->whereIn('validator_id', $myProjPlottedIds)
+                                ->where('decision', \App\Models\CapstoneProjectValidation::DECISION_APPROVED)
+                                ->count();
+                            $myProjTotalPlotted = count($myProjPlottedIds);
+                        @endphp
+                        <div class="mx-5 mt-5 p-4 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/80 space-y-2.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <p class="text-xs font-bold text-slate-800 dark:text-slate-100">Progress Validasi Dosen Capstone</p>
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tabular-nums border {{ $myProjApprovedCount >= $myProjTotalPlotted ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60' }}">
+                                    {{ $myProjApprovedCount }}/{{ $myProjTotalPlotted }} Dosen
+                                </span>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                                @foreach($plottedLecturers as $pl)
+                                    @php
+                                        $v = $myProjValidations->get($pl->dosen_id);
+                                        $vBadge = match ($v?->decision) {
+                                            'approved' => ['label' => 'Disetujui', 'cls' => 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60'],
+                                            'revision' => ['label' => 'Revisi', 'cls' => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60'],
+                                            'rejected' => ['label' => 'Ditolak', 'cls' => 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60'],
+                                            default => ['label' => 'Menunggu', 'cls' => 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'],
+                                        };
+                                    @endphp
+                                    <div class="px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 flex items-center justify-between gap-2">
+                                        <span class="text-[11px] font-semibold text-slate-700 dark:text-slate-200 truncate">{{ $pl->dosen?->name ?? '-' }}</span>
+                                        <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold border {{ $vBadge['cls'] }} shrink-0">{{ $vBadge['label'] }}</span>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
+
                     @if($canEditGroupProject)
                         <form method="POST" action="{{ route('capstone.groups.project.save') }}" class="p-5 sm:p-6 space-y-5">
                             @csrf
@@ -708,14 +745,53 @@
                                             {{ collect([$groupProject->tech_languages, $groupProject->tech_frameworks, $groupProject->tech_databases])->filter()->implode(' · ') }}
                                         </p>
                                     @endif
-                                    @if($groupProject->reviewer)
+                                    @php
+                                        $gpValidationsByUser = $groupProject->validations->keyBy('validator_id');
+                                        $gpPlottedIds = $plottedLecturers->pluck('dosen_id')->all();
+                                        $gpApprovedCount = $groupProject->validations
+                                            ->whereIn('validator_id', $gpPlottedIds)
+                                            ->where('decision', \App\Models\CapstoneProjectValidation::DECISION_APPROVED)
+                                            ->count();
+                                        $gpTotalPlotted = count($gpPlottedIds);
+                                        $myValidation = $gpValidationsByUser->get($user->id);
+                                        $showValidateBtn = $canValidateProject
+                                            && ! in_array($groupProject->status, [\App\Models\CapstoneProject::STATUS_ACTIVE, \App\Models\CapstoneProject::STATUS_COMPLETED], true)
+                                            && ($isManager || $myValidation?->decision !== \App\Models\CapstoneProjectValidation::DECISION_APPROVED);
+                                    @endphp
+                                    @if(! $groupProject->is_legacy && $gpTotalPlotted > 0)
+                                        <div class="space-y-1.5 pt-0.5">
+                                            <div class="flex items-center justify-between gap-2 text-[10px]">
+                                                <span class="font-semibold text-slate-500 dark:text-slate-400">Validasi Dosen</span>
+                                                <span class="px-1.5 py-0.5 rounded-full font-bold tabular-nums border {{ $gpApprovedCount >= $gpTotalPlotted ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60' }}">
+                                                    {{ $gpApprovedCount }}/{{ $gpTotalPlotted }} Dosen
+                                                </span>
+                                            </div>
+                                            <div class="space-y-1">
+                                                @foreach($plottedLecturers as $pl)
+                                                    @php
+                                                        $v = $gpValidationsByUser->get($pl->dosen_id);
+                                                        $vBadge = match ($v?->decision) {
+                                                            'approved' => ['label' => 'Disetujui', 'cls' => 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60'],
+                                                            'revision' => ['label' => 'Revisi', 'cls' => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60'],
+                                                            'rejected' => ['label' => 'Ditolak', 'cls' => 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60'],
+                                                            default => ['label' => 'Menunggu', 'cls' => 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'],
+                                                        };
+                                                    @endphp
+                                                    <div class="flex items-center justify-between gap-2 text-[10px]">
+                                                        <span class="text-slate-600 dark:text-slate-300 truncate">{{ $pl->dosen?->name ?? '-' }}</span>
+                                                        <span class="px-1.5 py-0.5 rounded font-semibold border {{ $vBadge['cls'] }} shrink-0">{{ $vBadge['label'] }}</span>
+                                                    </div>
+                                                @endforeach
+                                            </div>
+                                        </div>
+                                    @elseif($groupProject->reviewer)
                                         <p class="text-[10px] text-slate-500 dark:text-slate-400">
                                             Divalidasi: <strong class="text-slate-700 dark:text-slate-200">{{ $groupProject->reviewer->name }}</strong>
                                         </p>
                                     @endif
                                     @if($canValidateProject)
-                                        <div class="pt-1 flex items-center gap-2">
-                                            @if(! in_array($groupProject->status, [\App\Models\CapstoneProject::STATUS_ACTIVE, \App\Models\CapstoneProject::STATUS_COMPLETED], true))
+                                        <div class="pt-1 flex flex-wrap items-center gap-2">
+                                            @if($showValidateBtn)
                                                 <button
                                                     type="button"
                                                     @click="openValidateModal({{ (int) $groupNumber }})"
@@ -724,6 +800,11 @@
                                                     <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                                                     <span>Validasi</span>
                                                 </button>
+                                            @elseif(! $isManager && $myValidation?->decision === \App\Models\CapstoneProjectValidation::DECISION_APPROVED)
+                                                <span class="h-8 px-2.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60 text-[10px] font-semibold inline-flex items-center gap-1">
+                                                    <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" /></svg>
+                                                    <span>Anda sudah menyetujui</span>
+                                                </span>
                                             @endif
                                             <a
                                                 href="{{ route('capstone.projects.show', $groupProject) }}"

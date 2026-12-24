@@ -677,9 +677,16 @@ class CapstoneProjectTest extends TestCase
             ])
             ->assertRedirect(route('portal.index'));
 
-        // Plot dosen -> can inspect & validate tech stack without altering supervisor_id
+        // Plot 2 active lecturers -> ALL plotted lecturers must approve before project activates
+        $dosen2 = User::factory()->create(['role' => 'dosen', 'name' => 'Dosen Capstone Dua']);
+
         \App\Models\CapstoneLecturer::create([
             'dosen_id' => $this->dosen->id,
+            'assigned_by' => $this->kaprodi->id,
+            'is_active' => true,
+        ]);
+        \App\Models\CapstoneLecturer::create([
+            'dosen_id' => $dosen2->id,
             'assigned_by' => $this->kaprodi->id,
             'is_active' => true,
         ]);
@@ -688,56 +695,77 @@ class CapstoneProjectTest extends TestCase
             ->get(route('capstone.projects.show', $project))
             ->assertOk()
             ->assertSee('Platform Analitik UMKM')
-            ->assertSee('PostgreSQL');
+            ->assertSee('PostgreSQL')
+            ->assertSee('0/2 Disetujui');
 
         $this->actingAs($this->dosen)
             ->get(route('capstone.groups.index'))
             ->assertOk()
-            ->assertSee('Validasi');
+            ->assertSee('Validasi')
+            ->assertSee('0/2 Dosen');
 
+        // First lecturer approves -> project MUST remain pending (1/2)
         $this->actingAs($this->dosen)
             ->post(route('capstone.projects.review', $project), [
-                'status' => CapstoneProject::STATUS_REVISION,
-                'review_notes' => 'Perjelas penggunaan PostgreSQL untuk skala demo.',
+                'status' => CapstoneProject::STATUS_ACTIVE,
+                'review_notes' => 'Tech stack disetujui Dosen 1.',
             ])
             ->assertRedirect()
             ->assertSessionHas('success');
 
         $project->refresh();
-        $this->assertSame(CapstoneProject::STATUS_REVISION, $project->status);
-        $this->assertSame($this->dosen->id, $project->reviewed_by);
+        $this->assertSame(CapstoneProject::STATUS_PENDING, $project->status);
         $this->assertNull($project->supervisor_id);
 
-        // Plotted dosen approves
+        // Lecturer 1 sees "Anda sudah menyetujui" and no Validasi button for self
         $this->actingAs($this->dosen)
+            ->get(route('capstone.groups.index'))
+            ->assertOk()
+            ->assertSee('1/2 Dosen')
+            ->assertSee('Anda sudah menyetujui')
+            ->assertDontSee('openValidateModal(1)', false);
+
+        // Kaprodi sets supervisor_id and attempts active while Dosen 2 has not approved -> stays pending (1/2)
+        $this->actingAs($this->kaprodi)
             ->post(route('capstone.projects.review', $project), [
                 'status' => CapstoneProject::STATUS_ACTIVE,
-                'review_notes' => 'Tech stack disetujui.',
+                'supervisor_id' => $this->dosen->id,
+                'review_notes' => 'Pembimbing ditetapkan Kaprodi.',
+            ])
+            ->assertRedirect();
+
+        $project->refresh();
+        $this->assertSame(CapstoneProject::STATUS_PENDING, $project->status);
+        $this->assertSame($this->dosen->id, $project->supervisor_id);
+
+        // Second lecturer requests revision -> project becomes revision
+        $this->actingAs($dosen2)
+            ->post(route('capstone.projects.review', $project), [
+                'status' => CapstoneProject::STATUS_REVISION,
+                'review_notes' => 'Perjelas penggunaan PostgreSQL untuk skala demo.',
+            ])
+            ->assertRedirect();
+
+        $project->refresh();
+        $this->assertSame(CapstoneProject::STATUS_REVISION, $project->status);
+
+        // Second lecturer approves -> now 2/2 approved -> project automatically becomes active!
+        $this->actingAs($dosen2)
+            ->post(route('capstone.projects.review', $project), [
+                'status' => CapstoneProject::STATUS_ACTIVE,
+                'review_notes' => 'Oke, disetujui Dosen 2.',
             ])
             ->assertRedirect();
 
         $project->refresh();
         $this->assertSame(CapstoneProject::STATUS_ACTIVE, $project->status);
-        $this->assertSame($this->dosen->id, $project->reviewed_by);
 
-        // Validasi button is hidden on group card once approved (Detail remains)
-        $this->actingAs($this->dosen)
+        // Validasi button is hidden for everyone once active (Detail remains)
+        $this->actingAs($this->kaprodi)
             ->get(route('capstone.groups.index'))
             ->assertOk()
+            ->assertSee('2/2 Dosen')
             ->assertDontSee('openValidateModal(1)', false)
             ->assertSee('Detail');
-
-        // Kaprodi can also validate and assign supervisor
-        $this->actingAs($this->kaprodi)
-            ->post(route('capstone.projects.review', $project), [
-                'status' => CapstoneProject::STATUS_ACTIVE,
-                'supervisor_id' => $this->dosen->id,
-                'review_notes' => 'Disetujui Kaprodi.',
-            ])
-            ->assertRedirect();
-
-        $project->refresh();
-        $this->assertSame($this->kaprodi->id, $project->reviewed_by);
-        $this->assertSame($this->dosen->id, $project->supervisor_id);
     }
 }

@@ -7,6 +7,7 @@ use App\Models\CapstoneLecturer;
 use App\Models\CapstoneMember;
 use App\Models\CapstoneMentoringLog;
 use App\Models\CapstoneProject;
+use App\Models\CapstoneProjectValidation;
 use App\Models\CapstoneRoleInterest;
 use App\Models\CapstoneStudentPlot;
 use App\Models\User;
@@ -81,6 +82,15 @@ class CapstoneProjectController extends Controller
             ->where('student_id', $user->id)
             ->where('member_role', CapstoneMember::ROLE_LEADER)
             ->exists();
+    }
+
+    private function activePlottedLecturers()
+    {
+        return CapstoneLecturer::query()
+            ->with('dosen:id,name,identifier')
+            ->where('is_active', true)
+            ->orderBy('id')
+            ->get();
     }
 
     private function ensureCanView(User $user, CapstoneProject $project): void
@@ -228,9 +238,16 @@ class CapstoneProjectController extends Controller
                     ->limit(5)
                     ->get();
 
+            $plottedLecturersCount = CapstoneLecturer::where('is_active', true)->count();
+
             $pendingProjects = $scopePeriod(CapstoneProject::query())
-                ->with(['members.student:id,name,identifier', 'reviewer:id,name'])
-                ->where('status', CapstoneProject::STATUS_PENDING)
+                ->with(['members.student:id,name,identifier', 'reviewer:id,name', 'validations.validator:id,name'])
+                ->where('is_legacy', false)
+                ->whereIn('status', [CapstoneProject::STATUS_PENDING, CapstoneProject::STATUS_REVISION])
+                ->whereDoesntHave('validations', function ($q) use ($user) {
+                    $q->where('validator_id', $user->id)
+                        ->where('decision', CapstoneProjectValidation::DECISION_APPROVED);
+                })
                 ->orderByDesc('id')
                 ->limit(8)
                 ->get();
@@ -240,6 +257,7 @@ class CapstoneProjectController extends Controller
                 'interest_count' => $scopePeriod(CapstoneRoleInterest::query())->count(),
                 'pending_logs' => $pendingLogs,
                 'pending_projects' => $pendingProjects,
+                'plotted_lecturers_count' => $plottedLecturersCount,
             ];
         } else {
             $studentInterest = $scopePeriod(CapstoneRoleInterest::query())
@@ -548,11 +566,13 @@ class CapstoneProjectController extends Controller
             'members.student',
             'mentoringLogs.submitter',
             'mentoringLogs.reviewer',
+            'validations.validator:id,name,identifier',
         ]);
 
         $isManager = $this->isManager($user);
         $canValidateProject = $isManager || ($user->role === 'dosen' && $user->isCapstoneEligible());
         $canReview = $isManager || (int) $project->supervisor_id === (int) $user->id;
+        $plottedLecturers = $this->activePlottedLecturers();
         $isMember = $this->isMember($user, $project);
         $isLeader = $this->isLeader($user, $project);
         $canEditInfo = $isManager || ($isLeader && in_array($project->status, [CapstoneProject::STATUS_PENDING, CapstoneProject::STATUS_REVISION], true));
@@ -591,7 +611,8 @@ class CapstoneProjectController extends Controller
             'canEditInfo',
             'supervisors',
             'availableStudents',
-            'periods'
+            'periods',
+            'plottedLecturers'
         ));
     }
 
@@ -672,24 +693,98 @@ class CapstoneProjectController extends Controller
 
         $validated = $request->validate($rules);
 
+        $decisionMap = [
+            CapstoneProject::STATUS_ACTIVE => CapstoneProjectValidation::DECISION_APPROVED,
+            CapstoneProject::STATUS_REVISION => CapstoneProjectValidation::DECISION_REVISION,
+            CapstoneProject::STATUS_REJECTED => CapstoneProjectValidation::DECISION_REJECTED,
+        ];
+        $decision = $decisionMap[$validated['status']] ?? null;
+        $notes = isset($validated['review_notes']) && trim($validated['review_notes']) !== ''
+            ? trim($validated['review_notes'])
+            : null;
+
+        if ($decision !== null) {
+            CapstoneProjectValidation::updateOrCreate(
+                [
+                    'capstone_project_id' => $project->id,
+                    'validator_id' => $user->id,
+                ],
+                [
+                    'decision' => $decision,
+                    'notes' => $notes,
+                    'validated_at' => now(),
+                ]
+            );
+        }
+
+        $plottedDosenIds = CapstoneLecturer::where('is_active', true)->pluck('dosen_id')->all();
+        $totalPlotted = count($plottedDosenIds);
+        $isLegacy = $isManager && $request->has('is_legacy')
+            ? $request->boolean('is_legacy')
+            : (bool) $project->is_legacy;
+
+        $approvedCount = 0;
+        if ($isLegacy || $totalPlotted === 0) {
+            $newStatus = $validated['status'];
+        } else {
+            $plottedValidations = CapstoneProjectValidation::query()
+                ->where('capstone_project_id', $project->id)
+                ->whereIn('validator_id', $plottedDosenIds)
+                ->get();
+
+            $approvedCount = $plottedValidations->where('decision', CapstoneProjectValidation::DECISION_APPROVED)->count();
+            $hasRejected = $plottedValidations->contains('decision', CapstoneProjectValidation::DECISION_REJECTED)
+                || ($isManager && $validated['status'] === CapstoneProject::STATUS_REJECTED);
+            $hasRevision = $plottedValidations->contains('decision', CapstoneProjectValidation::DECISION_REVISION)
+                || ($isManager && $validated['status'] === CapstoneProject::STATUS_REVISION);
+
+            if ($isManager && $validated['status'] === CapstoneProject::STATUS_COMPLETED) {
+                $newStatus = CapstoneProject::STATUS_COMPLETED;
+            } elseif ($hasRejected) {
+                $newStatus = CapstoneProject::STATUS_REJECTED;
+            } elseif ($hasRevision) {
+                $newStatus = CapstoneProject::STATUS_REVISION;
+            } elseif ($approvedCount >= $totalPlotted) {
+                $newStatus = CapstoneProject::STATUS_ACTIVE;
+            } else {
+                $newStatus = CapstoneProject::STATUS_PENDING;
+            }
+        }
+
         $data = [
-            'status' => $validated['status'],
-            'review_notes' => $validated['review_notes'] ?? null,
+            'status' => $newStatus,
+            'review_notes' => $notes,
             'reviewed_by' => $user->id,
             'reviewed_at' => now(),
         ];
 
         if ($isManager) {
             $data['supervisor_id'] = $validated['supervisor_id'] ?? null;
-            $data['is_legacy'] = $request->has('is_legacy') ? $request->boolean('is_legacy') : $project->is_legacy;
-            $data['completed_at'] = $validated['status'] === CapstoneProject::STATUS_COMPLETED
+            $data['is_legacy'] = $isLegacy;
+            $data['completed_at'] = $newStatus === CapstoneProject::STATUS_COMPLETED
                 ? ($project->completed_at ?? now())
                 : null;
         }
 
         $project->update($data);
 
-        return back()->with('success', "Validasi project & tech stack {$project->team_name} berhasil disimpan.");
+        if (! $isLegacy && $totalPlotted > 0) {
+            if ($newStatus === CapstoneProject::STATUS_ACTIVE) {
+                $msg = "Validasi {$project->team_name} tersimpan. Seluruh {$approvedCount}/{$totalPlotted} dosen Capstone telah menyetujui — project kini Aktif Berjalan.";
+            } elseif ($newStatus === CapstoneProject::STATUS_REVISION) {
+                $msg = "Validasi {$project->team_name} tersimpan: Perlu Revisi. Project menunggu perbaikan tim sebelum dapat berjalan.";
+            } elseif ($newStatus === CapstoneProject::STATUS_REJECTED) {
+                $msg = "Validasi {$project->team_name} tersimpan: Ditolak.";
+            } elseif ($newStatus === CapstoneProject::STATUS_PENDING) {
+                $msg = "Validasi {$project->team_name} tersimpan ({$approvedCount}/{$totalPlotted} dosen Capstone menyetujui). Menunggu validasi dosen lainnya sebelum project dapat berjalan.";
+            } else {
+                $msg = "Validasi project & tech stack {$project->team_name} berhasil disimpan.";
+            }
+        } else {
+            $msg = "Validasi project & tech stack {$project->team_name} berhasil disimpan.";
+        }
+
+        return back()->with('success', $msg);
     }
 
     public function storeMember(Request $request, CapstoneProject $project)
@@ -1732,7 +1827,7 @@ class CapstoneProjectController extends Controller
         }
 
         $projectsByGroup = CapstoneProject::query()
-            ->with(['supervisor:id,name', 'reviewer:id,name'])
+            ->with(['supervisor:id,name', 'reviewer:id,name', 'validations.validator:id,name,identifier'])
             ->when(
                 $selectedPeriodId !== null,
                 fn ($q) => $q->where('academic_period_id', $selectedPeriodId),
@@ -1743,6 +1838,7 @@ class CapstoneProjectController extends Controller
             ->keyBy('group_number');
 
         $canValidateProject = $isManager || ($user->role === 'dosen' && $user->isCapstoneEligible());
+        $plottedLecturers = $this->activePlottedLecturers();
 
         $myGroupProject = null;
         $pmPlot = null;
@@ -1760,7 +1856,7 @@ class CapstoneProjectController extends Controller
 
             if (! $myGroupProject) {
                 $myGroupProject = CapstoneProject::query()
-                    ->with(['supervisor:id,name', 'reviewer:id,name'])
+                    ->with(['supervisor:id,name', 'reviewer:id,name', 'validations.validator:id,name,identifier'])
                     ->when(
                         $selectedPeriodId !== null,
                         fn ($q) => $q->where('academic_period_id', $selectedPeriodId),
@@ -1804,6 +1900,7 @@ class CapstoneProjectController extends Controller
             'stats',
             'projectsByGroup',
             'canValidateProject',
+            'plottedLecturers',
             'myGroupProject',
             'pmPlot',
             'canManageGroupProject',
@@ -1906,6 +2003,10 @@ class CapstoneProjectController extends Controller
             if ($project) {
                 if ($project->status === CapstoneProject::STATUS_REVISION) {
                     $payload['status'] = CapstoneProject::STATUS_PENDING;
+                    // Clear revision decisions so requesting lecturer(s) re-validate while preserving already-approved lecturers
+                    CapstoneProjectValidation::where('capstone_project_id', $project->id)
+                        ->where('decision', CapstoneProjectValidation::DECISION_REVISION)
+                        ->delete();
                 }
                 $project->update($payload);
             } else {

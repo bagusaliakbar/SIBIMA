@@ -185,4 +185,11 @@ class CapstoneProject extends Model
             ->orderByDesc('session_date')
             ->orderByDesc('id');
     }
+
+    public function validations()
+    {
+        return $this->hasMany(CapstoneProjectValidation::class, 'capstone_project_id')
+            ->orderByDesc('validated_at')
+            ->orderByDesc('id');
+    }
 }

@@ -96,11 +96,24 @@
         </div>
         <ul class="divide-y divide-slate-100 dark:divide-slate-800">
             @foreach($dosenDashboard['pending_projects'] as $pp)
+                @php
+                    $ppApprovedCount = $pp->validations
+                        ->where('decision', \App\Models\CapstoneProjectValidation::DECISION_APPROVED)
+                        ->count();
+                    $ppTotalPlotted = (int) ($dosenDashboard['plotted_lecturers_count'] ?? 0);
+                @endphp
                 <li class="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
                     <div class="min-w-0">
-                        <p class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
-                            {{ $pp->team_name }} — {{ $pp->title }}
-                        </p>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <p class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
+                                {{ $pp->team_name }} — {{ $pp->title }}
+                            </p>
+                            @if($ppTotalPlotted > 0)
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60 shrink-0">
+                                    {{ $ppApprovedCount }}/{{ $ppTotalPlotted }} Dosen
+                                </span>
+                            @endif
+                        </div>
                         @if($pp->has_tech_stack)
                             <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
                                 {{ collect([$pp->tech_languages, $pp->tech_frameworks, $pp->tech_databases])->filter()->implode(' · ') }}
