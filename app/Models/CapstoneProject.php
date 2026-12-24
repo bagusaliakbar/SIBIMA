@@ -128,6 +128,18 @@ class CapstoneProject extends Model
             return 100;
         }
 
+        $hasMilestones = $this->relationLoaded('milestones')
+            ? $this->milestones->isNotEmpty()
+            : $this->milestones()->exists();
+
+        if ($hasMilestones) {
+            $items = $this->relationLoaded('milestones')
+                ? $this->milestones
+                : $this->milestones()->get(['progress']);
+
+            return max(0, min(100, (int) round((float) $items->avg('progress'))));
+        }
+
         $approved = $this->mentoringLogs->where('status', 'approved');
         if ($approved->isEmpty()) {
             return 0;
@@ -191,5 +203,13 @@ class CapstoneProject extends Model
         return $this->hasMany(CapstoneProjectValidation::class, 'capstone_project_id')
             ->orderByDesc('validated_at')
             ->orderByDesc('id');
+    }
+
+    public function milestones()
+    {
+        return $this->hasMany(CapstoneMilestone::class, 'capstone_project_id')
+            ->orderBy('start_date')
+            ->orderBy('sort_order')
+            ->orderBy('id');
     }
 }

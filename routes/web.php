@@ -158,6 +158,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/capstone/minat-peran/{interest}/reject-reopen', [App\Http\Controllers\CapstoneProjectController::class, 'rejectRoleInterestReopen'])->name('capstone.role-interest.reject-reopen');
     Route::get('/capstone/kelompok', [App\Http\Controllers\CapstoneProjectController::class, 'groupsIndex'])->name('capstone.groups.index');
     Route::post('/capstone/kelompok/project', [App\Http\Controllers\CapstoneProjectController::class, 'saveGroupProject'])->name('capstone.groups.project.save');
+    Route::get('/capstone/milestone', [App\Http\Controllers\CapstoneProjectController::class, 'milestonesIndex'])->name('capstone.milestones.index');
+    Route::post('/capstone/milestone/{project}/template', [App\Http\Controllers\CapstoneProjectController::class, 'seedMilestoneTemplate'])->name('capstone.milestones.template');
+    Route::post('/capstone/milestone/{project}', [App\Http\Controllers\CapstoneProjectController::class, 'storeMilestone'])->name('capstone.milestones.store');
+    Route::put('/capstone/milestone/{milestone}', [App\Http\Controllers\CapstoneProjectController::class, 'updateMilestone'])->name('capstone.milestones.update');
+    Route::patch('/capstone/milestone/{milestone}/progress', [App\Http\Controllers\CapstoneProjectController::class, 'updateMilestoneProgress'])->name('capstone.milestones.progress');
+    Route::delete('/capstone/milestone/{milestone}', [App\Http\Controllers\CapstoneProjectController::class, 'destroyMilestone'])->name('capstone.milestones.destroy');
     Route::get('/capstone/kehadiran', [App\Http\Controllers\CapstoneProjectController::class, 'attendanceIndex'])->name('capstone.attendance.index');
     Route::post('/capstone/kehadiran/sesi', [App\Http\Controllers\CapstoneProjectController::class, 'storeAttendanceSession'])->name('capstone.attendance.sessions.store');
     Route::post('/capstone/kehadiran/sesi/{session}/toggle', [App\Http\Controllers\CapstoneProjectController::class, 'toggleAttendanceSession'])->name('capstone.attendance.sessions.toggle');

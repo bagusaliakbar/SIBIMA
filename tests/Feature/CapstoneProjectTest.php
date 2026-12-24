@@ -1016,4 +1016,174 @@ class CapstoneProjectTest extends TestCase
             ->assertSee('Review ERD & Wireframe')
             ->assertSee('Bimbingan ke-1');
     }
+
+    public function test_capstone_milestone_gantt_permissions_and_progress_sync(): void
+    {
+        $project = CapstoneProject::create([
+            'academic_period_id' => $this->period->id,
+            'group_number' => 1,
+            'team_name' => 'Kelompok 1',
+            'title' => 'Sistem Gantt Capstone',
+            'category' => 'Aplikasi Web',
+            'status' => CapstoneProject::STATUS_ACTIVE,
+            'created_by' => $this->sem6a->id,
+        ]);
+
+        \App\Models\CapstoneMember::create([
+            'capstone_project_id' => $project->id,
+            'student_id' => $this->sem6a->id,
+            'member_role' => 'leader',
+        ]);
+        \App\Models\CapstoneMember::create([
+            'capstone_project_id' => $project->id,
+            'student_id' => $this->sem6b->id,
+            'member_role' => 'member',
+        ]);
+
+        \App\Models\CapstoneLecturer::create([
+            'dosen_id' => $this->dosen->id,
+            'assigned_by' => $this->kaprodi->id,
+            'is_active' => true,
+        ]);
+
+        // Non-PM member cannot seed template or add milestone
+        $this->actingAs($this->sem6b)
+            ->post(route('capstone.milestones.template', $project))
+            ->assertForbidden();
+
+        $this->actingAs($this->sem6b)
+            ->post(route('capstone.milestones.store', $project), [
+                'phase' => 'proposal',
+                'title' => 'Ilegal oleh non-PM',
+                'start_date' => '2026-12-21',
+                'end_date' => '2026-12-28',
+                'status' => 'todo',
+            ])
+            ->assertForbidden();
+
+        // PM can seed standard 5-phase template
+        $this->actingAs($this->sem6a)
+            ->post(route('capstone.milestones.template', $project))
+            ->assertRedirect(route('capstone.milestones.index', ['project_id' => $project->id]))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseCount('capstone_milestones', 5);
+
+        // PM adds milestone assigned to sem6b (PIC)
+        $this->actingAs($this->sem6a)
+            ->post(route('capstone.milestones.store', $project), [
+                'phase' => 'design',
+                'title' => 'Desain ERD & Wireframe',
+                'pic_student_id' => $this->sem6b->id,
+                'start_date' => '2026-12-24',
+                'end_date' => '2027-01-04',
+                'progress' => 20,
+                'status' => 'in_progress',
+            ])
+            ->assertRedirect(route('capstone.milestones.index', ['project_id' => $project->id]));
+
+        $memberTask = \App\Models\CapstoneMilestone::where('title', 'Desain ERD & Wireframe')->firstOrFail();
+        $pmTask = \App\Models\CapstoneMilestone::where('phase', 'proposal')->firstOrFail();
+
+        // PM edits milestone
+        $this->actingAs($this->sem6a)
+            ->put(route('capstone.milestones.update', $memberTask), [
+                'phase' => 'design',
+                'title' => 'Desain ERD & Wireframe v2',
+                'pic_student_id' => $this->sem6b->id,
+                'start_date' => '2026-12-24',
+                'end_date' => '2027-01-05',
+                'progress' => 40,
+                'status' => 'in_progress',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('capstone_milestones', [
+            'id' => $memberTask->id,
+            'title' => 'Desain ERD & Wireframe v2',
+            'progress' => 40,
+        ]);
+
+        // Non-PM member (PIC) cannot edit details or delete or update another member's task
+        $this->actingAs($this->sem6b)
+            ->put(route('capstone.milestones.update', $memberTask), [
+                'phase' => 'design',
+                'title' => 'Diubah Ilegal',
+                'start_date' => '2026-12-24',
+                'end_date' => '2027-01-05',
+                'progress' => 50,
+                'status' => 'in_progress',
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($this->sem6b)
+            ->delete(route('capstone.milestones.destroy', $memberTask))
+            ->assertForbidden();
+
+        $this->actingAs($this->sem6b)
+            ->patch(route('capstone.milestones.progress', $pmTask), [
+                'progress' => 50,
+                'status' => 'in_progress',
+            ])
+            ->assertForbidden();
+
+        // Non-PM member (PIC) CAN update progress on their own assigned task (100% auto-sets status done)
+        $this->actingAs($this->sem6b)
+            ->patch(route('capstone.milestones.progress', $memberTask), [
+                'progress' => 100,
+                'status' => 'in_progress',
+                'description' => 'Wireframe selesai disetujui.',
+            ])
+            ->assertRedirect();
+
+        $memberTask->refresh();
+        $this->assertSame(100, $memberTask->progress);
+        $this->assertSame(\App\Models\CapstoneMilestone::STATUS_DONE, $memberTask->status);
+
+        // Project milestone_progress now reflects average across 6 milestones (100/6 = 17%)
+        $this->assertSame(17, $project->fresh()->milestone_progress);
+
+        // Gantt & list views render cleanly for student, plotted dosen, and kaprodi
+        $this->actingAs($this->sem6a)
+            ->get(route('capstone.milestones.index'))
+            ->assertOk()
+            ->assertSee('Gantt Chart Mingguan')
+            ->assertSee('Desain ERD & Wireframe v2');
+
+        $this->actingAs($this->sem6b)
+            ->get(route('capstone.milestones.index', ['view' => 'list']))
+            ->assertOk()
+            ->assertSee('Desain ERD & Wireframe v2')
+            ->assertSee('Update Progres');
+
+        $this->actingAs($this->dosen)
+            ->get(route('capstone.milestones.index'))
+            ->assertOk()
+            ->assertSee('Mode Monitoring (Read-Only)')
+            ->assertSee('Kelompok 1');
+
+        $this->actingAs($this->kaprodi)
+            ->get(route('capstone.milestones.index'))
+            ->assertOk()
+            ->assertSee('Milestone Project')
+            ->assertSee('Kelompok 1');
+
+        // Dosen and Kaprodi are read-only on milestone write endpoints
+        $this->actingAs($this->dosen)
+            ->post(route('capstone.milestones.store', $project), [
+                'phase' => 'testing',
+                'title' => 'Ilegal oleh dosen',
+                'start_date' => '2026-12-24',
+                'end_date' => '2027-01-05',
+                'status' => 'todo',
+            ])
+            ->assertForbidden();
+
+        // PM can delete milestone
+        $this->actingAs($this->sem6a)
+            ->delete(route('capstone.milestones.destroy', $memberTask))
+            ->assertRedirect();
+
+        $this->assertDatabaseMissing('capstone_milestones', ['id' => $memberTask->id]);
+    }
 }

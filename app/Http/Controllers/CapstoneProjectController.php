@@ -8,6 +8,7 @@ use App\Models\CapstoneAttendanceSession;
 use App\Models\CapstoneLecturer;
 use App\Models\CapstoneMember;
 use App\Models\CapstoneMentoringLog;
+use App\Models\CapstoneMilestone;
 use App\Models\CapstoneProject;
 use App\Models\CapstoneProjectValidation;
 use App\Models\CapstoneRoleInterest;
@@ -145,7 +146,7 @@ class CapstoneProjectController extends Controller
         $periods = AcademicPeriod::orderByDesc('start_date')->orderByDesc('id')->get();
 
         $baseQuery = CapstoneProject::query()
-            ->with(['academicPeriod', 'supervisor', 'members.student', 'mentoringLogs']);
+            ->with(['academicPeriod', 'supervisor', 'members.student', 'mentoringLogs', 'milestones']);
 
         if ($isDosen) {
             $baseQuery->where(fn ($q) => $q->where('supervisor_id', $user->id)->orWhereNull('supervisor_id'));
@@ -2699,5 +2700,569 @@ class CapstoneProjectController extends Controller
         }, $filename, [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
+    }
+
+    private function canManageProjectMilestones(User $user, CapstoneProject $project): bool
+    {
+        if ($user->role !== 'mahasiswa') {
+            return false;
+        }
+
+        $members = $project->relationLoaded('members') ? $project->members : $project->members()->get();
+        if (! $members->contains(fn ($m) => (int) $m->student_id === (int) $user->id)) {
+            return false;
+        }
+
+        $leader = $members->firstWhere('member_role', 'leader');
+        if ($leader) {
+            return (int) $leader->student_id === (int) $user->id;
+        }
+
+        if ($project->group_number !== null) {
+            $pmPlot = CapstoneStudentPlot::query()
+                ->where('group_number', $project->group_number)
+                ->where('role_slot', CapstoneStudentPlot::SLOT_PROJECT_MANAGER)
+                ->when(
+                    $project->academic_period_id !== null,
+                    fn ($q) => $q->where('academic_period_id', $project->academic_period_id),
+                    fn ($q) => $q->whereNull('academic_period_id')
+                )
+                ->first();
+
+            if ($pmPlot) {
+                return (int) $pmPlot->student_id === (int) $user->id;
+            }
+        }
+
+        return true;
+    }
+
+    private function normalizeMilestoneProgressAndStatus(int $progress, string $status): array
+    {
+        $progress = max(0, min(100, $progress));
+
+        if ($status === CapstoneMilestone::STATUS_DONE) {
+            $progress = 100;
+        } elseif ($progress === 100 && $status !== CapstoneMilestone::STATUS_BLOCKED) {
+            $status = CapstoneMilestone::STATUS_DONE;
+        } elseif ($progress > 0 && $progress < 100 && $status === CapstoneMilestone::STATUS_TODO) {
+            $status = CapstoneMilestone::STATUS_IN_PROGRESS;
+        }
+
+        return [$progress, $status];
+    }
+
+    public function milestonesIndex(Request $request)
+    {
+        $user = $this->ensureModuleAccess();
+        $request->session()->put('active_module', 'capstone');
+
+        $isManager = $this->isManager($user);
+        $isDosen = $user->role === 'dosen';
+        $isMahasiswa = $user->role === 'mahasiswa';
+
+        $activePeriod = AcademicPeriod::active();
+        $periods = AcademicPeriod::orderByDesc('start_date')->orderByDesc('id')->get();
+        $periodFilter = $request->has('period_id')
+            ? trim((string) $request->query('period_id', ''))
+            : '';
+        $search = trim((string) $request->query('search', ''));
+        $viewMode = in_array($request->query('view'), ['gantt', 'list'], true)
+            ? (string) $request->query('view')
+            : 'gantt';
+
+        $projectsQuery = CapstoneProject::query()
+            ->with([
+                'academicPeriod:id,name',
+                'supervisor:id,name',
+                'members.student:id,name,identifier',
+                'milestones.pic:id,name,identifier',
+            ]);
+
+        if ($isMahasiswa) {
+            $projectsQuery->whereHas('members', fn ($q) => $q->where('student_id', $user->id));
+        } else {
+            if ($periodFilter !== '') {
+                $projectsQuery->where('academic_period_id', (int) $periodFilter);
+            } elseif (! $request->has('period_id') && $activePeriod) {
+                $hasActiveProjects = (clone $projectsQuery)
+                    ->where('academic_period_id', $activePeriod->id)
+                    ->exists();
+                if ($hasActiveProjects) {
+                    $periodFilter = (string) $activePeriod->id;
+                    $projectsQuery->where('academic_period_id', $activePeriod->id);
+                }
+            }
+
+            if ($search !== '') {
+                $projectsQuery->where(function ($q) use ($search) {
+                    $q->where('team_name', 'like', "%{$search}%")
+                        ->orWhere('title', 'like', "%{$search}%")
+                        ->orWhereHas('members.student', fn ($m) => $m->where('name', 'like', "%{$search}%"));
+                });
+            }
+        }
+
+        $projects = $projectsQuery
+            ->orderByRaw('CASE WHEN group_number IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('group_number')
+            ->orderByDesc('id')
+            ->get();
+
+        $projectSummaries = $projects->map(function (CapstoneProject $proj) {
+            $ms = $proj->milestones;
+            $total = $ms->count();
+            $done = $ms->where('status', CapstoneMilestone::STATUS_DONE)->count();
+            $overdue = $ms->filter(fn (CapstoneMilestone $m) => $m->is_overdue)->count();
+            $avg = $total > 0 ? (int) round((float) $ms->avg('progress')) : 0;
+
+            return [
+                'id' => $proj->id,
+                'team_name' => $proj->team_name,
+                'title' => $proj->title,
+                'group_number' => $proj->group_number,
+                'milestone_count' => $total,
+                'done_count' => $done,
+                'overdue_count' => $overdue,
+                'avg_progress' => $avg,
+            ];
+        });
+
+        $requestedProjectId = (int) $request->query('project_id', 0);
+        $selectedProject = $requestedProjectId > 0
+            ? $projects->firstWhere('id', $requestedProjectId)
+            : null;
+        if (! $selectedProject) {
+            $selectedProject = $isMahasiswa ? $projects->sortByDesc('id')->first() : $projects->first();
+        }
+
+        $studentPlot = null;
+        if ($isMahasiswa) {
+            $studentPlot = CapstoneStudentPlot::query()
+                ->where('student_id', $user->id)
+                ->when(
+                    $activePeriod,
+                    fn ($q) => $q->where('academic_period_id', $activePeriod->id),
+                    fn ($q) => $q->whereNull('academic_period_id')
+                )
+                ->first()
+                ?? CapstoneStudentPlot::query()->where('student_id', $user->id)->latest('id')->first();
+        }
+
+        $canManage = false;
+        $pmName = null;
+        $memberRoleLabels = [];
+        $milestones = collect();
+        $milestoneGroups = [];
+        $milestoneStats = [
+            'total' => 0,
+            'done' => 0,
+            'in_progress' => 0,
+            'overdue' => 0,
+            'avg_progress' => 0,
+        ];
+        $gantt = [
+            'weeks' => [],
+            'month_groups' => [],
+            'total_days' => 28,
+            'today_percent' => null,
+            'timeline_start' => null,
+            'timeline_end' => null,
+        ];
+
+        if ($selectedProject) {
+            $canManage = $this->canManageProjectMilestones($user, $selectedProject);
+            $leader = $selectedProject->members->firstWhere('member_role', 'leader');
+            $pmName = $leader?->student?->name;
+
+            if ($selectedProject->group_number !== null) {
+                $plots = CapstoneStudentPlot::query()
+                    ->where('group_number', $selectedProject->group_number)
+                    ->when(
+                        $selectedProject->academic_period_id !== null,
+                        fn ($q) => $q->where('academic_period_id', $selectedProject->academic_period_id),
+                        fn ($q) => $q->whereNull('academic_period_id')
+                    )
+                    ->get();
+
+                foreach ($plots as $p) {
+                    $memberRoleLabels[(int) $p->student_id] = $p->role_slot_label;
+                    if (! $pmName && $p->role_slot === CapstoneStudentPlot::SLOT_PROJECT_MANAGER) {
+                        $pmMember = $selectedProject->members->firstWhere('student_id', $p->student_id);
+                        $pmName = $pmMember?->student?->name;
+                    }
+                }
+            }
+
+            $milestones = $selectedProject->milestones;
+            $total = $milestones->count();
+            $done = $milestones->where('status', CapstoneMilestone::STATUS_DONE)->count();
+            $inProgress = $milestones->where('status', CapstoneMilestone::STATUS_IN_PROGRESS)->count();
+            $overdue = $milestones->filter(fn (CapstoneMilestone $m) => $m->is_overdue)->count();
+            $avg = $total > 0 ? (int) round((float) $milestones->avg('progress')) : 0;
+
+            $milestoneStats = [
+                'total' => $total,
+                'done' => $done,
+                'in_progress' => $inProgress,
+                'overdue' => $overdue,
+                'avg_progress' => $avg,
+            ];
+
+            if ($milestones->isNotEmpty()) {
+                $minDate = $milestones->min('start_date');
+                $maxDate = $milestones->max('end_date');
+
+                $timelineStart = $minDate->copy()->startOfWeek(\Carbon\Carbon::MONDAY)->startOfDay();
+                $timelineEnd = $maxDate->copy()->endOfWeek(\Carbon\Carbon::SUNDAY)->startOfDay();
+
+                if ($timelineStart->diffInDays($timelineEnd) + 1 < 28) {
+                    $timelineEnd = $timelineStart->copy()->addWeeks(4)->subDay()->startOfDay();
+                }
+
+                $totalDays = max(1, (int) $timelineStart->diffInDays($timelineEnd) + 1);
+
+                $weeks = [];
+                $monthGroups = [];
+                $cursor = $timelineStart->copy();
+                $weekNum = 1;
+                while ($cursor->lte($timelineEnd)) {
+                    $weekEnd = $cursor->copy()->addDays(6);
+                    if ($weekEnd->gt($timelineEnd)) {
+                        $weekEnd = $timelineEnd->copy();
+                    }
+                    $monthLabel = $cursor->copy()->locale('id')->translatedFormat('M Y');
+                    $weeks[] = [
+                        'code' => 'M' . $weekNum,
+                        'start' => $cursor->toDateString(),
+                        'end' => $weekEnd->toDateString(),
+                        'range' => $cursor->format('d') . '–' . $weekEnd->format('d'),
+                        'month' => $monthLabel,
+                    ];
+
+                    if (empty($monthGroups) || $monthGroups[count($monthGroups) - 1]['label'] !== $monthLabel) {
+                        $monthGroups[] = ['label' => $monthLabel, 'span' => 1];
+                    } else {
+                        $monthGroups[count($monthGroups) - 1]['span']++;
+                    }
+
+                    $cursor->addDays(7);
+                    $weekNum++;
+                }
+
+                $today = now()->startOfDay();
+                $todayPercent = null;
+                if ($today->gte($timelineStart) && $today->lte($timelineEnd)) {
+                    $todayPercent = round((($timelineStart->diffInDays($today) + 0.5) / $totalDays) * 100, 2);
+                }
+
+                foreach ($milestones as $m) {
+                    $offsetDays = max(0, (int) $timelineStart->diffInDays($m->start_date->copy()->startOfDay(), false));
+                    $durationDays = max(1, (int) $m->start_date->diffInDays($m->end_date) + 1);
+                    $leftPct = ($offsetDays / $totalDays) * 100;
+                    $widthPct = ($durationDays / $totalDays) * 100;
+
+                    $m->bar_left_pct = round(max(0, min(99, $leftPct)), 2);
+                    $m->bar_width_pct = round(max(1.2, min(100 - $m->bar_left_pct, $widthPct)), 2);
+                }
+
+                $gantt = [
+                    'weeks' => $weeks,
+                    'month_groups' => $monthGroups,
+                    'total_days' => $totalDays,
+                    'today_percent' => $todayPercent,
+                    'timeline_start' => $timelineStart,
+                    'timeline_end' => $timelineEnd,
+                ];
+            }
+
+            foreach (CapstoneProject::MILESTONES as $phaseKey => $phaseLabel) {
+                $phaseItems = $milestones
+                    ->where('phase', $phaseKey)
+                    ->sortBy([
+                        ['start_date', 'asc'],
+                        ['sort_order', 'asc'],
+                        ['id', 'asc'],
+                    ])
+                    ->values();
+
+                if ($phaseItems->isNotEmpty()) {
+                    $milestoneGroups[] = [
+                        'key' => $phaseKey,
+                        'label' => $phaseLabel,
+                        'items' => $phaseItems,
+                    ];
+                }
+            }
+        }
+
+        return view('capstone.milestones', compact(
+            'user',
+            'isManager',
+            'isDosen',
+            'isMahasiswa',
+            'activePeriod',
+            'periods',
+            'periodFilter',
+            'search',
+            'viewMode',
+            'projects',
+            'projectSummaries',
+            'selectedProject',
+            'studentPlot',
+            'canManage',
+            'pmName',
+            'memberRoleLabels',
+            'milestones',
+            'milestoneGroups',
+            'milestoneStats',
+            'gantt'
+        ));
+    }
+
+    public function seedMilestoneTemplate(CapstoneProject $project)
+    {
+        $user = $this->ensureModuleAccess();
+        if (! $this->canManageProjectMilestones($user, $project)) {
+            abort(403, 'Hanya Project Manager kelompok yang dapat membuat template milestone.');
+        }
+
+        if ($project->milestones()->exists()) {
+            return redirect()->route('capstone.milestones.index', ['project_id' => $project->id])
+                ->with('info', 'Milestone proyek sudah tersedia. Silakan tambah atau ubah tugas sesuai kebutuhan.');
+        }
+
+        $members = $project->members()->get();
+        $leaderId = $members->firstWhere('member_role', 'leader')?->student_id ?? $user->id;
+
+        $slotToStudent = [];
+        if ($project->group_number !== null) {
+            $plots = CapstoneStudentPlot::query()
+                ->where('group_number', $project->group_number)
+                ->when(
+                    $project->academic_period_id !== null,
+                    fn ($q) => $q->where('academic_period_id', $project->academic_period_id),
+                    fn ($q) => $q->whereNull('academic_period_id')
+                )
+                ->get();
+
+            foreach ($plots as $plot) {
+                if (! isset($slotToStudent[$plot->role_slot])) {
+                    $slotToStudent[$plot->role_slot] = (int) $plot->student_id;
+                }
+            }
+        }
+
+        $pickPic = function (string $preferredSlot) use ($slotToStudent, $leaderId): int {
+            return $slotToStudent[$preferredSlot] ?? (int) $leaderId;
+        };
+
+        $base = now()->startOfWeek(\Carbon\Carbon::MONDAY);
+
+        $templates = [
+            [
+                'phase' => 'proposal',
+                'title' => 'Penyusunan Proposal & Rumusan Masalah',
+                'description' => 'Identifikasi masalah, tujuan, batasan, dan ruang lingkup proyek Capstone.',
+                'pic_student_id' => $pickPic(CapstoneStudentPlot::SLOT_PROJECT_MANAGER),
+                'start_date' => $base->copy()->toDateString(),
+                'end_date' => $base->copy()->addWeeks(2)->subDay()->toDateString(),
+                'sort_order' => 1,
+            ],
+            [
+                'phase' => 'design',
+                'title' => 'Analisis Kebutuhan, UML/ERD & Desain UI/UX',
+                'description' => 'Pemodelan proses bisnis, skema basis data, serta wireframe/prototype antarmuka.',
+                'pic_student_id' => $pickPic(CapstoneStudentPlot::SLOT_ANALYST),
+                'start_date' => $base->copy()->addWeeks(2)->toDateString(),
+                'end_date' => $base->copy()->addWeeks(5)->subDay()->toDateString(),
+                'sort_order' => 2,
+            ],
+            [
+                'phase' => 'development',
+                'title' => 'Pengembangan Fitur Utama & Integrasi Sistem',
+                'description' => 'Implementasi backend, frontend, API, basis data, dan integrasi seluruh modul.',
+                'pic_student_id' => $pickPic(CapstoneStudentPlot::SLOT_PROGRAMMER),
+                'start_date' => $base->copy()->addWeeks(5)->toDateString(),
+                'end_date' => $base->copy()->addWeeks(10)->subDay()->toDateString(),
+                'sort_order' => 3,
+            ],
+            [
+                'phase' => 'testing',
+                'title' => 'Pengujian Fungsional, UAT & Perbaikan Bug',
+                'description' => 'Uji black-box, evaluasi usability bersama pengguna, dan perbaikan temuan bug.',
+                'pic_student_id' => $pickPic(CapstoneStudentPlot::SLOT_UIUX),
+                'start_date' => $base->copy()->addWeeks(10)->toDateString(),
+                'end_date' => $base->copy()->addWeeks(12)->subDay()->toDateString(),
+                'sort_order' => 4,
+            ],
+            [
+                'phase' => 'final',
+                'title' => 'Finalisasi Laporan, Deployment & Presentasi Demo',
+                'description' => 'Penyusunan laporan akhir, dokumentasi penggunaan, deployment, dan persiapan sidang demo.',
+                'pic_student_id' => $pickPic(CapstoneStudentPlot::SLOT_PROJECT_MANAGER),
+                'start_date' => $base->copy()->addWeeks(12)->toDateString(),
+                'end_date' => $base->copy()->addWeeks(14)->subDay()->toDateString(),
+                'sort_order' => 5,
+            ],
+        ];
+
+        DB::transaction(function () use ($project, $templates, $user) {
+            foreach ($templates as $item) {
+                CapstoneMilestone::create(array_merge($item, [
+                    'capstone_project_id' => $project->id,
+                    'progress' => 0,
+                    'status' => CapstoneMilestone::STATUS_TODO,
+                    'created_by' => $user->id,
+                    'updated_by' => $user->id,
+                ]));
+            }
+        });
+
+        return redirect()->route('capstone.milestones.index', ['project_id' => $project->id])
+            ->with('success', 'Template standar 5 fase milestone (14 minggu) berhasil dibuat. Silakan sesuaikan jadwal dan PIC bila diperlukan.');
+    }
+
+    public function storeMilestone(Request $request, CapstoneProject $project)
+    {
+        $user = $this->ensureModuleAccess();
+        if (! $this->canManageProjectMilestones($user, $project)) {
+            abort(403, 'Hanya Project Manager kelompok yang dapat menambah milestone.');
+        }
+
+        $memberIds = $project->members()->pluck('student_id')->map(fn ($id) => (int) $id)->all();
+
+        $validated = $request->validate([
+            'phase' => ['required', Rule::in(array_keys(CapstoneProject::MILESTONES))],
+            'title' => ['required', 'string', 'max:180'],
+            'description' => ['nullable', 'string', 'max:1000'],
+            'pic_student_id' => ['nullable', 'integer', Rule::in($memberIds)],
+            'start_date' => ['required', 'date'],
+            'end_date' => ['required', 'date', 'after_or_equal:start_date'],
+            'progress' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'status' => ['required', Rule::in(array_keys(CapstoneMilestone::STATUSES))],
+        ], [
+            'end_date.after_or_equal' => 'Target selesai tidak boleh lebih awal dari tanggal mulai.',
+            'pic_student_id.in' => 'PIC harus merupakan anggota kelompok proyek ini.',
+        ]);
+
+        [$progress, $status] = $this->normalizeMilestoneProgressAndStatus(
+            (int) ($validated['progress'] ?? 0),
+            (string) $validated['status']
+        );
+
+        $maxOrder = (int) $project->milestones()->max('sort_order');
+
+        CapstoneMilestone::create([
+            'capstone_project_id' => $project->id,
+            'phase' => $validated['phase'],
+            'title' => trim($validated['title']),
+            'description' => filled($validated['description'] ?? null) ? trim((string) $validated['description']) : null,
+            'pic_student_id' => ! empty($validated['pic_student_id']) ? (int) $validated['pic_student_id'] : null,
+            'start_date' => $validated['start_date'],
+            'end_date' => $validated['end_date'],
+            'progress' => $progress,
+            'status' => $status,
+            'sort_order' => $maxOrder + 1,
+            'created_by' => $user->id,
+            'updated_by' => $user->id,
+        ]);
+
+        return redirect()->route('capstone.milestones.index', ['project_id' => $project->id])
+            ->with('success', 'Milestone baru berhasil ditambahkan ke Gantt Chart.');
+    }
+
+    public function updateMilestone(Request $request, CapstoneMilestone $milestone)
+    {
+        $user = $this->ensureModuleAccess();
+        $project = $milestone->project;
+        if (! $project || ! $this->canManageProjectMilestones($user, $project)) {
+            abort(403, 'Hanya Project Manager kelompok yang dapat mengubah detail milestone.');
+        }
+
+        $memberIds = $project->members()->pluck('student_id')->map(fn ($id) => (int) $id)->all();
+
+        $validated = $request->validate([
+            'phase' => ['required', Rule::in(array_keys(CapstoneProject::MILESTONES))],
+            'title' => ['required', 'string', 'max:180'],
+            'description' => ['nullable', 'string', 'max:1000'],
+            'pic_student_id' => ['nullable', 'integer', Rule::in($memberIds)],
+            'start_date' => ['required', 'date'],
+            'end_date' => ['required', 'date', 'after_or_equal:start_date'],
+            'progress' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'status' => ['required', Rule::in(array_keys(CapstoneMilestone::STATUSES))],
+        ], [
+            'end_date.after_or_equal' => 'Target selesai tidak boleh lebih awal dari tanggal mulai.',
+            'pic_student_id.in' => 'PIC harus merupakan anggota kelompok proyek ini.',
+        ]);
+
+        [$progress, $status] = $this->normalizeMilestoneProgressAndStatus(
+            (int) ($validated['progress'] ?? 0),
+            (string) $validated['status']
+        );
+
+        $milestone->update([
+            'phase' => $validated['phase'],
+            'title' => trim($validated['title']),
+            'description' => filled($validated['description'] ?? null) ? trim((string) $validated['description']) : null,
+            'pic_student_id' => ! empty($validated['pic_student_id']) ? (int) $validated['pic_student_id'] : null,
+            'start_date' => $validated['start_date'],
+            'end_date' => $validated['end_date'],
+            'progress' => $progress,
+            'status' => $status,
+            'updated_by' => $user->id,
+        ]);
+
+        return back()->with('success', 'Milestone berhasil diperbarui.');
+    }
+
+    public function updateMilestoneProgress(Request $request, CapstoneMilestone $milestone)
+    {
+        $user = $this->ensureModuleAccess();
+        $project = $milestone->project;
+        $isPm = $project ? $this->canManageProjectMilestones($user, $project) : false;
+        $isPic = $user->role === 'mahasiswa' && (int) $milestone->pic_student_id === (int) $user->id;
+
+        if (! $isPm && ! $isPic) {
+            abort(403, 'Hanya PIC tugas atau Project Manager kelompok yang dapat memperbarui progres milestone ini.');
+        }
+
+        $validated = $request->validate([
+            'progress' => ['required', 'integer', 'min:0', 'max:100'],
+            'status' => ['required', Rule::in(array_keys(CapstoneMilestone::STATUSES))],
+            'description' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        [$progress, $status] = $this->normalizeMilestoneProgressAndStatus(
+            (int) $validated['progress'],
+            (string) $validated['status']
+        );
+
+        $payload = [
+            'progress' => $progress,
+            'status' => $status,
+            'updated_by' => $user->id,
+        ];
+        if (array_key_exists('description', $validated)) {
+            $payload['description'] = filled($validated['description']) ? trim((string) $validated['description']) : null;
+        }
+
+        $milestone->update($payload);
+
+        return back()->with('success', "Progres milestone \"{$milestone->title}\" diperbarui menjadi {$progress}%.");
+    }
+
+    public function destroyMilestone(CapstoneMilestone $milestone)
+    {
+        $user = $this->ensureModuleAccess();
+        $project = $milestone->project;
+        if (! $project || ! $this->canManageProjectMilestones($user, $project)) {
+            abort(403, 'Hanya Project Manager kelompok yang dapat menghapus milestone.');
+        }
+
+        $title = $milestone->title;
+        $milestone->delete();
+
+        return back()->with('success', "Milestone \"{$title}\" berhasil dihapus.");
     }
 }
