@@ -247,8 +247,8 @@
                                     {{ $log->session_date?->locale('id')->translatedFormat('d M Y') ?? '-' }} &middot; {{ $milestoneLabel }}
                                 </p>
                             </div>
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold border {{ $logBadge['class'] }} shrink-0 self-start sm:self-center">
-                                {{ $logBadge['label'] }}
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold border bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60 shrink-0 self-start sm:self-center">
+                                Tercatat
                             </span>
                         </li>
                     @endforeach

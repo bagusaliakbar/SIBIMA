@@ -32,13 +32,10 @@
             <div class="px-5 py-4 sm:px-6 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Daftar Log Bimbingan</h2>
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400">{{ $pendingCount }} sesi menunggu review pembimbing</p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Total {{ $logs->total() }} catatan hasil bimbingan tim</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2 text-xs">
                     <form method="GET" action="{{ route('capstone.mentoring.index') }}" class="flex items-center gap-2">
-                        @if($statusFilter)
-                            <input type="hidden" name="status" value="{{ $statusFilter }}">
-                        @endif
                         <select name="session_id" onchange="this.form.submit()" class="h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 px-3">
                             <option value="">Semua Pertemuan</option>
                             @foreach($sessions as $ses)
@@ -46,16 +43,6 @@
                             @endforeach
                         </select>
                     </form>
-                    <a href="{{ route('capstone.mentoring.index', array_filter(['session_id' => $sessionFilter])) }}"
-                       class="h-9 px-3 rounded-xl border inline-flex items-center font-semibold {{ ! $statusFilter ? 'bg-slate-800 text-white border-slate-800 dark:bg-slate-100 dark:text-slate-900' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700' }}">
-                        Semua
-                    </a>
-                    @foreach(\App\Models\CapstoneMentoringLog::STATUSES as $k => $lbl)
-                        <a href="{{ route('capstone.mentoring.index', array_filter(['status' => $k, 'session_id' => $sessionFilter])) }}"
-                           class="h-9 px-3 rounded-xl border inline-flex items-center font-semibold {{ $statusFilter === $k ? 'bg-orange-600 text-white border-orange-600' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700' }}">
-                            {{ $lbl }}
-                        </a>
-                    @endforeach
                 </div>
             </div>
 
@@ -97,7 +84,9 @@
                                         @endif
                                     </p>
                                 </div>
-                                <x-status-badge :type="$lb['type']" :label="$lb['label']" />
+                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60 shrink-0">
+                                    Tercatat
+                                </span>
                             </div>
                             <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line">{{ $log->progress_notes }}</p>
                             @if($log->attachment_url)
@@ -114,13 +103,11 @@
                             @if($canReviewThis)
                                 <form method="POST" action="{{ route('capstone.mentoring.review', $log) }}" class="pt-1 flex flex-col sm:flex-row gap-2">
                                     @csrf
-                                    <input type="text" name="supervisor_feedback" value="{{ $log->supervisor_feedback }}" placeholder="Tulis umpan balik (opsional)..."
+                                    <input type="hidden" name="status" value="approved">
+                                    <input type="text" name="supervisor_feedback" value="{{ $log->supervisor_feedback }}" placeholder="Tambahkan catatan / umpan balik dosen (opsional)..."
                                            class="flex-1 h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
-                                    <button type="submit" name="status" value="approved" class="h-9 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">
-                                        Setujui
-                                    </button>
-                                    <button type="submit" name="status" value="revision" class="h-9 px-3.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold cursor-pointer">
-                                        Revisi
+                                    <button type="submit" class="h-9 px-3.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold cursor-pointer">
+                                        Simpan Catatan
                                     </button>
                                 </form>
                             @endif

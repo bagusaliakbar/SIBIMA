@@ -930,10 +930,10 @@ class CapstoneProjectController extends Controller
             'progress_notes' => $validated['progress_notes'],
             'next_plan' => $validated['next_plan'] ?? null,
             'attachment_url' => $validated['attachment_url'] ?? null,
-            'status' => CapstoneMentoringLog::STATUS_PENDING,
+            'status' => CapstoneMentoringLog::STATUS_APPROVED,
         ]);
 
-        return back()->with('success', 'Log bimbingan Capstone berhasil dicatat.');
+        return back()->with('success', 'Catatan hasil bimbingan berhasil disimpan.');
     }
 
     public function reviewLog(Request $request, CapstoneMentoringLog $log)
@@ -943,18 +943,18 @@ class CapstoneProjectController extends Controller
         $this->ensureCanReview($user, $project);
 
         $validated = $request->validate([
-            'status' => ['required', Rule::in([CapstoneMentoringLog::STATUS_APPROVED, CapstoneMentoringLog::STATUS_REVISION])],
+            'status' => ['nullable', Rule::in([CapstoneMentoringLog::STATUS_APPROVED, CapstoneMentoringLog::STATUS_REVISION])],
             'supervisor_feedback' => ['nullable', 'string', 'max:2000'],
         ]);
 
         $log->update([
-            'status' => $validated['status'],
+            'status' => $validated['status'] ?? CapstoneMentoringLog::STATUS_APPROVED,
             'supervisor_feedback' => $validated['supervisor_feedback'] ?? null,
             'reviewed_by' => $user->id,
             'reviewed_at' => now(),
         ]);
 
-        return back()->with('success', 'Review log bimbingan berhasil disimpan.');
+        return back()->with('success', 'Catatan tambahan dosen berhasil disimpan.');
     }
 
     public function updateDeliverables(Request $request, CapstoneProject $project)

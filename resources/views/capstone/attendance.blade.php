@@ -193,7 +193,9 @@
                                                     <div class="p-3 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
                                                         <div class="flex flex-wrap items-center justify-between gap-2">
                                                             <p class="text-xs font-bold text-slate-800 dark:text-slate-100">Catatan Bimbingan: {{ $sLog->topic }}</p>
-                                                            <x-status-badge :type="$sLb['type']" :label="$sLb['label']" />
+                                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60">
+                                                                Tercatat
+                                                            </span>
                                                         </div>
                                                         <p class="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-2">{{ $sLog->progress_notes }}</p>
                                                         @if($sLog->supervisor_feedback)
@@ -401,7 +403,7 @@
                                                                                 'next_plan' => (string) ($gLog->next_plan ?? ''),
                                                                                 'feedback' => (string) ($gLog->supervisor_feedback ?? ''),
                                                                                 'submitter' => (string) ($gLog->submitter?->name ?? '-'),
-                                                                                'status_label' => (string) ($gLog->status_badge['label'] ?? ''),
+                                                                                'status_label' => 'Tercatat',
                                                                                 'detail_url' => route('capstone.projects.show', ['project' => $proj, 'tab' => 'logs']),
                                                                             ];
                                                                         @endphp
@@ -595,7 +597,7 @@
                         </div>
                         <div class="pt-2 flex items-center justify-end gap-2">
                             <button type="button" @click="showNoteModal = false" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer">Tutup</button>
-                            <a :href="note.detail_url" class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold inline-flex items-center shadow-sm">Buka &amp; Review &rarr;</a>
+                            <a :href="note.detail_url" class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold inline-flex items-center shadow-sm">Buka Detail Log &rarr;</a>
                         </div>
                     </div>
                 </div>

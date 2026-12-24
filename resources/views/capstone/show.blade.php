@@ -125,8 +125,8 @@
                 </button>
                 <button type="button" @click="tab = 'logs'" class="text-left p-3.5 sm:px-5 sm:py-4 border-b lg:border-b-0 lg:border-r border-slate-200/70 dark:border-slate-700/70 hover:bg-white/70 dark:hover:bg-slate-800/70 cursor-pointer">
                     <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Log Bimbingan</p>
-                    <p class="text-sm font-bold text-slate-800 dark:text-slate-100 mt-1 tabular-nums">{{ $project->mentoringLogs->count() }} sesi</p>
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">{{ $approvedLogs }} disetujui &middot; {{ $pendingLogs }} pending</p>
+                    <p class="text-sm font-bold text-slate-800 dark:text-slate-100 mt-1 tabular-nums">{{ $project->mentoringLogs->count() }} catatan</p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Catatan hasil bimbingan tim</p>
                 </button>
                 <div class="p-3.5 sm:px-5 sm:py-4 border-r border-slate-200/70 dark:border-slate-700/70">
                     <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Progres Milestone</p>
@@ -537,7 +537,9 @@
                                             {{ $log->session_date->translatedFormat('d M Y') }} &middot; Dicatat oleh {{ $log->submitter?->name ?? '-' }}
                                         </p>
                                     </div>
-                                    <x-status-badge :type="$lb['type']" :label="$lb['label']" />
+                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60 shrink-0">
+                                        Tercatat
+                                    </span>
                                 </div>
                                 <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line">{{ $log->progress_notes }}</p>
                                 @if($log->next_plan)
@@ -558,13 +560,11 @@
                                 @if($canReview)
                                     <form method="POST" action="{{ route('capstone.mentoring.review', $log) }}" class="pt-2 flex flex-col sm:flex-row gap-2">
                                         @csrf
-                                        <input type="text" name="supervisor_feedback" value="{{ $log->supervisor_feedback }}" placeholder="Tulis umpan balik pembimbing (opsional)..."
+                                        <input type="hidden" name="status" value="approved">
+                                        <input type="text" name="supervisor_feedback" value="{{ $log->supervisor_feedback }}" placeholder="Tambahkan catatan / umpan balik dosen (opsional)..."
                                                class="flex-1 h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
-                                        <button type="submit" name="status" value="approved" class="h-9 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">
-                                            Setujui
-                                        </button>
-                                        <button type="submit" name="status" value="revision" class="h-9 px-3.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold cursor-pointer">
-                                            Revisi
+                                        <button type="submit" class="h-9 px-3.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold cursor-pointer">
+                                            Simpan Catatan
                                         </button>
                                     </form>
                                 @endif

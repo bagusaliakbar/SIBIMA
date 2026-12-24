@@ -100,7 +100,7 @@ class CapstoneProjectTest extends TestCase
         $this->assertDatabaseHas('capstone_mentoring_logs', [
             'capstone_project_id' => $project->id,
             'topic' => 'Review proposal awal',
-            'status' => CapstoneMentoringLog::STATUS_PENDING,
+            'status' => CapstoneMentoringLog::STATUS_APPROVED,
         ]);
     }
 
