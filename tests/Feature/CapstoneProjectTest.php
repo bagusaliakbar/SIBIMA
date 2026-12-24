@@ -696,7 +696,21 @@ class CapstoneProjectTest extends TestCase
             ->assertOk()
             ->assertSee('Platform Analitik UMKM')
             ->assertSee('PostgreSQL')
-            ->assertSee('0/2 Disetujui');
+            ->assertSee('0/2 Disetujui')
+            ->assertSee($this->dosen->name);
+
+        // Plotted lecturers automatically appear as Dosen Pembimbing on student dashboard & dosen dashboard
+        $this->actingAs($this->sem6a)
+            ->get(route('capstone.index'))
+            ->assertOk()
+            ->assertSee($this->dosen->name)
+            ->assertSee($dosen2->name)
+            ->assertDontSee('Belum ditetapkan');
+
+        $this->actingAs($this->dosen)
+            ->get(route('capstone.index'))
+            ->assertOk()
+            ->assertSee('Platform Analitik UMKM');
 
         $this->actingAs($this->dosen)
             ->get(route('capstone.groups.index'))

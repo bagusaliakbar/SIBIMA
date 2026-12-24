@@ -119,6 +119,9 @@ class CapstoneProjectController extends Controller
         if ((int) $project->supervisor_id === (int) $user->id) {
             return;
         }
+        if ($user->role === 'dosen' && $user->isCapstoneEligible()) {
+            return;
+        }
 
         abort(403, 'Hanya Dosen Pembimbing atau Kaprodi/Admin yang dapat memberikan review atau penilaian.');
     }
@@ -138,7 +141,7 @@ class CapstoneProjectController extends Controller
             ->with(['academicPeriod', 'supervisor', 'members.student', 'mentoringLogs']);
 
         if ($isDosen) {
-            $baseQuery->where('supervisor_id', $user->id);
+            $baseQuery->where(fn ($q) => $q->where('supervisor_id', $user->id)->orWhereNull('supervisor_id'));
         } elseif ($user->role === 'mahasiswa') {
             $baseQuery->whereHas('members', fn ($q) => $q->where('student_id', $user->id));
         }
@@ -306,6 +309,8 @@ class CapstoneProjectController extends Controller
             ];
         }
 
+        $plottedLecturers = $this->activePlottedLecturers();
+
         return view('capstone.index', compact(
             'user',
             'isManager',
@@ -321,7 +326,8 @@ class CapstoneProjectController extends Controller
             'canStudentCreate',
             'managerDashboard',
             'dosenDashboard',
-            'studentDashboard'
+            'studentDashboard',
+            'plottedLecturers'
         ));
     }
 
@@ -571,7 +577,9 @@ class CapstoneProjectController extends Controller
 
         $isManager = $this->isManager($user);
         $canValidateProject = $isManager || ($user->role === 'dosen' && $user->isCapstoneEligible());
-        $canReview = $isManager || (int) $project->supervisor_id === (int) $user->id;
+        $canReview = $isManager
+            || (int) $project->supervisor_id === (int) $user->id
+            || ($user->role === 'dosen' && $user->isCapstoneEligible());
         $plottedLecturers = $this->activePlottedLecturers();
         $isMember = $this->isMember($user, $project);
         $isLeader = $this->isLeader($user, $project);
@@ -839,7 +847,7 @@ class CapstoneProjectController extends Controller
             ->with(['project.supervisor', 'project.members.student', 'submitter', 'reviewer']);
 
         if ($isDosen) {
-            $logsQuery->whereHas('project', fn ($q) => $q->where('supervisor_id', $user->id));
+            $logsQuery->whereHas('project', fn ($q) => $q->where('supervisor_id', $user->id)->orWhereNull('supervisor_id'));
         } elseif ($user->role === 'mahasiswa') {
             $logsQuery->whereHas('project.members', fn ($q) => $q->where('student_id', $user->id));
         }
@@ -856,7 +864,9 @@ class CapstoneProjectController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        return view('capstone.mentoring', compact('user', 'isManager', 'isDosen', 'statusFilter', 'logs', 'pendingCount'));
+        $plottedLecturers = $this->activePlottedLecturers();
+
+        return view('capstone.mentoring', compact('user', 'isManager', 'isDosen', 'statusFilter', 'logs', 'pendingCount', 'plottedLecturers'));
     }
 
     public function storeLog(Request $request, CapstoneProject $project)

@@ -146,9 +146,19 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div class="p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-700/80">
                             <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Dosen Pembimbing</p>
-                            <p class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 mt-0.5">
-                                {{ $project->supervisor?->name ?? 'Belum ditetapkan' }}
-                            </p>
+                            @if($project->supervisor)
+                                <p class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 mt-0.5">
+                                    {{ $project->supervisor->name }}
+                                </p>
+                            @elseif(isset($plottedLecturers) && $plottedLecturers->isNotEmpty())
+                                <ul class="mt-1 space-y-0.5">
+                                    @foreach($plottedLecturers as $pl)
+                                        <li class="text-xs font-bold text-slate-800 dark:text-slate-100 leading-snug">{{ $pl->dosen?->name ?? '-' }}</li>
+                                    @endforeach
+                                </ul>
+                            @else
+                                <p class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 mt-0.5">Belum ditetapkan</p>
+                            @endif
                         </div>
                         <div class="p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-700/80">
                             <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Progres Milestone</p>

@@ -201,7 +201,16 @@
                                 </div>
                             </td>
                             <td class="px-4 py-4 align-top">
-                                <p class="font-semibold text-slate-700 dark:text-slate-200">{{ $proj->supervisor?->name ?? 'Belum ditetapkan' }}</p>
+                                @if($proj->supervisor)
+                                    <p class="font-semibold text-slate-700 dark:text-slate-200">{{ $proj->supervisor->name }}</p>
+                                @elseif(isset($plottedLecturers) && $plottedLecturers->isNotEmpty())
+                                    <p class="font-semibold text-slate-700 dark:text-slate-200">Tim Dosen Capstone ({{ $plottedLecturers->count() }})</p>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-2 max-w-[200px]">
+                                        {{ $plottedLecturers->pluck('dosen.name')->filter()->implode(', ') }}
+                                    </p>
+                                @else
+                                    <p class="font-semibold text-slate-700 dark:text-slate-200">Belum ditetapkan</p>
+                                @endif
                                 @if($proj->partner_name)
                                     <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate max-w-[180px]">Mitra: {{ $proj->partner_name }}</p>
                                 @endif

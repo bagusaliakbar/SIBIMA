@@ -57,7 +57,13 @@
                     @foreach($logs as $log)
                         @php
                             $lb = $log->status_badge;
-                            $canReviewThis = $isManager || ((int) ($log->project?->supervisor_id) === (int) $user->id);
+                            $canReviewThis = $isManager
+                                || ((int) ($log->project?->supervisor_id) === (int) $user->id)
+                                || ($user->role === 'dosen' && $user->isCapstoneEligible());
+                            $logSupervisorLabel = $log->project?->supervisor?->name
+                                ?: (isset($plottedLecturers) && $plottedLecturers->isNotEmpty()
+                                    ? $plottedLecturers->pluck('dosen.name')->filter()->implode(', ')
+                                    : null);
                         @endphp
                         <div class="p-5 sm:px-6 space-y-3">
                             <div class="flex flex-wrap items-start justify-between gap-2">
@@ -72,8 +78,8 @@
                                     </div>
                                     <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                                         {{ $log->session_date->translatedFormat('d M Y') }} &middot; Oleh {{ $log->submitter?->name ?? '-' }}
-                                        @if($log->project?->supervisor)
-                                            &middot; Pembimbing: {{ $log->project->supervisor->name }}
+                                        @if($logSupervisorLabel)
+                                            &middot; Pembimbing: {{ $logSupervisorLabel }}
                                         @endif
                                     </p>
                                 </div>

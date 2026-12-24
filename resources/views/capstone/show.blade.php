@@ -95,7 +95,13 @@
                             @endif
                         </div>
                         <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                            Pembimbing: <strong class="text-slate-700 dark:text-slate-200">{{ $project->supervisor?->name ?? 'Belum ditetapkan' }}</strong>
+                            @php
+                                $supervisorNames = $project->supervisor?->name
+                                    ?: ($plottedLecturers->isNotEmpty()
+                                        ? $plottedLecturers->pluck('dosen.name')->filter()->implode(', ')
+                                        : 'Belum ditetapkan');
+                            @endphp
+                            Pembimbing: <strong class="text-slate-700 dark:text-slate-200">{{ $supervisorNames }}</strong>
                             @if($project->partner_name)
                                 &middot; Mitra: {{ $project->partner_name }}
                             @endif

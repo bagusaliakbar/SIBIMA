@@ -420,8 +420,14 @@
                                     @if($myGroupProject->category)
                                         <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700">{{ $myGroupProject->category }}</span>
                                     @endif
-                                    @if($myGroupProject->supervisor)
-                                        <span class="text-[11px] text-slate-500 dark:text-slate-400">Pembimbing: <strong class="text-slate-700 dark:text-slate-200">{{ $myGroupProject->supervisor->name }}</strong></span>
+                                    @php
+                                        $gpSupervisorLabel = $myGroupProject->supervisor?->name
+                                            ?: ($plottedLecturers->isNotEmpty()
+                                                ? $plottedLecturers->pluck('dosen.name')->filter()->implode(', ')
+                                                : null);
+                                    @endphp
+                                    @if($gpSupervisorLabel)
+                                        <span class="text-[11px] text-slate-500 dark:text-slate-400">Pembimbing: <strong class="text-slate-700 dark:text-slate-200">{{ $gpSupervisorLabel }}</strong></span>
                                     @endif
                                     @if($myGroupProject->reviewer)
                                         <span class="text-[11px] text-slate-500 dark:text-slate-400">&middot; Divalidasi oleh <strong class="text-slate-700 dark:text-slate-200">{{ $myGroupProject->reviewer->name }}</strong></span>
