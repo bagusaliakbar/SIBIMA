@@ -160,6 +160,7 @@ class CapstoneProjectController extends Controller
             'active' => $statsSource->where('status', CapstoneProject::STATUS_ACTIVE)->count(),
             'completed' => $statsSource->where('status', CapstoneProject::STATUS_COMPLETED)->count(),
             'legacy' => $statsSource->where('is_legacy', true)->count(),
+            'total_logs' => $statsSource->sum(fn ($p) => $p->mentoringLogs->count()),
             'pending_logs' => $statsSource->sum(fn ($p) => $p->mentoringLogs->where('status', CapstoneMentoringLog::STATUS_PENDING)->count()),
         ];
 

@@ -2,7 +2,7 @@
 <section class="space-y-3">
     <div>
         <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Ringkasan Operasional Capstone</h2>
-        <p class="text-xs text-slate-500 dark:text-slate-400">Akses cepat ke pemetaan minat peran, plotting mahasiswa/dosen, dan antrean log bimbingan.</p>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Akses cepat ke pemetaan minat peran, plotting mahasiswa/dosen, dan catatan log bimbingan.</p>
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -41,11 +41,11 @@
             </span>
         </a>
 
-        <a href="{{ route('capstone.mentoring.index') }}" class="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-amber-300 dark:hover:border-amber-700 rounded-2xl p-4 sm:p-5 shadow-sm flex items-start justify-between gap-3 transition-colors">
+        <a href="{{ route('capstone.mentoring.index') }}" class="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-orange-300 dark:hover:border-orange-700 rounded-2xl p-4 sm:p-5 shadow-sm flex items-start justify-between gap-3 transition-colors">
             <div class="min-w-0">
                 <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Log Bimbingan</p>
-                <p class="text-2xl font-extrabold {{ $stats['pending_logs'] > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-800 dark:text-slate-100' }} mt-1 tabular-nums">{{ $stats['pending_logs'] }}</p>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Log menunggu review</p>
+                <p class="text-2xl font-extrabold text-slate-800 dark:text-slate-100 mt-1 tabular-nums">{{ $stats['total_logs'] }}</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Catatan bimbingan tercatat</p>
             </div>
             <span class="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2" /></svg>
@@ -164,7 +164,6 @@
                         @php
                             $badge = $proj->status_badge;
                             $logCount = $proj->mentoringLogs->count();
-                            $pendingLogs = $proj->mentoringLogs->where('status', 'pending')->count();
                         @endphp
                         <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors">
                             <td class="px-5 py-4 align-top max-w-sm">
@@ -224,9 +223,6 @@
                                 </div>
                                 <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
                                     {{ $logCount }} log
-                                    @if($pendingLogs > 0)
-                                        <span class="text-amber-600 dark:text-amber-400 font-semibold">({{ $pendingLogs }} pending)</span>
-                                    @endif
                                 </p>
                             </td>
                             <td class="px-4 py-4 align-top space-y-1">

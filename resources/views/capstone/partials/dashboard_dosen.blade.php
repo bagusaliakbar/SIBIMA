@@ -1,7 +1,3 @@
-@php
-    $pendingLogs = $dosenDashboard['pending_logs'];
-@endphp
-
 {{-- 4 Clickable KPI Cards --}}
 <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
     <a href="{{ route('capstone.index') }}" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-orange-300 dark:hover:border-orange-700 rounded-2xl p-4 sm:p-5 shadow-sm flex items-start justify-between gap-3 transition-colors">
@@ -26,13 +22,13 @@
         </span>
     </a>
 
-    <a href="{{ route('capstone.mentoring.index') }}" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-rose-300 dark:hover:border-rose-700 rounded-2xl p-4 sm:p-5 shadow-sm flex items-start justify-between gap-3 transition-colors">
+    <a href="{{ route('capstone.mentoring.index') }}" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-orange-300 dark:hover:border-orange-700 rounded-2xl p-4 sm:p-5 shadow-sm flex items-start justify-between gap-3 transition-colors">
         <div>
-            <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Antrean Log Bimbingan</p>
-            <p class="text-2xl font-extrabold {{ $stats['pending_logs'] > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-800 dark:text-slate-100' }} mt-1 tabular-nums">{{ $stats['pending_logs'] }}</p>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Menunggu review Anda</p>
+            <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Total Log Bimbingan</p>
+            <p class="text-2xl font-extrabold text-slate-800 dark:text-slate-100 mt-1 tabular-nums">{{ $stats['total_logs'] }}</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Catatan bimbingan tercatat</p>
         </div>
-        <span class="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+        <span class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2m-6 9l2 2 4-4" /></svg>
         </span>
     </a>
@@ -77,7 +73,7 @@
         </span>
         <div class="min-w-0">
             <p class="text-xs font-bold text-slate-800 dark:text-slate-100 group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors">Log Bimbingan</p>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">{{ $stats['pending_logs'] }} log menunggu review</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">{{ $stats['total_logs'] }} catatan tercatat</p>
         </div>
     </a>
 </section>
@@ -123,40 +119,6 @@
                     <a href="{{ route('capstone.projects.show', $pp) }}"
                        class="h-8 px-3 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold inline-flex items-center gap-1 shrink-0 self-start sm:self-center">
                         <span>Validasi</span>
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
-                    </a>
-                </li>
-            @endforeach
-        </ul>
-    </section>
-@endif
-
-{{-- Antrean Review Log Bimbingan --}}
-@if($pendingLogs->isNotEmpty())
-    <section class="bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800/60 rounded-2xl shadow-sm overflow-hidden">
-        <div class="px-5 py-4 bg-amber-50/60 dark:bg-amber-950/30 border-b border-amber-200/70 dark:border-amber-800/50 flex items-center justify-between gap-3">
-            <div>
-                <h2 class="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100">Antrean Review Log Bimbingan</h2>
-                <p class="text-xs text-slate-600 dark:text-slate-300">Menampilkan hingga 5 log terbaru yang menunggu tanggapan Anda.</p>
-            </div>
-            <a href="{{ route('capstone.mentoring.index') }}" class="text-xs font-semibold text-orange-600 dark:text-orange-400 hover:underline shrink-0">
-                Buka Semua
-            </a>
-        </div>
-        <ul class="divide-y divide-slate-100 dark:divide-slate-800">
-            @foreach($pendingLogs as $log)
-                <li class="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
-                    <div class="min-w-0">
-                        <p class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
-                            {{ $log->project?->team_name ?? 'Tim' }} — {{ $log->topic }}
-                        </p>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                            Oleh {{ $log->submitter?->name ?? '-' }} &middot; {{ $log->session_date?->locale('id')->translatedFormat('d M Y') ?? '-' }}
-                        </p>
-                    </div>
-                    <a href="{{ route('capstone.projects.show', $log->capstone_project_id) }}"
-                       class="h-8 px-3 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold inline-flex items-center gap-1 shrink-0 self-start sm:self-center">
-                        <span>Tinjau</span>
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
                     </a>
                 </li>
@@ -222,7 +184,6 @@
                         @php
                             $badge = $proj->status_badge;
                             $logCount = $proj->mentoringLogs->count();
-                            $pendingLogCount = $proj->mentoringLogs->where('status', 'pending')->count();
                         @endphp
                         <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors">
                             <td class="px-5 py-4 align-top max-w-sm">
@@ -253,9 +214,6 @@
                                 </div>
                                 <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
                                     {{ $logCount }} log
-                                    @if($pendingLogCount > 0)
-                                        <span class="text-amber-600 dark:text-amber-400 font-semibold">({{ $pendingLogCount }} pending)</span>
-                                    @endif
                                 </p>
                             </td>
                             <td class="px-4 py-4 align-top space-y-1">

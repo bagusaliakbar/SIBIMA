@@ -19,7 +19,7 @@
                     @if($isManager)
                         Pantau pemetaan minat peran, plotting kelompok &amp; dosen, tim proyek Semester 6, serta arsip data lama (Semester &gt; 6).
                     @elseif($isDosen)
-                        Pantau progres tim Capstone Project bimbingan Anda, antrean review log bimbingan, dan daftar kelompok.
+                        Pantau progres tim Capstone Project bimbingan Anda, catatan log bimbingan, dan daftar kelompok.
                     @else
                         Ringkasan tahapan Capstone Project, kelompok, minat peran, serta progres proyek tim Anda.
                     @endif
@@ -31,9 +31,6 @@
                    class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-2 transition-colors">
                     <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>
                     <span>Log Bimbingan</span>
-                    @if($stats['pending_logs'] > 0)
-                        <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 tabular-nums">{{ $stats['pending_logs'] }}</span>
-                    @endif
                 </a>
                 @if($isManager)
                     <a href="{{ route('capstone.create', ['legacy' => 1]) }}"

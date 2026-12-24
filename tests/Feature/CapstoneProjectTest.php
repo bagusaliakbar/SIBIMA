@@ -538,7 +538,8 @@ class CapstoneProjectTest extends TestCase
             ->get(route('capstone.index'))
             ->assertOk()
             ->assertSee('Tim Bimbingan')
-            ->assertSee('Antrean Log Bimbingan')
+            ->assertSee('Total Log Bimbingan')
+            ->assertDontSee('Antrean Review Log Bimbingan')
             ->assertSee('Daftar Tim Bimbingan Anda');
 
         // Sem 6 student dashboard
