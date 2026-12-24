@@ -2922,6 +2922,7 @@ class CapstoneProjectController extends Controller
 
                 $totalDays = max(1, (int) $timelineStart->diffInDays($timelineEnd) + 1);
 
+                $today = now()->startOfDay();
                 $weeks = [];
                 $monthGroups = [];
                 $cursor = $timelineStart->copy();
@@ -2931,13 +2932,20 @@ class CapstoneProjectController extends Controller
                     if ($weekEnd->gt($timelineEnd)) {
                         $weekEnd = $timelineEnd->copy();
                     }
-                    $monthLabel = $cursor->copy()->locale('id')->translatedFormat('M Y');
+                    $startMonthShort = $cursor->copy()->locale('id')->translatedFormat('M');
+                    $endMonthShort = $weekEnd->copy()->locale('id')->translatedFormat('M');
+                    $rangeLabel = $cursor->month === $weekEnd->month
+                        ? $cursor->format('j') . '–' . $weekEnd->format('j') . ' ' . $startMonthShort
+                        : $cursor->format('j') . ' ' . $startMonthShort . ' – ' . $weekEnd->format('j') . ' ' . $endMonthShort;
+
+                    $monthLabel = $cursor->copy()->locale('id')->translatedFormat('F Y');
                     $weeks[] = [
                         'code' => 'M' . $weekNum,
                         'start' => $cursor->toDateString(),
                         'end' => $weekEnd->toDateString(),
-                        'range' => $cursor->format('d') . '–' . $weekEnd->format('d'),
+                        'range' => $rangeLabel,
                         'month' => $monthLabel,
+                        'is_current' => $today->betweenIncluded($cursor, $weekEnd),
                     ];
 
                     if (empty($monthGroups) || $monthGroups[count($monthGroups) - 1]['label'] !== $monthLabel) {
@@ -2950,7 +2958,6 @@ class CapstoneProjectController extends Controller
                     $weekNum++;
                 }
 
-                $today = now()->startOfDay();
                 $todayPercent = null;
                 if ($today->gte($timelineStart) && $today->lte($timelineEnd)) {
                     $todayPercent = round((($timelineStart->diffInDays($today) + 0.5) / $totalDays) * 100, 2);

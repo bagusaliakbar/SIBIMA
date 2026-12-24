@@ -385,19 +385,19 @@
                     <div class="overflow-x-auto">
                         @php
                             $weekCount = max(1, count($gantt['weeks']));
-                            $timelineMinWidth = max(640, $weekCount * 76);
+                            $timelineMinWidth = max(760, $weekCount * 104);
                         @endphp
                         <div class="min-w-fit">
                             {{-- Header Row --}}
-                            <div class="flex border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60">
+                            <div class="flex border-b border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/60">
                                 <div class="w-72 sm:w-80 shrink-0 sticky left-0 z-20 bg-slate-50 dark:bg-slate-800 border-r border-slate-200 dark:border-slate-700 px-4 py-2.5 flex items-end">
                                     <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Fase / Tugas &amp; PIC</span>
                                 </div>
                                 <div class="flex-1" style="min-width: {{ $timelineMinWidth }}px;">
                                     {{-- Month Header --}}
-                                    <div class="grid border-b border-slate-200 dark:border-slate-700" style="grid-template-columns: repeat({{ $weekCount }}, minmax(0, 1fr));">
+                                    <div class="grid bg-slate-100/90 dark:bg-slate-800/90 border-b border-slate-200 dark:border-slate-700" style="grid-template-columns: repeat({{ $weekCount }}, minmax(0, 1fr));">
                                         @foreach($gantt['month_groups'] as $mg)
-                                            <div class="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 text-center border-r border-slate-200/80 dark:border-slate-700/80 last:border-r-0 truncate"
+                                            <div class="px-2 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 text-center border-r border-slate-300/80 dark:border-slate-600/80 last:border-r-0 truncate"
                                                  style="grid-column: span {{ $mg['span'] }} / span {{ $mg['span'] }};">
                                                 {{ $mg['label'] }}
                                             </div>
@@ -406,9 +406,13 @@
                                     {{-- Week Header --}}
                                     <div class="grid" style="grid-template-columns: repeat({{ $weekCount }}, minmax(0, 1fr));">
                                         @foreach($gantt['weeks'] as $w)
-                                            <div class="px-1 py-1.5 text-center border-r border-slate-200/60 dark:border-slate-700/60 last:border-r-0">
-                                                <p class="text-[10px] font-bold text-slate-700 dark:text-slate-200 leading-none">{{ $w['code'] }}</p>
-                                                <p class="text-[9px] text-slate-400 dark:text-slate-500 mt-0.5 tabular-nums">{{ $w['range'] }}</p>
+                                            <div class="px-1.5 py-2 text-center border-r border-slate-200/80 dark:border-slate-700/80 last:border-r-0 {{ ! empty($w['is_current']) ? 'bg-orange-50/80 dark:bg-orange-950/35' : '' }}">
+                                                <p class="text-xs font-bold leading-none {{ ! empty($w['is_current']) ? 'text-orange-700 dark:text-orange-300' : 'text-slate-800 dark:text-slate-100' }}">
+                                                    {{ $w['code'] }}
+                                                </p>
+                                                <p class="text-[11px] font-medium mt-1 tabular-nums whitespace-nowrap {{ ! empty($w['is_current']) ? 'text-orange-700 dark:text-orange-300' : 'text-slate-600 dark:text-slate-300' }}">
+                                                    {{ $w['range'] }}
+                                                </p>
                                             </div>
                                         @endforeach
                                     </div>
@@ -507,7 +511,7 @@
                                             {{-- Background vertical grid lines --}}
                                             <div class="absolute inset-0 grid pointer-events-none" style="grid-template-columns: repeat({{ $weekCount }}, minmax(0, 1fr));">
                                                 @foreach($gantt['weeks'] as $w)
-                                                    <div class="border-r border-slate-100 dark:border-slate-800/70 last:border-r-0"></div>
+                                                    <div class="border-r border-slate-100 dark:border-slate-800/70 last:border-r-0 {{ ! empty($w['is_current']) ? 'bg-orange-50/40 dark:bg-orange-950/15' : '' }}"></div>
                                                 @endforeach
                                             </div>
 
