@@ -1,0 +1,196 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class CapstoneReportSection extends Model
+{
+    public const STATUS_DRAFT = 'draft';
+    public const STATUS_READY = 'ready';
+    public const STATUS_REVISION = 'revision';
+    public const STATUS_APPROVED = 'approved';
+
+    public const STATUSES = [
+        self::STATUS_DRAFT => 'Draft',
+        self::STATUS_READY => 'Siap Review',
+        self::STATUS_REVISION => 'Perlu Revisi',
+        self::STATUS_APPROVED => 'Disetujui',
+    ];
+
+    public const SECTIONS = [
+        'abstrak' => [
+            'code' => 'Abstrak',
+            'title' => 'Abstrak dan Kata Kunci',
+            'short_title' => 'Abstrak & Kata Kunci',
+            'hints' => [
+                'Ringkasan singkat latar belakang dan permasalahan yang diangkat',
+                'Tujuan dan metode pengembangan sistem / aplikasi',
+                'Hasil utama dan manfaat yang dicapai',
+                'Cantumkan 3–5 kata kunci relevan (dipisahkan koma)',
+            ],
+            'starter_html' => '<p>Tuliskan ringkasan keseluruhan laporan Capstone Project (150–250 kata) yang mencakup latar belakang permasalahan, tujuan pengembangan, metode/teknologi yang digunakan, serta hasil utama sistem.</p>',
+        ],
+        'bab_1' => [
+            'code' => 'BAB I',
+            'title' => 'BAB I Pendahuluan',
+            'short_title' => 'Pendahuluan',
+            'hints' => [
+                'Latar belakang permasalahan',
+                'Identifikasi masalah',
+                'Tujuan pengembangan sistem atau aplikasi',
+                'Ruang lingkup proyek',
+                'Manfaat yang diharapkan',
+            ],
+            'starter_html' => '<h3>1.1 Latar Belakang Permasalahan</h3><p>Jelaskan konteks dan alasan mengapa sistem atau aplikasi ini perlu dikembangkan.</p><h3>1.2 Identifikasi Masalah</h3><ul><li>Masalah pertama yang ditemukan.</li><li>Masalah kedua yang ditemukan.</li></ul><h3>1.3 Tujuan Pengembangan</h3><ul><li>Tujuan utama pengembangan sistem atau aplikasi.</li></ul><h3>1.4 Ruang Lingkup Proyek</h3><ul><li>Batasan fitur, pengguna, dan lingkungan implementasi.</li></ul><h3>1.5 Manfaat yang Diharapkan</h3><ul><li>Manfaat bagi pengguna, organisasi/mitra, dan akademik.</li></ul>',
+        ],
+        'bab_2' => [
+            'code' => 'BAB II',
+            'title' => 'BAB II Tinjauan Singkat dan Landasan Konseptual',
+            'short_title' => 'Tinjauan & Landasan',
+            'hints' => [
+                'Gambaran singkat organisasi atau objek studi kasus',
+                'Konsep Sistem Informasi yang relevan',
+                'Teknologi, framework, atau metode yang digunakan',
+                'Kajian singkat penelitian atau sistem sejenis (jika relevan)',
+            ],
+            'starter_html' => '<h3>2.1 Gambaran Singkat Objek Studi Kasus</h3><p>Deskripsikan profil singkat organisasi, instansi, atau objek studi kasus.</p><h3>2.2 Konsep Sistem Informasi yang Relevan</h3><p>Uraikan teori dan konsep Sistem Informasi yang mendasari pengembangan sistem.</p><h3>2.3 Teknologi, Framework, dan Metode</h3><p>Jelaskan teknologi, framework, basis data, serta metode pengembangan yang digunakan.</p><h3>2.4 Kajian Singkat Sistem Sejenis</h3><p>Bandingkan secara ringkas penelitian atau aplikasi sejenis dengan solusi yang diusulkan.</p>',
+        ],
+        'bab_3' => [
+            'code' => 'BAB III',
+            'title' => 'BAB III Analisis Sistem (APSI Lanjut)',
+            'short_title' => 'Analisis Sistem',
+            'hints' => [
+                'Analisis proses bisnis atau sistem berjalan',
+                'Analisis kebutuhan pengguna (fungsional dan non-fungsional)',
+                'Spesifikasi kebutuhan sistem (SRS)',
+                'Pemodelan sistem (UML/BPMN, DFD, ERD, atau model lain yang relevan)',
+            ],
+            'starter_html' => '<h3>3.1 Analisis Proses Bisnis / Sistem Berjalan</h3><p>Jelaskan alur kerja saat ini beserta kendala yang terjadi.</p><h3>3.2 Analisis Kebutuhan Pengguna</h3><p><strong>Kebutuhan Fungsional:</strong></p><ul><li>Sistem dapat ...</li></ul><p><strong>Kebutuhan Non-Fungsional:</strong></p><ul><li>Keamanan, kinerja, kemudahan penggunaan, dan kompatibilitas.</li></ul><h3>3.3 Spesifikasi Kebutuhan Sistem (SRS)</h3><table><thead><tr><th>Kode</th><th>Kebutuhan Sistem</th><th>Prioritas</th></tr></thead><tbody><tr><td>SRS-01</td><td>Contoh kebutuhan fungsional</td><td>Tinggi</td></tr></tbody></table><h3>3.4 Pemodelan Sistem</h3><p>Sisipkan diagram UML/BPMN, DFD, atau ERD beserta penjelasan singkatnya.</p>',
+        ],
+        'bab_4' => [
+            'code' => 'BAB IV',
+            'title' => 'BAB IV Perancangan Sistem',
+            'short_title' => 'Perancangan Sistem',
+            'hints' => [
+                'Perancangan arsitektur sistem',
+                'Desain basis data',
+                'Desain antarmuka pengguna (UI)',
+            ],
+            'starter_html' => '<h3>4.1 Perancangan Arsitektur Sistem</h3><p>Jelaskan arsitektur sistem, komponen utama, dan alur komunikasi antarkomponen.</p><h3>4.2 Desain Basis Data</h3><p>Sertakan rancangan skema tabel, relasi antarentitas, dan kamus data utama.</p><h3>4.3 Desain Antarmuka Pengguna (UI)</h3><p>Sisipkan wireframe atau mockup halaman utama aplikasi beserta keterangan.</p>',
+        ],
+        'bab_5' => [
+            'code' => 'BAB V',
+            'title' => 'BAB V Implementasi Sistem (Workshop Pemrograman)',
+            'short_title' => 'Implementasi Sistem',
+            'hints' => [
+                'Lingkungan pengembangan dan teknologi yang digunakan',
+                'Implementasi fitur utama sistem',
+                'Struktur program dan pengelolaan source code',
+                'Cuplikan kode program penting (jika diperlukan)',
+            ],
+            'starter_html' => '<h3>5.1 Lingkungan Pengembangan dan Teknologi</h3><p>Jelaskan bahasa pemrograman, framework, basis data, tools, serta lingkungan server.</p><h3>5.2 Implementasi Fitur Utama Sistem</h3><p>Uraikan fitur-fitur utama yang telah dibangun beserta tangkapan layar.</p><h3>5.3 Struktur Program dan Pengelolaan Source Code</h3><p>Jelaskan struktur direktori proyek dan alur kolaborasi repository (mis. Git/GitHub).</p><h3>5.4 Cuplikan Kode Program Penting</h3><pre><code>// Sisipkan potongan kode inti aplikasi di sini</code></pre>',
+        ],
+        'bab_6' => [
+            'code' => 'BAB VI',
+            'title' => 'BAB VI Pengujian Sistem',
+            'short_title' => 'Pengujian Sistem',
+            'hints' => [
+                'Software Test Description (STD)',
+                'Software Test Result (STR)',
+            ],
+            'starter_html' => '<h3>6.1 Software Test Description (STD)</h3><table><thead><tr><th>Kode Uji</th><th>Fitur / Skenario</th><th>Langkah Uji</th><th>Hasil yang Diharapkan</th></tr></thead><tbody><tr><td>STD-01</td><td>Login pengguna</td><td>Masukkan email dan kata sandi valid</td><td>Berhasil masuk ke halaman portal</td></tr></tbody></table><h3>6.2 Software Test Result (STR)</h3><table><thead><tr><th>Kode Uji</th><th>Hasil Aktual</th><th>Status</th><th>Catatan</th></tr></thead><tbody><tr><td>STD-01</td><td>Pengguna diarahkan ke portal</td><td>Valid / Lulus</td><td>-</td></tr></tbody></table>',
+        ],
+        'bab_7' => [
+            'code' => 'BAB VII',
+            'title' => 'BAB VII Penutup',
+            'short_title' => 'Penutup',
+            'hints' => [
+                'Kesimpulan hasil pengembangan sistem atau aplikasi',
+                'Saran pengembangan lanjutan',
+            ],
+            'starter_html' => '<h3>7.1 Kesimpulan</h3><p>Rangkum capaian pengembangan sistem yang menjawab tujuan pada BAB I.</p><h3>7.2 Saran Pengembangan Lanjutan</h3><ul><li>Saran pengembangan fitur, keamanan, atau integrasi pada iterasi berikutnya.</li></ul>',
+        ],
+        'daftar_pustaka' => [
+            'code' => 'Pustaka',
+            'title' => 'Daftar Pustaka',
+            'short_title' => 'Daftar Pustaka',
+            'hints' => [
+                'Cantumkan seluruh referensi buku, jurnal, dokumentasi resmi, atau sumber web yang dikutip',
+                'Gunakan format sitasi konsisten (APA / IEEE)',
+            ],
+            'starter_html' => '<ol><li>Nama Penulis. (Tahun). <em>Judul Referensi</em>. Penerbit / Tautan Sumber.</li></ol>',
+        ],
+        'lampiran' => [
+            'code' => 'Lampiran',
+            'title' => 'Lampiran',
+            'short_title' => 'Lampiran',
+            'hints' => [
+                'Logbook bimbingan (otomatis terlampir dari SIBIMA saat Preview/Export)',
+                'Dokumen kebutuhan sistem (SRS)',
+                'Dokumentasi source code',
+                'Dokumentasi penggunaan sistem (manual)',
+                'Bukti implementasi dan pengujian sistem',
+            ],
+            'starter_html' => '<h3>Lampiran A — Dokumen Kebutuhan Sistem (SRS)</h3><p>Ringkasan atau tautan dokumen SRS lengkap.</p><h3>Lampiran B — Dokumentasi Source Code</h3><p>Tautan repositori GitHub/GitLab dan struktur utama aplikasi.</p><h3>Lampiran C — Dokumentasi Penggunaan Sistem (Manual)</h3><p>Panduan singkat penggunaan fitur utama bagi end-user.</p><h3>Lampiran D — Bukti Implementasi dan Pengujian Sistem</h3><p>Sisipkan tangkapan layar bukti implementasi dan dokumentasi pengujian.</p>',
+        ],
+    ];
+
+    protected $fillable = [
+        'capstone_project_id',
+        'section_key',
+        'content',
+        'keywords',
+        'status',
+        'reviewer_notes',
+        'last_edited_by',
+        'last_edited_at',
+        'reviewed_by',
+        'reviewed_at',
+    ];
+
+    protected $casts = [
+        'last_edited_at' => 'datetime',
+        'reviewed_at' => 'datetime',
+    ];
+
+    public function getWordCountAttribute(): int
+    {
+        $text = trim(preg_replace('/\s+/u', ' ', strip_tags((string) $this->content)) ?? '');
+        if ($text === '') {
+            return 0;
+        }
+
+        return count(preg_split('/\s+/u', $text) ?: []);
+    }
+
+    public function getStatusLabelAttribute(): string
+    {
+        return self::STATUSES[$this->status] ?? ucfirst((string) $this->status);
+    }
+
+    public function getStatusBadgeClassAttribute(): string
+    {
+        return match ($this->status) {
+            self::STATUS_APPROVED => 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
+            self::STATUS_READY => 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60',
+            self::STATUS_REVISION => 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60',
+            default => 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+        };
+    }
+
+    public function project()
+    {
+        return $this->belongsTo(CapstoneProject::class, 'capstone_project_id');
+    }
+
+    public function lastEditor()
+    {
+        return $this->belongsTo(User::class, 'last_edited_by');
+    }
+
+    public function reviewer()
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
+    }
+}

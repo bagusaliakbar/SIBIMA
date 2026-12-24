@@ -212,4 +212,9 @@ class CapstoneProject extends Model
             ->orderBy('sort_order')
             ->orderBy('id');
     }
+
+    public function reportSections()
+    {
+        return $this->hasMany(CapstoneReportSection::class, 'capstone_project_id');
+    }
 }

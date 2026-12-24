@@ -1186,4 +1186,134 @@ class CapstoneProjectTest extends TestCase
 
         $this->assertDatabaseMissing('capstone_milestones', ['id' => $memberTask->id]);
     }
+
+    public function test_capstone_live_report_editor_review_and_exports(): void
+    {
+        $project = CapstoneProject::create([
+            'academic_period_id' => $this->period->id,
+            'group_number' => 1,
+            'team_name' => 'Kelompok Laporan',
+            'title' => 'Sistem Informasi Laporan Capstone',
+            'category' => 'Aplikasi Web',
+            'status' => CapstoneProject::STATUS_ACTIVE,
+            'created_by' => $this->sem6a->id,
+        ]);
+
+        \App\Models\CapstoneMember::create([
+            'capstone_project_id' => $project->id,
+            'student_id' => $this->sem6a->id,
+            'member_role' => 'leader',
+        ]);
+        \App\Models\CapstoneMember::create([
+            'capstone_project_id' => $project->id,
+            'student_id' => $this->sem6b->id,
+            'member_role' => 'member',
+        ]);
+
+        $nonMember = User::factory()->create([
+            'role' => 'mahasiswa',
+            'entry_year' => 2024,
+            'identifier' => 'D1A240088',
+        ]);
+
+        \App\Models\CapstoneLecturer::create([
+            'dosen_id' => $this->dosen->id,
+            'assigned_by' => $this->kaprodi->id,
+            'is_active' => true,
+        ]);
+
+        // Both team members can open report editor
+        $this->actingAs($this->sem6a)
+            ->get(route('capstone.report.index', ['section' => 'bab_1']))
+            ->assertOk()
+            ->assertSee('BAB I Pendahuluan')
+            ->assertSee('Latar belakang permasalahan');
+
+        // Save abstrak via AJAX JSON
+        $resA = $this->actingAs($this->sem6a)
+            ->putJson(route('capstone.report.save', ['project' => $project->id, 'sectionKey' => 'abstrak']), [
+                'content' => '<p>Abstrak proyek capstone yang menjelaskan tujuan dan hasil sistem.</p><script>alert(1)</script>',
+                'keywords' => 'Capstone, Sistem Informasi, Laravel',
+                'status' => 'ready',
+            ]);
+
+        $resA->assertOk()->assertJson(['ok' => true, 'status' => 'ready']);
+        $saved = \App\Models\CapstoneReportSection::where('capstone_project_id', $project->id)
+            ->where('section_key', 'abstrak')
+            ->firstOrFail();
+
+        $this->assertSame($this->sem6a->id, $saved->last_edited_by);
+        $this->assertStringNotContainsString('<script', (string) $saved->content);
+
+        // Concurrent edit conflict detection for teammate with stale timestamp
+        $this->actingAs($this->sem6b)
+            ->putJson(route('capstone.report.save', ['project' => $project->id, 'sectionKey' => 'abstrak']), [
+                'content' => '<p>Isi bentrok</p>',
+                'expected_updated_at' => '2020-01-01T00:00:00+00:00',
+            ])
+            ->assertStatus(409);
+
+        // Teammate saves another chapter cleanly
+        $this->actingAs($this->sem6b)
+            ->putJson(route('capstone.report.save', ['project' => $project->id, 'sectionKey' => 'bab_3']), [
+                'content' => '<h3>3.1 Analisis</h3><p>Analisis proses bisnis APSI Lanjut.</p><table><thead><tr><th>Kode</th><th>Kebutuhan</th></tr></thead><tbody><tr><td>SRS-01</td><td>Login</td></tr></tbody></table>',
+                'status' => 'draft',
+            ])
+            ->assertOk();
+
+        // Non-member student cannot edit or preview other group's report
+        $this->actingAs($nonMember)
+            ->putJson(route('capstone.report.save', ['project' => $project->id, 'sectionKey' => 'bab_1']), [
+                'content' => '<p>Ilegal</p>',
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($nonMember)
+            ->get(route('capstone.report.preview', $project))
+            ->assertForbidden();
+
+        // Student cannot review section
+        $this->actingAs($this->sem6a)
+            ->post(route('capstone.report.review', ['project' => $project->id, 'sectionKey' => 'abstrak']), [
+                'status' => 'approved',
+                'reviewer_notes' => 'Approve sendiri',
+            ])
+            ->assertForbidden();
+
+        // Plotted dosen reviews section
+        $this->actingAs($this->dosen)
+            ->post(route('capstone.report.review', ['project' => $project->id, 'sectionKey' => 'abstrak']), [
+                'status' => 'approved',
+                'reviewer_notes' => 'Abstrak sudah jelas dan ringkas.',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('capstone_report_sections', [
+            'capstone_project_id' => $project->id,
+            'section_key' => 'abstrak',
+            'status' => 'approved',
+            'reviewed_by' => $this->dosen->id,
+        ]);
+
+        // Live preview renders all official headings
+        $this->actingAs($this->sem6a)
+            ->get(route('capstone.report.preview', $project))
+            ->assertOk()
+            ->assertSee('LEMBAR PENGESAHAN')
+            ->assertSee('BAB III Analisis Sistem (APSI Lanjut)')
+            ->assertSee('BAB V Implementasi Sistem (Workshop Pemrograman)')
+            ->assertSee('BAB VI Pengujian Sistem');
+
+        // Export PDF & Word succeed
+        $pdfRes = $this->actingAs($this->sem6a)->get(route('capstone.report.export-pdf', $project));
+        $pdfRes->assertOk();
+        $this->assertStringContainsString('application/pdf', (string) $pdfRes->headers->get('Content-Type'));
+
+        $wordRes = $this->actingAs($this->sem6a)->get(route('capstone.report.export-word', $project));
+        $wordRes->assertOk();
+        $this->assertStringContainsString(
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            (string) $wordRes->headers->get('Content-Type')
+        );
+    }
 }

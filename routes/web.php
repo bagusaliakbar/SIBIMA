@@ -164,6 +164,14 @@ Route::middleware('auth')->group(function () {
     Route::put('/capstone/milestone/{milestone}', [App\Http\Controllers\CapstoneProjectController::class, 'updateMilestone'])->name('capstone.milestones.update');
     Route::patch('/capstone/milestone/{milestone}/progress', [App\Http\Controllers\CapstoneProjectController::class, 'updateMilestoneProgress'])->name('capstone.milestones.progress');
     Route::delete('/capstone/milestone/{milestone}', [App\Http\Controllers\CapstoneProjectController::class, 'destroyMilestone'])->name('capstone.milestones.destroy');
+    Route::get('/capstone/laporan', [App\Http\Controllers\CapstoneReportController::class, 'index'])->name('capstone.report.index');
+    Route::put('/capstone/laporan/{project}/{sectionKey}', [App\Http\Controllers\CapstoneReportController::class, 'saveSection'])->name('capstone.report.save');
+    Route::post('/capstone/laporan/{project}/{sectionKey}/review', [App\Http\Controllers\CapstoneReportController::class, 'reviewSection'])->name('capstone.report.review');
+    Route::post('/capstone/laporan/{project}/upload-image', [App\Http\Controllers\CapstoneReportController::class, 'uploadImage'])->name('capstone.report.upload-image');
+    Route::get('/capstone/laporan/{project}/image/{filename}', [App\Http\Controllers\CapstoneReportController::class, 'serveImage'])->name('capstone.report.image');
+    Route::get('/capstone/laporan/{project}/preview', [App\Http\Controllers\CapstoneReportController::class, 'preview'])->name('capstone.report.preview');
+    Route::get('/capstone/laporan/{project}/export-pdf', [App\Http\Controllers\CapstoneReportController::class, 'exportPdf'])->name('capstone.report.export-pdf');
+    Route::get('/capstone/laporan/{project}/export-word', [App\Http\Controllers\CapstoneReportController::class, 'exportWord'])->name('capstone.report.export-word');
     Route::get('/capstone/kehadiran', [App\Http\Controllers\CapstoneProjectController::class, 'attendanceIndex'])->name('capstone.attendance.index');
     Route::post('/capstone/kehadiran/sesi', [App\Http\Controllers\CapstoneProjectController::class, 'storeAttendanceSession'])->name('capstone.attendance.sessions.store');
     Route::post('/capstone/kehadiran/sesi/{session}/toggle', [App\Http\Controllers\CapstoneProjectController::class, 'toggleAttendanceSession'])->name('capstone.attendance.sessions.toggle');
