@@ -152,6 +152,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/capstone/minat-peran', [App\Http\Controllers\CapstoneProjectController::class, 'storeRoleInterest'])->name('capstone.role-interest.store');
     Route::get('/capstone/minat-peran/export', [App\Http\Controllers\CapstoneProjectController::class, 'exportRoleInterests'])->name('capstone.role-interest.export');
     Route::delete('/capstone/minat-peran/{interest}', [App\Http\Controllers\CapstoneProjectController::class, 'destroyRoleInterest'])->name('capstone.role-interest.destroy');
+    Route::post('/capstone/minat-peran/ajukan-buka', [App\Http\Controllers\CapstoneProjectController::class, 'requestRoleInterestReopen'])->name('capstone.role-interest.request-reopen');
+    Route::post('/capstone/minat-peran/{interest}/unlock', [App\Http\Controllers\CapstoneProjectController::class, 'unlockRoleInterest'])->name('capstone.role-interest.unlock');
+    Route::post('/capstone/minat-peran/{interest}/lock', [App\Http\Controllers\CapstoneProjectController::class, 'lockRoleInterest'])->name('capstone.role-interest.lock');
+    Route::post('/capstone/minat-peran/{interest}/reject-reopen', [App\Http\Controllers\CapstoneProjectController::class, 'rejectRoleInterestReopen'])->name('capstone.role-interest.reject-reopen');
     Route::get('/capstone/kelompok', [App\Http\Controllers\CapstoneProjectController::class, 'groupsIndex'])->name('capstone.groups.index');
     Route::post('/capstone/kelompok/project', [App\Http\Controllers\CapstoneProjectController::class, 'saveGroupProject'])->name('capstone.groups.project.save');
     Route::get('/capstone/kehadiran', [App\Http\Controllers\CapstoneProjectController::class, 'attendanceIndex'])->name('capstone.attendance.index');

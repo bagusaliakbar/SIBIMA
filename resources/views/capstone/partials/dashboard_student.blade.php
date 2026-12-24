@@ -34,7 +34,7 @@
             'desc' => $interest ? $interest->role_label : 'Isi survei kompetensi & peran',
             'status' => $interest ? 'selesai' : 'belum',
             'url' => route('capstone.role-interest.index'),
-            'cta' => $interest ? 'Lihat / Ubah' : 'Isi Sekarang',
+            'cta' => $interest ? ($interest->is_unlocked ? 'Ubah Sekarang' : 'Lihat Isian') : 'Isi Sekarang',
         ],
         [
             'num' => '2',
@@ -323,9 +323,13 @@
         <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm p-5 space-y-3.5">
             <div class="flex items-center justify-between gap-2">
                 <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Minat Peran Anda</h2>
-                @if($interest)
+                @if($interest && $interest->is_unlocked)
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-800 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60">
+                        Akses Edit Dibuka
+                    </span>
+                @elseif($interest)
                     <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60">
-                        Sudah Mengisi
+                        Terkunci
                     </span>
                 @else
                     <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">
@@ -368,8 +372,8 @@
             @endif
 
             <a href="{{ route('capstone.role-interest.index') }}"
-               class="w-full h-9 rounded-xl {{ $interest ? 'bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700' : 'bg-orange-600 hover:bg-orange-700 text-white shadow-sm' }} text-xs font-semibold inline-flex items-center justify-center transition-colors">
-                <span>{{ $interest ? 'Perbarui Minat Peran' : 'Isi Minat Peran Sekarang' }}</span>
+               class="w-full h-9 rounded-xl {{ $interest && ! $interest->is_unlocked ? 'bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700' : 'bg-orange-600 hover:bg-orange-700 text-white shadow-sm' }} text-xs font-semibold inline-flex items-center justify-center transition-colors">
+                <span>{{ $interest ? ($interest->is_unlocked ? 'Perbarui Minat Peran' : 'Lihat Isian Minat Peran') : 'Isi Minat Peran Sekarang' }}</span>
             </a>
         </section>
     </div>

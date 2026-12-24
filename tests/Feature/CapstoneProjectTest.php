@@ -181,10 +181,11 @@ class CapstoneProjectTest extends TestCase
             ->get(route('capstone.role-interest.index'))
             ->assertOk()
             ->assertSee('Minat Peran Mahasiswa')
+            ->assertSee('hanya dapat diisi 1 kali')
             ->assertSee('Programmer / Developer')
             ->assertSee('Keahlian Teknis Koding');
 
-        // Store initial response
+        // Store initial response (locks automatically)
         $this->actingAs($this->sem6a)
             ->post(route('capstone.role-interest.store'), [
                 'full_name' => 'Mahasiswa Uji',
@@ -202,15 +203,88 @@ class CapstoneProjectTest extends TestCase
             ->assertRedirect(route('capstone.role-interest.index'))
             ->assertSessionHas('success');
 
+        $interest = \App\Models\CapstoneRoleInterest::where('student_id', $this->sem6a->id)->firstOrFail();
+
         $this->assertDatabaseHas('capstone_role_interests', [
+            'id' => $interest->id,
             'student_id' => $this->sem6a->id,
             'preferred_role' => 'programmer',
             'skill_coding' => 5,
             'has_it_experience' => 1,
             'experience_role' => 'Backend Developer proyek kampus',
+            'is_unlocked' => 0,
         ]);
 
-        // Update existing response
+        // Student sees locked summary & reopen request card
+        $this->actingAs($this->sem6a)
+            ->get(route('capstone.role-interest.index'))
+            ->assertOk()
+            ->assertSee('Terkunci')
+            ->assertSee('Ajukan Buka Kunci ke Dosen / Kaprodi');
+
+        // Direct update while locked is blocked
+        $this->actingAs($this->sem6a)
+            ->post(route('capstone.role-interest.store'), [
+                'full_name' => 'Mahasiswa Uji',
+                'npm' => 'D1A240001',
+                'email' => 'uji@unsub.ac.id',
+                'whatsapp' => '081234567899',
+                'preferred_role' => 'project_manager',
+                'skill_coding' => 4,
+                'skill_project_manager' => 5,
+                'skill_analyst' => 4,
+                'skill_uiux' => 3,
+                'has_it_experience' => '0',
+            ])
+            ->assertRedirect(route('capstone.role-interest.index'))
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseHas('capstone_role_interests', [
+            'id' => $interest->id,
+            'preferred_role' => 'programmer',
+        ]);
+
+        // Student cannot unlock own submission
+        $this->actingAs($this->sem6a)
+            ->post(route('capstone.role-interest.unlock', $interest))
+            ->assertForbidden();
+
+        // Student submits reopen request
+        $this->actingAs($this->sem6a)
+            ->post(route('capstone.role-interest.request-reopen'), [
+                'reopen_reason' => 'Salah memilih peran utama saat pengisian pertama.',
+            ])
+            ->assertRedirect(route('capstone.role-interest.index'))
+            ->assertSessionHas('success');
+
+        $interest->refresh();
+        $this->assertNotNull($interest->reopen_requested_at);
+        $this->assertSame('Salah memilih peran utama saat pengisian pertama.', $interest->reopen_reason);
+
+        // Plot dosen so dosen can review & unlock
+        \App\Models\CapstoneLecturer::create([
+            'dosen_id' => $this->dosen->id,
+            'assigned_by' => $this->kaprodi->id,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($this->dosen)
+            ->get(route('capstone.role-interest.index'))
+            ->assertOk()
+            ->assertSee('Ajukan Buka Kunci')
+            ->assertSee('Setujui Buka');
+
+        $this->actingAs($this->dosen)
+            ->post(route('capstone.role-interest.unlock', $interest))
+            ->assertRedirect(route('capstone.role-interest.index'))
+            ->assertSessionHas('success');
+
+        $interest->refresh();
+        $this->assertTrue($interest->is_unlocked);
+        $this->assertSame($this->dosen->id, $interest->unlocked_by);
+        $this->assertNull($interest->reopen_requested_at);
+
+        // Student can now update once, which automatically locks again
         $this->actingAs($this->sem6a)
             ->post(route('capstone.role-interest.store'), [
                 'full_name' => 'Mahasiswa Uji',
@@ -225,19 +299,20 @@ class CapstoneProjectTest extends TestCase
                 'has_it_experience' => '0',
                 'experience_role' => 'Seharusnya direset',
             ])
-            ->assertRedirect(route('capstone.role-interest.index'));
+            ->assertRedirect(route('capstone.role-interest.index'))
+            ->assertSessionHas('success');
 
         $this->assertDatabaseHas('capstone_role_interests', [
+            'id' => $interest->id,
             'student_id' => $this->sem6a->id,
             'preferred_role' => 'project_manager',
             'whatsapp' => '081234567899',
             'has_it_experience' => 0,
             'experience_role' => null,
+            'is_unlocked' => 0,
         ]);
 
         // Kaprodi sees recap and delete action
-        $interest = \App\Models\CapstoneRoleInterest::where('student_id', $this->sem6a->id)->firstOrFail();
-
         $this->actingAs($this->kaprodi)
             ->get(route('capstone.role-interest.index'))
             ->assertOk()

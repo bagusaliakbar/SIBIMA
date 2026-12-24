@@ -47,6 +47,11 @@ class CapstoneRoleInterest extends Model
         'has_it_experience',
         'experience_role',
         'submitted_at',
+        'is_unlocked',
+        'reopen_requested_at',
+        'reopen_reason',
+        'unlocked_by',
+        'unlocked_at',
     ];
 
     protected $casts = [
@@ -56,6 +61,9 @@ class CapstoneRoleInterest extends Model
         'skill_uiux' => 'integer',
         'has_it_experience' => 'boolean',
         'submitted_at' => 'datetime',
+        'is_unlocked' => 'boolean',
+        'reopen_requested_at' => 'datetime',
+        'unlocked_at' => 'datetime',
     ];
 
     public function getRoleLabelAttribute(): string
@@ -82,5 +90,10 @@ class CapstoneRoleInterest extends Model
     public function academicPeriod()
     {
         return $this->belongsTo(AcademicPeriod::class, 'academic_period_id');
+    }
+
+    public function unlockedBy()
+    {
+        return $this->belongsTo(User::class, 'unlocked_by');
     }
 }

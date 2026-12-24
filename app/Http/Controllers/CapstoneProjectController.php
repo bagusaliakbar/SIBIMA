@@ -1049,10 +1049,14 @@ class CapstoneProjectController extends Controller
         $skillFields = CapstoneRoleInterest::SKILL_FIELDS;
 
         if ($user->role === 'mahasiswa') {
-            $interest = CapstoneRoleInterest::where('student_id', $user->id)
+            $interest = CapstoneRoleInterest::with('unlockedBy:id,name')
+                ->where('student_id', $user->id)
                 ->when($activePeriod, fn ($q) => $q->where('academic_period_id', $activePeriod->id))
                 ->first()
-                ?? CapstoneRoleInterest::where('student_id', $user->id)->latest('updated_at')->first();
+                ?? CapstoneRoleInterest::with('unlockedBy:id,name')
+                    ->where('student_id', $user->id)
+                    ->latest('updated_at')
+                    ->first();
 
             return view('capstone.role_interest', compact(
                 'user',
@@ -1074,7 +1078,7 @@ class CapstoneProjectController extends Controller
         ];
 
         $baseQuery = CapstoneRoleInterest::query()
-            ->with(['student:id,name,identifier,study_program,entry_year', 'academicPeriod:id,name'])
+            ->with(['student:id,name,identifier,study_program,entry_year', 'academicPeriod:id,name', 'unlockedBy:id,name'])
             ->when($filters['period_id'] !== '', fn ($q) => $q->where('academic_period_id', (int) $filters['period_id']));
 
         $statsSource = (clone $baseQuery)->get(['id', 'preferred_role']);
@@ -1085,6 +1089,11 @@ class CapstoneProjectController extends Controller
             CapstoneRoleInterest::ROLE_ANALYST => $statsSource->where('preferred_role', CapstoneRoleInterest::ROLE_ANALYST)->count(),
             CapstoneRoleInterest::ROLE_UIUX => $statsSource->where('preferred_role', CapstoneRoleInterest::ROLE_UIUX)->count(),
         ];
+
+        $pendingReopenCount = (clone $baseQuery)
+            ->whereNotNull('reopen_requested_at')
+            ->where('is_unlocked', false)
+            ->count();
 
         $interests = (clone $baseQuery)
             ->when($filters['role'] !== '' && array_key_exists($filters['role'], $roles), fn ($q) => $q->where('preferred_role', $filters['role']))
@@ -1098,6 +1107,7 @@ class CapstoneProjectController extends Controller
                         ->orWhere('experience_role', 'like', "%{$s}%");
                 });
             })
+            ->orderByRaw('CASE WHEN reopen_requested_at IS NOT NULL AND is_unlocked = 0 THEN 0 ELSE 1 END')
             ->orderByDesc('submitted_at')
             ->orderByDesc('id')
             ->paginate(20)
@@ -1114,6 +1124,7 @@ class CapstoneProjectController extends Controller
             'skillFields',
             'filters',
             'roleStats',
+            'pendingReopenCount',
             'interests'
         ));
     }
@@ -1123,6 +1134,17 @@ class CapstoneProjectController extends Controller
         $user = $this->ensureModuleAccess();
         if ($user->role !== 'mahasiswa') {
             abort(403, 'Hanya mahasiswa yang dapat mengisi form minat peran Capstone Project.');
+        }
+
+        $activePeriod = AcademicPeriod::active();
+
+        $existing = CapstoneRoleInterest::where('student_id', $user->id)
+            ->when($activePeriod, fn ($q) => $q->where('academic_period_id', $activePeriod->id))
+            ->first();
+
+        if ($existing && ! $existing->is_unlocked) {
+            return redirect()->route('capstone.role-interest.index')
+                ->with('error', 'Formulir minat peran hanya dapat diisi 1 kali dan saat ini terkunci. Ajukan buka kunci ke Dosen Pembimbing atau Kaprodi/Admin jika ingin mengubah data.');
         }
 
         $validated = $request->validate([
@@ -1142,11 +1164,6 @@ class CapstoneProjectController extends Controller
         ]);
 
         $hasExp = filter_var($validated['has_it_experience'], FILTER_VALIDATE_BOOLEAN);
-        $activePeriod = AcademicPeriod::active();
-
-        $existing = CapstoneRoleInterest::where('student_id', $user->id)
-            ->when($activePeriod, fn ($q) => $q->where('academic_period_id', $activePeriod->id))
-            ->first();
 
         CapstoneRoleInterest::updateOrCreate(
             [
@@ -1166,14 +1183,109 @@ class CapstoneProjectController extends Controller
                 'has_it_experience' => $hasExp,
                 'experience_role' => $hasExp ? trim((string) ($validated['experience_role'] ?? '')) : null,
                 'submitted_at' => now(),
+                'is_unlocked' => false,
+                'reopen_requested_at' => null,
+                'reopen_reason' => null,
+                'unlocked_by' => null,
+                'unlocked_at' => null,
             ]
         );
 
         $msg = $existing
-            ? 'Data minat peran Capstone Project Anda berhasil diperbarui.'
-            : 'Terima kasih! Data minat peran Capstone Project Anda berhasil disimpan.';
+            ? 'Data minat peran Capstone Project Anda berhasil diperbarui dan dikunci kembali.'
+            : 'Terima kasih! Data minat peran Capstone Project Anda berhasil disimpan dan dikunci.';
 
         return redirect()->route('capstone.role-interest.index')->with('success', $msg);
+    }
+
+    public function requestRoleInterestReopen(Request $request)
+    {
+        $user = $this->ensureModuleAccess();
+        if ($user->role !== 'mahasiswa') {
+            abort(403, 'Hanya mahasiswa yang dapat mengajukan buka kunci minat peran.');
+        }
+
+        $validated = $request->validate([
+            'reopen_reason' => ['required', 'string', 'min:5', 'max:500'],
+        ], [
+            'reopen_reason.required' => 'Alasan pengajuan buka kunci wajib diisi.',
+            'reopen_reason.min' => 'Alasan pengajuan buka kunci minimal 5 karakter.',
+        ]);
+
+        $activePeriod = AcademicPeriod::active();
+        $interest = CapstoneRoleInterest::where('student_id', $user->id)
+            ->when($activePeriod, fn ($q) => $q->where('academic_period_id', $activePeriod->id))
+            ->first()
+            ?? CapstoneRoleInterest::where('student_id', $user->id)->latest('updated_at')->first();
+
+        if (! $interest) {
+            return redirect()->route('capstone.role-interest.index')
+                ->with('error', 'Anda belum mengisi formulir minat peran.');
+        }
+
+        if ($interest->is_unlocked) {
+            return redirect()->route('capstone.role-interest.index')
+                ->with('success', 'Akses perubahan formulir minat peran Anda sudah terbuka.');
+        }
+
+        $interest->update([
+            'reopen_requested_at' => now(),
+            'reopen_reason' => trim($validated['reopen_reason']),
+        ]);
+
+        return redirect()->route('capstone.role-interest.index')
+            ->with('success', 'Pengajuan buka kunci minat peran berhasil dikirim. Menunggu persetujuan Dosen Pembimbing atau Kaprodi/Admin.');
+    }
+
+    public function unlockRoleInterest(CapstoneRoleInterest $interest)
+    {
+        $user = $this->ensureModuleAccess();
+        if (! $this->isManager($user) && $user->role !== 'dosen') {
+            abort(403, 'Hanya Dosen Pembimbing atau Kaprodi/Admin yang dapat membuka kunci minat peran.');
+        }
+
+        $interest->update([
+            'is_unlocked' => true,
+            'unlocked_by' => $user->id,
+            'unlocked_at' => now(),
+            'reopen_requested_at' => null,
+        ]);
+
+        return redirect()->route('capstone.role-interest.index')
+            ->with('success', "Kunci form minat peran milik {$interest->full_name} berhasil dibuka untuk 1 kali perubahan.");
+    }
+
+    public function lockRoleInterest(CapstoneRoleInterest $interest)
+    {
+        $user = $this->ensureModuleAccess();
+        if (! $this->isManager($user) && $user->role !== 'dosen') {
+            abort(403, 'Hanya Dosen Pembimbing atau Kaprodi/Admin yang dapat mengunci minat peran.');
+        }
+
+        $interest->update([
+            'is_unlocked' => false,
+            'unlocked_by' => null,
+            'unlocked_at' => null,
+        ]);
+
+        return redirect()->route('capstone.role-interest.index')
+            ->with('success', "Form minat peran milik {$interest->full_name} berhasil dikunci kembali.");
+    }
+
+    public function rejectRoleInterestReopen(CapstoneRoleInterest $interest)
+    {
+        $user = $this->ensureModuleAccess();
+        if (! $this->isManager($user) && $user->role !== 'dosen') {
+            abort(403, 'Hanya Dosen Pembimbing atau Kaprodi/Admin yang dapat menolak pengajuan buka kunci.');
+        }
+
+        $interest->update([
+            'reopen_requested_at' => null,
+            'reopen_reason' => null,
+        ]);
+
+        return redirect()->route('capstone.role-interest.index')
+            ->with('success', "Pengajuan buka kunci milik {$interest->full_name} telah ditolak.");
     }
 
     public function exportRoleInterests(Request $request)
