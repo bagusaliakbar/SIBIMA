@@ -466,6 +466,17 @@
                                    class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
                         </div>
                         <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Sesi Pertemuan (Opsional)</label>
+                            <select name="capstone_attendance_session_id" class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
+                                <option value="">-- Tidak ditautkan --</option>
+                                @foreach($attendanceSessions as $attSes)
+                                    <option value="{{ $attSes->id }}" @selected((string) old('capstone_attendance_session_id', request('session_id')) === (string) $attSes->id)>
+                                        {{ $attSes->title }}{{ $attSes->session_date ? ' (' . $attSes->session_date->format('d/m') . ')' : '' }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
                             <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Milestone <span class="text-rose-600">*</span></label>
                             <select name="milestone" required class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
                                 @foreach(\App\Models\CapstoneProject::MILESTONES as $k => $lbl)
@@ -473,7 +484,7 @@
                                 @endforeach
                             </select>
                         </div>
-                        <div class="sm:col-span-2">
+                        <div>
                             <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Topik / Bahasan <span class="text-rose-600">*</span></label>
                             <input type="text" name="topic" required placeholder="Mis. Review ERD dan wireframe dashboard"
                                    class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
@@ -516,6 +527,9 @@
                                 <div class="flex flex-wrap items-start justify-between gap-2">
                                     <div>
                                         <div class="flex flex-wrap items-center gap-2">
+                                            @if($log->attendanceSession)
+                                                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-50 text-blue-800 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60">{{ $log->attendanceSession->title }}</span>
+                                            @endif
                                             <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-teal-50 text-teal-700 border border-teal-200 dark:bg-teal-950/40 dark:text-teal-300 dark:border-teal-800/60">{{ $log->milestone_label }}</span>
                                             <span class="text-xs font-bold text-slate-800 dark:text-slate-100">{{ $log->topic }}</span>
                                         </div>

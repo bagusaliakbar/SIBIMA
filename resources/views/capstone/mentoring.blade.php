@@ -35,12 +35,23 @@
                     <p class="text-[11px] text-slate-500 dark:text-slate-400">{{ $pendingCount }} sesi menunggu review pembimbing</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2 text-xs">
-                    <a href="{{ route('capstone.mentoring.index') }}"
+                    <form method="GET" action="{{ route('capstone.mentoring.index') }}" class="flex items-center gap-2">
+                        @if($statusFilter)
+                            <input type="hidden" name="status" value="{{ $statusFilter }}">
+                        @endif
+                        <select name="session_id" onchange="this.form.submit()" class="h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 px-3">
+                            <option value="">Semua Pertemuan</option>
+                            @foreach($sessions as $ses)
+                                <option value="{{ $ses->id }}" @selected((string) $sessionFilter === (string) $ses->id)>{{ $ses->title }}</option>
+                            @endforeach
+                        </select>
+                    </form>
+                    <a href="{{ route('capstone.mentoring.index', array_filter(['session_id' => $sessionFilter])) }}"
                        class="h-9 px-3 rounded-xl border inline-flex items-center font-semibold {{ ! $statusFilter ? 'bg-slate-800 text-white border-slate-800 dark:bg-slate-100 dark:text-slate-900' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700' }}">
                         Semua
                     </a>
                     @foreach(\App\Models\CapstoneMentoringLog::STATUSES as $k => $lbl)
-                        <a href="{{ route('capstone.mentoring.index', ['status' => $k]) }}"
+                        <a href="{{ route('capstone.mentoring.index', array_filter(['status' => $k, 'session_id' => $sessionFilter])) }}"
                            class="h-9 px-3 rounded-xl border inline-flex items-center font-semibold {{ $statusFilter === $k ? 'bg-orange-600 text-white border-orange-600' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700' }}">
                             {{ $lbl }}
                         </a>
@@ -73,6 +84,9 @@
                                            class="text-xs font-bold text-orange-600 dark:text-orange-400 hover:underline">
                                             {{ $log->project?->team_name ?? 'Tim' }}
                                         </a>
+                                        @if($log->attendanceSession)
+                                            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-50 text-blue-800 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60">{{ $log->attendanceSession->title }}</span>
+                                        @endif
                                         <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-teal-50 text-teal-700 border border-teal-200 dark:bg-teal-950/40 dark:text-teal-300 dark:border-teal-800/60">{{ $log->milestone_label }}</span>
                                         <span class="text-xs font-bold text-slate-800 dark:text-slate-100">{{ $log->topic }}</span>
                                     </div>

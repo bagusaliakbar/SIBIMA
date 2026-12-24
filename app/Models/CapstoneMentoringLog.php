@@ -18,6 +18,7 @@ class CapstoneMentoringLog extends Model
 
     protected $fillable = [
         'capstone_project_id',
+        'capstone_attendance_session_id',
         'submitted_by',
         'session_date',
         'milestone',
@@ -53,6 +54,11 @@ class CapstoneMentoringLog extends Model
     public function project()
     {
         return $this->belongsTo(CapstoneProject::class, 'capstone_project_id');
+    }
+
+    public function attendanceSession()
+    {
+        return $this->belongsTo(CapstoneAttendanceSession::class, 'capstone_attendance_session_id');
     }
 
     public function submitter()

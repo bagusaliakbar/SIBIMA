@@ -183,6 +183,36 @@
                                             </button>
                                         </form>
                                     @endif
+
+                                    @if($myGroupProject)
+                                        @php $sessionLogs = $mySessionLogs->get($ses->id) ?? collect(); @endphp
+                                        <div class="pt-2 border-t border-slate-100 dark:border-slate-800/80 space-y-2">
+                                            @if($sessionLogs->isNotEmpty())
+                                                @foreach($sessionLogs as $sLog)
+                                                    @php $sLb = $sLog->status_badge; @endphp
+                                                    <div class="p-3 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
+                                                        <div class="flex flex-wrap items-center justify-between gap-2">
+                                                            <p class="text-xs font-bold text-slate-800 dark:text-slate-100">Catatan Bimbingan: {{ $sLog->topic }}</p>
+                                                            <x-status-badge :type="$sLb['type']" :label="$sLb['label']" />
+                                                        </div>
+                                                        <p class="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-2">{{ $sLog->progress_notes }}</p>
+                                                        @if($sLog->supervisor_feedback)
+                                                            <p class="text-[11px] text-emerald-700 dark:text-emerald-300"><strong>Catatan Dosen:</strong> {{ $sLog->supervisor_feedback }}</p>
+                                                        @endif
+                                                        <a href="{{ route('capstone.projects.show', ['project' => $myGroupProject, 'tab' => 'logs']) }}" class="text-[11px] font-semibold text-orange-600 dark:text-orange-400 hover:underline inline-flex items-center gap-1">
+                                                            <span>Detail Log &rarr;</span>
+                                                        </a>
+                                                    </div>
+                                                @endforeach
+                                            @else
+                                                <a href="{{ route('capstone.projects.show', ['project' => $myGroupProject, 'tab' => 'logs', 'session_id' => $ses->id]) }}"
+                                                   class="inline-flex items-center gap-1.5 text-xs font-semibold text-orange-600 dark:text-orange-400 hover:underline">
+                                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
+                                                    <span>Catat Hasil Bimbingan {{ $ses->title }}</span>
+                                                </a>
+                                            @endif
+                                        </div>
+                                    @endif
                                 </div>
                             @endforeach
                         </div>
@@ -348,8 +378,46 @@
                                                 <p class="text-[10px] font-mono text-slate-400">{{ $plot->student?->identifier ?? '-' }}</p>
                                             </td>
                                             @if($idx === 0)
-                                                <td rowspan="{{ $rowspan }}" class="px-3.5 py-2.5 border-r border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-800/20 align-middle">
+                                                @php $groupLogs = $logsByGroup->get($groupNumber) ?? collect(); @endphp
+                                                <td rowspan="{{ $rowspan }}" class="px-3.5 py-2.5 border-r border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-800/20 align-middle space-y-2">
                                                     <p class="font-medium text-slate-700 dark:text-slate-200 leading-relaxed">{{ $proj?->title ?? 'Belum diisi' }}</p>
+                                                    @if($proj)
+                                                        <div class="space-y-1.5 pt-1">
+                                                            <a href="{{ route('capstone.projects.show', ['project' => $proj, 'tab' => 'logs']) }}"
+                                                               class="inline-flex items-center gap-1 text-[10px] font-bold text-blue-700 dark:text-blue-300 hover:underline">
+                                                                <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2" /></svg>
+                                                                <span>{{ $groupLogs->count() }} Catatan Bimbingan</span>
+                                                            </a>
+                                                            @if($groupLogs->isNotEmpty())
+                                                                <div class="flex flex-wrap gap-1">
+                                                                    @foreach($groupLogs->take(4) as $gLog)
+                                                                        @php
+                                                                            $gLogPayload = [
+                                                                                'team_name' => (string) $proj->team_name,
+                                                                                'session_title' => (string) ($gLog->attendanceSession?->title ?? $gLog->session_date?->translatedFormat('d M Y') ?? 'Log'),
+                                                                                'milestone' => (string) $gLog->milestone_label,
+                                                                                'topic' => (string) $gLog->topic,
+                                                                                'progress_notes' => (string) $gLog->progress_notes,
+                                                                                'next_plan' => (string) ($gLog->next_plan ?? ''),
+                                                                                'feedback' => (string) ($gLog->supervisor_feedback ?? ''),
+                                                                                'submitter' => (string) ($gLog->submitter?->name ?? '-'),
+                                                                                'status_label' => (string) ($gLog->status_badge['label'] ?? ''),
+                                                                                'detail_url' => route('capstone.projects.show', ['project' => $proj, 'tab' => 'logs']),
+                                                                            ];
+                                                                        @endphp
+                                                                        <button
+                                                                            type="button"
+                                                                            @click="openNoteModal(@js($gLogPayload))"
+                                                                            class="px-1.5 py-0.5 rounded bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60 text-[9px] font-semibold cursor-pointer truncate max-w-[160px]"
+                                                                            title="Lihat catatan: {{ $gLog->topic }}"
+                                                                        >
+                                                                            {{ $gLog->attendanceSession?->title ?? \Illuminate\Support\Str::limit($gLog->topic, 18) }}
+                                                                        </button>
+                                                                    @endforeach
+                                                                </div>
+                                                            @endif
+                                                        </div>
+                                                    @endif
                                                 </td>
                                             @endif
                                             <td class="px-3 py-2.5 border-r border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300">
@@ -489,6 +557,49 @@
                     </form>
                 </div>
             </div>
+
+            {{-- Modal: Preview Catatan Hasil Bimbingan --}}
+            <div x-show="showNoteModal" x-cloak @keydown.escape.window="showNoteModal = false"
+                 class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+                 role="dialog" aria-modal="true" aria-labelledby="note-modal-title">
+                <div @click.outside="showNoteModal = false" class="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+                    <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+                        <div>
+                            <h3 id="note-modal-title" class="text-base font-bold text-slate-800 dark:text-slate-100">Catatan Hasil Bimbingan</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5" x-text="note.team_name + ' · ' + note.session_title"></p>
+                        </div>
+                        <button type="button" @click="showNoteModal = false" aria-label="Tutup modal" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:text-slate-200 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                        </button>
+                    </div>
+                    <div class="p-5 space-y-3 text-xs">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-teal-50 text-teal-700 border border-teal-200 dark:bg-teal-950/40 dark:text-teal-300 dark:border-teal-800/60" x-text="note.milestone"></span>
+                            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300" x-text="note.status_label"></span>
+                        </div>
+                        <div>
+                            <p class="font-bold text-sm text-slate-800 dark:text-slate-100" x-text="note.topic"></p>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5" x-text="'Dicatat oleh ' + note.submitter"></p>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80">
+                            <p class="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Progres / Hasil Bimbingan</p>
+                            <p class="text-slate-700 dark:text-slate-200 whitespace-pre-line leading-relaxed" x-text="note.progress_notes"></p>
+                        </div>
+                        <div x-show="note.next_plan" class="p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80">
+                            <p class="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Rencana Selanjutnya</p>
+                            <p class="text-slate-700 dark:text-slate-200 whitespace-pre-line leading-relaxed" x-text="note.next_plan"></p>
+                        </div>
+                        <div x-show="note.feedback" class="p-3.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border-l-4 border-emerald-500">
+                            <p class="text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-300 mb-1">Catatan Dosen</p>
+                            <p class="text-slate-700 dark:text-slate-200 whitespace-pre-line leading-relaxed" x-text="note.feedback"></p>
+                        </div>
+                        <div class="pt-2 flex items-center justify-end gap-2">
+                            <button type="button" @click="showNoteModal = false" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer">Tutup</button>
+                            <a :href="note.detail_url" class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold inline-flex items-center shadow-sm">Buka &amp; Review &rarr;</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
         @endif
     </div>
 
@@ -497,6 +608,7 @@
             return {
                 showSessionModal: false,
                 showRecordModal: false,
+                showNoteModal: false,
                 rec: {
                     session_id: '',
                     session_title: '',
@@ -506,10 +618,27 @@
                     validation_status: 'approved',
                     notes: '',
                 },
+                note: {
+                    team_name: '',
+                    session_title: '',
+                    milestone: '',
+                    topic: '',
+                    progress_notes: '',
+                    next_plan: '',
+                    feedback: '',
+                    submitter: '',
+                    status_label: '',
+                    detail_url: '#',
+                },
 
                 openRecordModal(payload) {
                     this.rec = { ...payload };
                     this.showRecordModal = true;
+                },
+
+                openNoteModal(payload) {
+                    this.note = { ...payload };
+                    this.showNoteModal = true;
                 },
             };
         }

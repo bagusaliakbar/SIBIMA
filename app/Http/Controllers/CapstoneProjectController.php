@@ -579,6 +579,7 @@ class CapstoneProjectController extends Controller
             'members.student',
             'mentoringLogs.submitter',
             'mentoringLogs.reviewer',
+            'mentoringLogs.attendanceSession:id,title,session_date',
             'validations.validator:id,name,identifier',
         ]);
 
@@ -588,6 +589,15 @@ class CapstoneProjectController extends Controller
             || (int) $project->supervisor_id === (int) $user->id
             || ($user->role === 'dosen' && $user->isCapstoneEligible());
         $plottedLecturers = $this->activePlottedLecturers();
+        $attendanceSessions = CapstoneAttendanceSession::query()
+            ->when(
+                $project->academic_period_id !== null,
+                fn ($q) => $q->where('academic_period_id', $project->academic_period_id),
+                fn ($q) => $q->whereNull('academic_period_id')
+            )
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get(['id', 'title', 'session_date']);
         $isMember = $this->isMember($user, $project);
         $isLeader = $this->isLeader($user, $project);
         $canEditInfo = $isManager || ($isLeader && in_array($project->status, [CapstoneProject::STATUS_PENDING, CapstoneProject::STATUS_REVISION], true));
@@ -627,7 +637,8 @@ class CapstoneProjectController extends Controller
             'supervisors',
             'availableStudents',
             'periods',
-            'plottedLecturers'
+            'plottedLecturers',
+            'attendanceSessions'
         ));
     }
 
@@ -849,14 +860,30 @@ class CapstoneProjectController extends Controller
         $isManager = $this->isManager($user);
         $isDosen = $user->role === 'dosen';
         $statusFilter = $request->query('status');
+        $sessionFilter = $request->query('session_id');
+        $activePeriod = AcademicPeriod::active();
+
+        $sessions = CapstoneAttendanceSession::query()
+            ->when(
+                $activePeriod?->id !== null,
+                fn ($q) => $q->where('academic_period_id', $activePeriod->id),
+                fn ($q) => $q->whereNull('academic_period_id')
+            )
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get(['id', 'title', 'session_date']);
 
         $logsQuery = CapstoneMentoringLog::query()
-            ->with(['project.supervisor', 'project.members.student', 'submitter', 'reviewer']);
+            ->with(['project.supervisor', 'project.members.student', 'submitter', 'reviewer', 'attendanceSession:id,title,session_date']);
 
         if ($isDosen) {
             $logsQuery->whereHas('project', fn ($q) => $q->where('supervisor_id', $user->id)->orWhereNull('supervisor_id'));
         } elseif ($user->role === 'mahasiswa') {
             $logsQuery->whereHas('project.members', fn ($q) => $q->where('student_id', $user->id));
+        }
+
+        if ($sessionFilter !== null && $sessionFilter !== '') {
+            $logsQuery->where('capstone_attendance_session_id', (int) $sessionFilter);
         }
 
         $pendingCount = (clone $logsQuery)->where('status', CapstoneMentoringLog::STATUS_PENDING)->count();
@@ -873,7 +900,7 @@ class CapstoneProjectController extends Controller
 
         $plottedLecturers = $this->activePlottedLecturers();
 
-        return view('capstone.mentoring', compact('user', 'isManager', 'isDosen', 'statusFilter', 'logs', 'pendingCount', 'plottedLecturers'));
+        return view('capstone.mentoring', compact('user', 'isManager', 'isDosen', 'statusFilter', 'sessionFilter', 'sessions', 'logs', 'pendingCount', 'plottedLecturers'));
     }
 
     public function storeLog(Request $request, CapstoneProject $project)
@@ -884,6 +911,7 @@ class CapstoneProjectController extends Controller
         }
 
         $validated = $request->validate([
+            'capstone_attendance_session_id' => ['nullable', 'exists:capstone_attendance_sessions,id'],
             'session_date' => ['required', 'date'],
             'milestone' => ['required', Rule::in(array_keys(CapstoneProject::MILESTONES))],
             'topic' => ['required', 'string', 'max:255'],
@@ -894,6 +922,7 @@ class CapstoneProjectController extends Controller
 
         CapstoneMentoringLog::create([
             'capstone_project_id' => $project->id,
+            'capstone_attendance_session_id' => $validated['capstone_attendance_session_id'] ?? null,
             'submitted_by' => $user->id,
             'session_date' => $validated['session_date'],
             'milestone' => $validated['milestone'],
@@ -2136,6 +2165,16 @@ class CapstoneProjectController extends Controller
                 'percentage' => $totalSessions > 0 ? (int) round(($hadirApproved / $totalSessions) * 100) : 0,
             ];
 
+            $mySessionLogs = ($myGroupProject && ! empty($sessionIds))
+                ? CapstoneMentoringLog::query()
+                    ->with(['submitter:id,name', 'reviewer:id,name'])
+                    ->where('capstone_project_id', $myGroupProject->id)
+                    ->whereIn('capstone_attendance_session_id', $sessionIds)
+                    ->orderByDesc('id')
+                    ->get()
+                    ->groupBy('capstone_attendance_session_id')
+                : collect();
+
             return view('capstone.attendance', compact(
                 'user',
                 'isManager',
@@ -2148,6 +2187,7 @@ class CapstoneProjectController extends Controller
                 'myPlot',
                 'myGroupProject',
                 'myAttendances',
+                'mySessionLogs',
                 'studentStats',
                 'statuses',
                 'studentStatuses'
@@ -2216,6 +2256,19 @@ class CapstoneProjectController extends Controller
             'open_sessions' => $sessions->where('is_open', true)->count(),
         ];
 
+        $projectIds = $projectsByGroup->pluck('id')->all();
+        $logsByGroup = collect();
+        if (! empty($projectIds)) {
+            $projectGroupMap = $projectsByGroup->pluck('group_number', 'id');
+            $logsByGroup = CapstoneMentoringLog::query()
+                ->with(['attendanceSession:id,title', 'submitter:id,name', 'reviewer:id,name'])
+                ->whereIn('capstone_project_id', $projectIds)
+                ->orderByDesc('session_date')
+                ->orderByDesc('id')
+                ->get()
+                ->groupBy(fn (CapstoneMentoringLog $l) => $projectGroupMap->get($l->capstone_project_id));
+        }
+
         return view('capstone.attendance', compact(
             'user',
             'isManager',
@@ -2228,6 +2281,7 @@ class CapstoneProjectController extends Controller
             'groups',
             'availableGroups',
             'projectsByGroup',
+            'logsByGroup',
             'attendanceMap',
             'pendingBySession',
             'groupFilter',

@@ -36,4 +36,9 @@ class CapstoneAttendanceSession extends Model
     {
         return $this->hasMany(CapstoneAttendance::class, 'capstone_attendance_session_id');
     }
+
+    public function mentoringLogs()
+    {
+        return $this->hasMany(CapstoneMentoringLog::class, 'capstone_attendance_session_id');
+    }
 }

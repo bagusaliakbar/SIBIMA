@@ -890,5 +890,53 @@ class CapstoneProjectTest extends TestCase
         $this->assertStringContainsString('Bimbingan ke-1', $csv);
         $this->assertStringContainsString('Hadir', $csv);
         $this->assertStringContainsString('Tidak Hadir', $csv);
+
+        // Link a mentoring log (catatan hasil bimbingan) to the attendance session
+        $project = CapstoneProject::create([
+            'academic_period_id' => $this->period->id,
+            'group_number' => 2,
+            'team_name' => 'Kelompok 2',
+            'title' => 'Sistem Monitoring Capstone',
+            'category' => 'Aplikasi Web',
+            'status' => CapstoneProject::STATUS_ACTIVE,
+            'created_by' => $this->sem6a->id,
+        ]);
+        \App\Models\CapstoneMember::create([
+            'capstone_project_id' => $project->id,
+            'student_id' => $this->sem6a->id,
+            'member_role' => 'leader',
+        ]);
+
+        $this->actingAs($this->sem6a)
+            ->post(route('capstone.logs.store', $project), [
+                'capstone_attendance_session_id' => $session->id,
+                'session_date' => '2026-12-24',
+                'milestone' => 'design',
+                'topic' => 'Review ERD & Wireframe',
+                'progress_notes' => 'ERD disepakati dan wireframe awal selesai.',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('capstone_mentoring_logs', [
+            'capstone_project_id' => $project->id,
+            'capstone_attendance_session_id' => $session->id,
+            'topic' => 'Review ERD & Wireframe',
+        ]);
+
+        $this->actingAs($this->sem6a)
+            ->get(route('capstone.attendance.index', ['period_id' => $this->period->id]))
+            ->assertOk()
+            ->assertSee('Review ERD & Wireframe');
+
+        $this->actingAs($this->dosen)
+            ->get(route('capstone.attendance.index', ['period_id' => $this->period->id]))
+            ->assertOk()
+            ->assertSee('1 Catatan Bimbingan');
+
+        $this->actingAs($this->dosen)
+            ->get(route('capstone.mentoring.index', ['session_id' => $session->id]))
+            ->assertOk()
+            ->assertSee('Review ERD & Wireframe')
+            ->assertSee('Bimbingan ke-1');
     }
 }
