@@ -154,6 +154,14 @@ Route::middleware('auth')->group(function () {
     Route::delete('/capstone/minat-peran/{interest}', [App\Http\Controllers\CapstoneProjectController::class, 'destroyRoleInterest'])->name('capstone.role-interest.destroy');
     Route::get('/capstone/kelompok', [App\Http\Controllers\CapstoneProjectController::class, 'groupsIndex'])->name('capstone.groups.index');
     Route::post('/capstone/kelompok/project', [App\Http\Controllers\CapstoneProjectController::class, 'saveGroupProject'])->name('capstone.groups.project.save');
+    Route::get('/capstone/kehadiran', [App\Http\Controllers\CapstoneProjectController::class, 'attendanceIndex'])->name('capstone.attendance.index');
+    Route::post('/capstone/kehadiran/sesi', [App\Http\Controllers\CapstoneProjectController::class, 'storeAttendanceSession'])->name('capstone.attendance.sessions.store');
+    Route::post('/capstone/kehadiran/sesi/{session}/toggle', [App\Http\Controllers\CapstoneProjectController::class, 'toggleAttendanceSession'])->name('capstone.attendance.sessions.toggle');
+    Route::delete('/capstone/kehadiran/sesi/{session}', [App\Http\Controllers\CapstoneProjectController::class, 'destroyAttendanceSession'])->name('capstone.attendance.sessions.destroy');
+    Route::post('/capstone/kehadiran/sesi/{session}/check-in', [App\Http\Controllers\CapstoneProjectController::class, 'studentCheckInAttendance'])->name('capstone.attendance.check-in');
+    Route::post('/capstone/kehadiran/sesi/{session}/approve-all', [App\Http\Controllers\CapstoneProjectController::class, 'approveAllSessionAttendance'])->name('capstone.attendance.sessions.approve-all');
+    Route::post('/capstone/kehadiran/record', [App\Http\Controllers\CapstoneProjectController::class, 'upsertAttendanceRecord'])->name('capstone.attendance.record');
+    Route::get('/capstone/kehadiran/export', [App\Http\Controllers\CapstoneProjectController::class, 'exportAttendance'])->name('capstone.attendance.export');
     Route::get('/capstone/plot-dosen', [App\Http\Controllers\CapstoneProjectController::class, 'lecturersIndex'])->name('capstone.lecturers.index');
     Route::post('/capstone/plot-dosen', [App\Http\Controllers\CapstoneProjectController::class, 'storeLecturer'])->name('capstone.lecturers.store');
     Route::delete('/capstone/plot-dosen/{lecturer}', [App\Http\Controllers\CapstoneProjectController::class, 'destroyLecturer'])->name('capstone.lecturers.destroy');

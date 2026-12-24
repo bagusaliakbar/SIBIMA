@@ -782,4 +782,113 @@ class CapstoneProjectTest extends TestCase
             ->assertDontSee('openValidateModal(1)', false)
             ->assertSee('Detail');
     }
+
+    public function test_capstone_attendance_workflow_manual_sessions_student_checkin_and_lecturer_validation(): void
+    {
+        $dosen2 = User::factory()->create(['role' => 'dosen', 'name' => 'Dosen Capstone Dua']);
+        \App\Models\CapstoneLecturer::create([
+            'dosen_id' => $this->dosen->id,
+            'assigned_by' => $this->kaprodi->id,
+            'is_active' => true,
+        ]);
+        \App\Models\CapstoneLecturer::create([
+            'dosen_id' => $dosen2->id,
+            'assigned_by' => $this->kaprodi->id,
+            'is_active' => true,
+        ]);
+
+        \App\Models\CapstoneStudentPlot::create([
+            'academic_period_id' => $this->period->id,
+            'group_number' => 2,
+            'role_slot' => \App\Models\CapstoneStudentPlot::SLOT_PROJECT_MANAGER,
+            'student_id' => $this->sem6a->id,
+            'assigned_by' => $this->kaprodi->id,
+        ]);
+        \App\Models\CapstoneStudentPlot::create([
+            'academic_period_id' => $this->period->id,
+            'group_number' => 2,
+            'role_slot' => \App\Models\CapstoneStudentPlot::SLOT_UIUX,
+            'student_id' => $this->sem6b->id,
+            'assigned_by' => $this->kaprodi->id,
+        ]);
+
+        // Lecturer adds manual session "Bimbingan ke-1"
+        $this->actingAs($this->dosen)
+            ->post(route('capstone.attendance.sessions.store'), [
+                'academic_period_id' => $this->period->id,
+                'title' => 'Bimbingan ke-1',
+                'session_date' => '2026-12-24',
+                'is_open' => '1',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $session = \App\Models\CapstoneAttendanceSession::firstOrFail();
+
+        // Student checks in as hadir -> pending validation
+        $this->actingAs($this->sem6a)
+            ->post(route('capstone.attendance.check-in', $session), [
+                'status' => \App\Models\CapstoneAttendance::STATUS_HADIR,
+                'notes' => 'Hadir tepat waktu',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('capstone_attendances', [
+            'capstone_attendance_session_id' => $session->id,
+            'student_id' => $this->sem6a->id,
+            'status' => 'hadir',
+            'validation_status' => 'pending',
+        ]);
+
+        // Any ONE plotted lecturer validates via approve-all
+        $this->actingAs($dosen2)
+            ->post(route('capstone.attendance.sessions.approve-all', $session))
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('capstone_attendances', [
+            'capstone_attendance_session_id' => $session->id,
+            'student_id' => $this->sem6a->id,
+            'validation_status' => 'approved',
+            'validated_by' => $dosen2->id,
+        ]);
+
+        // Already validated -> student cannot overwrite check-in
+        $this->actingAs($this->sem6a)
+            ->post(route('capstone.attendance.check-in', $session), [
+                'status' => \App\Models\CapstoneAttendance::STATUS_IZIN,
+            ])
+            ->assertSessionHasErrors('status');
+
+        // Lecturer directly records sem6b as tidak_hadir
+        $this->actingAs($this->dosen)
+            ->post(route('capstone.attendance.record'), [
+                'session_id' => $session->id,
+                'student_id' => $this->sem6b->id,
+                'status' => \App\Models\CapstoneAttendance::STATUS_TIDAK_HADIR,
+                'validation_status' => 'approved',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('capstone_attendances', [
+            'capstone_attendance_session_id' => $session->id,
+            'student_id' => $this->sem6b->id,
+            'status' => 'tidak_hadir',
+            'validation_status' => 'approved',
+        ]);
+
+        // CSV export contains matrix columns & attendance values
+        $csv = $this->actingAs($this->dosen)
+            ->get(route('capstone.attendance.export', ['period_id' => $this->period->id]))
+            ->assertOk()
+            ->streamedContent();
+
+        $this->assertStringContainsString('Kelompok', $csv);
+        $this->assertStringContainsString('Nama Project', $csv);
+        $this->assertStringContainsString('Environment', $csv);
+        $this->assertStringContainsString('Bimbingan ke-1', $csv);
+        $this->assertStringContainsString('Hadir', $csv);
+        $this->assertStringContainsString('Tidak Hadir', $csv);
+    }
 }

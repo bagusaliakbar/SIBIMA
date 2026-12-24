@@ -661,6 +661,12 @@
                                     </a>
                                 @endif
                             @endif
+                            <a href="{{ route('capstone.attendance.index') }}"
+                               data-tooltip="Kehadiran Bimbingan" title="Kehadiran Bimbingan"
+                               class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('capstone.attendance.*') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
+                                <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('capstone.attendance.*') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                <span class="sidebar-text">Kehadiran Bimbingan</span>
+                            </a>
                             <a href="{{ route('capstone.mentoring.index') }}"
                                data-tooltip="Log Bimbingan" title="Log Bimbingan"
                                class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('capstone.mentoring.*') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">

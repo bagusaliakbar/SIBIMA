@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\AcademicPeriod;
+use App\Models\CapstoneAttendance;
+use App\Models\CapstoneAttendanceSession;
 use App\Models\CapstoneLecturer;
 use App\Models\CapstoneMember;
 use App\Models\CapstoneMentoringLog;
@@ -91,6 +93,11 @@ class CapstoneProjectController extends Controller
             ->where('is_active', true)
             ->orderBy('id')
             ->get();
+    }
+
+    private function canManageAttendance(User $user): bool
+    {
+        return $this->isManager($user) || ($user->role === 'dosen' && $user->isCapstoneEligible());
     }
 
     private function ensureCanView(User $user, CapstoneProject $project): void
@@ -2056,5 +2063,474 @@ class CapstoneProjectController extends Controller
         return redirect()
             ->route('capstone.groups.index', array_filter(['period_id' => $periodId], fn ($v) => $v !== null))
             ->with('success', $msg);
+    }
+
+    public function attendanceIndex(Request $request)
+    {
+        $user = $this->ensureModuleAccess();
+        $request->session()->put('active_module', 'capstone');
+
+        $isManager = $this->isManager($user);
+        $isMahasiswa = $user->role === 'mahasiswa';
+        $canManageAttendance = $this->canManageAttendance($user);
+
+        $periods = AcademicPeriod::orderByDesc('start_date')->orderByDesc('id')->get();
+        $activePeriod = AcademicPeriod::active();
+        $periodParam = $request->query('period_id');
+        if ($periodParam !== null && $periodParam !== '') {
+            $selectedPeriodId = (int) $periodParam;
+        } else {
+            $selectedPeriodId = $activePeriod?->id ?? $periods->first()?->id;
+        }
+        $selectedPeriod = $selectedPeriodId ? $periods->firstWhere('id', $selectedPeriodId) : $activePeriod;
+
+        $scopePeriod = fn ($query) => $query->when(
+            $selectedPeriodId !== null,
+            fn ($q) => $q->where('academic_period_id', $selectedPeriodId),
+            fn ($q) => $q->whereNull('academic_period_id')
+        );
+
+        $sessions = $scopePeriod(CapstoneAttendanceSession::query())
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+
+        $sessionIds = $sessions->pluck('id')->all();
+
+        $allAttendances = empty($sessionIds)
+            ? collect()
+            : CapstoneAttendance::query()
+                ->with(['validator:id,name'])
+                ->whereIn('capstone_attendance_session_id', $sessionIds)
+                ->get();
+
+        $statuses = CapstoneAttendance::STATUSES;
+        $studentStatuses = CapstoneAttendance::STUDENT_STATUSES;
+
+        if ($isMahasiswa) {
+            $myPlot = $scopePeriod(CapstoneStudentPlot::query())
+                ->where('student_id', $user->id)
+                ->first();
+
+            $myGroupProject = $myPlot
+                ? $scopePeriod(CapstoneProject::query())->where('group_number', $myPlot->group_number)->first()
+                : null;
+
+            $myAttendances = $allAttendances
+                ->where('student_id', $user->id)
+                ->keyBy('capstone_attendance_session_id');
+
+            $totalSessions = $sessions->count();
+            $hadirApproved = $myAttendances
+                ->where('status', CapstoneAttendance::STATUS_HADIR)
+                ->where('validation_status', CapstoneAttendance::VAL_APPROVED)
+                ->count();
+            $pendingCount = $myAttendances
+                ->where('validation_status', CapstoneAttendance::VAL_PENDING)
+                ->count();
+
+            $studentStats = [
+                'total_sessions' => $totalSessions,
+                'hadir_approved' => $hadirApproved,
+                'pending_count' => $pendingCount,
+                'percentage' => $totalSessions > 0 ? (int) round(($hadirApproved / $totalSessions) * 100) : 0,
+            ];
+
+            return view('capstone.attendance', compact(
+                'user',
+                'isManager',
+                'isMahasiswa',
+                'canManageAttendance',
+                'periods',
+                'selectedPeriod',
+                'selectedPeriodId',
+                'sessions',
+                'myPlot',
+                'myGroupProject',
+                'myAttendances',
+                'studentStats',
+                'statuses',
+                'studentStatuses'
+            ));
+        }
+
+        // Dosen / Kaprodi / Admin Matrix View
+        $allPlots = $scopePeriod(CapstoneStudentPlot::query())
+            ->with(['student:id,name,identifier'])
+            ->orderBy('group_number')
+            ->orderBy('id')
+            ->get();
+
+        $projectsByGroup = $scopePeriod(CapstoneProject::query())
+            ->whereNotNull('group_number')
+            ->get()
+            ->keyBy('group_number');
+
+        $slotOrder = array_flip(array_keys(CapstoneStudentPlot::ROLE_SLOTS));
+        $availableGroups = $allPlots->pluck('group_number')->unique()->sort()->values();
+
+        $groupFilter = trim((string) $request->query('group', ''));
+        $search = trim((string) $request->query('search', ''));
+        $searchLower = mb_strtolower($search);
+
+        $groups = $allPlots
+            ->groupBy('group_number')
+            ->map(fn ($collection) => $collection
+                ->sortBy(fn (CapstoneStudentPlot $p) => [$slotOrder[$p->role_slot] ?? 99, $p->id])
+                ->values())
+            ->sortKeys();
+
+        if ($groupFilter !== '') {
+            $groups = $groups->only([(int) $groupFilter]);
+        }
+
+        if ($searchLower !== '') {
+            $groups = $groups->map(function ($groupPlots, $groupNumber) use ($searchLower, $projectsByGroup) {
+                $projTitle = mb_strtolower((string) ($projectsByGroup->get($groupNumber)?->title ?? ''));
+                if ($projTitle !== '' && str_contains($projTitle, $searchLower)) {
+                    return $groupPlots;
+                }
+
+                return $groupPlots->filter(function (CapstoneStudentPlot $p) use ($searchLower) {
+                    $name = mb_strtolower((string) ($p->student?->name ?? ''));
+                    $npm = mb_strtolower((string) ($p->student?->identifier ?? ''));
+
+                    return str_contains($name, $searchLower) || str_contains($npm, $searchLower);
+                })->values();
+            })->filter(fn ($groupPlots) => $groupPlots->isNotEmpty());
+        }
+
+        $attendanceMap = [];
+        $pendingBySession = [];
+        foreach ($allAttendances as $att) {
+            $attendanceMap[$att->student_id][$att->capstone_attendance_session_id] = $att;
+            if ($att->validation_status === CapstoneAttendance::VAL_PENDING) {
+                $pendingBySession[$att->capstone_attendance_session_id] = ($pendingBySession[$att->capstone_attendance_session_id] ?? 0) + 1;
+            }
+        }
+
+        $stats = [
+            'total_sessions' => $sessions->count(),
+            'total_students' => $allPlots->count(),
+            'pending_validations' => $allAttendances->where('validation_status', CapstoneAttendance::VAL_PENDING)->count(),
+            'open_sessions' => $sessions->where('is_open', true)->count(),
+        ];
+
+        return view('capstone.attendance', compact(
+            'user',
+            'isManager',
+            'isMahasiswa',
+            'canManageAttendance',
+            'periods',
+            'selectedPeriod',
+            'selectedPeriodId',
+            'sessions',
+            'groups',
+            'availableGroups',
+            'projectsByGroup',
+            'attendanceMap',
+            'pendingBySession',
+            'groupFilter',
+            'search',
+            'stats',
+            'statuses',
+            'studentStatuses'
+        ));
+    }
+
+    public function storeAttendanceSession(Request $request)
+    {
+        $user = $this->ensureModuleAccess();
+        if (! $this->canManageAttendance($user)) {
+            abort(403, 'Hanya Dosen Capstone terplot atau Kaprodi/Admin yang dapat menambahkan pertemuan.');
+        }
+
+        $validated = $request->validate([
+            'academic_period_id' => ['nullable', 'exists:academic_periods,id'],
+            'title' => ['required', 'string', 'max:120'],
+            'session_date' => ['nullable', 'date'],
+            'notes' => ['nullable', 'string', 'max:255'],
+            'is_open' => ['nullable', 'boolean'],
+        ], [
+            'title.required' => 'Nama pertemuan wajib diisi (mis. Bimbingan ke-1 atau UTS).',
+        ]);
+
+        $periodId = ! empty($validated['academic_period_id'])
+            ? (int) $validated['academic_period_id']
+            : AcademicPeriod::active()?->id;
+
+        $nextSort = (int) CapstoneAttendanceSession::query()
+            ->when($periodId !== null, fn ($q) => $q->where('academic_period_id', $periodId), fn ($q) => $q->whereNull('academic_period_id'))
+            ->max('sort_order') + 1;
+
+        CapstoneAttendanceSession::create([
+            'academic_period_id' => $periodId,
+            'title' => trim($validated['title']),
+            'session_date' => $validated['session_date'] ?? null,
+            'sort_order' => $nextSort,
+            'is_open' => $request->has('is_open') ? $request->boolean('is_open') : true,
+            'notes' => isset($validated['notes']) && trim($validated['notes']) !== '' ? trim($validated['notes']) : null,
+            'created_by' => $user->id,
+        ]);
+
+        return redirect()
+            ->route('capstone.attendance.index', array_filter(['period_id' => $periodId], fn ($v) => $v !== null))
+            ->with('success', "Pertemuan \"{$validated['title']}\" berhasil ditambahkan.");
+    }
+
+    public function toggleAttendanceSession(CapstoneAttendanceSession $session)
+    {
+        $user = $this->ensureModuleAccess();
+        if (! $this->canManageAttendance($user)) {
+            abort(403, 'Hanya Dosen Capstone terplot atau Kaprodi/Admin yang dapat mengubah status sesi.');
+        }
+
+        $session->update(['is_open' => ! $session->is_open]);
+        $state = $session->is_open ? 'dibuka' : 'ditutup';
+
+        return back()->with('success', "Sesi absensi \"{$session->title}\" telah {$state}.");
+    }
+
+    public function destroyAttendanceSession(CapstoneAttendanceSession $session)
+    {
+        $user = $this->ensureModuleAccess();
+        if (! $this->canManageAttendance($user)) {
+            abort(403, 'Hanya Dosen Capstone terplot atau Kaprodi/Admin yang dapat menghapus pertemuan.');
+        }
+
+        $title = $session->title;
+        $session->delete();
+
+        return back()->with('success', "Pertemuan \"{$title}\" beserta data kehadirannya berhasil dihapus.");
+    }
+
+    public function studentCheckInAttendance(Request $request, CapstoneAttendanceSession $session)
+    {
+        $user = $this->ensureModuleAccess();
+        if ($user->role !== 'mahasiswa') {
+            abort(403, 'Fitur absen mandiri hanya untuk mahasiswa.');
+        }
+
+        $isPlotted = CapstoneStudentPlot::query()
+            ->when(
+                $session->academic_period_id !== null,
+                fn ($q) => $q->where('academic_period_id', $session->academic_period_id),
+                fn ($q) => $q->whereNull('academic_period_id')
+            )
+            ->where('student_id', $user->id)
+            ->exists();
+
+        if (! $isPlotted) {
+            abort(403, 'Anda belum diplot ke kelompok Capstone pada periode ini.');
+        }
+
+        if (! $session->is_open) {
+            return back()->withErrors(['status' => "Sesi absensi \"{$session->title}\" sudah ditutup oleh dosen."]);
+        }
+
+        $existing = CapstoneAttendance::where('capstone_attendance_session_id', $session->id)
+            ->where('student_id', $user->id)
+            ->first();
+
+        if ($existing && $existing->validation_status === CapstoneAttendance::VAL_APPROVED) {
+            return back()->withErrors(['status' => "Kehadiran Anda pada \"{$session->title}\" sudah divalidasi dosen dan tidak dapat diubah."]);
+        }
+
+        $validated = $request->validate([
+            'status' => ['required', Rule::in(array_keys(CapstoneAttendance::STUDENT_STATUSES))],
+            'notes' => ['nullable', 'string', 'max:255'],
+        ], [
+            'status.required' => 'Pilih status kehadiran (Hadir, Izin, atau Sakit).',
+            'status.in' => 'Mahasiswa hanya dapat memilih status Hadir, Izin, atau Sakit.',
+        ]);
+
+        CapstoneAttendance::updateOrCreate(
+            [
+                'capstone_attendance_session_id' => $session->id,
+                'student_id' => $user->id,
+            ],
+            [
+                'status' => $validated['status'],
+                'notes' => isset($validated['notes']) && trim($validated['notes']) !== '' ? trim($validated['notes']) : null,
+                'validation_status' => CapstoneAttendance::VAL_PENDING,
+                'submitted_at' => now(),
+                'validated_by' => null,
+                'validated_at' => null,
+            ]
+        );
+
+        $label = CapstoneAttendance::STATUSES[$validated['status']] ?? $validated['status'];
+
+        return back()->with('success', "Kehadiran \"{$label}\" untuk {$session->title} berhasil dikirim dan menunggu validasi dosen.");
+    }
+
+    public function upsertAttendanceRecord(Request $request)
+    {
+        $user = $this->ensureModuleAccess();
+        if (! $this->canManageAttendance($user)) {
+            abort(403, 'Hanya Dosen Capstone terplot atau Kaprodi/Admin yang dapat memvalidasi atau mengubah kehadiran.');
+        }
+
+        $validated = $request->validate([
+            'session_id' => ['required', 'exists:capstone_attendance_sessions,id'],
+            'student_id' => [
+                'required',
+                Rule::exists('users', 'id')->where(fn ($q) => $q->where('role', 'mahasiswa')),
+            ],
+            'status' => ['required', Rule::in(array_keys(CapstoneAttendance::STATUSES))],
+            'validation_status' => ['nullable', Rule::in([CapstoneAttendance::VAL_APPROVED, CapstoneAttendance::VAL_REJECTED])],
+            'notes' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $valStatus = $validated['validation_status'] ?? CapstoneAttendance::VAL_APPROVED;
+
+        $existing = CapstoneAttendance::where('capstone_attendance_session_id', (int) $validated['session_id'])
+            ->where('student_id', (int) $validated['student_id'])
+            ->first();
+
+        CapstoneAttendance::updateOrCreate(
+            [
+                'capstone_attendance_session_id' => (int) $validated['session_id'],
+                'student_id' => (int) $validated['student_id'],
+            ],
+            [
+                'status' => $validated['status'],
+                'notes' => isset($validated['notes']) && trim($validated['notes']) !== '' ? trim($validated['notes']) : ($existing?->notes),
+                'validation_status' => $valStatus,
+                'submitted_at' => $existing?->submitted_at ?? now(),
+                'validated_by' => $user->id,
+                'validated_at' => now(),
+            ]
+        );
+
+        return back()->with('success', 'Data kehadiran mahasiswa berhasil disimpan dan divalidasi.');
+    }
+
+    public function approveAllSessionAttendance(CapstoneAttendanceSession $session)
+    {
+        $user = $this->ensureModuleAccess();
+        if (! $this->canManageAttendance($user)) {
+            abort(403, 'Hanya Dosen Capstone terplot atau Kaprodi/Admin yang dapat memvalidasi kehadiran.');
+        }
+
+        $updated = CapstoneAttendance::where('capstone_attendance_session_id', $session->id)
+            ->where('validation_status', CapstoneAttendance::VAL_PENDING)
+            ->update([
+                'validation_status' => CapstoneAttendance::VAL_APPROVED,
+                'validated_by' => $user->id,
+                'validated_at' => now(),
+            ]);
+
+        return back()->with('success', "Berhasil memvalidasi {$updated} kehadiran pada \"{$session->title}\".");
+    }
+
+    public function exportAttendance(Request $request)
+    {
+        $user = $this->ensureModuleAccess();
+        if (! $this->canManageAttendance($user)) {
+            abort(403, 'Hanya Dosen Capstone terplot atau Kaprodi/Admin yang dapat mengekspor rekap kehadiran.');
+        }
+
+        $periodParam = $request->query('period_id');
+        $selectedPeriodId = ($periodParam !== null && $periodParam !== '')
+            ? (int) $periodParam
+            : AcademicPeriod::active()?->id;
+
+        $scopePeriod = fn ($query) => $query->when(
+            $selectedPeriodId !== null,
+            fn ($q) => $q->where('academic_period_id', $selectedPeriodId),
+            fn ($q) => $q->whereNull('academic_period_id')
+        );
+
+        $sessions = $scopePeriod(CapstoneAttendanceSession::query())
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+
+        $allPlots = $scopePeriod(CapstoneStudentPlot::query())
+            ->with(['student:id,name,identifier'])
+            ->orderBy('group_number')
+            ->orderBy('id')
+            ->get();
+
+        $projectsByGroup = $scopePeriod(CapstoneProject::query())
+            ->whereNotNull('group_number')
+            ->get()
+            ->keyBy('group_number');
+
+        $slotOrder = array_flip(array_keys(CapstoneStudentPlot::ROLE_SLOTS));
+        $sortedPlots = $allPlots->sortBy(fn (CapstoneStudentPlot $p) => [
+            $p->group_number,
+            $slotOrder[$p->role_slot] ?? 99,
+            $p->id,
+        ])->values();
+
+        $attendanceMap = [];
+        $sessionIds = $sessions->pluck('id')->all();
+        if (! empty($sessionIds)) {
+            foreach (CapstoneAttendance::whereIn('capstone_attendance_session_id', $sessionIds)->get() as $att) {
+                $attendanceMap[$att->student_id][$att->capstone_attendance_session_id] = $att;
+            }
+        }
+
+        $filename = 'kehadiran-bimbingan-capstone-' . now()->format('Ymd') . '.csv';
+
+        return response()->streamDownload(function () use ($sessions, $sortedPlots, $projectsByGroup, $attendanceMap) {
+            $handle = fopen('php://output', 'w');
+            fwrite($handle, "\xEF\xBB\xBF");
+
+            $header = ['Kelompok', 'Nama', 'NPM', 'Nama Project', 'Role', 'Environment'];
+            foreach ($sessions as $s) {
+                $header[] = $s->title;
+            }
+            $header[] = 'Total Hadir';
+            $header[] = 'Persentase';
+            fputcsv($handle, $header);
+
+            $totalSessions = $sessions->count();
+            foreach ($sortedPlots as $plot) {
+                $proj = $projectsByGroup->get($plot->group_number);
+                $env = $proj?->has_tech_stack
+                    ? collect([$proj->tech_languages, $proj->tech_frameworks, $proj->tech_databases])->filter()->implode(' + ')
+                    : '-';
+
+                $row = [
+                    $plot->group_number,
+                    $plot->student?->name ?? '-',
+                    $plot->student?->identifier ?? '-',
+                    $proj?->title ?? '-',
+                    $plot->role_slot_label,
+                    $env,
+                ];
+
+                $hadirCount = 0;
+                foreach ($sessions as $s) {
+                    $att = $attendanceMap[$plot->student_id][$s->id] ?? null;
+                    if (! $att) {
+                        $row[] = '-';
+                    } else {
+                        $cell = $att->status_label;
+                        if ($att->validation_status === CapstoneAttendance::VAL_PENDING) {
+                            $cell .= ' (Pending)';
+                        } elseif ($att->validation_status === CapstoneAttendance::VAL_REJECTED) {
+                            $cell .= ' (Ditolak)';
+                        }
+                        if ($att->status === CapstoneAttendance::STATUS_HADIR && $att->validation_status === CapstoneAttendance::VAL_APPROVED) {
+                            $hadirCount++;
+                        }
+                        $row[] = $cell;
+                    }
+                }
+
+                $pct = $totalSessions > 0 ? (int) round(($hadirCount / $totalSessions) * 100) : 0;
+                $row[] = "{$hadirCount}/{$totalSessions}";
+                $row[] = "{$pct}%";
+                fputcsv($handle, $row);
+            }
+
+            fclose($handle);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
     }
 }
