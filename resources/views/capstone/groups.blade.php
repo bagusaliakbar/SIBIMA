@@ -937,7 +937,7 @@
                         </template>
 
                         <div>
-                            <label for="val_status" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">Keputusan Validasi</label>
+                            <label for="val_status" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">Keputusan Validasi Anda</label>
                             <select
                                 id="val_status"
                                 name="status"
@@ -945,10 +945,9 @@
                                 required
                                 class="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100"
                             >
-                                <option value="active">Setujui (Aktif Berjalan)</option>
-                                <option value="revision">Perlu Revisi</option>
-                                <option value="pending">Menunggu Verifikasi</option>
-                                <option value="rejected">Ditolak</option>
+                                <option value="active">Setujui Project &amp; Tech Stack</option>
+                                <option value="revision">Minta Revisi</option>
+                                <option value="rejected">Tolak</option>
                                 @if($isManager)
                                     <option value="completed">Selesai</option>
                                 @endif

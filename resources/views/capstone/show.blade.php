@@ -340,21 +340,32 @@
 
                 @if($canValidateProject)
                     @php
-                        $reviewStatuses = $isManager
-                            ? \App\Models\CapstoneProject::STATUSES
-                            : collect(\App\Models\CapstoneProject::STATUSES)->except([\App\Models\CapstoneProject::STATUS_COMPLETED])->all();
+                        $myValidation = $project->validations->firstWhere('validator_id', $user->id);
+                        $hasChecklist = ! $project->is_legacy && $plottedLecturers->isNotEmpty();
+                        $defaultDecisionStatus = match ($myValidation?->decision) {
+                            \App\Models\CapstoneProjectValidation::DECISION_APPROVED => \App\Models\CapstoneProject::STATUS_ACTIVE,
+                            \App\Models\CapstoneProjectValidation::DECISION_REVISION => \App\Models\CapstoneProject::STATUS_REVISION,
+                            \App\Models\CapstoneProjectValidation::DECISION_REJECTED => \App\Models\CapstoneProject::STATUS_REJECTED,
+                            default => \App\Models\CapstoneProject::STATUS_ACTIVE,
+                        };
                     @endphp
-                    <form method="POST" action="{{ route('capstone.projects.review', $project) }}" class="space-y-3.5">
+                    <form method="POST" action="{{ route('capstone.projects.review', $project) }}" class="space-y-3.5"
+                          @if(! $isManager) x-data="{ decision: @js(old('status', $defaultDecisionStatus)) }" @endif>
                         @csrf
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Status Proyek / Tech Stack</label>
-                            <select name="status" class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
-                                @foreach($reviewStatuses as $k => $lbl)
-                                    <option value="{{ $k }}" @selected($project->status === $k)>{{ $lbl }}</option>
-                                @endforeach
-                            </select>
-                        </div>
                         @if($isManager)
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Keputusan Validasi / Status Proyek</label>
+                                <select name="status" class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
+                                    @foreach(\App\Models\CapstoneProject::STATUSES as $k => $lbl)
+                                        @php
+                                            $optLabel = ($k === \App\Models\CapstoneProject::STATUS_ACTIVE && $hasChecklist)
+                                                ? 'Setujui (Aktif setelah semua dosen setuju)'
+                                                : $lbl;
+                                        @endphp
+                                        <option value="{{ $k }}" @selected(old('status', $project->status) === $k)>{{ $optLabel }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Dosen Pembimbing</label>
                                 <select name="supervisor_id" class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
@@ -368,17 +379,45 @@
                                 <input type="checkbox" name="is_legacy" value="1" @checked($project->is_legacy) class="rounded border-slate-300 text-teal-600 focus:ring-teal-500">
                                 <span>Tandai sebagai Data Lama (Semester &gt; 6)</span>
                             </label>
+                        @else
+                            @if($myValidation?->decision === \App\Models\CapstoneProjectValidation::DECISION_APPROVED)
+                                <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-[11px] text-emerald-800 dark:text-emerald-200">
+                                    Anda sudah menyetujui project &amp; tech stack ini. Anda tetap dapat memperbarui catatan atau keputusan di bawah jika diperlukan.
+                                </div>
+                            @endif
+                            <div class="space-y-1.5">
+                                <span class="block text-xs font-semibold text-slate-700 dark:text-slate-200">Keputusan Validasi Anda</span>
+                                <div class="grid grid-cols-3 gap-2">
+                                    <label :class="decision === 'active' ? 'border-emerald-500 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 ring-2 ring-emerald-500/20' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-slate-300'"
+                                           class="h-10 rounded-xl border text-xs font-semibold flex items-center justify-center cursor-pointer transition-all">
+                                        <input type="radio" name="status" value="active" x-model="decision" class="sr-only">
+                                        <span>Setujui</span>
+                                    </label>
+                                    <label :class="decision === 'revision' ? 'border-amber-500 bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300 ring-2 ring-amber-500/20' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-slate-300'"
+                                           class="h-10 rounded-xl border text-xs font-semibold flex items-center justify-center cursor-pointer transition-all">
+                                        <input type="radio" name="status" value="revision" x-model="decision" class="sr-only">
+                                        <span>Minta Revisi</span>
+                                    </label>
+                                    <label :class="decision === 'rejected' ? 'border-rose-500 bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-rose-300 ring-2 ring-rose-500/20' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-slate-300'"
+                                           class="h-10 rounded-xl border text-xs font-semibold flex items-center justify-center cursor-pointer transition-all">
+                                        <input type="radio" name="status" value="rejected" x-model="decision" class="sr-only">
+                                        <span>Tolak</span>
+                                    </label>
+                                </div>
+                            </div>
                         @endif
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Catatan Validasi / Tech Stack</label>
-                            <textarea name="review_notes" rows="3" placeholder="Berikan masukan kesesuaian judul atau environment tech stack..." class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 p-3">{{ old('review_notes', $project->review_notes) }}</textarea>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                                {{ $isManager ? 'Catatan Validasi / Tech Stack' : 'Catatan Anda (Opsional)' }}
+                            </label>
+                            <textarea name="review_notes" rows="3" placeholder="Berikan masukan kesesuaian judul atau environment tech stack..." class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 p-3">{{ old('review_notes', $isManager ? $project->review_notes : $myValidation?->notes) }}</textarea>
                         </div>
                         <button type="submit" class="w-full h-10 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">
-                            {{ $isManager ? 'Simpan Verifikasi & Pembimbing' : 'Simpan Validasi Project & Tech' }}
+                            {{ $isManager ? 'Simpan Verifikasi & Pembimbing' : ($myValidation ? 'Perbarui Validasi Anda' : 'Kirim Validasi Anda') }}
                         </button>
                     </form>
 
-                    @if($project->reviewer)
+                    @if(! $hasChecklist && $project->reviewer)
                         <div class="pt-3 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
                             Terakhir divalidasi oleh <strong class="text-slate-700 dark:text-slate-200">{{ $project->reviewer->name }}</strong>
                             @if($project->reviewed_at)
@@ -387,21 +426,23 @@
                         </div>
                     @endif
                 @else
-                    <div class="space-y-3 text-xs">
-                        <div class="p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-700/70">
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Divalidasi oleh</p>
-                            <p class="font-bold text-slate-800 dark:text-slate-100 mt-0.5">{{ $project->reviewer?->name ?? 'Menunggu validasi Dosen Capstone / Kaprodi' }}</p>
-                            @if($project->reviewed_at)
-                                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{{ $project->reviewed_at->translatedFormat('d M Y, H:i') }} WIB</p>
+                    @if($project->is_legacy || $plottedLecturers->isEmpty())
+                        <div class="space-y-3 text-xs">
+                            <div class="p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-700/70">
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400">Divalidasi oleh</p>
+                                <p class="font-bold text-slate-800 dark:text-slate-100 mt-0.5">{{ $project->reviewer?->name ?? 'Menunggu validasi Dosen Capstone / Kaprodi' }}</p>
+                                @if($project->reviewed_at)
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{{ $project->reviewed_at->translatedFormat('d M Y, H:i') }} WIB</p>
+                                @endif
+                            </div>
+                            @if($project->review_notes)
+                                <div class="p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border-l-4 border-orange-500">
+                                    <p class="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Catatan Validasi</p>
+                                    <p class="text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-line">{{ $project->review_notes }}</p>
+                                </div>
                             @endif
                         </div>
-                        @if($project->review_notes)
-                            <div class="p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border-l-4 border-orange-500">
-                                <p class="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Catatan Validasi</p>
-                                <p class="text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-line">{{ $project->review_notes }}</p>
-                            </div>
-                        @endif
-                    </div>
+                    @endif
                 @endif
             </div>
         </section>
