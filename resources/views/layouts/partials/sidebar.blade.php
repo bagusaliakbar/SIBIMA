@@ -692,13 +692,6 @@
                                     <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('capstone.create') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
                                     <span class="sidebar-text">Input Data Lama</span>
                                 </a>
-                            @elseif(Auth::user()->role === 'mahasiswa')
-                                <a href="{{ route('capstone.create') }}"
-                                   data-tooltip="Ajukan Proyek Tim" title="Ajukan Proyek Tim"
-                                   class="sidebar-link group flex items-center px-4 py-3 rounded-xl text-sm transition-all duration-300 {{ request()->routeIs('capstone.create') ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white font-bold shadow-lg shadow-orange-900/20' : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-white/5 font-medium' }}">
-                                    <svg class="w-5 h-5 mr-3 transition-colors {{ request()->routeIs('capstone.create') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
-                                    <span class="sidebar-text">Ajukan Proyek Tim</span>
-                                </a>
                             @endif
                         </nav>
                     @elseif($activeModule === 'executive' && in_array(Auth::user()->role, ['admin', 'kaprodi'], true))

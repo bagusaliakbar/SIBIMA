@@ -548,7 +548,8 @@ class CapstoneProjectTest extends TestCase
             ->assertOk()
             ->assertSee('Tahapan Capstone Anda')
             ->assertSee('Proyek Capstone Anda')
-            ->assertSee('Kelompok Capstone Anda');
+            ->assertSee('Kelompok Capstone Anda')
+            ->assertDontSee('Ajukan Proyek Tim');
     }
 
     public function test_project_manager_can_submit_group_project_and_tech_stack_while_other_members_cannot(): void

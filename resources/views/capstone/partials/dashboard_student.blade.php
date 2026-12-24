@@ -47,12 +47,12 @@
         [
             'num' => '3',
             'title' => '3. Pengajuan Proyek Tim',
-            'desc' => $project ? $project->team_name : 'Ajukan judul & anggota tim',
+            'desc' => $project ? $project->team_name : 'Input nama project & tech stack di Kelompok Capstone',
             'status' => $project
                 ? (in_array($project->status, [\App\Models\CapstoneProject::STATUS_ACTIVE, \App\Models\CapstoneProject::STATUS_COMPLETED], true) ? 'selesai' : 'proses')
                 : 'belum',
-            'url' => $project ? route('capstone.projects.show', $project) : ($plot ? route('capstone.groups.index') : ($canStudentCreate ? route('capstone.create') : route('capstone.groups.index'))),
-            'cta' => $project ? 'Detail Proyek' : ($plot ? 'Input Project & Tech' : ($canStudentCreate ? 'Ajukan Tim' : 'Belum Aktif')),
+            'url' => $project ? route('capstone.projects.show', $project) : route('capstone.groups.index'),
+            'cta' => $project ? 'Detail Proyek' : ($plot ? 'Input Project & Tech' : 'Lihat Kelompok'),
         ],
         [
             'num' => '4',
@@ -200,17 +200,17 @@
                     </span>
                     <p class="text-sm font-bold text-slate-700 dark:text-slate-200">Belum Ada Proyek Tim Terdaftar</p>
                     <p class="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
-                        @if($canStudentCreate)
-                            Setelah tim terbentuk, ajukan judul dan anggota tim Capstone Project Anda agar dapat diverifikasi oleh Kaprodi.
+                        @if($plot)
+                            Kelompok Anda sudah terbentuk. Silakan input nama project dan environment tech stack melalui halaman <strong>Kelompok Capstone</strong>.
                         @else
-                            Koordinasikan dengan anggota tim atau Kaprodi terkait pengajuan proyek Capstone Anda.
+                            Menunggu plotting kelompok oleh Kaprodi. Setelah kelompok ditetapkan, Project Manager dapat menginput nama project &amp; tech stack di halaman <strong>Kelompok Capstone</strong>.
                         @endif
                     </p>
-                    @if($canStudentCreate)
-                        <a href="{{ route('capstone.create') }}"
+                    @if($plot)
+                        <a href="{{ route('capstone.groups.index') }}"
                            class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-1.5 transition-colors">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
-                            <span>Ajukan Proyek Tim</span>
+                            <span>Buka Kelompok Capstone</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
                         </a>
                     @endif
                 </div>
