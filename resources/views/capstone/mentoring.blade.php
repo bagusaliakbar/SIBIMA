@@ -99,18 +99,6 @@
                                     {{ $log->supervisor_feedback }}
                                 </div>
                             @endif
-
-                            @if($canReviewThis)
-                                <form method="POST" action="{{ route('capstone.mentoring.review', $log) }}" class="pt-1 flex flex-col sm:flex-row gap-2">
-                                    @csrf
-                                    <input type="hidden" name="status" value="approved">
-                                    <input type="text" name="supervisor_feedback" value="{{ $log->supervisor_feedback }}" placeholder="Tambahkan catatan / umpan balik dosen (opsional)..."
-                                           class="flex-1 h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
-                                    <button type="submit" class="h-9 px-3.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold cursor-pointer">
-                                        Simpan Catatan
-                                    </button>
-                                </form>
-                            @endif
                         </div>
                     @endforeach
                 </div>
