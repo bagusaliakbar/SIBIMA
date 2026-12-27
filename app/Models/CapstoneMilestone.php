@@ -61,7 +61,7 @@ class CapstoneMilestone extends Model
 
     public static function allPhaseLabels(): array
     {
-        return array_merge(self::PHASES, CapstoneProject::MILESTONES);
+        return array_merge(self::PHASES, CapstoneProject::LEGACY_MILESTONES);
     }
 
     public function getPhaseLabelAttribute(): string

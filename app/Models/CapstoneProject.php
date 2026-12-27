@@ -21,12 +21,28 @@ class CapstoneProject extends Model
     ];
 
     public const MILESTONES = [
+        'persiapan' => '1. Persiapan',
+        'analisis_perancangan' => '2. Analisis & Perancangan',
+        'implementasi_awal' => '3. Implementasi Awal',
+        'uts' => '4. UTS',
+        'pengembangan_lanjutan' => '5. Pengembangan Lanjutan',
+        'pengujian_evaluasi' => '6. Pengujian & Evaluasi',
+        'uas' => '7. UAS',
+        'finalisasi' => '8. Finalisasi',
+    ];
+
+    public const LEGACY_MILESTONES = [
         'proposal' => 'Proposal & Rumusan Masalah',
         'design' => 'Perancangan & Desain Sistem',
         'development' => 'Pengembangan / Prototype',
         'testing' => 'Pengujian & Evaluasi',
         'final' => 'Presentasi & Laporan Akhir',
     ];
+
+    public static function allMilestoneLabels(): array
+    {
+        return array_merge(self::MILESTONES, self::LEGACY_MILESTONES);
+    }
 
     public const CATEGORIES = [
         'Aplikasi Web',
@@ -146,9 +162,19 @@ class CapstoneProject extends Model
         }
 
         $keys = array_keys(self::MILESTONES);
+        $legacyMap = [
+            'proposal' => 0,
+            'design' => 1,
+            'development' => 4,
+            'testing' => 5,
+            'final' => 7,
+        ];
         $maxIndex = 0;
         foreach ($approved as $log) {
             $idx = array_search($log->milestone, $keys, true);
+            if ($idx === false && isset($legacyMap[$log->milestone])) {
+                $idx = $legacyMap[$log->milestone];
+            }
             if ($idx !== false && $idx > $maxIndex) {
                 $maxIndex = $idx;
             }

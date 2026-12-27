@@ -915,7 +915,7 @@ class CapstoneProjectController extends Controller
         $validated = $request->validate([
             'capstone_attendance_session_id' => ['nullable', 'exists:capstone_attendance_sessions,id'],
             'session_date' => ['required', 'date'],
-            'milestone' => ['required', Rule::in(array_keys(CapstoneProject::MILESTONES))],
+            'milestone' => ['required', Rule::in(array_keys(CapstoneProject::allMilestoneLabels()))],
             'topic' => ['required', 'string', 'max:255'],
             'progress_notes' => ['required', 'string', 'max:4000'],
             'next_plan' => ['nullable', 'string', 'max:2000'],

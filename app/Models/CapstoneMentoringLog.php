@@ -39,7 +39,7 @@ class CapstoneMentoringLog extends Model
 
     public function getMilestoneLabelAttribute(): string
     {
-        return CapstoneProject::MILESTONES[$this->milestone] ?? ucfirst((string) $this->milestone);
+        return CapstoneProject::allMilestoneLabels()[$this->milestone] ?? ucfirst((string) $this->milestone);
     }
 
     public function getStatusBadgeAttribute(): array

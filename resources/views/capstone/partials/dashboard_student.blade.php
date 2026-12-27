@@ -238,7 +238,7 @@
                     @foreach($recentLogs as $log)
                         @php
                             $logBadge = $logStatusClasses[$log->status] ?? $logStatusClasses['pending'];
-                            $milestoneLabel = \App\Models\CapstoneProject::MILESTONES[$log->milestone] ?? ucfirst((string) $log->milestone);
+                            $milestoneLabel = \App\Models\CapstoneProject::allMilestoneLabels()[$log->milestone] ?? ucfirst((string) $log->milestone);
                         @endphp
                         <li class="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
                             <div class="min-w-0">
