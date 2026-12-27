@@ -846,11 +846,12 @@ class CapstoneProjectTest extends TestCase
             ->assertSee('Anda sudah menyetujui')
             ->assertDontSee('openValidateModal(1)', false);
 
-        // Kaprodi sets supervisor_id and attempts active while Dosen 2 has not approved -> stays pending (1/2)
+        // Kaprodi sets supervisor_id without overriding plotted lecturers -> stays pending (1/2)
         $this->actingAs($this->kaprodi)
             ->post(route('capstone.projects.review', $project), [
                 'status' => CapstoneProject::STATUS_ACTIVE,
                 'supervisor_id' => $this->dosen->id,
+                'validate_all_lecturers' => '0',
                 'review_notes' => 'Pembimbing ditetapkan Kaprodi.',
             ])
             ->assertRedirect();
@@ -888,6 +889,105 @@ class CapstoneProjectTest extends TestCase
             ->assertSee('2/2 Dosen')
             ->assertDontSee('openValidateModal(1)', false)
             ->assertSee('Detail');
+    }
+
+    public function test_kaprodi_can_directly_validate_for_all_plotted_lecturers(): void
+    {
+        $dosen2 = User::factory()->create(['role' => 'dosen', 'name' => 'Dosen Capstone Dua']);
+        $dosen3 = User::factory()->create(['role' => 'dosen', 'name' => 'Dosen Capstone Tiga']);
+
+        foreach ([$this->dosen, $dosen2, $dosen3] as $d) {
+            \App\Models\CapstoneLecturer::create([
+                'dosen_id' => $d->id,
+                'assigned_by' => $this->kaprodi->id,
+                'is_active' => true,
+            ]);
+        }
+
+        \App\Models\CapstoneStudentPlot::create([
+            'academic_period_id' => $this->period->id,
+            'group_number' => 1,
+            'role_slot' => \App\Models\CapstoneStudentPlot::SLOT_PROJECT_MANAGER,
+            'student_id' => $this->sem6a->id,
+            'assigned_by' => $this->kaprodi->id,
+        ]);
+
+        $this->actingAs($this->sem6a)
+            ->post(route('capstone.groups.project.save'), [
+                'academic_period_id' => $this->period->id,
+                'title' => 'SI Surat',
+                'category' => 'Aplikasi Web',
+                'tech_languages' => 'PHP',
+                'tech_frameworks' => 'Laravel',
+                'tech_databases' => 'PostgreSQL',
+            ])
+            ->assertRedirect();
+
+        $project = CapstoneProject::where('group_number', 1)->firstOrFail();
+
+        // Dosen 1 approves first -> 1/3, still pending
+        $this->actingAs($this->dosen)
+            ->post(route('capstone.projects.review', $project), [
+                'status' => CapstoneProject::STATUS_ACTIVE,
+                'review_notes' => 'OK dari Dosen 1',
+            ])
+            ->assertRedirect();
+
+        $project->refresh();
+        $this->assertSame(CapstoneProject::STATUS_PENDING, $project->status);
+
+        // Kaprodi sees checkbox UI on groups & show pages
+        $this->actingAs($this->kaprodi)
+            ->get(route('capstone.groups.index'))
+            ->assertOk()
+            ->assertSee('Validasi Atas Nama Dosen Pembimbing')
+            ->assertSee($dosen2->name)
+            ->assertSee($dosen3->name);
+
+        $this->actingAs($this->kaprodi)
+            ->get(route('capstone.projects.show', $project))
+            ->assertOk()
+            ->assertSee('Validasi Atas Nama Dosen Pembimbing')
+            ->assertSee('Setujui Project &amp; Tech Stack (Aktif Berjalan)', false);
+
+        // Kaprodi validates directly on behalf of all 3 plotted lecturers (default behavior)
+        $this->actingAs($this->kaprodi)
+            ->post(route('capstone.projects.review', $project), [
+                'status' => CapstoneProject::STATUS_ACTIVE,
+                'review_notes' => 'Disetujui langsung oleh Kaprodi.',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $project->refresh();
+        $this->assertSame(CapstoneProject::STATUS_ACTIVE, $project->status);
+
+        // All 3 lecturers are approved; Dosen 1's original note is preserved
+        $this->assertDatabaseHas('capstone_project_validations', [
+            'capstone_project_id' => $project->id,
+            'validator_id' => $this->dosen->id,
+            'decision' => \App\Models\CapstoneProjectValidation::DECISION_APPROVED,
+            'notes' => 'OK dari Dosen 1',
+        ]);
+        $this->assertDatabaseHas('capstone_project_validations', [
+            'capstone_project_id' => $project->id,
+            'validator_id' => $dosen2->id,
+            'decision' => \App\Models\CapstoneProjectValidation::DECISION_APPROVED,
+            'notes' => 'Disetujui langsung oleh Kaprodi.',
+        ]);
+        $this->assertDatabaseHas('capstone_project_validations', [
+            'capstone_project_id' => $project->id,
+            'validator_id' => $dosen3->id,
+            'decision' => \App\Models\CapstoneProjectValidation::DECISION_APPROVED,
+            'notes' => 'Disetujui langsung oleh Kaprodi.',
+        ]);
+
+        // Groups page now shows 3/3 Dosen and hides the Validasi button
+        $this->actingAs($this->kaprodi)
+            ->get(route('capstone.groups.index'))
+            ->assertOk()
+            ->assertSee('3/3 Dosen')
+            ->assertDontSee('openValidateModal(1)', false);
     }
 
     public function test_capstone_attendance_workflow_manual_sessions_student_checkin_and_lecturer_validation(): void

@@ -732,9 +732,17 @@ class CapstoneProjectController extends Controller
         if ($isManager) {
             $rules['supervisor_id'] = ['nullable', 'exists:users,id'];
             $rules['is_legacy'] = ['nullable', 'boolean'];
+            $rules['validate_all_lecturers'] = ['nullable', 'boolean'];
+            $rules['validator_ids'] = ['nullable', 'array'];
+            $rules['validator_ids.*'] = ['integer', 'exists:users,id'];
         }
 
         $validated = $request->validate($rules);
+
+        $plottedDosenIds = CapstoneLecturer::where('is_active', true)
+            ->pluck('dosen_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
 
         $decisionMap = [
             CapstoneProject::STATUS_ACTIVE => CapstoneProjectValidation::DECISION_APPROVED,
@@ -747,20 +755,75 @@ class CapstoneProjectController extends Controller
             : null;
 
         if ($decision !== null) {
-            CapstoneProjectValidation::updateOrCreate(
-                [
-                    'capstone_project_id' => $project->id,
-                    'validator_id' => $user->id,
-                ],
-                [
-                    'decision' => $decision,
-                    'notes' => $notes,
-                    'validated_at' => now(),
-                ]
-            );
+            if ($isManager) {
+                if ($request->has('validator_ids')) {
+                    $targetDosenIds = array_values(array_intersect(
+                        $plottedDosenIds,
+                        array_map('intval', $validated['validator_ids'] ?? [])
+                    ));
+                } elseif ($request->boolean('validate_all_lecturers', true)) {
+                    $targetDosenIds = $plottedDosenIds;
+                } else {
+                    $targetDosenIds = [];
+                }
+
+                $existingByValidator = CapstoneProjectValidation::query()
+                    ->where('capstone_project_id', $project->id)
+                    ->get()
+                    ->keyBy('validator_id');
+
+                $defaultManagerNote = "Divalidasi langsung oleh {$user->name} (Kaprodi/Admin)";
+
+                foreach ($targetDosenIds as $dosenId) {
+                    $existing = $existingByValidator->get($dosenId);
+                    if (
+                        $decision === CapstoneProjectValidation::DECISION_APPROVED
+                        && $existing?->decision === CapstoneProjectValidation::DECISION_APPROVED
+                    ) {
+                        continue;
+                    }
+
+                    CapstoneProjectValidation::updateOrCreate(
+                        [
+                            'capstone_project_id' => $project->id,
+                            'validator_id' => $dosenId,
+                        ],
+                        [
+                            'decision' => $decision,
+                            'notes' => $notes ?? $defaultManagerNote,
+                            'validated_at' => now(),
+                        ]
+                    );
+                }
+
+                if (! in_array((int) $user->id, $targetDosenIds, true)) {
+                    CapstoneProjectValidation::updateOrCreate(
+                        [
+                            'capstone_project_id' => $project->id,
+                            'validator_id' => $user->id,
+                        ],
+                        [
+                            'decision' => $decision,
+                            'notes' => $notes,
+                            'validated_at' => now(),
+                        ]
+                    );
+                }
+            } else {
+                CapstoneProjectValidation::updateOrCreate(
+                    [
+                        'capstone_project_id' => $project->id,
+                        'validator_id' => $user->id,
+                    ],
+                    [
+                        'decision' => $decision,
+                        'notes' => $notes,
+                        'validated_at' => now(),
+                    ]
+                );
+            }
         }
 
-        $plottedDosenIds = CapstoneLecturer::where('is_active', true)->pluck('dosen_id')->all();
         $totalPlotted = count($plottedDosenIds);
         $isLegacy = $isManager && $request->has('is_legacy')
             ? $request->boolean('is_legacy')

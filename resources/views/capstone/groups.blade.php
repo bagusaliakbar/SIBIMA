@@ -960,6 +960,46 @@
                             </select>
                         </div>
 
+                        @if($isManager && $plottedLecturers->isNotEmpty())
+                            <div class="bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/80 rounded-xl p-3 space-y-2">
+                                <input type="hidden" name="validate_all_lecturers" value="0">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">Validasi Atas Nama Dosen Pembimbing</span>
+                                    <button
+                                        type="button"
+                                        @click="toggleAllValidators()"
+                                        class="text-[11px] font-semibold text-orange-600 hover:text-orange-700 dark:text-orange-400 dark:hover:text-orange-300 cursor-pointer"
+                                        x-text="selectedValidatorIds.length === allPlottedDosenIds.length ? 'Hapus Pilihan' : 'Pilih Semua'"
+                                    ></button>
+                                </div>
+                                <div class="space-y-1.5">
+                                    @foreach($plottedLecturers as $pl)
+                                        @php $plIdStr = (string) (int) $pl->dosen_id; @endphp
+                                        <label class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/70 cursor-pointer hover:border-orange-300 dark:hover:border-orange-700 transition-colors">
+                                            <span class="inline-flex items-center gap-2 min-w-0">
+                                                <input
+                                                    type="checkbox"
+                                                    name="validator_ids[]"
+                                                    value="{{ (int) $pl->dosen_id }}"
+                                                    x-model="selectedValidatorIds"
+                                                    class="rounded border-slate-300 dark:border-slate-600 text-orange-600 focus:ring-orange-500 shrink-0"
+                                                >
+                                                <span class="text-xs font-medium text-slate-700 dark:text-slate-200 truncate">{{ $pl->dosen?->name ?? '-' }}</span>
+                                            </span>
+                                            <span
+                                                class="px-1.5 py-0.5 rounded text-[10px] font-semibold border shrink-0"
+                                                :class="validatorBadgeClass(activeProject?.validations?.['{{ $plIdStr }}'])"
+                                                x-text="validatorBadgeLabel(activeProject?.validations?.['{{ $plIdStr }}'])"
+                                            ></span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                                    Mencentang seluruh dosen pembimbing akan langsung mengaktifkan project saat disetujui.
+                                </p>
+                            </div>
+                        @endif
+
                         <div>
                             <label for="val_notes" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">Catatan Validasi / Tech Stack</label>
                             <textarea
@@ -1000,12 +1040,15 @@
                 'status' => (string) $p->status,
                 'review_notes' => (string) ($p->review_notes ?? ''),
                 'review_url' => route('capstone.projects.review', $p),
+                'validations' => $p->validations->mapWithKeys(fn ($v) => [(string) (int) $v->validator_id => (string) $v->decision])->all(),
             ];
         });
+        $allPlottedDosenIdStrings = $plottedLecturers->pluck('dosen_id')->map(fn ($id) => (string) (int) $id)->values()->all();
     @endphp
 
     <script>
         window.__capstoneGroupProjects = @js($groupProjectsPayload);
+        window.__capstonePlottedDosenIds = @js($allPlottedDosenIdStrings);
 
         function capstoneGroupsPage() {
             return {
@@ -1014,6 +1057,8 @@
                 activeProject: null,
                 validateStatus: 'active',
                 validateNotes: '',
+                allPlottedDosenIds: Array.isArray(window.__capstonePlottedDosenIds) ? [...window.__capstonePlottedDosenIds] : [],
+                selectedValidatorIds: [],
 
                 openValidateModal(groupNumber) {
                     const map = window.__capstoneGroupProjects || {};
@@ -1022,7 +1067,38 @@
                     this.activeProject = proj;
                     this.validateStatus = proj.status === 'pending' ? 'active' : proj.status;
                     this.validateNotes = proj.review_notes || '';
+                    this.selectedValidatorIds = [...this.allPlottedDosenIds];
                     this.showValidateModal = true;
+                },
+
+                toggleAllValidators() {
+                    if (this.selectedValidatorIds.length === this.allPlottedDosenIds.length) {
+                        this.selectedValidatorIds = [];
+                    } else {
+                        this.selectedValidatorIds = [...this.allPlottedDosenIds];
+                    }
+                },
+
+                validatorBadgeLabel(decision) {
+                    switch (decision) {
+                        case 'approved': return 'Disetujui';
+                        case 'revision': return 'Revisi';
+                        case 'rejected': return 'Ditolak';
+                        default: return 'Menunggu';
+                    }
+                },
+
+                validatorBadgeClass(decision) {
+                    switch (decision) {
+                        case 'approved':
+                            return 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60';
+                        case 'revision':
+                            return 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60';
+                        case 'rejected':
+                            return 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60';
+                        default:
+                            return 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700';
+                    }
                 },
             };
         }

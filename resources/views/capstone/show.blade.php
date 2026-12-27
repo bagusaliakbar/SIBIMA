@@ -365,13 +365,63 @@
                                     @foreach(\App\Models\CapstoneProject::STATUSES as $k => $lbl)
                                         @php
                                             $optLabel = ($k === \App\Models\CapstoneProject::STATUS_ACTIVE && $hasChecklist)
-                                                ? 'Setujui (Aktif setelah semua dosen setuju)'
+                                                ? 'Setujui Project & Tech Stack (Aktif Berjalan)'
                                                 : $lbl;
                                         @endphp
                                         <option value="{{ $k }}" @selected(old('status', $project->status) === $k)>{{ $optLabel }}</option>
                                     @endforeach
                                 </select>
                             </div>
+                            @if($hasChecklist)
+                                @php
+                                    $showPlottedIdStrings = $plottedLecturers->pluck('dosen_id')->map(fn ($id) => (string) (int) $id)->values()->all();
+                                    $showValidationsByUser = $project->validations->keyBy('validator_id');
+                                @endphp
+                                <div
+                                    x-data="{ ids: @js($showPlottedIdStrings), all: @js($showPlottedIdStrings) }"
+                                    class="bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/80 rounded-xl p-3 space-y-2"
+                                >
+                                    <input type="hidden" name="validate_all_lecturers" value="0">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">Validasi Atas Nama Dosen Pembimbing</span>
+                                        <button
+                                            type="button"
+                                            @click="ids = ids.length === all.length ? [] : [...all]"
+                                            class="text-[11px] font-semibold text-orange-600 hover:text-orange-700 dark:text-orange-400 dark:hover:text-orange-300 cursor-pointer"
+                                            x-text="ids.length === all.length ? 'Hapus Pilihan' : 'Pilih Semua'"
+                                        ></button>
+                                    </div>
+                                    <div class="space-y-1.5">
+                                        @foreach($plottedLecturers as $pl)
+                                            @php
+                                                $v = $showValidationsByUser->get($pl->dosen_id);
+                                                $vBadge = match ($v?->decision) {
+                                                    'approved' => ['label' => 'Disetujui', 'cls' => 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60'],
+                                                    'revision' => ['label' => 'Revisi', 'cls' => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60'],
+                                                    'rejected' => ['label' => 'Ditolak', 'cls' => 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60'],
+                                                    default => ['label' => 'Menunggu', 'cls' => 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'],
+                                                };
+                                            @endphp
+                                            <label class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/70 cursor-pointer hover:border-orange-300 dark:hover:border-orange-700 transition-colors">
+                                                <span class="inline-flex items-center gap-2 min-w-0">
+                                                    <input
+                                                        type="checkbox"
+                                                        name="validator_ids[]"
+                                                        value="{{ (int) $pl->dosen_id }}"
+                                                        x-model="ids"
+                                                        class="rounded border-slate-300 dark:border-slate-600 text-orange-600 focus:ring-orange-500 shrink-0"
+                                                    >
+                                                    <span class="text-xs font-medium text-slate-700 dark:text-slate-200 truncate">{{ $pl->dosen?->name ?? '-' }}</span>
+                                                </span>
+                                                <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold border {{ $vBadge['cls'] }} shrink-0">{{ $vBadge['label'] }}</span>
+                                            </label>
+                                        @endforeach
+                                    </div>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                                        Mencentang seluruh dosen pembimbing akan langsung mengaktifkan project saat disetujui.
+                                    </p>
+                                </div>
+                            @endif
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Dosen Pembimbing</label>
                                 <select name="supervisor_id" class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
