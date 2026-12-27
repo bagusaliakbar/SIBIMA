@@ -1197,3 +1197,76 @@ test('syncStudentHistory ignores ungraded placeholder rows in transcript and rej
 
     expect($resolved[0])->toBe(3.98);
 });
+
+test('recalculate local IPK fixes stale snapshot IPK without calling Neo Feeder and restricts access', function () {
+    Http::preventStrayRequests();
+
+    $kaprodi = User::factory()->create(['role' => 'kaprodi', 'is_active' => true]);
+    $dosen = User::factory()->create(['role' => 'dosen', 'is_active' => true]);
+
+    $p1 = AcademicPeriod::create(['code' => '20241', 'name' => '2024/2025 Ganjil', 'academic_year' => '2024/2025', 'semester' => 'ganjil', 'start_date' => '2024-09-01', 'end_date' => '2025-01-31', 'is_active' => false]);
+    $p2 = AcademicPeriod::create(['code' => '20242', 'name' => '2024/2025 Genap', 'academic_year' => '2024/2025', 'semester' => 'genap', 'start_date' => '2025-02-01', 'end_date' => '2025-07-31', 'is_active' => false]);
+    $p3 = AcademicPeriod::create(['code' => '20251', 'name' => '2025/2026 Ganjil', 'academic_year' => '2025/2026', 'semester' => 'ganjil', 'start_date' => '2025-09-01', 'end_date' => '2026-01-31', 'is_active' => false]);
+    $p4 = AcademicPeriod::create(['code' => '20252', 'name' => '2025/2026 Genap', 'academic_year' => '2025/2026', 'semester' => 'genap', 'start_date' => '2026-02-01', 'end_date' => '2026-07-31', 'is_active' => false]);
+    $p5 = AcademicPeriod::create(['code' => '20261', 'name' => '2026/2027 Ganjil', 'academic_year' => '2026/2027', 'semester' => 'ganjil', 'start_date' => '2026-09-01', 'end_date' => '2027-01-31', 'is_active' => true]);
+
+    // Student A: 3.04 -> 3.92
+    $studentA = User::factory()->create(['role' => 'mahasiswa', 'identifier' => 'D1A240101', 'is_active' => true]);
+    foreach ([
+        [$p1, 18, 3.89, 3.89, 18],
+        [$p2, 20, 3.90, 3.89, 38],
+        [$p3, 21, 3.81, 3.86, 59],
+        [$p4, 20, 4.00, 3.89, 79],
+        [$p5, 22, 4.00, 3.04, 101],
+    ] as [$p, $sks, $ips, $ipk, $tot]) {
+        StudentAcademicSnapshot::create([
+            'academic_period_id' => $p->id,
+            'student_id' => $studentA->id,
+            'nim' => 'D1A240101',
+            'krs_submitted' => true,
+            'krs_total_sks' => $sks,
+            'sks_semester' => $sks,
+            'sks_total' => $tot,
+            'ips' => $ips,
+            'ipk' => $ipk,
+        ]);
+    }
+
+    // Student B: 3.11 -> 3.98
+    $studentB = User::factory()->create(['role' => 'mahasiswa', 'identifier' => 'D1A240102', 'is_active' => true]);
+    foreach ([
+        [$p1, 18, 3.89, 3.89, 18],
+        [$p2, 20, 4.00, 3.95, 38],
+        [$p3, 21, 4.00, 3.97, 59],
+        [$p4, 20, 4.00, 3.98, 79],
+        [$p5, 22, 4.00, 3.11, 101],
+    ] as [$p, $sks, $ips, $ipk, $tot]) {
+        StudentAcademicSnapshot::create([
+            'academic_period_id' => $p->id,
+            'student_id' => $studentB->id,
+            'nim' => 'D1A240102',
+            'krs_submitted' => true,
+            'krs_total_sks' => $sks,
+            'sks_semester' => $sks,
+            'sks_total' => $tot,
+            'ips' => $ips,
+            'ipk' => $ipk,
+        ]);
+    }
+
+    // Mahasiswa & dosen cannot trigger recalculation
+    $this->actingAs($studentA)->post(route('perwalian.neo-feeder.recalculate-ipk'))->assertForbidden();
+    $this->actingAs($dosen)->post(route('perwalian.neo-feeder.recalculate-ipk'))->assertForbidden();
+
+    // Kaprodi triggers 1-click recalculation without any HTTP calls
+    $this->actingAs($kaprodi)
+        ->post(route('perwalian.neo-feeder.recalculate-ipk'))
+        ->assertRedirect(route('perwalian.neo-feeder.index'))
+        ->assertSessionHas('success');
+
+    $snapA = StudentAcademicSnapshot::where('academic_period_id', $p5->id)->where('student_id', $studentA->id)->firstOrFail();
+    $snapB = StudentAcademicSnapshot::where('academic_period_id', $p5->id)->where('student_id', $studentB->id)->firstOrFail();
+
+    expect((float) $snapA->ipk)->toBe(3.92)
+        ->and((float) $snapB->ipk)->toBe(3.98);
+});

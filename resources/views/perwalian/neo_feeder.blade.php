@@ -241,6 +241,32 @@
                     @endif
                 </form>
 
+                {{-- Offline Local IPK Recalculation --}}
+                <div class="px-5 py-4 sm:px-6 bg-slate-50/50 dark:bg-slate-800/30 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
+                    <div class="space-y-0.5">
+                        <p class="text-xs font-bold text-slate-800 dark:text-slate-100">Koreksi IPK Lokal (Tanpa Neo Feeder)</p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                            Hitung ulang IPK kumulatif seluruh mahasiswa langsung dari data snapshot KHS / rata-rata tertimbang SKS &times; IPS yang sudah tersimpan di SIBIMA. Berguna saat Neo Feeder sedang gangguan.
+                        </p>
+                    </div>
+                    <form
+                        action="{{ route('perwalian.neo-feeder.recalculate-ipk') }}"
+                        method="POST"
+                        data-confirm="Hitung ulang IPK kumulatif lokal untuk seluruh snapshot mahasiswa dari data yang sudah tersimpan di SIBIMA?"
+                        data-confirm-title="Hitung Ulang IPK Lokal"
+                        data-confirm-button="Ya, Hitung Ulang"
+                    >
+                        @csrf
+                        <button
+                            type="submit"
+                            class="w-full h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                        >
+                            <svg class="w-4 h-4 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
+                            <span>Hitung Ulang IPK Lokal (Tanpa Neo Feeder)</span>
+                        </button>
+                    </form>
+                </div>
+
                 {{-- Multi-Semester History Sync (Sequential AJAX per period to prevent 504 timeout) --}}
                 <form
                     action="{{ route('perwalian.neo-feeder.sync-history') }}"

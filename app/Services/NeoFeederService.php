@@ -1926,6 +1926,125 @@ class NeoFeederService
     }
 
     /**
+     * Recalculate cumulative IPK across existing local snapshots without contacting Neo Feeder.
+     */
+    public function recalculateLocalIpk(?int $academicPeriodId = null): array
+    {
+        $snapshotsByStudent = StudentAcademicSnapshot::query()
+            ->with('academicPeriod:id,code')
+            ->orderBy('student_id')
+            ->get([
+                'id',
+                'student_id',
+                'academic_period_id',
+                'sks_semester',
+                'krs_total_sks',
+                'sks_total',
+                'ips',
+                'ipk',
+                'khs_courses',
+            ])
+            ->groupBy('student_id');
+
+        $studentsChecked = 0;
+        $studentsUpdated = 0;
+        $snapshotsUpdated = 0;
+
+        foreach ($snapshotsByStudent as $studentSnapshots) {
+            $studentsChecked++;
+            $studentHadUpdate = false;
+
+            $sorted = $studentSnapshots->sortBy(function (StudentAcademicSnapshot $snap) {
+                $norm = preg_replace('/[^0-9]/', '', (string) ($snap->academicPeriod?->code ?? ''));
+
+                return $norm !== '' ? $norm : str_pad((string) $snap->academic_period_id, 10, '0', STR_PAD_LEFT);
+            })->values();
+
+            $accumulatedKhsRows = [];
+            $accumulatedSemesters = [];
+
+            foreach ($sorted as $snap) {
+                if (is_array($snap->khs_courses) && ! empty($snap->khs_courses)) {
+                    foreach ($snap->khs_courses as $c) {
+                        if (is_array($c)) {
+                            $accumulatedKhsRows[] = [
+                                'kode_mata_kuliah' => $c['kode'] ?? '',
+                                'nama_mata_kuliah' => $c['nama'] ?? '',
+                                'sks_mata_kuliah' => $c['sks'] ?? 0,
+                                'nilai_huruf' => $c['nilai_huruf'] ?? '',
+                                'nilai_indeks' => $c['nilai_indeks'] ?? null,
+                            ];
+                        }
+                    }
+                }
+
+                $semSks = ($snap->sks_semester !== null && (int) $snap->sks_semester > 0)
+                    ? (int) $snap->sks_semester
+                    : (($snap->krs_total_sks !== null && (int) $snap->krs_total_sks > 0) ? (int) $snap->krs_total_sks : 0);
+                $semIps = $snap->ips !== null ? (float) $snap->ips : 0.0;
+
+                if ($semSks > 0 && $semIps > 0) {
+                    $accumulatedSemesters[] = [
+                        'sks' => $semSks,
+                        'ips' => $semIps,
+                    ];
+                }
+
+                if ($academicPeriodId !== null && (int) $snap->academic_period_id !== $academicPeriodId) {
+                    continue;
+                }
+
+                $khsCumulative = ! empty($accumulatedKhsRows)
+                    ? self::computeIpkFromGradeRows($accumulatedKhsRows)
+                    : null;
+                $weightedStats = self::computeWeightedIpkFromSemesters($accumulatedSemesters);
+
+                $currentIpk = $snap->ipk !== null ? (float) $snap->ipk : null;
+                $currentSksTotal = $snap->sks_total !== null ? (int) $snap->sks_total : null;
+
+                [$resolvedIpk, $resolvedSksTotal] = self::resolveCumulativeIpk(
+                    null,
+                    $khsCumulative,
+                    $weightedStats,
+                    $currentIpk,
+                    $currentSksTotal,
+                    false
+                );
+
+                $ipkChanged = $resolvedIpk !== null
+                    && ($currentIpk === null || round($resolvedIpk, 2) !== round($currentIpk, 2));
+                $sksChanged = $resolvedSksTotal !== null
+                    && $resolvedSksTotal > 0
+                    && $resolvedSksTotal !== ($currentSksTotal ?? 0);
+
+                if ($ipkChanged || $sksChanged) {
+                    $updates = [];
+                    if ($ipkChanged) {
+                        $updates['ipk'] = round($resolvedIpk, 2);
+                    }
+                    if ($sksChanged) {
+                        $updates['sks_total'] = $resolvedSksTotal;
+                    }
+
+                    $snap->update($updates);
+                    $snapshotsUpdated++;
+                    $studentHadUpdate = true;
+                }
+            }
+
+            if ($studentHadUpdate) {
+                $studentsUpdated++;
+            }
+        }
+
+        return [
+            'students_checked' => $studentsChecked,
+            'students_updated' => $studentsUpdated,
+            'snapshots_updated' => $snapshotsUpdated,
+        ];
+    }
+
+    /**
      * Compute cumulative IPK from Neo Feeder grade rows (GetTranskripMahasiswa / GetRekapKHSMahasiswa).
      * Deduplicates repeated courses by keeping the highest nilai_indeks per course key.
      */

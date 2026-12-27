@@ -522,6 +522,7 @@ Route::middleware('auth')->group(function () {
         Route::put('/perwalian/neo-feeder', [App\Http\Controllers\NeoFeederController::class, 'update'])->name('perwalian.neo-feeder.update');
         Route::post('/perwalian/neo-feeder/test', [App\Http\Controllers\NeoFeederController::class, 'testConnection'])->name('perwalian.neo-feeder.test');
         Route::post('/perwalian/neo-feeder/sync', [App\Http\Controllers\NeoFeederController::class, 'sync'])->name('perwalian.neo-feeder.sync');
+        Route::post('/perwalian/neo-feeder/recalculate-ipk', [App\Http\Controllers\NeoFeederController::class, 'recalculateLocalIpk'])->name('perwalian.neo-feeder.recalculate-ipk');
         Route::post('/perwalian/neo-feeder/sync-history', [App\Http\Controllers\NeoFeederController::class, 'syncHistory'])->name('perwalian.neo-feeder.sync-history');
         Route::post('/perwalian/neo-feeder/sync-students', [App\Http\Controllers\NeoFeederController::class, 'syncStudents'])->name('perwalian.neo-feeder.sync-students');
         Route::post('/perwalian/neo-feeder/import-students', [App\Http\Controllers\NeoFeederController::class, 'importStudents'])->name('perwalian.neo-feeder.import-students');

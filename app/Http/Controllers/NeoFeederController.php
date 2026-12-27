@@ -188,6 +188,23 @@ class NeoFeederController extends Controller
         }
     }
 
+    public function recalculateLocalIpk(NeoFeederService $neoFeederService)
+    {
+        $this->authorizeManager();
+
+        $summary = $neoFeederService->recalculateLocalIpk();
+        $msg = "Hitung ulang IPK lokal selesai: {$summary['snapshots_updated']} snapshot pada {$summary['students_updated']} mahasiswa diperbarui (dari {$summary['students_checked']} mahasiswa diperiksa).";
+
+        ActivityLog::log(
+            'Hitung Ulang IPK Lokal',
+            $msg,
+            'Perwalian'
+        );
+
+        return redirect()->route('perwalian.neo-feeder.index')
+            ->with('success', $msg);
+    }
+
     public function syncHistory(Request $request, NeoFeederService $neoFeederService)
     {
         $this->authorizeManager();
