@@ -1,6 +1,6 @@
 <x-app-layout>
     @php
-        $phaseOptions = \App\Models\CapstoneProject::MILESTONES;
+        $phaseOptions = \App\Models\CapstoneMilestone::PHASES;
         $statusOptions = \App\Models\CapstoneMilestone::STATUSES;
         $storeUrl = $selectedProject ? route('capstone.milestones.store', $selectedProject) : '';
         $defaultStartDate = now()->startOfWeek(\Carbon\Carbon::MONDAY)->toDateString();
@@ -71,7 +71,7 @@
             formMode: 'create',
             formAction: @js($storeUrl),
             formData: {
-                phase: 'proposal',
+                phase: 'persiapan',
                 title: '',
                 description: '',
                 pic_student_id: '',
@@ -92,7 +92,7 @@
                 this.formMode = 'create';
                 this.formAction = @js($storeUrl);
                 this.formData = {
-                    phase: 'proposal',
+                    phase: 'persiapan',
                     title: '',
                     description: '',
                     pic_student_id: '',
@@ -343,7 +343,7 @@
                         <p class="text-sm font-bold text-slate-800 dark:text-slate-100">Belum Ada Milestone Project</p>
                         <p class="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
                             @if($canManage)
-                                Mulai dengan membuat <strong>Template Standar 5 Fase (14 minggu)</strong> dalam satu klik, atau tambahkan tugas pertama secara manual.
+                                Mulai dengan membuat <strong>Template Standar 7 Tahap (20 minggu)</strong> dalam satu klik, atau tambahkan tugas pertama secara manual.
                             @else
                                 Menunggu Project Manager ({{ $pmName ?? 'Ketua Tim' }}) menyusun jadwal milestone dan membagi tugas tim.
                             @endif
@@ -354,7 +354,7 @@
                             <form method="POST" action="{{ route('capstone.milestones.template', $selectedProject) }}">
                                 @csrf
                                 <button type="submit" class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-1.5 cursor-pointer">
-                                    <span>Buat Template Standar (14 Minggu)</span>
+                                    <span>Buat Template Standar (20 Minggu)</span>
                                 </button>
                             </form>
                             <button type="button" @click="openCreate()" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">

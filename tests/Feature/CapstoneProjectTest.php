@@ -1061,13 +1061,13 @@ class CapstoneProjectTest extends TestCase
             ])
             ->assertForbidden();
 
-        // PM can seed standard 5-phase template
+        // PM can seed standard 7-stage template (20 weeks)
         $this->actingAs($this->sem6a)
             ->post(route('capstone.milestones.template', $project))
             ->assertRedirect(route('capstone.milestones.index', ['project_id' => $project->id]))
             ->assertSessionHas('success');
 
-        $this->assertDatabaseCount('capstone_milestones', 5);
+        $this->assertDatabaseCount('capstone_milestones', 7);
 
         // PM adds milestone assigned to sem6b (PIC)
         $this->actingAs($this->sem6a)
@@ -1083,7 +1083,7 @@ class CapstoneProjectTest extends TestCase
             ->assertRedirect(route('capstone.milestones.index', ['project_id' => $project->id]));
 
         $memberTask = \App\Models\CapstoneMilestone::where('title', 'Desain ERD & Wireframe')->firstOrFail();
-        $pmTask = \App\Models\CapstoneMilestone::where('phase', 'proposal')->firstOrFail();
+        $pmTask = \App\Models\CapstoneMilestone::where('phase', 'persiapan')->firstOrFail();
 
         // PM edits milestone
         $this->actingAs($this->sem6a)
@@ -1140,8 +1140,8 @@ class CapstoneProjectTest extends TestCase
         $this->assertSame(100, $memberTask->progress);
         $this->assertSame(\App\Models\CapstoneMilestone::STATUS_DONE, $memberTask->status);
 
-        // Project milestone_progress now reflects average across 6 milestones (100/6 = 17%)
-        $this->assertSame(17, $project->fresh()->milestone_progress);
+        // Project milestone_progress now reflects average across 8 milestones (100/8 = 13%)
+        $this->assertSame(13, $project->fresh()->milestone_progress);
 
         // Gantt & list views render cleanly for student, plotted dosen, and kaprodi
         $this->actingAs($this->sem6a)

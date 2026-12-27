@@ -11,6 +11,16 @@ class CapstoneMilestone extends Model
     public const STATUS_DONE = 'done';
     public const STATUS_BLOCKED = 'blocked';
 
+    public const PHASES = [
+        'persiapan' => 'Persiapan',
+        'analisis_perancangan' => 'Analisis & Perancangan',
+        'implementasi_awal' => 'Implementasi Awal',
+        'uts' => 'UTS',
+        'pengembangan_lanjutan' => 'Pengembangan Lanjutan',
+        'uas' => 'UAS',
+        'finalisasi' => 'Finalisasi',
+    ];
+
     public const STATUSES = [
         self::STATUS_TODO => 'Belum Mulai',
         self::STATUS_IN_PROGRESS => 'Berjalan',
@@ -48,9 +58,16 @@ class CapstoneMilestone extends Model
             && $this->end_date->isBefore(now()->startOfDay());
     }
 
+    public static function allPhaseLabels(): array
+    {
+        return array_merge(self::PHASES, CapstoneProject::MILESTONES);
+    }
+
     public function getPhaseLabelAttribute(): string
     {
-        return CapstoneProject::MILESTONES[$this->phase] ?? ucfirst((string) $this->phase);
+        $labels = self::allPhaseLabels();
+
+        return $labels[$this->phase] ?? ucfirst((string) $this->phase);
     }
 
     public function getStatusLabelAttribute(): string
