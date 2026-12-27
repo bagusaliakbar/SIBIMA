@@ -171,14 +171,7 @@
                                     <span :class="u.is_alumni ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-orange-100 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300'"
                                           class="w-9 h-9 rounded-xl flex items-center justify-center text-xs font-bold shrink-0" x-text="u.initials"></span>
                                     <div class="min-w-0">
-                                        <div class="flex items-center gap-1.5">
-                                            <p class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate" x-text="u.name"></p>
-                                            <template x-if="u.is_alumni">
-                                                <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60 shrink-0">
-                                                    Alumni
-                                                </span>
-                                            </template>
-                                        </div>
+                                        <p class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate" x-text="u.name"></p>
                                         <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                                             <span x-text="u.role_label"></span> &middot; <span class="font-mono" x-text="u.identifier"></span>
                                         </p>
