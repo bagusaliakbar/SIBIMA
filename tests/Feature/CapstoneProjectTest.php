@@ -126,10 +126,40 @@ class CapstoneProjectTest extends TestCase
 
         // Sem > 6 student is now automatically unlocked via Option B!
         $this->assertTrue($this->sem8->fresh()->isCapstoneEligible($this->period));
+
+        // Students are redirected away from standalone projects.show to dedicated menus
         $this->actingAs($this->sem8)
             ->get(route('capstone.projects.show', $project))
+            ->assertRedirect(route('capstone.groups.index'));
+
+        $this->actingAs($this->sem8)
+            ->get(route('capstone.projects.show', ['project' => $project, 'tab' => 'logs']))
+            ->assertRedirect(route('capstone.mentoring.index'));
+
+        $this->actingAs($this->sem8)
+            ->get(route('capstone.projects.show', ['project' => $project, 'tab' => 'evaluation']))
+            ->assertRedirect(route('capstone.deliverables.index'));
+
+        // Student sees log input form on Log Bimbingan menu and project on Luaran & Penilaian menu
+        $this->actingAs($this->sem8)
+            ->get(route('capstone.mentoring.index'))
             ->assertOk()
-            ->assertSee('Aplikasi Monitoring UMKM');
+            ->assertSee('Tambah Log Bimbingan');
+
+        $this->actingAs($this->sem8)
+            ->get(route('capstone.deliverables.index'))
+            ->assertOk()
+            ->assertSee('Aplikasi Monitoring UMKM')
+            ->assertSee('Tautan Luaran Proyek')
+            ->assertSee('Penilaian Capstone Project');
+
+        // Student can update deliverables
+        $this->actingAs($this->sem8)
+            ->put(route('capstone.projects.deliverables', $project), [
+                'repo_url' => 'https://github.com/example/umkm',
+                'final_report_url' => 'https://drive.google.com/file/d/123',
+            ])
+            ->assertRedirect();
 
         // Student logs mentoring, supervisor approves and grades
         $this->actingAs($this->sem8)

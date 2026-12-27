@@ -51,8 +51,8 @@
             'status' => $project
                 ? (in_array($project->status, [\App\Models\CapstoneProject::STATUS_ACTIVE, \App\Models\CapstoneProject::STATUS_COMPLETED], true) ? 'selesai' : 'proses')
                 : 'belum',
-            'url' => $project ? route('capstone.projects.show', $project) : route('capstone.groups.index'),
-            'cta' => $project ? 'Detail Proyek' : ($plot ? 'Input Project & Tech' : 'Lihat Kelompok'),
+            'url' => route('capstone.groups.index'),
+            'cta' => $project ? 'Lihat Kelompok' : ($plot ? 'Input Project & Tech' : 'Lihat Kelompok'),
         ],
         [
             'num' => '4',
@@ -181,15 +181,19 @@
                     @endif
 
                     <div class="flex flex-wrap items-center gap-2.5 pt-1">
-                        <a href="{{ route('capstone.projects.show', $project) }}"
+                        <a href="{{ route('capstone.milestones.index') }}"
                            class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-1.5 transition-colors">
-                            <span>Buka Detail Proyek</span>
+                            <span>Milestone Project</span>
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
                         </a>
                         <a href="{{ route('capstone.mentoring.index') }}"
                            class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
                             <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2" /></svg>
                             <span>Log Bimbingan</span>
+                        </a>
+                        <a href="{{ route('capstone.deliverables.index') }}"
+                           class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
+                            <span>Luaran &amp; Penilaian</span>
                         </a>
                     </div>
                 </div>

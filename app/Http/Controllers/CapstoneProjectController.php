@@ -571,6 +571,21 @@ class CapstoneProjectController extends Controller
     public function show(CapstoneProject $project)
     {
         $user = $this->ensureModuleAccess();
+
+        if ($user->role === 'mahasiswa') {
+            $tab = request()->query('tab');
+            if ($tab === 'logs') {
+                return redirect()->route('capstone.mentoring.index', array_filter([
+                    'session_id' => request()->query('session_id'),
+                ]));
+            }
+            if ($tab === 'evaluation') {
+                return redirect()->route('capstone.deliverables.index');
+            }
+
+            return redirect()->route('capstone.groups.index');
+        }
+
         $this->ensureCanView($user, $project);
 
         $project->load([
@@ -902,7 +917,116 @@ class CapstoneProjectController extends Controller
 
         $plottedLecturers = $this->activePlottedLecturers();
 
-        return view('capstone.mentoring', compact('user', 'isManager', 'isDosen', 'statusFilter', 'sessionFilter', 'sessions', 'logs', 'pendingCount', 'plottedLecturers'));
+        $studentProject = null;
+        if ($user->role === 'mahasiswa') {
+            $studentProject = CapstoneProject::query()
+                ->whereHas('members', fn ($q) => $q->where('student_id', $user->id))
+                ->with(['academicPeriod:id,name', 'supervisor:id,name'])
+                ->latest('id')
+                ->first();
+        }
+
+        return view('capstone.mentoring', compact('user', 'isManager', 'isDosen', 'statusFilter', 'sessionFilter', 'sessions', 'logs', 'pendingCount', 'plottedLecturers', 'studentProject'));
+    }
+
+    public function deliverablesIndex(Request $request)
+    {
+        $user = $this->ensureModuleAccess();
+        $request->session()->put('active_module', 'capstone');
+
+        $isManager = $this->isManager($user);
+        $isDosen = $user->role === 'dosen';
+        $isMahasiswa = $user->role === 'mahasiswa';
+
+        $activePeriod = AcademicPeriod::active();
+        $periods = AcademicPeriod::orderByDesc('start_date')->orderByDesc('id')->get();
+        $periodFilter = $request->has('period_id') ? trim((string) $request->query('period_id', '')) : '';
+        $search = trim((string) $request->query('search', ''));
+
+        $projectsQuery = CapstoneProject::query()
+            ->with([
+                'academicPeriod:id,name',
+                'supervisor:id,name',
+                'members.student:id,name,identifier',
+            ]);
+
+        if ($isMahasiswa) {
+            $projectsQuery->whereHas('members', fn ($q) => $q->where('student_id', $user->id));
+        } else {
+            if ($periodFilter !== '') {
+                $projectsQuery->where('academic_period_id', (int) $periodFilter);
+            } elseif (! $request->has('period_id') && $activePeriod) {
+                $hasActive = (clone $projectsQuery)->where('academic_period_id', $activePeriod->id)->exists();
+                if ($hasActive) {
+                    $periodFilter = (string) $activePeriod->id;
+                    $projectsQuery->where('academic_period_id', $activePeriod->id);
+                }
+            }
+
+            if ($search !== '') {
+                $projectsQuery->where(function ($q) use ($search) {
+                    $q->where('team_name', 'like', "%{$search}%")
+                        ->orWhere('title', 'like', "%{$search}%")
+                        ->orWhereHas('members.student', fn ($m) => $m->where('name', 'like', "%{$search}%"));
+                });
+            }
+        }
+
+        $projects = $projectsQuery
+            ->orderByRaw('CASE WHEN group_number IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('group_number')
+            ->orderByDesc('id')
+            ->get();
+
+        $projectSummaries = $projects->map(function (CapstoneProject $proj) {
+            $filled = collect([
+                $proj->proposal_url,
+                $proj->repo_url,
+                $proj->prototype_url,
+                $proj->final_report_url,
+            ])->filter(fn ($v) => filled($v))->count();
+
+            return [
+                'id' => $proj->id,
+                'team_name' => $proj->team_name,
+                'title' => $proj->title,
+                'filled_count' => $filled,
+                'final_score' => $proj->final_score,
+                'final_grade' => $proj->final_grade,
+                'status' => $proj->status,
+            ];
+        });
+
+        $requestedProjectId = (int) $request->query('project_id', 0);
+        $selectedProject = $requestedProjectId > 0
+            ? $projects->firstWhere('id', $requestedProjectId)
+            : null;
+        if (! $selectedProject) {
+            $selectedProject = $isMahasiswa ? $projects->sortByDesc('id')->first() : $projects->first();
+        }
+
+        $isMember = $selectedProject ? $this->isMember($user, $selectedProject) : false;
+        $canEditDeliverables = $selectedProject ? ($isMember || $isManager) : false;
+        $canReview = $isManager || $isDosen;
+        $plottedLecturers = $this->activePlottedLecturers();
+
+        return view('capstone.deliverables', compact(
+            'user',
+            'isManager',
+            'isDosen',
+            'isMahasiswa',
+            'activePeriod',
+            'periods',
+            'periodFilter',
+            'search',
+            'projects',
+            'projectSummaries',
+            'selectedProject',
+            'isMember',
+            'canEditDeliverables',
+            'canReview',
+            'plottedLecturers'
+        ));
     }
 
     public function storeLog(Request $request, CapstoneProject $project)

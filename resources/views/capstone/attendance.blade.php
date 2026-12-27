@@ -201,13 +201,13 @@
                                                         @if($sLog->supervisor_feedback)
                                                             <p class="text-[11px] text-emerald-700 dark:text-emerald-300"><strong>Catatan Dosen:</strong> {{ $sLog->supervisor_feedback }}</p>
                                                         @endif
-                                                        <a href="{{ route('capstone.projects.show', ['project' => $myGroupProject, 'tab' => 'logs']) }}" class="text-[11px] font-semibold text-orange-600 dark:text-orange-400 hover:underline inline-flex items-center gap-1">
+                                                        <a href="{{ route('capstone.mentoring.index', ['session_id' => $ses->id]) }}" class="text-[11px] font-semibold text-orange-600 dark:text-orange-400 hover:underline inline-flex items-center gap-1">
                                                             <span>Detail Log &rarr;</span>
                                                         </a>
                                                     </div>
                                                 @endforeach
                                             @else
-                                                <a href="{{ route('capstone.projects.show', ['project' => $myGroupProject, 'tab' => 'logs', 'session_id' => $ses->id]) }}"
+                                                <a href="{{ route('capstone.mentoring.index', ['session_id' => $ses->id]) }}"
                                                    class="inline-flex items-center gap-1.5 text-xs font-semibold text-orange-600 dark:text-orange-400 hover:underline">
                                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
                                                     <span>Catat Hasil Bimbingan {{ $ses->title }}</span>
