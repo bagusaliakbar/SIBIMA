@@ -439,15 +439,20 @@ class NeoFeederService
 
         // 2c. Compute cumulative IPK locally in memory from existing snapshots' KHS or weighted SKS x IPS (zero extra HTTP calls)
         $isActivePeriod = (bool) $period->is_active;
+        $normalizedTargetCode = preg_replace('/[^0-9]/', '', (string) $periodCode);
         $localKhsRowsByStudentId = [];
         $historicalSemestersByStudentId = [];
         $historicalSnapshots = StudentAcademicSnapshot::query()
             ->with('academicPeriod:id,code')
             ->whereIn('student_id', $localStudents->pluck('id')->all())
-            ->whereHas('academicPeriod', fn ($q) => $q->where('code', '<=', $periodCode))
             ->get(['student_id', 'academic_period_id', 'sks_semester', 'krs_total_sks', 'ips', 'khs_courses']);
 
         foreach ($historicalSnapshots as $snap) {
+            $snapCode = preg_replace('/[^0-9]/', '', (string) ($snap->academicPeriod?->code ?? ''));
+            if ($normalizedTargetCode !== '' && $snapCode !== '' && $snapCode > $normalizedTargetCode) {
+                continue;
+            }
+
             if ((int) $snap->academic_period_id !== (int) $period->id) {
                 $histSks = ($snap->sks_semester !== null && (int) $snap->sks_semester > 0)
                     ? (int) $snap->sks_semester
@@ -533,9 +538,6 @@ class NeoFeederService
 
             $resolvedIps = $akmIps ?? ($khsPeriodStats['ipk'] ?? null);
 
-            $useLocalCumulative = $localCumulativeStats !== null
-                && $localCumulativeStats['sks_total'] >= max(1, ($akmSksTotal ?? 0) - 6);
-
             $weightedSemesters = $historicalSemestersByStudentId[$student->id] ?? [];
             if ($currentSksSem !== null && (int) $currentSksSem > 0 && $resolvedIps !== null && $resolvedIps > 0) {
                 $weightedSemesters[] = [
@@ -544,20 +546,15 @@ class NeoFeederService
                 ];
             }
             $weightedStats = self::computeWeightedIpkFromSemesters($weightedSemesters);
-            $useWeightedSemesters = ! $useLocalCumulative
-                && $weightedStats !== null
-                && $weightedStats['sks_total'] >= max(1, ($akmSksTotal ?? 0) - 6);
 
-            if ($useLocalCumulative) {
-                $resolvedIpk = $localCumulativeStats['ipk'];
-                $resolvedSksTotal = $localCumulativeStats['sks_total'];
-            } elseif ($useWeightedSemesters) {
-                $resolvedIpk = $weightedStats['ipk'];
-                $resolvedSksTotal = $weightedStats['sks_total'];
-            } else {
-                $resolvedIpk = $akmIpk;
-                $resolvedSksTotal = $akmSksTotal;
-            }
+            [$resolvedIpk, $resolvedSksTotal] = self::resolveCumulativeIpk(
+                null,
+                $localCumulativeStats,
+                $weightedStats,
+                $akmIpk,
+                $akmSksTotal,
+                false
+            );
 
             [$krsCourses, $khsCourses] = $this->mergeKrsAndKhsCourses(
                 $krs['courses'] ?? null,
@@ -826,25 +823,14 @@ class NeoFeederService
             }
             $weightedStats = self::computeWeightedIpkFromSemesters($accumulatedSemesters);
 
-            $useKhsCumulative = $cumulativeFromKhs !== null
-                && $cumulativeFromKhs['sks_total'] >= max(1, ($akmSksTotal ?? 0) - 6);
-            $useWeighted = ! $useKhsCumulative
-                && $weightedStats !== null
-                && $weightedStats['sks_total'] >= max(1, ($akmSksTotal ?? 0) - 6);
-
-            if ($isLatestOrActive && $transkripStats !== null && $transkripStats['sks_total'] > 0) {
-                $resolvedIpk = $transkripStats['ipk'];
-                $resolvedSksTotal = $transkripStats['sks_total'];
-            } elseif ($useKhsCumulative) {
-                $resolvedIpk = $cumulativeFromKhs['ipk'];
-                $resolvedSksTotal = $cumulativeFromKhs['sks_total'];
-            } elseif ($useWeighted) {
-                $resolvedIpk = $weightedStats['ipk'];
-                $resolvedSksTotal = $weightedStats['sks_total'];
-            } else {
-                $resolvedIpk = $akmIpk;
-                $resolvedSksTotal = $akmSksTotal;
-            }
+            [$resolvedIpk, $resolvedSksTotal] = self::resolveCumulativeIpk(
+                $transkripStats,
+                $cumulativeFromKhs,
+                $weightedStats,
+                $akmIpk,
+                $akmSksTotal,
+                $isLatestOrActive
+            );
 
             [$krsCourses, $khsCourses] = $this->mergeKrsAndKhsCourses(
                 $krs['courses'] ?? null,
@@ -1846,6 +1832,8 @@ class NeoFeederService
     {
         $totalSks = 0;
         $totalPoints = 0.0;
+        $minIps = null;
+        $semesterCount = 0;
 
         foreach ($semesterStats as $row) {
             if (! is_array($row)) {
@@ -1861,6 +1849,8 @@ class NeoFeederService
 
             $totalSks += $sks;
             $totalPoints += $sks * $ips;
+            $minIps = $minIps === null ? $ips : min($minIps, $ips);
+            $semesterCount++;
         }
 
         if ($totalSks <= 0) {
@@ -1870,7 +1860,69 @@ class NeoFeederService
         return [
             'ipk' => round($totalPoints / $totalSks, 2),
             'sks_total' => $totalSks,
+            'min_ips' => $minIps,
+            'semester_count' => $semesterCount,
         ];
+    }
+
+    /**
+     * Resolve the most reliable cumulative IPK and reject mathematically stale/ungraded values
+     * (e.g. cumulative IPK lower than the lowest individual semester IPS minus rounding tolerance).
+     */
+    public static function resolveCumulativeIpk(
+        ?array $transkripStats,
+        ?array $khsCumulativeStats,
+        ?array $weightedStats,
+        ?float $akmIpk,
+        ?int $akmSksTotal,
+        bool $isLatestOrActive
+    ): array {
+        $hasSanityFloor = $weightedStats !== null
+            && ($weightedStats['semester_count'] ?? 0) >= 2
+            && isset($weightedStats['min_ips']);
+        $sanityFloor = $hasSanityFloor ? ((float) $weightedStats['min_ips'] - 0.10) : null;
+
+        $passesSanity = static function (?float $candidate) use ($sanityFloor): bool {
+            if ($candidate === null || $candidate <= 0) {
+                return false;
+            }
+
+            return $sanityFloor === null || $candidate >= $sanityFloor;
+        };
+
+        $minCoveredSks = max(1, ($akmSksTotal ?? 0) - 6);
+
+        if (
+            $isLatestOrActive
+            && $transkripStats !== null
+            && ($transkripStats['sks_total'] ?? 0) > 0
+            && $passesSanity((float) $transkripStats['ipk'])
+        ) {
+            return [(float) $transkripStats['ipk'], (int) $transkripStats['sks_total']];
+        }
+
+        if (
+            $khsCumulativeStats !== null
+            && ($khsCumulativeStats['sks_total'] ?? 0) >= $minCoveredSks
+            && $passesSanity((float) $khsCumulativeStats['ipk'])
+        ) {
+            return [(float) $khsCumulativeStats['ipk'], (int) $khsCumulativeStats['sks_total']];
+        }
+
+        if ($weightedStats !== null && ($weightedStats['sks_total'] ?? 0) >= $minCoveredSks) {
+            return [(float) $weightedStats['ipk'], (int) $weightedStats['sks_total']];
+        }
+
+        // If other candidates failed the sanity floor (e.g. ungraded active SKS dragged IPK down),
+        // prefer the weighted semester IPK even when SKS coverage is slightly behind AKM.
+        if (
+            $hasSanityFloor
+            && ($akmIpk === null || ! $passesSanity($akmIpk))
+        ) {
+            return [(float) $weightedStats['ipk'], max((int) $weightedStats['sks_total'], (int) ($akmSksTotal ?? 0))];
+        }
+
+        return [$akmIpk, $akmSksTotal];
     }
 
     /**
@@ -1887,14 +1939,15 @@ class NeoFeederService
             }
 
             $sks = (int) round((float) ($row['sks_mata_kuliah'] ?? $row['sks_mk'] ?? $row['sks'] ?? 0));
-            $huruf = trim((string) ($row['nilai_huruf'] ?? ''));
+            $huruf = strtoupper(trim((string) ($row['nilai_huruf'] ?? '')));
             $rawIndeks = $row['nilai_indeks'] ?? null;
             $indeks = is_numeric($rawIndeks) ? (float) $rawIndeks : null;
 
             if ($sks <= 0 || $indeks === null) {
                 continue;
             }
-            if ($huruf === '' && $indeks == 0.0) {
+            // Only explicit grade 'E' counts as 0.0; placeholders ('', '-', '0', 'T', 'K', etc.) are ungraded.
+            if ($indeks <= 0.0 && $huruf !== 'E') {
                 continue;
             }
 

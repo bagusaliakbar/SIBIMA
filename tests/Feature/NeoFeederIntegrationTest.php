@@ -1107,3 +1107,93 @@ test('sync period computes weighted semester IPK when KHS history is missing and
         ->and((float) $snap->ipk)->toBe(3.92)
         ->and((int) $snap->sks_total)->toBe(101);
 });
+
+test('syncStudentHistory ignores ungraded placeholder rows in transcript and rejects mathematically stale IPK', function () {
+    $student = User::factory()->create([
+        'role' => 'mahasiswa',
+        'name' => 'Mahasiswa Transkrip Placeholder',
+        'identifier' => 'D1A240888',
+        'is_active' => true,
+    ]);
+
+    AcademicPeriod::create([
+        'code' => '20261',
+        'name' => '2026/2027 Ganjil',
+        'academic_year' => '2026/2027',
+        'semester' => 'ganjil',
+        'start_date' => '2026-09-01',
+        'end_date' => '2027-01-31',
+        'is_active' => true,
+    ]);
+
+    $setting = NeoFeederSetting::create([
+        'ws_url' => 'http://feeder.unsub.ac.id:8100/ws/live2.php',
+        'username' => '041010',
+        'password' => 'rahasia-feeder-123',
+        'is_enabled' => true,
+    ]);
+
+    Http::fake([
+        'http://feeder.unsub.ac.id:8100/ws/live2.php' => function ($request) {
+            $act = $request['act'] ?? '';
+
+            if ($act === 'GetToken') {
+                return Http::response(['error_code' => 0, 'data' => ['token' => 'tok-placeholder']]);
+            }
+
+            if ($act === 'GetListPerkuliahanMahasiswa') {
+                return Http::response([
+                    'error_code' => 0,
+                    'data' => [
+                        ['nim' => 'D1A240888', 'id_registrasi_mahasiswa' => 'reg-888', 'id_semester' => '20241', 'nama_status_mahasiswa' => 'Aktif', 'ips' => '3.89', 'ipk' => '3.89', 'sks_semester' => 18, 'sks_total' => 18],
+                        ['nim' => 'D1A240888', 'id_registrasi_mahasiswa' => 'reg-888', 'id_semester' => '20242', 'nama_status_mahasiswa' => 'Aktif', 'ips' => '4.00', 'ipk' => '3.95', 'sks_semester' => 20, 'sks_total' => 38],
+                        ['nim' => 'D1A240888', 'id_registrasi_mahasiswa' => 'reg-888', 'id_semester' => '20251', 'nama_status_mahasiswa' => 'Aktif', 'ips' => '4.00', 'ipk' => '3.97', 'sks_semester' => 21, 'sks_total' => 59],
+                        ['nim' => 'D1A240888', 'id_registrasi_mahasiswa' => 'reg-888', 'id_semester' => '20252', 'nama_status_mahasiswa' => 'Aktif', 'ips' => '4.00', 'ipk' => '3.98', 'sks_semester' => 20, 'sks_total' => 79],
+                        ['nim' => 'D1A240888', 'id_registrasi_mahasiswa' => 'reg-888', 'id_semester' => '20261', 'nama_status_mahasiswa' => 'Aktif', 'ips' => '4.00', 'ipk' => '3.11', 'sks_semester' => 22, 'sks_total' => 101],
+                    ],
+                ]);
+            }
+
+            if ($act === 'GetTranskripMahasiswa') {
+                return Http::response([
+                    'error_code' => 0,
+                    'data' => [
+                        ['id_registrasi_mahasiswa' => 'reg-888', 'kode_mata_kuliah' => 'MK1', 'sks_mata_kuliah' => 18, 'nilai_huruf' => 'A-', 'nilai_indeks' => 3.89],
+                        ['id_registrasi_mahasiswa' => 'reg-888', 'kode_mata_kuliah' => 'MK2', 'sks_mata_kuliah' => 61, 'nilai_huruf' => 'A', 'nilai_indeks' => 4.00],
+                        // Placeholder ungraded active semester courses that previously caused 314.02/101 = 3.11
+                        ['id_registrasi_mahasiswa' => 'reg-888', 'kode_mata_kuliah' => 'MK3', 'sks_mata_kuliah' => 11, 'nilai_huruf' => '-', 'nilai_indeks' => 0],
+                        ['id_registrasi_mahasiswa' => 'reg-888', 'kode_mata_kuliah' => 'MK4', 'sks_mata_kuliah' => 11, 'nilai_huruf' => 'T', 'nilai_indeks' => 0],
+                    ],
+                ]);
+            }
+
+            return Http::response(['error_code' => 0, 'data' => []]);
+        },
+    ]);
+
+    app(\App\Services\NeoFeederService::class)->syncStudentHistory($setting, $student);
+
+    $activePeriod = AcademicPeriod::where('code', '20261')->firstOrFail();
+    $snap = StudentAcademicSnapshot::where('academic_period_id', $activePeriod->id)
+        ->where('student_id', $student->id)
+        ->firstOrFail();
+
+    expect((float) $snap->ips)->toBe(4.00)
+        ->and((float) $snap->ipk)->toBe(3.97)
+        ->and((int) $snap->sks_total)->toBe(79);
+
+    // Sanity guard also rejects mathematically stale AKM IPK when period code uses a dash (2025-2 vs 20261)
+    $dashPeriod = AcademicPeriod::where('code', '20252')->firstOrFail();
+    $dashPeriod->update(['code' => '2025-2']);
+
+    $resolved = \App\Services\NeoFeederService::resolveCumulativeIpk(
+        ['ipk' => 3.11, 'sks_total' => 101],
+        ['ipk' => 3.11, 'sks_total' => 101],
+        ['ipk' => 3.98, 'sks_total' => 101, 'min_ips' => 3.89, 'semester_count' => 5],
+        3.11,
+        101,
+        true
+    );
+
+    expect($resolved[0])->toBe(3.98);
+});
