@@ -3069,8 +3069,8 @@ class CapstoneProjectController extends Controller
         $templates = [
             [
                 'phase' => 'persiapan',
-                'title' => 'Pembentukan kelompok & pemilihan studi kasus',
-                'description' => 'Minggu 1 — Pembentukan kelompok Capstone dan penetapan objek studi kasus.',
+                'title' => 'Pembentukan Kelompok & Pemilihan Studi Kasus',
+                'description' => 'Pembentukan kelompok, penentuan anggota, pemilihan studi kasus, identifikasi permasalahan, dan penentuan ide proyek.',
                 'pic_student_id' => $pickPic(CapstoneStudentPlot::SLOT_PROJECT_MANAGER),
                 'start_date' => $base->copy()->toDateString(),
                 'end_date' => $base->copy()->addWeeks(1)->subDay()->toDateString(),
@@ -3078,8 +3078,8 @@ class CapstoneProjectController extends Controller
             ],
             [
                 'phase' => 'analisis_perancangan',
-                'title' => 'Pemberian materi APSI Lanjut dan Workshop Pemrograman (awal)',
-                'description' => 'Minggu 2–5 — Analisis kebutuhan sistem, pemodelan (UML/ERD), dan perancangan awal.',
+                'title' => 'Analisis Kebutuhan, Proses Bisnis, Database & UI/UX',
+                'description' => 'Analisis kebutuhan sistem, identifikasi kebutuhan pengguna, penyusunan kebutuhan fungsional dan nonfungsional, perancangan proses bisnis, desain database, serta perancangan antarmuka (UI/UX).',
                 'pic_student_id' => $pickPic(CapstoneStudentPlot::SLOT_ANALYST),
                 'start_date' => $base->copy()->addWeeks(1)->toDateString(),
                 'end_date' => $base->copy()->addWeeks(5)->subDay()->toDateString(),
@@ -3087,8 +3087,8 @@ class CapstoneProjectController extends Controller
             ],
             [
                 'phase' => 'implementasi_awal',
-                'title' => 'Pengembangan sistem & prototype',
-                'description' => 'Minggu 6–7 — Implementasi fitur awal dan pembangunan prototype sistem.',
+                'title' => 'Pengembangan Sistem Tahap Awal & Prototype',
+                'description' => 'Pengembangan sistem tahap awal, pembuatan database, implementasi fitur utama, dan pengembangan prototype aplikasi.',
                 'pic_student_id' => $pickPic(CapstoneStudentPlot::SLOT_PROGRAMMER),
                 'start_date' => $base->copy()->addWeeks(5)->toDateString(),
                 'end_date' => $base->copy()->addWeeks(7)->subDay()->toDateString(),
@@ -3096,8 +3096,8 @@ class CapstoneProjectController extends Controller
             ],
             [
                 'phase' => 'uts',
-                'title' => 'Presentasi progres ± 50%',
-                'description' => 'Minggu 8 — Evaluasi tengah semester dan presentasi progres pengembangan ± 50%.',
+                'title' => 'Presentasi Progres Proyek (Minimal 50%)',
+                'description' => 'Presentasi progres proyek (minimal 50%), meliputi pemaparan permasalahan, analisis kebutuhan, desain sistem, prototype, dan demonstrasi hasil implementasi awal.',
                 'pic_student_id' => $pickPic(CapstoneStudentPlot::SLOT_PROJECT_MANAGER),
                 'start_date' => $base->copy()->addWeeks(7)->toDateString(),
                 'end_date' => $base->copy()->addWeeks(8)->subDay()->toDateString(),
@@ -3105,30 +3105,39 @@ class CapstoneProjectController extends Controller
             ],
             [
                 'phase' => 'pengembangan_lanjutan',
-                'title' => 'Implementasi lanjutan & perbaikan',
-                'description' => 'Minggu 9–13 — Penyelesaian fitur lanjutan, pengujian, dan perbaikan hasil evaluasi UTS.',
+                'title' => 'Implementasi Menyeluruh, Integrasi & Perbaikan UTS',
+                'description' => 'Implementasi fitur secara menyeluruh, integrasi modul, pengembangan antarmuka, serta perbaikan berdasarkan hasil evaluasi UTS.',
                 'pic_student_id' => $pickPic(CapstoneStudentPlot::SLOT_PROGRAMMER),
                 'start_date' => $base->copy()->addWeeks(8)->toDateString(),
                 'end_date' => $base->copy()->addWeeks(13)->subDay()->toDateString(),
                 'sort_order' => 5,
             ],
             [
-                'phase' => 'uas',
-                'title' => 'Presentasi, Submit Jurnal & demo proyek 100%',
-                'description' => 'Minggu 15–16 — Presentasi akhir, submit artikel jurnal, dan demo proyek 100%.',
+                'phase' => 'pengujian_evaluasi',
+                'title' => 'Pengujian Sistem, Evaluasi Kualitas & Bug Fixing',
+                'description' => 'Pengujian fungsionalitas sistem, evaluasi kualitas aplikasi, perbaikan bug, validasi kebutuhan pengguna, serta persiapan dokumentasi dan materi presentasi.',
                 'pic_student_id' => $pickPic(CapstoneStudentPlot::SLOT_UIUX),
-                'start_date' => $base->copy()->addWeeks(14)->toDateString(),
-                'end_date' => $base->copy()->addWeeks(16)->subDay()->toDateString(),
+                'start_date' => $base->copy()->addWeeks(13)->toDateString(),
+                'end_date' => $base->copy()->addWeeks(14)->subDay()->toDateString(),
                 'sort_order' => 6,
             ],
             [
+                'phase' => 'uas',
+                'title' => 'Presentasi Akhir, Demo Proyek 100% & Submit Jurnal',
+                'description' => 'Presentasi akhir, demonstrasi proyek (100%), evaluasi hasil pengembangan, dan submit artikel jurnal untuk proses publikasi.',
+                'pic_student_id' => $pickPic(CapstoneStudentPlot::SLOT_PROJECT_MANAGER),
+                'start_date' => $base->copy()->addWeeks(14)->toDateString(),
+                'end_date' => $base->copy()->addWeeks(16)->subDay()->toDateString(),
+                'sort_order' => 7,
+            ],
+            [
                 'phase' => 'finalisasi',
-                'title' => 'Pengumpulan laporan akhir, artefak proyek dan LoA jurnal',
-                'description' => 'Minggu 17–20 — Pengumpulan laporan akhir, artefak proyek, dan Letter of Acceptance (LoA) jurnal.',
+                'title' => 'Laporan Akhir, Artefak Proyek & LoA Jurnal',
+                'description' => 'Penyempurnaan sistem berdasarkan hasil evaluasi, pengumpulan laporan akhir, dokumentasi dan artefak proyek, serta pengumpulan Letter of Acceptance (LoA) jurnal.',
                 'pic_student_id' => $pickPic(CapstoneStudentPlot::SLOT_PROJECT_MANAGER),
                 'start_date' => $base->copy()->addWeeks(16)->toDateString(),
                 'end_date' => $base->copy()->addWeeks(20)->subDay()->toDateString(),
-                'sort_order' => 7,
+                'sort_order' => 8,
             ],
         ];
 
@@ -3145,7 +3154,7 @@ class CapstoneProjectController extends Controller
         });
 
         return redirect()->route('capstone.milestones.index', ['project_id' => $project->id])
-            ->with('success', 'Template standar 7 tahap milestone (20 minggu) berhasil dibuat. Silakan sesuaikan jadwal dan PIC bila diperlukan.');
+            ->with('success', 'Template standar 8 tahap milestone (20 minggu) berhasil dibuat. Silakan sesuaikan jadwal dan PIC bila diperlukan.');
     }
 
     public function storeMilestone(Request $request, CapstoneProject $project)

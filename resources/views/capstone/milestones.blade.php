@@ -343,7 +343,7 @@
                         <p class="text-sm font-bold text-slate-800 dark:text-slate-100">Belum Ada Milestone Project</p>
                         <p class="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
                             @if($canManage)
-                                Mulai dengan membuat <strong>Template Standar 7 Tahap (20 minggu)</strong> dalam satu klik, atau tambahkan tugas pertama secara manual.
+                                Mulai dengan membuat <strong>Template Standar 8 Tahap (20 minggu)</strong> dalam satu klik, atau tambahkan tugas pertama secara manual.
                             @else
                                 Menunggu Project Manager ({{ $pmName ?? 'Ketua Tim' }}) menyusun jadwal milestone dan membagi tugas tim.
                             @endif

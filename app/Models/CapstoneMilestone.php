@@ -12,13 +12,14 @@ class CapstoneMilestone extends Model
     public const STATUS_BLOCKED = 'blocked';
 
     public const PHASES = [
-        'persiapan' => 'Persiapan',
-        'analisis_perancangan' => 'Analisis & Perancangan',
-        'implementasi_awal' => 'Implementasi Awal',
-        'uts' => 'UTS',
-        'pengembangan_lanjutan' => 'Pengembangan Lanjutan',
-        'uas' => 'UAS',
-        'finalisasi' => 'Finalisasi',
+        'persiapan' => '1. Persiapan',
+        'analisis_perancangan' => '2. Analisis & Perancangan',
+        'implementasi_awal' => '3. Implementasi Awal',
+        'uts' => '4. UTS',
+        'pengembangan_lanjutan' => '5. Pengembangan Lanjutan',
+        'pengujian_evaluasi' => '6. Pengujian & Evaluasi',
+        'uas' => '7. UAS',
+        'finalisasi' => '8. Finalisasi',
     ];
 
     public const STATUSES = [
