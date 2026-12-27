@@ -265,12 +265,30 @@ class PortalController extends Controller
         $todayBirthdays = collect();
         $wishedUserIds = [];
         try {
-            $todayBirthdays = User::query()
+            $activeBirthdays = User::query()
                 ->activeBirthdayCelebrants()
                 ->selectRaw('id, name, role, identifier, email, birth_date, CASE WHEN avatar IS NOT NULL AND avatar != "" THEN 1 ELSE 0 END as has_avatar')
                 ->orderByRaw("CASE WHEN role = 'dosen' THEN 1 WHEN role = 'kaprodi' THEN 2 ELSE 3 END")
                 ->orderBy('name')
-                ->get();
+                ->get()
+                ->each(function ($u) {
+                    $u->birthday_label = ucfirst((string) $u->role);
+                    $u->is_birthday_alumni = false;
+                });
+
+            $activeIds = $activeBirthdays->pluck('id')->all();
+            $alumniBirthdays = User::query()
+                ->graduatedAlumniBirthdayCelebrants()
+                ->when(! empty($activeIds), fn ($q) => $q->whereNotIn('id', $activeIds))
+                ->selectRaw('id, name, role, identifier, email, birth_date, CASE WHEN avatar IS NOT NULL AND avatar != "" THEN 1 ELSE 0 END as has_avatar')
+                ->orderBy('name')
+                ->get()
+                ->each(function ($u) {
+                    $u->birthday_label = 'Alumni';
+                    $u->is_birthday_alumni = true;
+                });
+
+            $todayBirthdays = $activeBirthdays->concat($alumniBirthdays)->values();
 
             if ($todayBirthdays->isNotEmpty()) {
                 $wishedUserIds = BirthdayWish::where('from_user_id', $user->id)

@@ -1580,12 +1580,30 @@ class DashboardService
         return Cache::remember('sibima_dashboard_common_data', 15, function () {
             $onlineUsers = User::getOnlineUsers(true);
 
-            $todayBirthdays = User::query()
-                ->birthdayToday()
+            $activeBirthdays = User::query()
+                ->activeBirthdayCelebrants()
                 ->selectRaw('id, name, role, identifier, email, birth_date, CASE WHEN avatar IS NOT NULL AND avatar != "" THEN 1 ELSE 0 END as has_avatar')
                 ->orderByRaw("CASE WHEN role = 'dosen' THEN 1 WHEN role = 'kaprodi' THEN 2 ELSE 3 END")
                 ->orderBy('name')
-                ->get();
+                ->get()
+                ->each(function ($u) {
+                    $u->birthday_label = ucfirst((string) $u->role);
+                    $u->is_birthday_alumni = false;
+                });
+
+            $activeIds = $activeBirthdays->pluck('id')->all();
+            $alumniBirthdays = User::query()
+                ->graduatedAlumniBirthdayCelebrants()
+                ->when(! empty($activeIds), fn ($q) => $q->whereNotIn('id', $activeIds))
+                ->selectRaw('id, name, role, identifier, email, birth_date, CASE WHEN avatar IS NOT NULL AND avatar != "" THEN 1 ELSE 0 END as has_avatar')
+                ->orderBy('name')
+                ->get()
+                ->each(function ($u) {
+                    $u->birthday_label = 'Alumni';
+                    $u->is_birthday_alumni = true;
+                });
+
+            $todayBirthdays = $activeBirthdays->concat($alumniBirthdays)->values();
 
             return [
                 'announcements' => Announcement::where('is_active', true)->orderBy('created_at', 'desc')->take(3)->get(),

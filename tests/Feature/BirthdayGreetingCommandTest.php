@@ -182,4 +182,43 @@ class BirthdayGreetingCommandTest extends TestCase
         Notification::assertNothingSent();
         $this->assertNull($lecturer->fresh()->last_birthday_wished_year);
     }
+
+    public function test_portal_birthday_pill_includes_graduated_alumni_and_excludes_withdrawn_students()
+    {
+        $today = Carbon::today();
+        $viewer = User::factory()->create(['role' => 'kaprodi', 'is_active' => true]);
+
+        $activeStudent = User::factory()->create([
+            'role' => 'mahasiswa',
+            'name' => 'Mahasiswa Aktif Ultah',
+            'is_active' => true,
+            'pddikti_status' => 'Aktif',
+            'birth_date' => $today->copy()->subYears(21)->format('Y-m-d'),
+        ]);
+
+        $alumniStudent = User::factory()->create([
+            'role' => 'mahasiswa',
+            'name' => 'Alumni Lulus Ultah',
+            'is_active' => false,
+            'pddikti_status' => 'Lulus',
+            'birth_date' => $today->copy()->subYears(24)->format('Y-m-d'),
+        ]);
+
+        $withdrawnStudent = User::factory()->create([
+            'role' => 'mahasiswa',
+            'name' => 'Mahasiswa DO Ultah',
+            'is_active' => false,
+            'pddikti_status' => 'Mengundurkan Diri',
+            'birth_date' => $today->copy()->subYears(23)->format('Y-m-d'),
+        ]);
+
+        $this->actingAs($viewer)
+            ->get(route('portal.index'))
+            ->assertOk()
+            ->assertSee('Ulang Tahun Hari Ini (2)')
+            ->assertSee($activeStudent->name)
+            ->assertSee($alumniStudent->name)
+            ->assertSee('Alumni')
+            ->assertDontSee($withdrawnStudent->name);
+    }
 }
