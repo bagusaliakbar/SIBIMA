@@ -424,7 +424,7 @@
                                 <div class="flex bg-slate-50/70 dark:bg-slate-800/40 border-b border-slate-200/80 dark:border-slate-800">
                                     <div class="w-72 sm:w-80 shrink-0 sticky left-0 z-10 bg-slate-50 dark:bg-slate-800/90 border-r border-slate-200 dark:border-slate-700 px-4 py-2 flex items-center justify-between gap-2">
                                         <span class="text-[11px] font-bold text-slate-700 dark:text-slate-200">{{ $group['label'] }}</span>
-                                        <span class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums">{{ $group['items']->count() }}</span>
+                                        <span class="px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap shrink-0">{{ $group['items']->count() }} tugas</span>
                                     </div>
                                     <div class="flex-1 relative" style="min-width: {{ $timelineMinWidth }}px;">
                                         @if($gantt['today_percent'] !== null)
