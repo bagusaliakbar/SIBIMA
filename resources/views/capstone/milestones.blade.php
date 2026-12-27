@@ -43,23 +43,15 @@
                     </div>
                 @endif
 
-                @if($selectedProject && $canManage)
-                    @if($milestones->isEmpty())
-                        <form method="POST" action="{{ route('capstone.milestones.template', $selectedProject) }}" class="inline">
-                            @csrf
-                            <button type="submit"
-                                    class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer">
-                                <svg class="w-4 h-4 text-orange-600 dark:text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zM14 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z" /></svg>
-                                <span>Buat Template Standar</span>
-                            </button>
-                        </form>
-                    @endif
-                    <button type="button"
-                            @click="window.dispatchEvent(new CustomEvent('open-milestone-create'))"
-                            class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-1.5 transition-colors cursor-pointer">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
-                        <span>Tambah Milestone</span>
-                    </button>
+                @if($selectedProject && $canManage && $milestones->isEmpty())
+                    <form method="POST" action="{{ route('capstone.milestones.template', $selectedProject) }}" class="inline">
+                        @csrf
+                        <button type="submit"
+                                class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer">
+                            <svg class="w-4 h-4 text-orange-600 dark:text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zM14 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z" /></svg>
+                            <span>Buat Template Standar</span>
+                        </button>
+                    </form>
                 @endif
             </div>
         </div>
@@ -88,16 +80,16 @@
                 status: 'in_progress',
                 description: '',
             },
-            openCreate() {
+            openCreate(phase = 'persiapan', startDate = null, endDate = null) {
                 this.formMode = 'create';
                 this.formAction = @js($storeUrl);
                 this.formData = {
-                    phase: 'persiapan',
+                    phase: phase || 'persiapan',
                     title: '',
                     description: '',
                     pic_student_id: '',
-                    start_date: @js($defaultStartDate),
-                    end_date: @js($defaultEndDate),
+                    start_date: startDate || @js($defaultStartDate),
+                    end_date: endDate || @js($defaultEndDate),
                     progress: 0,
                     status: 'todo',
                 };
@@ -421,10 +413,25 @@
 
                             {{-- Body Rows Grouped by Phase --}}
                             @foreach($milestoneGroups as $group)
+                                @php
+                                    $phaseStart = $group['items']->min('start_date')?->toDateString() ?? $defaultStartDate;
+                                    $phaseEnd = $group['items']->max('end_date')?->toDateString() ?? $defaultEndDate;
+                                @endphp
                                 <div class="flex bg-slate-50/70 dark:bg-slate-800/40 border-b border-slate-200/80 dark:border-slate-800">
                                     <div class="w-72 sm:w-80 shrink-0 sticky left-0 z-10 bg-slate-50 dark:bg-slate-800/90 border-r border-slate-200 dark:border-slate-700 px-4 py-2 flex items-center justify-between gap-2">
-                                        <span class="text-[11px] font-bold text-slate-700 dark:text-slate-200">{{ $group['label'] }}</span>
-                                        <span class="px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap shrink-0">{{ $group['items']->count() }} tugas</span>
+                                        <span class="text-[11px] font-bold text-slate-700 dark:text-slate-200 truncate">{{ $group['label'] }}</span>
+                                        <div class="flex items-center gap-1.5 shrink-0">
+                                            <span class="px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">{{ $group['items']->count() }} tugas</span>
+                                            @if($canManage)
+                                                <button type="button"
+                                                        @click="openCreate(@js($group['key']), @js($phaseStart), @js($phaseEnd))"
+                                                        title="Tambah tugas di fase {{ $group['label'] }}"
+                                                        class="h-6 px-2 rounded-md bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 dark:bg-orange-950/50 dark:hover:bg-orange-900/60 dark:text-orange-300 dark:border-orange-800/60 text-[10px] font-semibold inline-flex items-center gap-0.5 transition-colors cursor-pointer whitespace-nowrap">
+                                                    <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" /></svg>
+                                                    <span>Tugas</span>
+                                                </button>
+                                            @endif
+                                        </div>
                                     </div>
                                     <div class="flex-1 relative" style="min-width: {{ $timelineMinWidth }}px;">
                                         @if($gantt['today_percent'] !== null)
@@ -554,6 +561,20 @@
             @else
                 {{-- List View (Mobile-friendly) --}}
                 <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+                    <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100">Daftar Tugas Milestone</h3>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Seluruh tugas proyek lintas fase beserta PIC dan progresnya.</p>
+                        </div>
+                        @if($canManage)
+                            <button type="button"
+                                    @click="openCreate()"
+                                    class="h-9 px-3.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" /></svg>
+                                <span>Tambah Tugas</span>
+                            </button>
+                        @endif
+                    </div>
                     <div class="overflow-x-auto">
                         <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-left text-xs">
                             <thead class="bg-slate-50/70 dark:bg-slate-800/50 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
