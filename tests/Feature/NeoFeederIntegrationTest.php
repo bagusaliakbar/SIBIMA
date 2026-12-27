@@ -1011,3 +1011,99 @@ test('sync thesis titles from feeder aktivitas mahasiswa deduplicates by normali
         ->and($newRepo->pembimbing2)->toBe('Pembimbing Kedua, M.T')
         ->and((int) $newRepo->year)->toBe(2020);
 });
+
+test('sync period computes weighted semester IPK when KHS history is missing and feeder AKM IPK is stale', function () {
+    $history = [
+        ['code' => '20241', 'name' => '2024/2025 Ganjil', 'year' => '2024/2025', 'sem' => 'ganjil', 'sks' => 18, 'ips' => 3.89, 'ipk' => 3.89],
+        ['code' => '20242', 'name' => '2024/2025 Genap', 'year' => '2024/2025', 'sem' => 'genap', 'sks' => 20, 'ips' => 3.90, 'ipk' => 3.89],
+        ['code' => '20251', 'name' => '2025/2026 Ganjil', 'year' => '2025/2026', 'sem' => 'ganjil', 'sks' => 21, 'ips' => 3.81, 'ipk' => 3.86],
+        ['code' => '20252', 'name' => '2025/2026 Genap', 'year' => '2025/2026', 'sem' => 'genap', 'sks' => 20, 'ips' => 4.00, 'ipk' => 3.89],
+    ];
+
+    $student = User::factory()->create([
+        'role' => 'mahasiswa',
+        'name' => 'Mahasiswa IPK Stale',
+        'identifier' => 'D1A240555',
+        'is_active' => true,
+    ]);
+
+    foreach ($history as $i => $h) {
+        $p = AcademicPeriod::create([
+            'code' => $h['code'],
+            'name' => $h['name'],
+            'academic_year' => $h['year'],
+            'semester' => $h['sem'],
+            'start_date' => now()->subMonths((4 - $i) * 6)->toDateString(),
+            'end_date' => now()->subMonths((4 - $i) * 6 - 5)->toDateString(),
+            'is_active' => false,
+        ]);
+
+        StudentAcademicSnapshot::create([
+            'academic_period_id' => $p->id,
+            'student_id' => $student->id,
+            'nim' => 'D1A240555',
+            'krs_submitted' => true,
+            'krs_total_sks' => $h['sks'],
+            'sks_semester' => $h['sks'],
+            'ips' => $h['ips'],
+            'ipk' => $h['ipk'],
+            'khs_courses' => null,
+        ]);
+    }
+
+    $activePeriod = AcademicPeriod::create([
+        'code' => '20261',
+        'name' => '2026/2027 Ganjil',
+        'academic_year' => '2026/2027',
+        'semester' => 'ganjil',
+        'start_date' => '2026-09-01',
+        'end_date' => '2027-01-31',
+        'is_active' => true,
+    ]);
+
+    $setting = NeoFeederSetting::create([
+        'ws_url' => 'http://feeder.unsub.ac.id:8100/ws/live2.php',
+        'username' => '041010',
+        'password' => 'rahasia-feeder-123',
+        'is_enabled' => true,
+    ]);
+
+    Http::fake([
+        'http://feeder.unsub.ac.id:8100/ws/live2.php' => function ($request) {
+            $act = $request['act'] ?? '';
+
+            if ($act === 'GetToken') {
+                return Http::response(['error_code' => 0, 'data' => ['token' => 'tok-weighted']]);
+            }
+
+            if ($act === 'GetListPerkuliahanMahasiswa') {
+                return Http::response([
+                    'error_code' => 0,
+                    'data' => [
+                        [
+                            'nim' => 'D1A240555',
+                            'id_registrasi_mahasiswa' => 'reg-555',
+                            'nama_status_mahasiswa' => 'Aktif',
+                            'ips' => '4.00',
+                            'ipk' => '3.04',
+                            'sks_semester' => 22,
+                            'sks_total' => 101,
+                        ],
+                    ],
+                ]);
+            }
+
+            return Http::response(['error_code' => 0, 'data' => []]);
+        },
+    ]);
+
+    app(\App\Services\NeoFeederService::class)->syncPeriod($setting, $activePeriod);
+
+    $snap = StudentAcademicSnapshot::where('academic_period_id', $activePeriod->id)
+        ->where('student_id', $student->id)
+        ->firstOrFail();
+
+    expect((float) $snap->ips)->toBe(4.00)
+        ->and((float) $snap->ipk)->toBe(3.92)
+        ->and((int) $snap->sks_total)->toBe(101);
+});

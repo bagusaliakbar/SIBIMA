@@ -437,26 +437,46 @@ class NeoFeederService
             }
         }
 
-        // 2c. Compute cumulative IPK locally in memory from existing snapshots' KHS (zero extra HTTP calls to prevent 504 timeout)
+        // 2c. Compute cumulative IPK locally in memory from existing snapshots' KHS or weighted SKS x IPS (zero extra HTTP calls)
         $isActivePeriod = (bool) $period->is_active;
         $localKhsRowsByStudentId = [];
-        $historicalKhsSnapshots = StudentAcademicSnapshot::whereIn('student_id', $localStudents->pluck('id')->all())
-            ->whereNotNull('khs_courses')
-            ->get(['student_id', 'khs_courses']);
+        $historicalSemestersByStudentId = [];
+        $historicalSnapshots = StudentAcademicSnapshot::query()
+            ->with('academicPeriod:id,code')
+            ->whereIn('student_id', $localStudents->pluck('id')->all())
+            ->whereHas('academicPeriod', fn ($q) => $q->where('code', '<=', $periodCode))
+            ->get(['student_id', 'academic_period_id', 'sks_semester', 'krs_total_sks', 'ips', 'khs_courses']);
 
-        foreach ($historicalKhsSnapshots as $snap) {
-            if (! is_array($snap->khs_courses) || empty($snap->khs_courses)) {
-                continue;
-            }
-            foreach ($snap->khs_courses as $c) {
-                if (is_array($c)) {
-                    $localKhsRowsByStudentId[$snap->student_id][] = [
-                        'kode_mata_kuliah' => $c['kode'] ?? '',
-                        'nama_mata_kuliah' => $c['nama'] ?? '',
-                        'sks_mata_kuliah' => $c['sks'] ?? 0,
-                        'nilai_huruf' => $c['nilai_huruf'] ?? '',
-                        'nilai_indeks' => $c['nilai_indeks'] ?? null,
+        foreach ($historicalSnapshots as $snap) {
+            if ((int) $snap->academic_period_id !== (int) $period->id) {
+                $histSks = ($snap->sks_semester !== null && (int) $snap->sks_semester > 0)
+                    ? (int) $snap->sks_semester
+                    : (($snap->krs_total_sks !== null && (int) $snap->krs_total_sks > 0) ? (int) $snap->krs_total_sks : 0);
+                $histIps = $snap->ips !== null ? (float) $snap->ips : 0.0;
+
+                if ($histSks > 0 && $histIps > 0) {
+                    $historicalSemestersByStudentId[$snap->student_id][] = [
+                        'sks' => $histSks,
+                        'ips' => $histIps,
                     ];
+                }
+            }
+
+            if (
+                is_array($snap->khs_courses)
+                && ! empty($snap->khs_courses)
+                && ((int) $snap->academic_period_id !== (int) $period->id || empty($khsByStudentId[$snap->student_id]['all_rows']))
+            ) {
+                foreach ($snap->khs_courses as $c) {
+                    if (is_array($c)) {
+                        $localKhsRowsByStudentId[$snap->student_id][] = [
+                            'kode_mata_kuliah' => $c['kode'] ?? '',
+                            'nama_mata_kuliah' => $c['nama'] ?? '',
+                            'sks_mata_kuliah' => $c['sks'] ?? 0,
+                            'nilai_huruf' => $c['nilai_huruf'] ?? '',
+                            'nilai_indeks' => $c['nilai_indeks'] ?? null,
+                        ];
+                    }
                 }
             }
         }
@@ -509,13 +529,35 @@ class NeoFeederService
             $akmIps = isset($akm['ips']) && $akm['ips'] > 0 ? (float) $akm['ips'] : null;
             $akmIpk = isset($akm['ipk']) && $akm['ipk'] > 0 ? (float) $akm['ipk'] : null;
             $akmSksTotal = isset($akm['sks_total']) && $akm['sks_total'] > 0 ? (int) $akm['sks_total'] : null;
+            $currentSksSem = $akm['sks_semester'] ?? ($krs['total_sks'] ?? null);
+
+            $resolvedIps = $akmIps ?? ($khsPeriodStats['ipk'] ?? null);
 
             $useLocalCumulative = $localCumulativeStats !== null
                 && $localCumulativeStats['sks_total'] >= max(1, ($akmSksTotal ?? 0) - 6);
 
-            $resolvedIps = $akmIps ?? ($khsPeriodStats['ipk'] ?? null);
-            $resolvedIpk = $useLocalCumulative ? $localCumulativeStats['ipk'] : $akmIpk;
-            $resolvedSksTotal = $useLocalCumulative ? $localCumulativeStats['sks_total'] : $akmSksTotal;
+            $weightedSemesters = $historicalSemestersByStudentId[$student->id] ?? [];
+            if ($currentSksSem !== null && (int) $currentSksSem > 0 && $resolvedIps !== null && $resolvedIps > 0) {
+                $weightedSemesters[] = [
+                    'sks' => (int) $currentSksSem,
+                    'ips' => (float) $resolvedIps,
+                ];
+            }
+            $weightedStats = self::computeWeightedIpkFromSemesters($weightedSemesters);
+            $useWeightedSemesters = ! $useLocalCumulative
+                && $weightedStats !== null
+                && $weightedStats['sks_total'] >= max(1, ($akmSksTotal ?? 0) - 6);
+
+            if ($useLocalCumulative) {
+                $resolvedIpk = $localCumulativeStats['ipk'];
+                $resolvedSksTotal = $localCumulativeStats['sks_total'];
+            } elseif ($useWeightedSemesters) {
+                $resolvedIpk = $weightedStats['ipk'];
+                $resolvedSksTotal = $weightedStats['sks_total'];
+            } else {
+                $resolvedIpk = $akmIpk;
+                $resolvedSksTotal = $akmSksTotal;
+            }
 
             [$krsCourses, $khsCourses] = $this->mergeKrsAndKhsCourses(
                 $krs['courses'] ?? null,
@@ -742,6 +784,7 @@ class NeoFeederService
 
         $latestCode = ! empty($allCodes) ? end($allCodes) : null;
         $accumulatedKhsRows = [];
+        $accumulatedSemesters = [];
         $syncedAt = now();
         $krsPeriods = 0;
 
@@ -770,20 +813,37 @@ class NeoFeederService
             $akmIps = isset($akm['ips']) && $akm['ips'] > 0 ? (float) $akm['ips'] : null;
             $akmIpk = isset($akm['ipk']) && $akm['ipk'] > 0 ? (float) $akm['ipk'] : null;
             $akmSksTotal = isset($akm['sks_total']) && $akm['sks_total'] > 0 ? (int) $akm['sks_total'] : null;
+            $periodSksSem = $akm['sks_semester'] ?? ($krs['total_sks'] ?? null);
 
             $isLatestOrActive = ($code === $latestCode) || (bool) $period->is_active;
 
             $resolvedIps = $periodIpsFromKhs['ipk'] ?? $akmIps;
-            if ($isLatestOrActive) {
-                $resolvedIpk = $transkripStats['ipk'] ?? ($cumulativeFromKhs['ipk'] ?? $akmIpk);
-                $resolvedSksTotal = ($transkripStats !== null && $transkripStats['sks_total'] > 0)
-                    ? $transkripStats['sks_total']
-                    : (($cumulativeFromKhs !== null && $cumulativeFromKhs['sks_total'] > 0) ? $cumulativeFromKhs['sks_total'] : $akmSksTotal);
+            if ($periodSksSem !== null && (int) $periodSksSem > 0 && $resolvedIps !== null && $resolvedIps > 0) {
+                $accumulatedSemesters[] = [
+                    'sks' => (int) $periodSksSem,
+                    'ips' => (float) $resolvedIps,
+                ];
+            }
+            $weightedStats = self::computeWeightedIpkFromSemesters($accumulatedSemesters);
+
+            $useKhsCumulative = $cumulativeFromKhs !== null
+                && $cumulativeFromKhs['sks_total'] >= max(1, ($akmSksTotal ?? 0) - 6);
+            $useWeighted = ! $useKhsCumulative
+                && $weightedStats !== null
+                && $weightedStats['sks_total'] >= max(1, ($akmSksTotal ?? 0) - 6);
+
+            if ($isLatestOrActive && $transkripStats !== null && $transkripStats['sks_total'] > 0) {
+                $resolvedIpk = $transkripStats['ipk'];
+                $resolvedSksTotal = $transkripStats['sks_total'];
+            } elseif ($useKhsCumulative) {
+                $resolvedIpk = $cumulativeFromKhs['ipk'];
+                $resolvedSksTotal = $cumulativeFromKhs['sks_total'];
+            } elseif ($useWeighted) {
+                $resolvedIpk = $weightedStats['ipk'];
+                $resolvedSksTotal = $weightedStats['sks_total'];
             } else {
-                $resolvedIpk = $cumulativeFromKhs['ipk'] ?? $akmIpk;
-                $resolvedSksTotal = ($cumulativeFromKhs !== null && $cumulativeFromKhs['sks_total'] > 0)
-                    ? $cumulativeFromKhs['sks_total']
-                    : $akmSksTotal;
+                $resolvedIpk = $akmIpk;
+                $resolvedSksTotal = $akmSksTotal;
             }
 
             [$krsCourses, $khsCourses] = $this->mergeKrsAndKhsCourses(
@@ -1776,6 +1836,40 @@ class NeoFeederService
             'teaching_rows_found' => count($teachingRows),
             'synced' => $synced,
             'synced_at' => $now->toIso8601String(),
+        ];
+    }
+
+    /**
+     * Compute cumulative IPK from per-semester SKS and IPS snapshots (weighted average fallback).
+     */
+    public static function computeWeightedIpkFromSemesters(array $semesterStats): ?array
+    {
+        $totalSks = 0;
+        $totalPoints = 0.0;
+
+        foreach ($semesterStats as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+
+            $sks = isset($row['sks']) ? (int) $row['sks'] : 0;
+            $ips = isset($row['ips']) && is_numeric($row['ips']) ? (float) $row['ips'] : 0.0;
+
+            if ($sks <= 0 || $ips <= 0) {
+                continue;
+            }
+
+            $totalSks += $sks;
+            $totalPoints += $sks * $ips;
+        }
+
+        if ($totalSks <= 0) {
+            return null;
+        }
+
+        return [
+            'ipk' => round($totalPoints / $totalSks, 2),
+            'sks_total' => $totalSks,
         ];
     }
 
