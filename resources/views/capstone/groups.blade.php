@@ -263,111 +263,118 @@
                             </div>
 
                             {{-- Environment & Tech Stack --}}
+                            @php
+                                $techFields = [
+                                    [
+                                        'key' => 'languages',
+                                        'input' => 'tech_languages',
+                                        'label' => 'Bahasa Pemrograman',
+                                        'required' => true,
+                                        'placeholder' => 'Contoh: PHP, JavaScript',
+                                        'search_placeholder' => 'Cari bahasa...',
+                                    ],
+                                    [
+                                        'key' => 'frameworks',
+                                        'input' => 'tech_frameworks',
+                                        'label' => 'Framework / Library',
+                                        'required' => true,
+                                        'placeholder' => 'Contoh: Laravel, Tailwind CSS',
+                                        'search_placeholder' => 'Cari framework...',
+                                    ],
+                                    [
+                                        'key' => 'databases',
+                                        'input' => 'tech_databases',
+                                        'label' => 'Database',
+                                        'required' => true,
+                                        'placeholder' => 'Contoh: MySQL',
+                                        'search_placeholder' => 'Cari database...',
+                                    ],
+                                    [
+                                        'key' => 'tools',
+                                        'input' => 'tech_tools',
+                                        'label' => 'Tools & Deployment (Opsional)',
+                                        'required' => false,
+                                        'placeholder' => 'Contoh: GitHub, Figma, Docker',
+                                        'search_placeholder' => 'Cari tools...',
+                                    ],
+                                ];
+                            @endphp
                             <div class="p-4 sm:p-5 rounded-2xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/80 space-y-4">
                                 <div>
                                     <h3 class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100">Environment &amp; Tech Stack</h3>
-                                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Klik chip preset untuk menambahkan cepat, atau ketik manual dipisahkan koma.</p>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Cari atau klik chip preset untuk menambahkan cepat, atau ketik manual dipisahkan koma.</p>
                                 </div>
 
                                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div>
-                                        <label for="tech_languages" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
-                                            Bahasa Pemrograman <span class="text-rose-600">*</span>
-                                        </label>
-                                        <input
-                                            id="tech_languages"
-                                            type="text"
-                                            name="tech_languages"
-                                            x-model="languages"
-                                            required
-                                            maxlength="255"
-                                            placeholder="Contoh: PHP, JavaScript"
-                                            class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
-                                        />
-                                        <div class="mt-2 flex flex-wrap gap-1.5">
-                                            @foreach($techPresets['languages'] as $preset)
-                                                <button type="button" @click="toggleChip('languages', @js($preset))"
-                                                        :class="hasChip('languages', @js($preset)) ? 'bg-orange-600 text-white border-orange-600' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-orange-300'"
-                                                        class="px-2 py-0.5 rounded-md border text-[10px] font-semibold transition-colors cursor-pointer">
-                                                    {{ $preset }}
-                                                </button>
-                                            @endforeach
-                                        </div>
-                                    </div>
+                                    @foreach($techFields as $tf)
+                                        <div class="flex flex-col">
+                                            <label for="{{ $tf['input'] }}" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+                                                {{ $tf['label'] }} @if($tf['required'])<span class="text-rose-600">*</span>@endif
+                                            </label>
+                                            <input
+                                                id="{{ $tf['input'] }}"
+                                                type="text"
+                                                name="{{ $tf['input'] }}"
+                                                x-model="{{ $tf['key'] }}"
+                                                @if($tf['required']) required @endif
+                                                maxlength="255"
+                                                placeholder="{{ $tf['placeholder'] }}"
+                                                class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
+                                            />
 
-                                    <div>
-                                        <label for="tech_frameworks" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
-                                            Framework / Library <span class="text-rose-600">*</span>
-                                        </label>
-                                        <input
-                                            id="tech_frameworks"
-                                            type="text"
-                                            name="tech_frameworks"
-                                            x-model="frameworks"
-                                            required
-                                            maxlength="255"
-                                            placeholder="Contoh: Laravel, Tailwind CSS"
-                                            class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
-                                        />
-                                        <div class="mt-2 flex flex-wrap gap-1.5">
-                                            @foreach($techPresets['frameworks'] as $preset)
-                                                <button type="button" @click="toggleChip('frameworks', @js($preset))"
-                                                        :class="hasChip('frameworks', @js($preset)) ? 'bg-orange-600 text-white border-orange-600' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-orange-300'"
-                                                        class="px-2 py-0.5 rounded-md border text-[10px] font-semibold transition-colors cursor-pointer">
-                                                    {{ $preset }}
-                                                </button>
-                                            @endforeach
-                                        </div>
-                                    </div>
+                                            <div class="mt-2 flex items-center gap-2">
+                                                <div class="relative flex-1">
+                                                    <svg class="w-3.5 h-3.5 text-slate-400 pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                                                    <input
+                                                        type="text"
+                                                        x-model="search.{{ $tf['key'] }}"
+                                                        placeholder="{{ $tf['search_placeholder'] }}"
+                                                        aria-label="{{ $tf['search_placeholder'] }}"
+                                                        class="w-full h-8 pl-8 pr-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-white/90 dark:bg-slate-900/90 text-[11px] text-slate-700 dark:text-slate-200 placeholder:text-slate-400 focus:border-orange-500 focus:ring-1 focus:ring-orange-500/20"
+                                                    />
+                                                    <button
+                                                        type="button"
+                                                        x-show="search.{{ $tf['key'] }}.length > 0"
+                                                        x-cloak
+                                                        @click="search.{{ $tf['key'] }} = ''"
+                                                        aria-label="Hapus filter"
+                                                        class="absolute inset-y-0 right-0 pr-2 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                                                    >
+                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                                                    </button>
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    x-show="search.{{ $tf['key'] }}.trim().length === 0 && totalPresets('{{ $tf['key'] }}') > 10"
+                                                    @click="expanded.{{ $tf['key'] }} = !expanded.{{ $tf['key'] }}"
+                                                    class="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-[11px] font-semibold text-slate-600 dark:text-slate-300 shrink-0 cursor-pointer transition-colors"
+                                                    x-text="expanded.{{ $tf['key'] }} ? 'Ringkas' : '+ Semua (' + totalPresets('{{ $tf['key'] }}') + ')'"
+                                                ></button>
+                                            </div>
 
-                                    <div>
-                                        <label for="tech_databases" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
-                                            Database <span class="text-rose-600">*</span>
-                                        </label>
-                                        <input
-                                            id="tech_databases"
-                                            type="text"
-                                            name="tech_databases"
-                                            x-model="databases"
-                                            required
-                                            maxlength="255"
-                                            placeholder="Contoh: MySQL"
-                                            class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
-                                        />
-                                        <div class="mt-2 flex flex-wrap gap-1.5">
-                                            @foreach($techPresets['databases'] as $preset)
-                                                <button type="button" @click="toggleChip('databases', @js($preset))"
-                                                        :class="hasChip('databases', @js($preset)) ? 'bg-orange-600 text-white border-orange-600' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-orange-300'"
-                                                        class="px-2 py-0.5 rounded-md border text-[10px] font-semibold transition-colors cursor-pointer">
-                                                    {{ $preset }}
-                                                </button>
-                                            @endforeach
+                                            <div
+                                                class="mt-2 flex flex-wrap gap-1.5"
+                                                :class="(expanded.{{ $tf['key'] }} || search.{{ $tf['key'] }}.trim().length > 0) ? 'max-h-40 overflow-y-auto pr-1' : ''"
+                                            >
+                                                <template x-for="preset in visiblePresets('{{ $tf['key'] }}')" :key="preset">
+                                                    <button
+                                                        type="button"
+                                                        @click="toggleChip('{{ $tf['key'] }}', preset)"
+                                                        :class="hasChip('{{ $tf['key'] }}', preset) ? 'bg-orange-600 text-white border-orange-600' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-orange-300 dark:hover:border-orange-700'"
+                                                        class="px-2 py-0.5 rounded-md border text-[10px] font-semibold transition-colors cursor-pointer"
+                                                        x-text="preset"
+                                                    ></button>
+                                                </template>
+                                            </div>
+                                            <p
+                                                x-show="search.{{ $tf['key'] }}.trim().length > 0 && visiblePresets('{{ $tf['key'] }}').length === 0"
+                                                x-cloak
+                                                class="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400"
+                                            >
+                                                Tidak ditemukan di preset — Anda tetap bisa mengetik manual di kolom atas.
+                                            </p>
                                         </div>
-                                    </div>
-
-                                    <div>
-                                        <label for="tech_tools" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
-                                            Tools &amp; Deployment (Opsional)
-                                        </label>
-                                        <input
-                                            id="tech_tools"
-                                            type="text"
-                                            name="tech_tools"
-                                            x-model="tools"
-                                            maxlength="255"
-                                            placeholder="Contoh: GitHub, Figma, Docker"
-                                            class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
-                                        />
-                                        <div class="mt-2 flex flex-wrap gap-1.5">
-                                            @foreach($techPresets['tools'] as $preset)
-                                                <button type="button" @click="toggleChip('tools', @js($preset))"
-                                                        :class="hasChip('tools', @js($preset)) ? 'bg-orange-600 text-white border-orange-600' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-orange-300'"
-                                                        class="px-2 py-0.5 rounded-md border text-[10px] font-semibold transition-colors cursor-pointer">
-                                                    {{ $preset }}
-                                                </button>
-                                            @endforeach
-                                        </div>
-                                    </div>
+                                    @endforeach
                                 </div>
                             </div>
 
@@ -1112,6 +1119,7 @@
                 'databases' => (string) old('tech_databases', $myGroupProject?->tech_databases ?? ''),
                 'tools' => (string) old('tech_tools', $myGroupProject?->tech_tools ?? ''),
             ]);
+            window.__capstoneTechPresets = @js($techPresets);
 
             function capstoneTechForm() {
                 const init = window.__capstoneTechInitial || {};
@@ -1120,6 +1128,19 @@
                     frameworks: init.frameworks || '',
                     databases: init.databases || '',
                     tools: init.tools || '',
+                    presets: window.__capstoneTechPresets || {},
+                    search: {
+                        languages: '',
+                        frameworks: '',
+                        databases: '',
+                        tools: '',
+                    },
+                    expanded: {
+                        languages: false,
+                        frameworks: false,
+                        databases: false,
+                        tools: false,
+                    },
 
                     splitChips(val) {
                         return String(val || '')
@@ -1143,6 +1164,23 @@
                             items.push(chip);
                         }
                         this[field] = items.join(', ');
+                    },
+
+                    totalPresets(field) {
+                        return Array.isArray(this.presets[field]) ? this.presets[field].length : 0;
+                    },
+
+                    visiblePresets(field) {
+                        const list = Array.isArray(this.presets[field]) ? this.presets[field] : [];
+                        const q = String(this.search[field] || '').trim().toLowerCase();
+                        if (q.length > 0) {
+                            return list.filter((item) => String(item).toLowerCase().includes(q));
+                        }
+                        if (this.expanded[field]) {
+                            return list;
+                        }
+                        const selectedSet = new Set(this.splitChips(this[field]).map((s) => s.toLowerCase()));
+                        return list.filter((item, idx) => idx < 10 || selectedSet.has(String(item).toLowerCase()));
                     },
                 };
             }
