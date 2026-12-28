@@ -1172,3 +1172,101 @@ test('mahasiswa assigned to dosen pa can open chat and message dosen pa without 
         ->get(route('chat.show', $advisor))
         ->assertForbidden();
 });
+
+test('perwalian history supports live ajax search and filtering for dosen', function () {
+    $period1 = AcademicPeriod::create([
+        'code' => '20261',
+        'name' => '2026/2027 Ganjil',
+        'academic_year' => '2026/2027',
+        'semester' => 'ganjil',
+        'start_date' => '2026-09-01',
+        'end_date' => '2027-01-31',
+        'is_active' => true,
+    ]);
+    $period2 = AcademicPeriod::create([
+        'code' => '20252',
+        'name' => '2025/2026 Genap',
+        'academic_year' => '2025/2026',
+        'semester' => 'genap',
+        'start_date' => '2026-02-01',
+        'end_date' => '2026-06-30',
+        'is_active' => false,
+    ]);
+
+    $advisor = User::factory()->create(['role' => 'dosen', 'name' => 'Dosen PA Live', 'is_active' => true]);
+    $student2024 = User::factory()->create([
+        'role' => 'mahasiswa',
+        'name' => 'Rina Angkatan 24',
+        'identifier' => 'D1A240901',
+        'entry_year' => 2024,
+        'is_active' => true,
+    ]);
+    $student2023 = User::factory()->create([
+        'role' => 'mahasiswa',
+        'name' => 'Budi Angkatan 23',
+        'identifier' => 'D1A230902',
+        'entry_year' => 2023,
+        'is_active' => true,
+    ]);
+
+    AdvisingSession::create([
+        'academic_period_id' => $period1->id,
+        'student_id' => $student2024->id,
+        'advisor_id' => $advisor->id,
+        'session_date' => '2026-09-10',
+        'session_type' => 'krs',
+        'study_plan' => 'Rencana studi semester 5',
+        'advisor_notes' => 'Fokus praktikum basis data',
+        'status' => 'approved',
+    ]);
+    AdvisingSession::create([
+        'academic_period_id' => $period2->id,
+        'student_id' => $student2023->id,
+        'advisor_id' => $advisor->id,
+        'session_date' => '2026-03-05',
+        'session_type' => 'krs',
+        'study_plan' => 'Rencana studi semester 6',
+        'advisor_notes' => 'Persiapan proposal skripsi',
+        'status' => 'approved',
+    ]);
+
+    // Normal page render loads live Alpine bindings without manual Filter button
+    $this->actingAs($advisor)
+        ->get(route('perwalian.history.index'))
+        ->assertOk()
+        ->assertSee('fetchHistory(url)', false)
+        ->assertSee('Rina Angkatan 24')
+        ->assertSee('Budi Angkatan 23');
+
+    // AJAX search by name / notes
+    $searchResp = $this->actingAs($advisor)
+        ->getJson(route('perwalian.history.index', ['search' => 'basis data']), [
+            'X-Requested-With' => 'XMLHttpRequest',
+        ]);
+    $searchResp->assertOk()
+        ->assertJsonPath('total', 1)
+        ->assertJsonPath('stats.total_sessions', 2);
+    expect($searchResp->json('html'))->toContain('Rina Angkatan 24')
+        ->not->toContain('Budi Angkatan 23');
+
+    // AJAX filter by period_id
+    $periodResp = $this->actingAs($advisor)
+        ->getJson(route('perwalian.history.index', ['period_id' => $period2->id]), [
+            'X-Requested-With' => 'XMLHttpRequest',
+        ]);
+    $periodResp->assertOk()
+        ->assertJsonPath('total', 1)
+        ->assertJsonPath('period_filtered', true)
+        ->assertJsonPath('stats.total_sessions', 1);
+    expect($periodResp->json('html'))->toContain('Budi Angkatan 23')
+        ->not->toContain('Rina Angkatan 24');
+
+    // AJAX filter by entry_year
+    $yearResp = $this->actingAs($advisor)
+        ->getJson(route('perwalian.history.index', ['entry_year' => 2024]), [
+            'X-Requested-With' => 'XMLHttpRequest',
+        ]);
+    $yearResp->assertOk()->assertJsonPath('total', 1);
+    expect($yearResp->json('html'))->toContain('Rina Angkatan 24')
+        ->not->toContain('Budi Angkatan 23');
+});

@@ -985,6 +985,15 @@ class PerwalianController extends Controller
                 ->pluck('entry_year')
             : collect();
 
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'html' => view('perwalian.partials.history_results', compact('user', 'sessions'))->render(),
+                'stats' => $stats,
+                'total' => $sessions->total(),
+                'period_filtered' => $request->filled('period_id'),
+            ]);
+        }
+
         return view('perwalian.history', compact(
             'user',
             'periods',

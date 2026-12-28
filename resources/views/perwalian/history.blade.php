@@ -25,6 +25,21 @@
 
     <div
         x-data="{
+            baseUrl: @js(route('perwalian.history.index')),
+            exportExcelBase: @js(route('perwalian.export.excel')),
+            exportPdfBase: @js(route('perwalian.export.pdf')),
+            controlCardBase: @js(route('perwalian.control-card')),
+            filters: {
+                search: @js((string) request('search', '')),
+                period_id: @js((string) request('period_id', '')),
+                entry_year: @js((string) request('entry_year', '')),
+                advisor_id: @js((string) request('advisor_id', '')),
+            },
+            stats: @js($stats),
+            total: {{ $sessions->total() }},
+            periodFiltered: {{ request()->filled('period_id') ? 'true' : 'false' }},
+            loading: false,
+            abortController: null,
             detailModalOpen: false,
             detailItem: {
                 studentName: '',
@@ -45,6 +60,115 @@
             openDetail(item) {
                 this.detailItem = item;
                 this.detailModalOpen = true;
+            },
+            hasActiveFilters() {
+                return (this.filters.search && this.filters.search.trim() !== '')
+                    || this.filters.period_id !== ''
+                    || this.filters.entry_year !== ''
+                    || this.filters.advisor_id !== '';
+            },
+            buildQueryString(includePage = false, pageUrl = null) {
+                const params = new URLSearchParams();
+                if (this.filters.search && this.filters.search.trim() !== '') {
+                    params.set('search', this.filters.search.trim());
+                }
+                if (this.filters.period_id !== '') {
+                    params.set('period_id', this.filters.period_id);
+                }
+                if (this.filters.entry_year !== '') {
+                    params.set('entry_year', this.filters.entry_year);
+                }
+                if (this.filters.advisor_id !== '') {
+                    params.set('advisor_id', this.filters.advisor_id);
+                }
+                if (includePage && pageUrl) {
+                    try {
+                        const parsed = new URL(pageUrl, window.location.origin);
+                        const page = parsed.searchParams.get('page');
+                        if (page && page !== '1') {
+                            params.set('page', page);
+                        }
+                    } catch (e) {}
+                }
+                return params.toString();
+            },
+            exportExcelUrl() {
+                const qs = this.buildQueryString(false);
+                return qs ? `${this.exportExcelBase}?${qs}` : this.exportExcelBase;
+            },
+            exportPdfUrl() {
+                const qs = this.buildQueryString(false);
+                return qs ? `${this.exportPdfBase}?${qs}` : this.exportPdfBase;
+            },
+            controlCardUrl() {
+                return this.filters.period_id
+                    ? `${this.controlCardBase}?period_id=${encodeURIComponent(this.filters.period_id)}`
+                    : this.controlCardBase;
+            },
+            applyFilters() {
+                const qs = this.buildQueryString(false);
+                const url = qs ? `${this.baseUrl}?${qs}` : this.baseUrl;
+                this.fetchHistory(url);
+            },
+            resetFilters() {
+                this.filters.search = '';
+                this.filters.period_id = '';
+                this.filters.entry_year = '';
+                this.filters.advisor_id = '';
+                this.fetchHistory(this.baseUrl);
+            },
+            handlePaginationClick(event) {
+                const link = event.target.closest('a[href]');
+                if (!link || !this.$refs.resultsContainer.contains(link)) {
+                    return;
+                }
+                const href = link.getAttribute('href');
+                if (!href || href === '#') {
+                    return;
+                }
+                try {
+                    const parsed = new URL(href, window.location.origin);
+                    if (parsed.pathname === new URL(this.baseUrl, window.location.origin).pathname && parsed.searchParams.has('page')) {
+                        event.preventDefault();
+                        const qs = this.buildQueryString(true, href);
+                        const targetUrl = qs ? `${this.baseUrl}?${qs}` : this.baseUrl;
+                        this.fetchHistory(targetUrl);
+                    }
+                } catch (e) {}
+            },
+            async fetchHistory(url) {
+                if (this.abortController) {
+                    this.abortController.abort();
+                }
+                this.abortController = new AbortController();
+                this.loading = true;
+
+                try {
+                    const response = await fetch(url, {
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'Accept': 'application/json',
+                        },
+                        signal: this.abortController.signal,
+                    });
+                    if (!response.ok) {
+                        throw new Error('Gagal memuat riwayat perwalian.');
+                    }
+                    const data = await response.json();
+                    this.$refs.resultsContainer.innerHTML = data.html;
+                    this.stats = data.stats;
+                    this.total = data.total;
+                    this.periodFiltered = Boolean(data.period_filtered);
+                    window.history.replaceState({}, '', url);
+                } catch (err) {
+                    if (err.name !== 'AbortError') {
+                        console.error(err);
+                    }
+                } finally {
+                    if (!this.abortController.signal.aborted) {
+                        this.loading = false;
+                    }
+                }
             }
         }"
         class="w-full space-y-6"
@@ -71,23 +195,23 @@
         <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
                 <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Total Sesi Perwalian</p>
-                <p class="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1 tabular-nums">{{ $stats['total_sessions'] }}</p>
+                <p class="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1 tabular-nums" x-text="stats.total_sessions">{{ $stats['total_sessions'] }}</p>
             </div>
             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
                 <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Periode Tercatat</p>
-                <p class="text-2xl font-bold text-blue-600 dark:text-blue-400 mt-1 tabular-nums">{{ $stats['unique_periods'] }}</p>
+                <p class="text-2xl font-bold text-blue-600 dark:text-blue-400 mt-1 tabular-nums" x-text="stats.unique_periods">{{ $stats['unique_periods'] }}</p>
             </div>
             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
                 <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Dengan Catatan PA</p>
-                <p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">{{ $stats['with_advisor_notes'] }}</p>
+                <p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums" x-text="stats.with_advisor_notes">{{ $stats['with_advisor_notes'] }}</p>
             </div>
             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
                 @if($user->role === 'mahasiswa')
                     <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Perwalian Terakhir</p>
-                    <p class="text-lg sm:text-xl font-bold text-orange-600 dark:text-orange-400 mt-1.5">{{ $stats['latest_date'] }}</p>
+                    <p class="text-lg sm:text-xl font-bold text-orange-600 dark:text-orange-400 mt-1.5" x-text="stats.latest_date">{{ $stats['latest_date'] }}</p>
                 @else
                     <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Mahasiswa Tercatat</p>
-                    <p class="text-2xl font-bold text-orange-600 dark:text-orange-400 mt-1 tabular-nums">{{ $stats['unique_students'] }}</p>
+                    <p class="text-2xl font-bold text-orange-600 dark:text-orange-400 mt-1 tabular-nums" x-text="stats.unique_students">{{ $stats['unique_students'] }}</p>
                 @endif
             </div>
         </section>
@@ -97,15 +221,25 @@
             {{-- Tier 1 --}}
             <div class="p-4 sm:px-6 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                    <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">Arsip Catatan Perwalian</h2>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">Arsip Catatan Perwalian</h2>
+                        <span x-show="loading" x-cloak class="inline-flex items-center gap-1 text-xs font-semibold text-orange-600 dark:text-orange-400">
+                            <svg class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                            </svg>
+                            Memuat...
+                        </span>
+                    </div>
                     <p class="text-xs text-slate-500 dark:text-slate-400">
-                        Menampilkan {{ $sessions->total() }} catatan perwalian{{ request()->filled('period_id') ? ' pada periode terpilih' : ' lintas semester' }}.
+                        Menampilkan <span class="font-semibold text-slate-700 dark:text-slate-200 tabular-nums" x-text="total">{{ $sessions->total() }}</span> catatan perwalian<span x-text="periodFiltered ? ' pada periode terpilih.' : ' lintas semester.'">{{ request()->filled('period_id') ? ' pada periode terpilih.' : ' lintas semester.' }}</span>
                     </p>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2 shrink-0">
                     @if($user->role === 'mahasiswa')
                         <a
+                            :href="controlCardUrl()"
                             href="{{ route('perwalian.control-card', request()->filled('period_id') ? ['period_id' => request('period_id')] : []) }}"
                             target="_blank"
                             class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 dark:bg-orange-600 dark:hover:bg-orange-500 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-1.5 transition-colors"
@@ -115,6 +249,7 @@
                         </a>
                     @else
                         <a
+                            :href="exportExcelUrl()"
                             href="{{ route('perwalian.export.excel', request()->only(['period_id', 'entry_year', 'advisor_id', 'search'])) }}"
                             class="h-10 px-3.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 dark:text-emerald-300 dark:border-emerald-800/60 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
                         >
@@ -122,6 +257,7 @@
                             Export Excel
                         </a>
                         <a
+                            :href="exportPdfUrl()"
                             href="{{ route('perwalian.export.pdf', request()->only(['period_id', 'entry_year', 'advisor_id', 'search'])) }}"
                             target="_blank"
                             class="h-10 px-3.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 dark:text-rose-300 dark:border-rose-800/60 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
@@ -133,241 +269,71 @@
                 </div>
             </div>
 
-            {{-- Tier 2 Filters --}}
-            <form method="GET" action="{{ route('perwalian.history.index') }}" class="px-4 sm:px-6 py-3.5 border-t border-b border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex flex-wrap items-center gap-2.5">
+            {{-- Tier 2 Live Filters --}}
+            <form method="GET" action="{{ route('perwalian.history.index') }}" @submit.prevent="applyFilters()" class="px-4 sm:px-6 py-3.5 border-t border-b border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex flex-wrap items-center gap-2.5">
                 <div class="relative w-full sm:w-64 lg:w-72">
                     <svg class="w-4 h-4 text-slate-400 pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
                     <input
                         type="text"
                         name="search"
-                        value="{{ request('search') }}"
+                        x-model="filters.search"
+                        @input.debounce.300ms="applyFilters()"
                         placeholder="{{ $user->role === 'mahasiswa' ? 'Cari rencana studi atau catatan...' : 'Cari nama, NPM, atau catatan...' }}"
-                        class="w-full h-10 pl-10 pr-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 transition-colors"
+                        class="w-full h-10 pl-10 pr-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 transition-colors"
                     />
+                    <button
+                        type="button"
+                        x-show="filters.search && filters.search.length > 0"
+                        x-cloak
+                        @click="filters.search = ''; applyFilters()"
+                        aria-label="Hapus pencarian"
+                        class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                    >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                    </button>
                 </div>
 
-                <select name="period_id" class="w-full sm:w-auto min-w-[185px] h-10 pl-3.5 pr-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 transition-colors">
+                <select name="period_id" x-model="filters.period_id" @change="applyFilters()" class="w-full sm:w-auto min-w-[185px] h-10 pl-3.5 pr-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 transition-colors cursor-pointer">
                     <option value="">Semua Periode</option>
                     @foreach($periods as $p)
-                        <option value="{{ $p->id }}" @selected((int) request('period_id') === $p->id)>{{ $p->name }} {{ $p->is_active ? '(Aktif)' : '' }}</option>
+                        <option value="{{ $p->id }}">{{ $p->name }} {{ $p->is_active ? '(Aktif)' : '' }}</option>
                     @endforeach
                 </select>
 
                 @if($user->role !== 'mahasiswa' && $entryYears->isNotEmpty())
-                    <select name="entry_year" class="w-full sm:w-auto min-w-[155px] h-10 pl-3.5 pr-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 transition-colors">
+                    <select name="entry_year" x-model="filters.entry_year" @change="applyFilters()" class="w-full sm:w-auto min-w-[155px] h-10 pl-3.5 pr-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 transition-colors cursor-pointer">
                         <option value="">Semua Angkatan</option>
                         @foreach($entryYears as $yr)
-                            <option value="{{ $yr }}" @selected((string) request('entry_year') === (string) $yr)>Angkatan {{ $yr }}</option>
+                            <option value="{{ $yr }}">Angkatan {{ $yr }}</option>
                         @endforeach
                     </select>
                 @endif
 
                 @if(in_array($user->role, ['admin', 'kaprodi'], true) && $advisors->isNotEmpty())
-                    <select name="advisor_id" class="w-full sm:w-auto min-w-[180px] h-10 pl-3.5 pr-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 transition-colors">
+                    <select name="advisor_id" x-model="filters.advisor_id" @change="applyFilters()" class="w-full sm:w-auto min-w-[180px] h-10 pl-3.5 pr-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 transition-colors cursor-pointer">
                         <option value="">Semua Dosen PA</option>
                         @foreach($advisors as $adv)
-                            <option value="{{ $adv->id }}" @selected((string) request('advisor_id') === (string) $adv->id)>{{ $adv->name }}</option>
+                            <option value="{{ $adv->id }}">{{ $adv->name }}</option>
                         @endforeach
                     </select>
                 @endif
 
-                <div class="flex items-center gap-2 shrink-0">
-                    <button type="submit" class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 dark:bg-orange-600 dark:hover:bg-orange-500 text-white text-xs font-semibold shadow-sm inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" /></svg>
-                        Filter
-                    </button>
-                    @if(request()->hasAny(['search', 'period_id', 'entry_year', 'advisor_id']))
-                        <a href="{{ route('perwalian.history.index') }}" class="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors shrink-0">
-                            <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
-                            Reset
-                        </a>
-                    @endif
-                </div>
+                <button
+                    type="button"
+                    x-show="hasActiveFilters()"
+                    x-cloak
+                    @click="resetFilters()"
+                    class="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0"
+                >
+                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                    Reset
+                </button>
             </form>
 
-            {{-- Body --}}
-            @if($user->role === 'mahasiswa')
-                <div class="divide-y divide-slate-100 dark:divide-slate-800">
-                    @forelse($sessions as $session)
-                        <article class="p-5 sm:p-6 space-y-3.5 hover:bg-slate-50/40 dark:hover:bg-slate-800/20 transition-colors">
-                            <div class="flex flex-wrap items-center justify-between gap-3">
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {{ $session->status_badge_class }}">
-                                        {{ $session->status_label }}
-                                    </span>
-                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-800 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60">
-                                        {{ $session->academicPeriod?->name ?? '-' }}
-                                    </span>
-                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700">
-                                        {{ $session->session_type_label }}
-                                    </span>
-                                    <span class="text-xs text-slate-500 dark:text-slate-400">
-                                        {{ $session->session_date->locale('id')->translatedFormat('d M Y') }} &middot; Dosen PA: <strong class="text-slate-700 dark:text-slate-200">{{ $session->advisor?->name ?? '-' }}</strong>
-                                    </span>
-                                </div>
-                            </div>
-
-                            <div class="flex flex-wrap items-center gap-2 text-xs">
-                                <span class="px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700 text-slate-600 dark:text-slate-300 tabular-nums">
-                                    IPS Lalu: <strong class="text-slate-800 dark:text-slate-100">{{ $session->ips_previous ?? '-' }}</strong>
-                                </span>
-                                <span class="px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700 text-slate-600 dark:text-slate-300 tabular-nums">
-                                    IPK: <strong class="text-slate-800 dark:text-slate-100">{{ $session->ipk_current ?? '-' }}</strong>
-                                </span>
-                                <span class="px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700 text-slate-600 dark:text-slate-300 tabular-nums">
-                                    Rencana SKS: <strong class="text-slate-800 dark:text-slate-100">{{ $session->sks_planned ?? '-' }}</strong>
-                                </span>
-                            </div>
-
-                            <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
-                                @if($session->study_plan)
-                                    <div class="p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 space-y-1">
-                                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Rencana Studi / Topik</p>
-                                        <p class="text-xs text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-line">{{ $session->study_plan }}</p>
-                                    </div>
-                                @endif
-                                @if($session->advisor_notes)
-                                    <div class="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 space-y-1">
-                                        <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">Catatan Dosen PA</p>
-                                        <p class="text-xs text-slate-800 dark:text-slate-100 leading-relaxed whitespace-pre-line">{{ $session->advisor_notes }}</p>
-                                    </div>
-                                @endif
-                            </div>
-
-                            @if($session->student_notes)
-                                <p class="text-xs text-slate-500 dark:text-slate-400">Catatan Anda: {{ $session->student_notes }}</p>
-                            @endif
-                        </article>
-                    @empty
-                        <div class="p-10 text-center space-y-1.5">
-                            <p class="text-sm font-bold text-slate-800 dark:text-slate-100">Belum Ada Riwayat Perwalian</p>
-                            <p class="text-xs text-slate-500 dark:text-slate-400">Catatan perwalian yang Anda isi atau dicatat oleh Dosen PA akan tersimpan di sini.</p>
-                        </div>
-                    @endforelse
-                </div>
-            @else
-                <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-left text-xs">
-                        <thead class="bg-slate-50/70 dark:bg-slate-800/50">
-                            <tr>
-                                <th class="px-4 sm:px-6 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Tanggal &amp; Periode</th>
-                                <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Mahasiswa</th>
-                                @if(in_array($user->role, ['admin', 'kaprodi'], true))
-                                    <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Dosen PA</th>
-                                @endif
-                                <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Ringkasan &amp; Catatan PA</th>
-                                <th class="px-4 sm:px-6 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-right">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                            @forelse($sessions as $session)
-                                <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
-                                    <td class="px-4 sm:px-6 py-3.5 whitespace-nowrap">
-                                        <p class="font-bold text-slate-800 dark:text-slate-100">{{ $session->session_date->locale('id')->translatedFormat('d M Y') }}</p>
-                                        <p class="text-[11px] text-slate-500 dark:text-slate-400">{{ $session->academicPeriod?->name ?? '-' }}</p>
-                                    </td>
-                                    <td class="px-4 py-3.5">
-                                        <div class="flex items-center gap-3">
-                                            @if($session->student)
-                                                <img src="{{ $session->student->avatar_url }}" alt="{{ $session->student->name }}" class="w-8 h-8 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0">
-                                            @endif
-                                            <div class="min-w-0">
-                                                <p class="font-bold text-slate-800 dark:text-slate-100 truncate">{{ $session->student?->name ?? '-' }}</p>
-                                                <p class="text-[11px] font-mono text-slate-500 dark:text-slate-400">
-                                                    {{ $session->student?->identifier ?? '-' }} &middot; {{ $session->student?->entry_year ?? '-' }}
-                                                </p>
-                                            </div>
-                                        </div>
-                                    </td>
-                                    @if(in_array($user->role, ['admin', 'kaprodi'], true))
-                                        <td class="px-4 py-3.5 text-slate-700 dark:text-slate-200 whitespace-nowrap">
-                                            {{ $session->advisor?->name ?? '-' }}
-                                        </td>
-                                    @endif
-                                    <td class="px-4 py-3.5 max-w-md">
-                                        <p class="text-slate-700 dark:text-slate-200 line-clamp-2">{{ $session->advisor_notes ?: $session->study_plan }}</p>
-                                        <div class="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-                                            <span>IPS {{ $session->ips_previous ?? '-' }}</span>
-                                            <span>&middot;</span>
-                                            <span>IPK {{ $session->ipk_current ?? '-' }}</span>
-                                            <span>&middot;</span>
-                                            <span>{{ $session->sks_planned ?? '-' }} SKS</span>
-                                        </div>
-                                    </td>
-                                    <td class="px-4 sm:px-6 py-3.5 text-right whitespace-nowrap">
-                                        <div class="inline-flex items-center justify-end gap-1.5">
-                                            <button
-                                                type="button"
-                                                @click="openDetail(@js([
-                                                    'studentName' => $session->student?->name ?? '-',
-                                                    'studentIdentifier' => $session->student?->identifier ?? '-',
-                                                    'studentProgram' => ($session->student?->study_program ?? '-') . ' (' . ($session->student?->entry_year ?? '-') . ')',
-                                                    'advisorName' => $session->advisor?->name ?? '-',
-                                                    'periodName' => $session->academicPeriod?->name ?? '-',
-                                                    'sessionDate' => $session->session_date->locale('id')->translatedFormat('d M Y'),
-                                                    'sessionType' => $session->session_type_label,
-                                                    'ips' => $session->ips_previous ?? '-',
-                                                    'ipk' => $session->ipk_current ?? '-',
-                                                    'sks' => $session->sks_planned ?? '-',
-                                                    'studyPlan' => $session->study_plan ?? '',
-                                                    'advisorNotes' => $session->advisor_notes ?? '',
-                                                    'studentNotes' => $session->student_notes ?? '',
-                                                    'pdfUrl' => $session->student ? route('perwalian.control-card', ['student' => $session->student_id, 'period_id' => $session->academic_period_id]) : '#',
-                                                ]))"
-                                                class="h-8 px-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer"
-                                            >
-                                                Detail
-                                            </button>
-                                            @if($session->student)
-                                                <a
-                                                    href="{{ route('perwalian.control-card', ['student' => $session->student_id, 'period_id' => $session->academic_period_id]) }}"
-                                                    target="_blank"
-                                                    class="h-8 px-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center"
-                                                >
-                                                    Kartu PDF
-                                                </a>
-                                            @endif
-                                            @if(in_array($user->role, ['admin', 'kaprodi'], true))
-                                                <form
-                                                    action="{{ route('perwalian.sessions.destroy', $session) }}"
-                                                    method="POST"
-                                                    data-confirm="Yakin ingin menghapus riwayat perwalian ini secara permanen?"
-                                                    data-confirm-title="Hapus Riwayat Perwalian"
-                                                    data-confirm-type="danger"
-                                                    data-confirm-button="Ya, Hapus"
-                                                    class="inline"
-                                                >
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button
-                                                        type="submit"
-                                                        class="h-8 px-2.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 dark:text-rose-300 dark:border-rose-800/60 text-xs font-semibold cursor-pointer transition-colors"
-                                                    >
-                                                        Hapus
-                                                    </button>
-                                                </form>
-                                            @endif
-                                        </div>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="{{ in_array($user->role, ['admin', 'kaprodi'], true) ? 5 : 4 }}" class="px-6 py-12 text-center space-y-1">
-                                        <p class="text-sm font-bold text-slate-800 dark:text-slate-100">Belum Ada Riwayat Perwalian</p>
-                                        <p class="text-xs text-slate-500 dark:text-slate-400">Belum ada catatan perwalian yang cocok dengan filter ini.</p>
-                                    </td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-            @endif
-
-            @if($sessions->hasPages())
-                <div class="px-4 sm:px-6 py-3 border-t border-slate-200 dark:border-slate-800">
-                    {{ $sessions->links() }}
-                </div>
-            @endif
+            {{-- Results Body (AJAX-replaceable) --}}
+            <div x-ref="resultsContainer" @click="handlePaginationClick($event)" :class="{ 'opacity-60 pointer-events-none transition-opacity': loading }">
+                @include('perwalian.partials.history_results', ['user' => $user, 'sessions' => $sessions])
+            </div>
         </section>
 
         {{-- Detail Modal for Dosen / Admin / Kaprodi --}}
