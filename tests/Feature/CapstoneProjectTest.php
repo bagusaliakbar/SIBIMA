@@ -159,7 +159,9 @@ class CapstoneProjectTest extends TestCase
             ->assertOk()
             ->assertSee('Penilaian Capstone')
             ->assertSee('Aplikasi Monitoring UMKM')
-            ->assertSee('Penilaian Capstone Project')
+            ->assertSee('Capstone Project')
+            ->assertSee('APSI Lanjut')
+            ->assertSee('Workshop Pemrograman')
             ->assertDontSee('Simpan Penilaian');
 
         // Legacy URL redirects cleanly to Luaran Capstone
@@ -189,6 +191,7 @@ class CapstoneProjectTest extends TestCase
 
         \App\Models\CapstoneLecturer::create([
             'dosen_id' => $this->dosen->id,
+            'course_key' => \App\Models\CapstoneEvaluation::COURSE_CAPSTONE,
             'assigned_by' => $this->kaprodi->id,
             'is_active' => true,
         ]);
@@ -320,6 +323,7 @@ class CapstoneProjectTest extends TestCase
         // Plot dosen so dosen can review & unlock
         \App\Models\CapstoneLecturer::create([
             'dosen_id' => $this->dosen->id,
+            'course_key' => \App\Models\CapstoneEvaluation::COURSE_CAPSTONE,
             'assigned_by' => $this->kaprodi->id,
             'is_active' => true,
         ]);
@@ -452,6 +456,7 @@ class CapstoneProjectTest extends TestCase
         // Plotted dosen also gets 403 (manager only)
         \App\Models\CapstoneLecturer::create([
             'dosen_id' => $this->dosen->id,
+            'course_key' => \App\Models\CapstoneEvaluation::COURSE_CAPSTONE,
             'assigned_by' => $this->kaprodi->id,
             'is_active' => true,
         ]);
@@ -632,6 +637,7 @@ class CapstoneProjectTest extends TestCase
         // Plot dosen so dosen can access module and view ALL groups
         \App\Models\CapstoneLecturer::create([
             'dosen_id' => $this->dosen->id,
+            'course_key' => \App\Models\CapstoneEvaluation::COURSE_CAPSTONE,
             'assigned_by' => $this->kaprodi->id,
             'is_active' => true,
         ]);
@@ -661,6 +667,7 @@ class CapstoneProjectTest extends TestCase
         // Plotted dosen dashboard
         \App\Models\CapstoneLecturer::create([
             'dosen_id' => $this->dosen->id,
+            'course_key' => \App\Models\CapstoneEvaluation::COURSE_CAPSTONE,
             'assigned_by' => $this->kaprodi->id,
             'is_active' => true,
         ]);
@@ -815,6 +822,7 @@ class CapstoneProjectTest extends TestCase
 
         \App\Models\CapstoneLecturer::create([
             'dosen_id' => $this->dosen->id,
+            'course_key' => \App\Models\CapstoneEvaluation::COURSE_CAPSTONE,
             'assigned_by' => $this->kaprodi->id,
             'is_active' => true,
         ]);
@@ -1021,6 +1029,7 @@ class CapstoneProjectTest extends TestCase
         $dosen2 = User::factory()->create(['role' => 'dosen', 'name' => 'Dosen Capstone Dua']);
         \App\Models\CapstoneLecturer::create([
             'dosen_id' => $this->dosen->id,
+            'course_key' => \App\Models\CapstoneEvaluation::COURSE_CAPSTONE,
             'assigned_by' => $this->kaprodi->id,
             'is_active' => true,
         ]);
@@ -1198,6 +1207,7 @@ class CapstoneProjectTest extends TestCase
 
         \App\Models\CapstoneLecturer::create([
             'dosen_id' => $this->dosen->id,
+            'course_key' => \App\Models\CapstoneEvaluation::COURSE_CAPSTONE,
             'assigned_by' => $this->kaprodi->id,
             'is_active' => true,
         ]);
@@ -1374,6 +1384,7 @@ class CapstoneProjectTest extends TestCase
 
         \App\Models\CapstoneLecturer::create([
             'dosen_id' => $this->dosen->id,
+            'course_key' => \App\Models\CapstoneEvaluation::COURSE_CAPSTONE,
             'assigned_by' => $this->kaprodi->id,
             'is_active' => true,
         ]);
@@ -1471,5 +1482,200 @@ class CapstoneProjectTest extends TestCase
             'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
             (string) $wordRes->headers->get('Content-Type')
         );
+    }
+
+    public function test_capstone_course_rubric_uts_uas_individual_grading_and_lecturer_isolation(): void
+    {
+        $dosenB = User::factory()->create([
+            'role' => 'dosen',
+            'name' => 'Dosen APSI Lanjut',
+            'is_active' => true,
+        ]);
+
+        // Kaprodi plots Dosen A as Capstone Project lecturer and Dosen B initially unassigned
+        $this->actingAs($this->kaprodi)
+            ->post(route('capstone.lecturers.store'), [
+                'dosen_id' => $this->dosen->id,
+                'course_key' => \App\Models\CapstoneEvaluation::COURSE_CAPSTONE,
+                'notes' => 'Pengampu Capstone',
+            ])
+            ->assertRedirect(route('capstone.lecturers.index'));
+
+        $this->actingAs($this->kaprodi)
+            ->post(route('capstone.lecturers.store'), [
+                'dosen_id' => $dosenB->id,
+                'notes' => 'Pengampu sementara',
+            ])
+            ->assertRedirect(route('capstone.lecturers.index'));
+
+        $lecturerBPlot = \App\Models\CapstoneLecturer::where('dosen_id', $dosenB->id)->firstOrFail();
+        $this->actingAs($this->kaprodi)
+            ->patch(route('capstone.lecturers.update', $lecturerBPlot), [
+                'course_key' => \App\Models\CapstoneEvaluation::COURSE_APSI,
+            ])
+            ->assertRedirect(route('capstone.lecturers.index'));
+
+        $this->assertSame(\App\Models\CapstoneEvaluation::COURSE_APSI, $lecturerBPlot->fresh()->course_key);
+
+        // Create team project with 2 members
+        $project = CapstoneProject::create([
+            'academic_period_id' => $this->period->id,
+            'group_number' => 1,
+            'team_name' => 'Tim Rubrik 1',
+            'title' => 'Sistem Informasi Terintegrasi Kampus',
+            'status' => CapstoneProject::STATUS_ACTIVE,
+            'created_by' => $this->sem6a->id,
+        ]);
+
+        $member1 = \App\Models\CapstoneMember::create([
+            'capstone_project_id' => $project->id,
+            'student_id' => $this->sem6a->id,
+            'member_role' => \App\Models\CapstoneMember::ROLE_LEADER,
+        ]);
+
+        $member2 = \App\Models\CapstoneMember::create([
+            'capstone_project_id' => $project->id,
+            'student_id' => $this->sem6b->id,
+            'member_role' => \App\Models\CapstoneMember::ROLE_MEMBER,
+        ]);
+
+        // Dosen A can grade Capstone Project UTS individually with distinct scores per member
+        $this->actingAs($this->dosen)
+            ->post(route('capstone.projects.rubric-evaluate', $project), [
+                'course_key' => \App\Models\CapstoneEvaluation::COURSE_CAPSTONE,
+                'stage' => \App\Models\CapstoneEvaluation::STAGE_UTS,
+                'members' => [
+                    $member1->id => [
+                        'scores' => [
+                            'progres_proyek' => 4,
+                            'kesesuaian_studi_kasus' => 4,
+                            'integrasi_awal' => 4,
+                            'presentasi' => 4,
+                        ], // 16/16 = 100
+                        'notes' => 'Progres sangat baik',
+                    ],
+                    $member2->id => [
+                        'scores' => [
+                            'progres_proyek' => 3,
+                            'kesesuaian_studi_kasus' => 3,
+                            'integrasi_awal' => 2,
+                            'presentasi' => 2,
+                        ], // 10/16 = 62.5
+                        'notes' => 'Perlu peningkatan presentasi',
+                    ],
+                ],
+            ])
+            ->assertRedirect();
+
+        // Dosen A is BLOCKED (403) from grading APSI Lanjut
+        $this->actingAs($this->dosen)
+            ->post(route('capstone.projects.rubric-evaluate', $project), [
+                'course_key' => \App\Models\CapstoneEvaluation::COURSE_APSI,
+                'stage' => \App\Models\CapstoneEvaluation::STAGE_UTS,
+                'members' => [
+                    $member1->id => [
+                        'scores' => [
+                            'identifikasi_kebutuhan' => 4,
+                            'analisis_proses' => 4,
+                            'pemodelan_sistem' => 4,
+                            'dokumen_awal' => 4,
+                        ],
+                    ],
+                ],
+            ])
+            ->assertForbidden();
+
+        // Dosen A sees read-only view when switching to APSI Lanjut tab
+        $this->actingAs($this->dosen)
+            ->get(route('capstone.evaluations.index', [
+                'project_id' => $project->id,
+                'course' => \App\Models\CapstoneEvaluation::COURSE_APSI,
+                'stage' => \App\Models\CapstoneEvaluation::STAGE_UTS,
+            ]))
+            ->assertOk()
+            ->assertDontSee('Simpan Penilaian UTS APSI Lanjut');
+
+        // Dosen A grades Capstone Project UAS individually
+        $this->actingAs($this->dosen)
+            ->post(route('capstone.projects.rubric-evaluate', $project), [
+                'course_key' => \App\Models\CapstoneEvaluation::COURSE_CAPSTONE,
+                'stage' => \App\Models\CapstoneEvaluation::STAGE_UAS,
+                'members' => [
+                    $member1->id => [
+                        'scores' => [
+                            'produk_akhir' => 4,
+                            'integrasi_proyek' => 4,
+                            'nilai_solusi' => 3,
+                            'presentasi_akhir' => 3,
+                        ], // 14/16 = 87.5 -> 50/50 with 100 = 93.75 (A)
+                    ],
+                    $member2->id => [
+                        'scores' => [
+                            'produk_akhir' => 3,
+                            'integrasi_proyek' => 3,
+                            'nilai_solusi' => 3,
+                            'presentasi_akhir' => 3,
+                        ], // 12/16 = 75 -> 50/50 with 62.5 = 68.75 (B-)
+                    ],
+                ],
+            ])
+            ->assertRedirect();
+
+        // Check 50% UTS + 50% UAS calculation & member/project sync
+        $this->assertEquals(93.75, $member1->fresh()->individual_score);
+        $this->assertSame('A', $member1->fresh()->individual_grade);
+        $this->assertEquals(68.75, $member2->fresh()->individual_score);
+        $this->assertSame('B-', $member2->fresh()->individual_grade);
+        $this->assertEquals(81.25, $project->fresh()->final_score);
+        $this->assertSame('A-', $project->fresh()->final_grade);
+
+        // Kaprodi can override / grade ANY course (e.g. Workshop Pemrograman)
+        $this->actingAs($this->kaprodi)
+            ->post(route('capstone.projects.rubric-evaluate', $project), [
+                'course_key' => \App\Models\CapstoneEvaluation::COURSE_WORKSHOP,
+                'stage' => \App\Models\CapstoneEvaluation::STAGE_UTS,
+                'members' => [
+                    $member1->id => [
+                        'scores' => [
+                            'setup_teknologi' => 4,
+                            'prototype' => 3,
+                            'struktur_kode' => 3,
+                            'pemahaman_teknis' => 4,
+                        ], // 14/16 = 87.5
+                    ],
+                ],
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('capstone_evaluations', [
+            'capstone_member_id' => $member1->id,
+            'course_key' => \App\Models\CapstoneEvaluation::COURSE_WORKSHOP,
+            'stage' => \App\Models\CapstoneEvaluation::STAGE_UTS,
+            'total_points' => 14,
+            'evaluator_id' => $this->kaprodi->id,
+        ]);
+
+        // Student sees recap 50/50 with exact numbers
+        $this->actingAs($this->sem6a)
+            ->get(route('capstone.evaluations.index', ['stage' => 'recap']))
+            ->assertOk()
+            ->assertSee('93.75')
+            ->assertSee('68.75')
+            ->assertSee('UTS: 100.0')
+            ->assertSee('UAS: 87.5');
+
+        // Kaprodi marks project completed from recap footer meta form
+        $this->actingAs($this->kaprodi)
+            ->post(route('capstone.projects.rubric-evaluate', $project), [
+                'course_key' => \App\Models\CapstoneEvaluation::COURSE_CAPSTONE,
+                'stage' => \App\Models\CapstoneEvaluation::STAGE_UTS,
+                'has_project_meta' => '1',
+                'presentation_date' => '2027-06-20',
+                'mark_completed' => '1',
+                'members' => [],
+            ])
+            ->assertRedirect();
+
+        $this->assertSame(CapstoneProject::STATUS_COMPLETED, $project->fresh()->status);
     }
 }

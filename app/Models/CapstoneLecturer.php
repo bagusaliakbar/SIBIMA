@@ -8,6 +8,7 @@ class CapstoneLecturer extends Model
 {
     protected $fillable = [
         'dosen_id',
+        'course_key',
         'assigned_by',
         'notes',
         'is_active',
@@ -16,6 +17,15 @@ class CapstoneLecturer extends Model
     protected $casts = [
         'is_active' => 'boolean',
     ];
+
+    public function getCourseLabelAttribute(): ?string
+    {
+        if (! $this->course_key) {
+            return null;
+        }
+
+        return CapstoneEvaluation::COURSES[$this->course_key] ?? null;
+    }
 
     public function dosen()
     {

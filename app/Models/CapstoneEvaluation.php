@@ -1,0 +1,293 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class CapstoneEvaluation extends Model
+{
+    public const COURSE_CAPSTONE = 'capstone_project';
+    public const COURSE_APSI = 'apsi_lanjut';
+    public const COURSE_WORKSHOP = 'workshop_pemrograman';
+
+    public const COURSES = [
+        self::COURSE_CAPSTONE => 'Capstone Project',
+        self::COURSE_APSI => 'APSI Lanjut',
+        self::COURSE_WORKSHOP => 'Workshop Pemrograman',
+    ];
+
+    public const STAGE_UTS = 'uts';
+    public const STAGE_UAS = 'uas';
+
+    public const STAGES = [
+        self::STAGE_UTS => 'UTS (Presentasi Progres ±50%)',
+        self::STAGE_UAS => 'UAS (Presentasi & Demo Final 100%)',
+    ];
+
+    public const SCORE_LABELS = [
+        4 => 'Sangat Baik',
+        3 => 'Baik',
+        2 => 'Cukup',
+        1 => 'Kurang',
+    ];
+
+    protected $fillable = [
+        'capstone_project_id',
+        'capstone_member_id',
+        'course_key',
+        'stage',
+        'evaluator_id',
+        'scores',
+        'total_points',
+        'score_100',
+        'grade',
+        'notes',
+        'evaluated_at',
+    ];
+
+    protected $casts = [
+        'scores' => 'array',
+        'total_points' => 'integer',
+        'score_100' => 'float',
+        'evaluated_at' => 'datetime',
+    ];
+
+    public static function rubricFor(string $courseKey, string $stage): array
+    {
+        $rubrics = [
+            self::STAGE_UTS => [
+                self::COURSE_CAPSTONE => [
+                    'focus' => 'Progres proyek, integrasi awal, dan kelayakan solusi',
+                    'aspects' => [
+                        [
+                            'key' => 'progres_proyek',
+                            'label' => 'Progres Proyek',
+                            'indicator' => 'Capaian milestone',
+                            'levels' => [4 => '≥50% tercapai jelas', 3 => '±50% tercapai', 2 => '<50%', 1 => 'Tidak jelas'],
+                        ],
+                        [
+                            'key' => 'kesesuaian_studi_kasus',
+                            'label' => 'Kesesuaian Studi Kasus',
+                            'indicator' => 'Masalah & solusi',
+                            'levels' => [4 => 'Sangat relevan', 3 => 'Relevan', 2 => 'Kurang relevan', 1 => 'Tidak relevan'],
+                        ],
+                        [
+                            'key' => 'integrasi_awal',
+                            'label' => 'Integrasi Awal',
+                            'indicator' => 'APSI & implementasi',
+                            'levels' => [4 => 'Terlihat jelas', 3 => 'Mulai terlihat', 2 => 'Minim', 1 => 'Tidak ada'],
+                        ],
+                        [
+                            'key' => 'presentasi',
+                            'label' => 'Presentasi',
+                            'indicator' => 'Kejelasan penyampaian',
+                            'levels' => [4 => 'Sistematis & meyakinkan', 3 => 'Jelas', 2 => 'Kurang jelas', 1 => 'Tidak jelas'],
+                        ],
+                    ],
+                ],
+                self::COURSE_APSI => [
+                    'focus' => 'Kualitas analisis dan perancangan sistem',
+                    'aspects' => [
+                        [
+                            'key' => 'identifikasi_kebutuhan',
+                            'label' => 'Identifikasi Kebutuhan',
+                            'indicator' => 'Stakeholder & kebutuhan',
+                            'levels' => [4 => 'Lengkap & tepat', 3 => 'Cukup lengkap', 2 => 'Kurang', 1 => 'Tidak jelas'],
+                        ],
+                        [
+                            'key' => 'analisis_proses',
+                            'label' => 'Analisis Proses',
+                            'indicator' => 'Alur bisnis',
+                            'levels' => [4 => 'Jelas & logis', 3 => 'Cukup logis', 2 => 'Kurang logis', 1 => 'Tidak ada'],
+                        ],
+                        [
+                            'key' => 'pemodelan_sistem',
+                            'label' => 'Pemodelan Sistem',
+                            'indicator' => 'UML/BPMN',
+                            'levels' => [4 => 'Lengkap & konsisten', 3 => 'Cukup konsisten', 2 => 'Banyak kesalahan', 1 => 'Tidak sesuai'],
+                        ],
+                        [
+                            'key' => 'dokumen_awal',
+                            'label' => 'Dokumen Awal',
+                            'indicator' => 'Draft SRS',
+                            'levels' => [4 => 'Sistematis', 3 => 'Cukup sistematis', 2 => 'Kurang', 1 => 'Tidak ada'],
+                        ],
+                    ],
+                ],
+                self::COURSE_WORKSHOP => [
+                    'focus' => 'Implementasi awal dan kesiapan teknis',
+                    'aspects' => [
+                        [
+                            'key' => 'setup_teknologi',
+                            'label' => 'Setup Teknologi',
+                            'indicator' => 'Tools & environment',
+                            'levels' => [4 => 'Siap & optimal', 3 => 'Siap', 2 => 'Kurang siap', 1 => 'Tidak siap'],
+                        ],
+                        [
+                            'key' => 'prototype',
+                            'label' => 'Prototype',
+                            'indicator' => 'Fitur awal',
+                            'levels' => [4 => 'Berfungsi baik', 3 => 'Berfungsi sebagian', 2 => 'Banyak error', 1 => 'Tidak jalan'],
+                        ],
+                        [
+                            'key' => 'struktur_kode',
+                            'label' => 'Struktur Kode',
+                            'indicator' => 'Kerapihan',
+                            'levels' => [4 => 'Rapi & modular', 3 => 'Rapi', 2 => 'Kurang rapi', 1 => 'Tidak terstruktur'],
+                        ],
+                        [
+                            'key' => 'pemahaman_teknis',
+                            'label' => 'Pemahaman Teknis',
+                            'indicator' => 'Penjelasan sistem',
+                            'levels' => [4 => 'Sangat paham', 3 => 'Paham', 2 => 'Kurang paham', 1 => 'Tidak paham'],
+                        ],
+                    ],
+                ],
+            ],
+            self::STAGE_UAS => [
+                self::COURSE_CAPSTONE => [
+                    'focus' => 'Integrasi solusi dan hasil akhir',
+                    'aspects' => [
+                        [
+                            'key' => 'produk_akhir',
+                            'label' => 'Produk Akhir',
+                            'indicator' => 'Kesiapan sistem dan LoA Jurnal',
+                            'levels' => [4 => 'Siap pakai & stabil', 3 => 'Siap', 2 => 'Kurang siap', 1 => 'Tidak siap'],
+                        ],
+                        [
+                            'key' => 'integrasi_proyek',
+                            'label' => 'Integrasi Proyek',
+                            'indicator' => 'APSI–Implementasi',
+                            'levels' => [4 => 'Sangat terintegrasi', 3 => 'Terintegrasi', 2 => 'Kurang', 1 => 'Tidak terintegrasi'],
+                        ],
+                        [
+                            'key' => 'nilai_solusi',
+                            'label' => 'Nilai Solusi',
+                            'indicator' => 'Manfaat & dampak',
+                            'levels' => [4 => 'Sangat solutif', 3 => 'Solutif', 2 => 'Kurang solutif', 1 => 'Tidak solutif'],
+                        ],
+                        [
+                            'key' => 'presentasi_akhir',
+                            'label' => 'Presentasi Akhir',
+                            'indicator' => 'Penyajian & demo',
+                            'levels' => [4 => 'Profesional', 3 => 'Jelas', 2 => 'Kurang jelas', 1 => 'Tidak jelas'],
+                        ],
+                    ],
+                ],
+                self::COURSE_APSI => [
+                    'focus' => 'Konsistensi analisis dengan sistem yang dibangun',
+                    'aspects' => [
+                        [
+                            'key' => 'dokumen_srs',
+                            'label' => 'Dokumen SRS',
+                            'indicator' => 'Kelengkapan & kualitas',
+                            'levels' => [4 => 'Sangat lengkap', 3 => 'Lengkap', 2 => 'Kurang lengkap', 1 => 'Tidak lengkap'],
+                        ],
+                        [
+                            'key' => 'model_sistem',
+                            'label' => 'Model Sistem',
+                            'indicator' => 'UML/BPMN/ERD',
+                            'levels' => [4 => 'Konsisten & valid', 3 => 'Cukup konsisten', 2 => 'Banyak error', 1 => 'Tidak sesuai'],
+                        ],
+                        [
+                            'key' => 'kesesuaian_implementasi',
+                            'label' => 'Kesesuaian Implementasi',
+                            'indicator' => 'Desain vs sistem',
+                            'levels' => [4 => 'Sangat sesuai', 3 => 'Sesuai', 2 => 'Kurang sesuai', 1 => 'Tidak sesuai'],
+                        ],
+                        [
+                            'key' => 'argumentasi_analisis',
+                            'label' => 'Argumentasi Analisis',
+                            'indicator' => 'Penjelasan solusi',
+                            'levels' => [4 => 'Sangat kuat', 3 => 'Cukup kuat', 2 => 'Lemah', 1 => 'Tidak ada'],
+                        ],
+                    ],
+                ],
+                self::COURSE_WORKSHOP => [
+                    'focus' => 'Kualitas implementasi dan performa sistem',
+                    'aspects' => [
+                        [
+                            'key' => 'fungsionalitas',
+                            'label' => 'Fungsionalitas',
+                            'indicator' => 'Fitur berjalan',
+                            'levels' => [4 => 'Semua berjalan', 3 => 'Hampir semua', 2 => 'Banyak gagal', 1 => 'Tidak berjalan'],
+                        ],
+                        [
+                            'key' => 'kualitas_kode',
+                            'label' => 'Kualitas Kode',
+                            'indicator' => 'Struktur & standar',
+                            'levels' => [4 => 'Sangat baik', 3 => 'Baik', 2 => 'Kurang', 1 => 'Buruk'],
+                        ],
+                        [
+                            'key' => 'pengujian_sistem',
+                            'label' => 'Pengujian Sistem',
+                            'indicator' => 'Testing',
+                            'levels' => [4 => 'Lengkap & valid', 3 => 'Ada testing', 2 => 'Minim', 1 => 'Tidak ada'],
+                        ],
+                        [
+                            'key' => 'demonstrasi',
+                            'label' => 'Demonstrasi',
+                            'indicator' => 'Demo aplikasi',
+                            'levels' => [4 => 'Lancar & meyakinkan', 3 => 'Lancar', 2 => 'Kurang lancar', 1 => 'Gagal'],
+                        ],
+                    ],
+                ],
+            ],
+        ];
+
+        return $rubrics[$stage][$courseKey] ?? ['focus' => '', 'aspects' => []];
+    }
+
+    public static function calculateScore100(array $scores): array
+    {
+        $totalPoints = array_sum(array_map('intval', $scores));
+        $maxPoints = max(1, count($scores) * 4);
+        $score100 = round(($totalPoints / $maxPoints) * 100, 2);
+
+        return [
+            'total_points' => $totalPoints,
+            'score_100' => $score100,
+            'grade' => (string) CapstoneProject::scoreToGrade($score100),
+        ];
+    }
+
+    public static function combineCourseScore(?float $uts, ?float $uas): array
+    {
+        if ($uts !== null && $uas !== null) {
+            $final = round(($uts * 0.5) + ($uas * 0.5), 2);
+
+            return [
+                'uts' => $uts,
+                'uas' => $uas,
+                'score' => $final,
+                'grade' => CapstoneProject::scoreToGrade($final),
+                'partial_score' => null,
+                'is_complete' => true,
+            ];
+        }
+
+        return [
+            'uts' => $uts,
+            'uas' => $uas,
+            'score' => null,
+            'grade' => null,
+            'partial_score' => $uts ?? $uas,
+            'is_complete' => false,
+        ];
+    }
+
+    public function project()
+    {
+        return $this->belongsTo(CapstoneProject::class, 'capstone_project_id');
+    }
+
+    public function member()
+    {
+        return $this->belongsTo(CapstoneMember::class, 'capstone_member_id');
+    }
+
+    public function evaluator()
+    {
+        return $this->belongsTo(User::class, 'evaluator_id');
+    }
+}

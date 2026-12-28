@@ -185,6 +185,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/capstone/kehadiran/export', [App\Http\Controllers\CapstoneProjectController::class, 'exportAttendance'])->name('capstone.attendance.export');
     Route::get('/capstone/plot-dosen', [App\Http\Controllers\CapstoneProjectController::class, 'lecturersIndex'])->name('capstone.lecturers.index');
     Route::post('/capstone/plot-dosen', [App\Http\Controllers\CapstoneProjectController::class, 'storeLecturer'])->name('capstone.lecturers.store');
+    Route::patch('/capstone/plot-dosen/{lecturer}', [App\Http\Controllers\CapstoneProjectController::class, 'updateLecturer'])->name('capstone.lecturers.update');
     Route::delete('/capstone/plot-dosen/{lecturer}', [App\Http\Controllers\CapstoneProjectController::class, 'destroyLecturer'])->name('capstone.lecturers.destroy');
     Route::get('/capstone/plot-mahasiswa', [App\Http\Controllers\CapstoneProjectController::class, 'studentPlotsIndex'])->name('capstone.student-plots.index');
     Route::post('/capstone/plot-mahasiswa', [App\Http\Controllers\CapstoneProjectController::class, 'storeStudentPlot'])->name('capstone.student-plots.store');
@@ -205,6 +206,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/capstone/projects/{project}/logs', [App\Http\Controllers\CapstoneProjectController::class, 'storeLog'])->name('capstone.logs.store');
     Route::put('/capstone/projects/{project}/deliverables', [App\Http\Controllers\CapstoneProjectController::class, 'updateDeliverables'])->name('capstone.projects.deliverables');
     Route::post('/capstone/projects/{project}/evaluate', [App\Http\Controllers\CapstoneProjectController::class, 'evaluate'])->name('capstone.projects.evaluate');
+    Route::post('/capstone/projects/{project}/rubric-evaluate', [App\Http\Controllers\CapstoneProjectController::class, 'saveRubricEvaluation'])->name('capstone.projects.rubric-evaluate');
 
     Route::get('/users/{user}/avatar', [App\Http\Controllers\UserController::class, 'avatar'])
         ->name('users.avatar');

@@ -80,7 +80,7 @@
 
             <form method="POST" action="{{ route('capstone.lecturers.store') }}" class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end">
                 @csrf
-                <div class="lg:col-span-5">
+                <div class="lg:col-span-4">
                     <label for="dosen_id" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
                         Pilih Dosen <span class="text-rose-600">*</span>
                     </label>
@@ -95,12 +95,25 @@
                     </select>
                 </div>
 
-                <div class="lg:col-span-5">
+                <div class="lg:col-span-3">
+                    <label for="course_key" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+                        Mata Kuliah Pengampu
+                    </label>
+                    <select id="course_key" name="course_key"
+                            class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm text-slate-800 dark:text-slate-100 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20">
+                        <option value="">-- Pilih Mata Kuliah --</option>
+                        @foreach($courses as $cKey => $cLabel)
+                            <option value="{{ $cKey }}" @selected(old('course_key') === $cKey)>{{ $cLabel }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="lg:col-span-3">
                     <label for="notes" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
                         Catatan / Keterangan (Opsional)
                     </label>
                     <input id="notes" type="text" name="notes" value="{{ old('notes') }}" maxlength="255"
-                           placeholder="Contoh: Koordinator / Dosen Pengampu Kelas A"
+                           placeholder="Contoh: Kelas A / Koordinator"
                            class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm text-slate-800 dark:text-slate-100 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20" />
                 </div>
 
@@ -145,6 +158,7 @@
                     <thead class="bg-slate-50/70 dark:bg-slate-800/50">
                         <tr>
                             <th class="px-5 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Dosen</th>
+                            <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Mata Kuliah Pengampu</th>
                             <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Email</th>
                             <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Catatan</th>
                             <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Diplot Oleh</th>
@@ -158,6 +172,19 @@
                                 <td class="px-5 py-3.5 whitespace-nowrap">
                                     <p class="font-bold text-slate-800 dark:text-slate-100">{{ $item->dosen?->name ?? '-' }}</p>
                                     <p class="text-[11px] font-mono text-slate-500 dark:text-slate-400">{{ $item->dosen?->identifier ?? '-' }}</p>
+                                </td>
+                                <td class="px-4 py-3.5 whitespace-nowrap">
+                                    <form method="POST" action="{{ route('capstone.lecturers.update', $item) }}" class="flex items-center gap-1.5">
+                                        @csrf
+                                        @method('PATCH')
+                                        <select name="course_key" onchange="this.form.submit()" aria-label="Mata Kuliah Pengampu {{ $item->dosen?->name }}"
+                                                class="h-8 px-2.5 rounded-lg border text-[11px] font-semibold cursor-pointer {{ $item->course_key ? 'border-blue-200 bg-blue-50/70 text-blue-800 dark:border-blue-800/60 dark:bg-blue-950/40 dark:text-blue-200' : 'border-amber-200 bg-amber-50/70 text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-300' }}">
+                                            <option value="">Belum ditetapkan</option>
+                                            @foreach($courses as $cKey => $cLabel)
+                                                <option value="{{ $cKey }}" @selected($item->course_key === $cKey)>{{ $cLabel }}</option>
+                                            @endforeach
+                                        </select>
+                                    </form>
                                 </td>
                                 <td class="px-4 py-3.5 whitespace-nowrap text-slate-600 dark:text-slate-300">
                                     {{ $item->dosen?->email ?? '-' }}
@@ -191,7 +218,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="px-6 py-10 text-center">
+                                <td colspan="7" class="px-6 py-10 text-center">
                                     <p class="text-sm font-bold text-slate-800 dark:text-slate-100">Belum Ada Dosen yang Diplot</p>
                                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Pilih dosen pada formulir di atas untuk memberikan akses ke modul Capstone Project.</p>
                                 </td>

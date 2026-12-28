@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AcademicPeriod;
 use App\Models\CapstoneAttendance;
 use App\Models\CapstoneAttendanceSession;
+use App\Models\CapstoneEvaluation;
 use App\Models\CapstoneLecturer;
 use App\Models\CapstoneMember;
 use App\Models\CapstoneMentoringLog;
@@ -1099,7 +1100,306 @@ class CapstoneProjectController extends Controller
 
     public function evaluationsIndex(Request $request)
     {
-        return view('capstone.evaluations', $this->buildProjectWorkspaceContext($request));
+        $context = $this->buildProjectWorkspaceContext($request);
+        $user = $context['user'];
+        $isManager = $context['isManager'];
+        $isDosen = $context['isDosen'];
+        $isMahasiswa = $context['isMahasiswa'];
+        $selectedProject = $context['selectedProject'];
+        $plottedLecturers = $context['plottedLecturers'];
+
+        $courses = CapstoneEvaluation::COURSES;
+        $stages = CapstoneEvaluation::STAGES;
+
+        $assignedCourseKey = $isDosen
+            ? CapstoneLecturer::query()
+                ->where('dosen_id', $user->id)
+                ->where('is_active', true)
+                ->value('course_key')
+            : null;
+
+        $requestedCourse = (string) $request->query('course', '');
+        if (array_key_exists($requestedCourse, $courses)) {
+            $activeCourse = $requestedCourse;
+        } elseif ($assignedCourseKey && array_key_exists($assignedCourseKey, $courses)) {
+            $activeCourse = $assignedCourseKey;
+        } else {
+            $activeCourse = CapstoneEvaluation::COURSE_CAPSTONE;
+        }
+
+        $requestedStage = (string) $request->query('stage', CapstoneEvaluation::STAGE_UTS);
+        $activeStage = in_array($requestedStage, [CapstoneEvaluation::STAGE_UTS, CapstoneEvaluation::STAGE_UAS, 'recap'], true)
+            ? $requestedStage
+            : CapstoneEvaluation::STAGE_UTS;
+
+        $canEditActiveCourse = $isManager || ($isDosen && $assignedCourseKey !== null && $assignedCourseKey === $activeCourse);
+
+        $courseLecturerMap = [];
+        foreach (array_keys($courses) as $cKey) {
+            $courseLecturerMap[$cKey] = $plottedLecturers
+                ->where('course_key', $cKey)
+                ->map(fn ($pl) => $pl->dosen?->name)
+                ->filter()
+                ->values()
+                ->all();
+        }
+
+        $evaluationsMap = [];
+        $memberRecaps = [];
+        $courseCompletion = [];
+        foreach (array_keys($courses) as $cKey) {
+            $courseCompletion[$cKey] = ['uts' => 0, 'uas' => 0, 'total_members' => 0];
+        }
+
+        if ($selectedProject) {
+            $selectedProject->loadMissing(['evaluations.evaluator:id,name', 'members.student:id,name,identifier']);
+            $memberCount = $selectedProject->members->count();
+
+            foreach ($selectedProject->evaluations as $eval) {
+                $evaluationsMap[$eval->capstone_member_id][$eval->course_key][$eval->stage] = $eval;
+            }
+
+            foreach (array_keys($courses) as $cKey) {
+                $utsDone = 0;
+                $uasDone = 0;
+                foreach ($selectedProject->members as $member) {
+                    if (isset($evaluationsMap[$member->id][$cKey][CapstoneEvaluation::STAGE_UTS])) {
+                        $utsDone++;
+                    }
+                    if (isset($evaluationsMap[$member->id][$cKey][CapstoneEvaluation::STAGE_UAS])) {
+                        $uasDone++;
+                    }
+                }
+                $courseCompletion[$cKey] = [
+                    'uts' => $utsDone,
+                    'uas' => $uasDone,
+                    'total_members' => $memberCount,
+                ];
+            }
+
+            foreach ($selectedProject->members as $member) {
+                $perCourse = [];
+                $completedScores = [];
+                foreach (array_keys($courses) as $cKey) {
+                    $utsScore = $evaluationsMap[$member->id][$cKey][CapstoneEvaluation::STAGE_UTS]->score_100 ?? null;
+                    $uasScore = $evaluationsMap[$member->id][$cKey][CapstoneEvaluation::STAGE_UAS]->score_100 ?? null;
+                    $combined = CapstoneEvaluation::combineCourseScore(
+                        $utsScore !== null ? (float) $utsScore : null,
+                        $uasScore !== null ? (float) $uasScore : null
+                    );
+                    $perCourse[$cKey] = $combined;
+                    if ($combined['is_complete'] && $combined['score'] !== null) {
+                        $completedScores[] = $combined['score'];
+                    }
+                }
+                $overallAvg = ! empty($completedScores) ? round(array_sum($completedScores) / count($completedScores), 2) : null;
+                $memberRecaps[$member->id] = [
+                    'courses' => $perCourse,
+                    'completed_course_count' => count($completedScores),
+                    'overall_score' => $overallAvg,
+                    'overall_grade' => CapstoneProject::scoreToGrade($overallAvg),
+                ];
+            }
+        }
+
+        $activeRubric = $activeStage === 'recap'
+            ? null
+            : CapstoneEvaluation::rubricFor($activeCourse, $activeStage);
+
+        $context = array_merge($context, compact(
+            'courses',
+            'stages',
+            'assignedCourseKey',
+            'activeCourse',
+            'activeStage',
+            'canEditActiveCourse',
+            'courseLecturerMap',
+            'evaluationsMap',
+            'memberRecaps',
+            'courseCompletion',
+            'activeRubric'
+        ));
+
+        return view('capstone.evaluations', $context);
+    }
+
+    public function saveRubricEvaluation(Request $request, CapstoneProject $project)
+    {
+        $user = $this->ensureModuleAccess();
+        $this->ensureCanReview($user, $project);
+
+        $isManager = $this->isManager($user);
+
+        $validated = $request->validate([
+            'course_key' => ['required', Rule::in(array_keys(CapstoneEvaluation::COURSES))],
+            'stage' => ['required', Rule::in(array_keys(CapstoneEvaluation::STAGES))],
+            'members' => [$request->boolean('has_project_meta') ? 'nullable' : 'required', 'array'],
+            'members.*.scores' => ['nullable', 'array'],
+            'members.*.notes' => ['nullable', 'string', 'max:2000'],
+            'presentation_date' => ['nullable', 'date'],
+            'mark_completed' => ['nullable', 'boolean'],
+            'has_project_meta' => ['nullable', 'boolean'],
+        ]);
+
+        $courseKey = $validated['course_key'];
+        $stage = $validated['stage'];
+
+        if (! $isManager) {
+            $assignedCourseKey = CapstoneLecturer::query()
+                ->where('dosen_id', $user->id)
+                ->where('is_active', true)
+                ->value('course_key');
+
+            if ($assignedCourseKey !== $courseKey) {
+                abort(403, 'Anda hanya dapat mengisi penilaian untuk mata kuliah yang Anda ampu.');
+            }
+        }
+
+        $rubric = CapstoneEvaluation::rubricFor($courseKey, $stage);
+        $expectedAspectKeys = collect($rubric['aspects'])->pluck('key')->all();
+        $projectMembers = $project->members()->with('student:id,name')->get()->keyBy('id');
+
+        $savedCount = 0;
+        $errors = [];
+
+        DB::transaction(function () use ($request, $project, $user, $isManager, $courseKey, $stage, $expectedAspectKeys, $projectMembers, $validated, &$savedCount, &$errors) {
+            foreach ($validated['members'] ?? [] as $memberId => $payload) {
+                $memberIdInt = (int) $memberId;
+                $member = $projectMembers->get($memberIdInt);
+                if (! $member) {
+                    continue;
+                }
+
+                $rawScores = is_array($payload['scores'] ?? null) ? $payload['scores'] : [];
+                $cleanScores = [];
+                foreach ($expectedAspectKeys as $aspectKey) {
+                    if (isset($rawScores[$aspectKey]) && $rawScores[$aspectKey] !== '' && $rawScores[$aspectKey] !== null) {
+                        $val = (int) $rawScores[$aspectKey];
+                        if ($val >= 1 && $val <= 4) {
+                            $cleanScores[$aspectKey] = $val;
+                        }
+                    }
+                }
+
+                if (empty($cleanScores)) {
+                    continue;
+                }
+
+                if (count($cleanScores) < count($expectedAspectKeys)) {
+                    $studentName = $member->student?->name ?? "Anggota #{$member->id}";
+                    $errors["members.{$member->id}.scores"] = "Lengkapi seluruh 4 aspek rubrik untuk {$studentName}.";
+                    continue;
+                }
+
+                $calc = CapstoneEvaluation::calculateScore100($cleanScores);
+                $notes = isset($payload['notes']) && trim((string) $payload['notes']) !== ''
+                    ? trim((string) $payload['notes'])
+                    : null;
+
+                CapstoneEvaluation::updateOrCreate(
+                    [
+                        'capstone_member_id' => $member->id,
+                        'course_key' => $courseKey,
+                        'stage' => $stage,
+                    ],
+                    [
+                        'capstone_project_id' => $project->id,
+                        'evaluator_id' => $user->id,
+                        'scores' => $cleanScores,
+                        'total_points' => $calc['total_points'],
+                        'score_100' => $calc['score_100'],
+                        'grade' => $calc['grade'],
+                        'notes' => $notes,
+                        'evaluated_at' => now(),
+                    ]
+                );
+
+                $savedCount++;
+            }
+
+            if (! empty($errors)) {
+                throw \Illuminate\Validation\ValidationException::withMessages($errors);
+            }
+
+            if ($savedCount === 0 && ! $request->boolean('has_project_meta')) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'members' => 'Isi seluruh 4 aspek rubrik untuk minimal satu anggota mahasiswa sebelum menyimpan.',
+                ]);
+            }
+
+            // Resync individual member & project scores from evaluations
+            $allEvaluations = CapstoneEvaluation::query()
+                ->where('capstone_project_id', $project->id)
+                ->get()
+                ->groupBy('capstone_member_id');
+
+            $memberAverages = [];
+            foreach ($projectMembers as $member) {
+                $memberEvals = $allEvaluations->get($member->id, collect());
+                if ($memberEvals->isEmpty()) {
+                    continue;
+                }
+
+                $courseScores = [];
+                foreach (array_keys(CapstoneEvaluation::COURSES) as $cKey) {
+                    $cEvals = $memberEvals->where('course_key', $cKey);
+                    $uts = $cEvals->firstWhere('stage', CapstoneEvaluation::STAGE_UTS)?->score_100;
+                    $uas = $cEvals->firstWhere('stage', CapstoneEvaluation::STAGE_UAS)?->score_100;
+                    $combined = CapstoneEvaluation::combineCourseScore(
+                        $uts !== null ? (float) $uts : null,
+                        $uas !== null ? (float) $uas : null
+                    );
+                    if ($combined['is_complete'] && $combined['score'] !== null) {
+                        $courseScores[] = $combined['score'];
+                    } elseif ($combined['partial_score'] !== null) {
+                        $courseScores[] = $combined['partial_score'];
+                    }
+                }
+
+                if (! empty($courseScores)) {
+                    $avg = round(array_sum($courseScores) / count($courseScores), 2);
+                    $member->update([
+                        'individual_score' => $avg,
+                        'individual_grade' => CapstoneProject::scoreToGrade($avg),
+                    ]);
+                    $memberAverages[] = $avg;
+                }
+            }
+
+            $projectUpdate = [];
+            if (! empty($memberAverages)) {
+                $projAvg = round(array_sum($memberAverages) / count($memberAverages), 2);
+                $projectUpdate['final_score'] = $projAvg;
+                $projectUpdate['final_grade'] = CapstoneProject::scoreToGrade($projAvg);
+            }
+
+            if ($isManager && $request->boolean('has_project_meta')) {
+                $markCompleted = $request->boolean('mark_completed');
+                $projectUpdate['presentation_date'] = $validated['presentation_date'] ?? $project->presentation_date;
+                if ($markCompleted) {
+                    $projectUpdate['status'] = CapstoneProject::STATUS_COMPLETED;
+                    $projectUpdate['completed_at'] = $project->completed_at ?? now();
+                } elseif ($project->status === CapstoneProject::STATUS_COMPLETED) {
+                    $projectUpdate['status'] = CapstoneProject::STATUS_ACTIVE;
+                    $projectUpdate['completed_at'] = null;
+                }
+            }
+
+            if (! empty($projectUpdate)) {
+                $project->update($projectUpdate);
+            }
+        });
+
+        $courseLabel = CapstoneEvaluation::COURSES[$courseKey];
+        $stageLabel = strtoupper($stage);
+
+        return redirect()
+            ->route('capstone.evaluations.index', [
+                'project_id' => $project->id,
+                'course' => $courseKey,
+                'stage' => $stage,
+            ])
+            ->with('success', "Penilaian {$stageLabel} mata kuliah {$courseLabel} berhasil disimpan untuk {$savedCount} mahasiswa.");
     }
 
     public function storeLog(Request $request, CapstoneProject $project)
@@ -1612,12 +1912,15 @@ class CapstoneProjectController extends Controller
             'unplotted_count' => max(0, $totalDosen - $plottedCount),
         ];
 
+        $courses = CapstoneEvaluation::COURSES;
+
         return view('capstone.lecturers', compact(
             'user',
             'plotted',
             'availableLecturers',
             'stats',
-            'search'
+            'search',
+            'courses'
         ));
     }
 
@@ -1631,15 +1934,18 @@ class CapstoneProjectController extends Controller
                 'integer',
                 Rule::exists('users', 'id')->where(fn ($q) => $q->where('role', 'dosen')),
             ],
+            'course_key' => ['nullable', Rule::in(array_keys(CapstoneEvaluation::COURSES))],
             'notes' => ['nullable', 'string', 'max:255'],
         ], [
             'dosen_id.required' => 'Pilih dosen yang akan diplot.',
             'dosen_id.exists' => 'Akun dosen tidak valid.',
+            'course_key.in' => 'Mata kuliah pengampu tidak valid.',
         ]);
 
         CapstoneLecturer::updateOrCreate(
             ['dosen_id' => (int) $validated['dosen_id']],
             [
+                'course_key' => $validated['course_key'] ?? null,
                 'assigned_by' => $user->id,
                 'notes' => isset($validated['notes']) && trim($validated['notes']) !== '' ? trim($validated['notes']) : null,
                 'is_active' => true,
@@ -1650,6 +1956,33 @@ class CapstoneProjectController extends Controller
 
         return redirect()->route('capstone.lecturers.index')
             ->with('success', ($dosen?->name ?? 'Dosen') . ' berhasil diplot dan kini dapat mengakses modul Capstone Project.');
+    }
+
+    public function updateLecturer(Request $request, CapstoneLecturer $lecturer)
+    {
+        $this->ensureManager();
+
+        $validated = $request->validate([
+            'course_key' => ['nullable', Rule::in(array_keys(CapstoneEvaluation::COURSES))],
+            'notes' => ['nullable', 'string', 'max:255'],
+        ], [
+            'course_key.in' => 'Mata kuliah pengampu tidak valid.',
+        ]);
+
+        $data = [
+            'course_key' => $validated['course_key'] ?? null,
+        ];
+        if (array_key_exists('notes', $validated)) {
+            $data['notes'] = trim((string) $validated['notes']) !== '' ? trim((string) $validated['notes']) : null;
+        }
+
+        $lecturer->update($data);
+
+        $name = $lecturer->dosen?->name ?? 'Dosen';
+        $courseLabel = $lecturer->course_label ?? 'Belum ditetapkan';
+
+        return redirect()->route('capstone.lecturers.index')
+            ->with('success', "Mata kuliah pengampu untuk {$name} diperbarui menjadi: {$courseLabel}.");
     }
 
     public function destroyLecturer(CapstoneLecturer $lecturer)

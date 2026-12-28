@@ -31,4 +31,9 @@ class CapstoneMember extends Model
     {
         return $this->belongsTo(User::class, 'student_id');
     }
+
+    public function evaluations()
+    {
+        return $this->hasMany(CapstoneEvaluation::class, 'capstone_member_id');
+    }
 }
