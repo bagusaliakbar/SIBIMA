@@ -419,8 +419,8 @@
                 </details>
 
                 @if($canEditActiveCourse)
-                    {{-- EDITABLE RUBRIC FORM (INDIVIDUAL PER MEMBER) --}}
-                    <form method="POST" action="{{ route('capstone.projects.rubric-evaluate', $selectedProject) }}" class="space-y-4"
+                    {{-- EDITABLE RUBRIC MATRIX TABLE (1 ROW PER STUDENT) --}}
+                    <form method="POST" action="{{ route('capstone.projects.rubric-evaluate', $selectedProject) }}"
                           x-data="{
                               scores: @js($initialMembersState),
                               aspectKeys: @js($aspectKeys),
@@ -451,92 +451,118 @@
                                       }
                                   }
                               }
-                          }">
+                          }"
+                          class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
                         @csrf
                         <input type="hidden" name="course_key" value="{{ $activeCourse }}">
                         <input type="hidden" name="stage" value="{{ $activeStage }}">
 
-                        @foreach($selectedProject->members as $memberIdx => $member)
-                            @php $existing = $evaluationsMap[$member->id][$activeCourse][$activeStage] ?? null; @endphp
-                            <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
-                                <div class="px-5 py-3.5 bg-slate-50/70 dark:bg-slate-800/40 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                                    <div class="min-w-0">
-                                        <div class="flex flex-wrap items-center gap-2">
-                                            <span class="text-sm font-bold text-slate-800 dark:text-slate-100">{{ $member->student?->name ?? '-' }}</span>
-                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-200/70 dark:bg-slate-700 text-slate-700 dark:text-slate-200">
-                                                {{ $member->member_role === 'leader' ? 'Ketua / PM' : 'Anggota' }}
-                                            </span>
-                                        </div>
-                                        <p class="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">
-                                            {{ $member->student?->identifier ?? '-' }}
-                                            @if($existing?->evaluated_at)
-                                                · Terakhir dinilai {{ $existing->evaluated_at->locale('id')->translatedFormat('d M Y H:i') }} oleh {{ $existing->evaluator?->name ?? '-' }}
-                                            @endif
-                                        </p>
-                                    </div>
-                                    <div class="flex flex-wrap items-center gap-2 shrink-0">
-                                        @if($selectedProject->members->count() > 1 && $memberIdx === 0)
-                                            <button type="button" @click="copyToAll({{ $member->id }})"
-                                                    class="h-8 px-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold cursor-pointer transition-colors">
-                                                Terapkan skor ke semua
-                                            </button>
-                                        @endif
-                                        <template x-if="getSummary({{ $member->id }}).complete">
-                                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60 tabular-nums">
-                                                <span x-text="getSummary({{ $member->id }}).sum + '/16'"></span>
-                                                <span>·</span>
-                                                <span x-text="getSummary({{ $member->id }}).score100.toFixed(1) + ' (' + getSummary({{ $member->id }}).grade + ')'"></span>
-                                            </span>
-                                        </template>
-                                        <template x-if="!getSummary({{ $member->id }}).complete">
-                                            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60 tabular-nums"
-                                                  x-text="getSummary({{ $member->id }}).filled + '/4 aspek'"></span>
-                                        </template>
-                                    </div>
-                                </div>
+                        <div class="px-5 py-3.5 bg-slate-50/70 dark:bg-slate-800/40 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100">
+                                    Input Nilai {{ strtoupper($activeStage) }} — {{ $activeCourseLabel }}
+                                </h3>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                                    Pilih skor <strong>4</strong> (Sangat Baik) s.d. <strong>1</strong> (Kurang) pada tiap aspek. Arahkan kursor ke angka untuk melihat deskripsi indikator.
+                                </p>
+                            </div>
+                            <div class="flex items-center gap-1.5 text-[10px] font-bold shrink-0">
+                                <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60">4 SB</span>
+                                <span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60">3 B</span>
+                                <span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">2 C</span>
+                                <span class="px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60">1 K</span>
+                            </div>
+                        </div>
 
-                                <div class="p-5 space-y-4">
-                                    <div class="space-y-3">
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-xs">
+                                <thead class="bg-slate-50/70 dark:bg-slate-800/50">
+                                    <tr>
+                                        <th class="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 min-w-[190px]">Mahasiswa</th>
                                         @foreach($aspects as $asp)
-                                            <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-start pb-3 border-b border-slate-100 dark:border-slate-800 last:border-b-0 last:pb-0">
-                                                <div class="lg:col-span-3">
-                                                    <p class="text-xs font-bold text-slate-800 dark:text-slate-100">{{ $asp['label'] }}</p>
-                                                    <p class="text-[11px] text-slate-500 dark:text-slate-400">{{ $asp['indicator'] }}</p>
-                                                </div>
-                                                <div class="lg:col-span-9 grid grid-cols-2 sm:grid-cols-4 gap-2">
-                                                    @foreach([4, 3, 2, 1] as $lv)
-                                                        <label @click="setScore({{ $member->id }}, '{{ $asp['key'] }}', {{ $lv }})"
-                                                               :class="scores[{{ $member->id }}]['{{ $asp['key'] }}'] === {{ $lv }}
-                                                                   ? '{{ $lv === 4 ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-200 ring-2 ring-emerald-500/20' : ($lv === 3 ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/50 text-blue-900 dark:text-blue-200 ring-2 ring-blue-500/20' : ($lv === 2 ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200 ring-2 ring-amber-500/20' : 'border-rose-500 bg-rose-50 dark:bg-rose-950/50 text-rose-900 dark:text-rose-200 ring-2 ring-rose-500/20')) }}'
-                                                                   : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-600'"
-                                                               class="p-2.5 rounded-xl border cursor-pointer transition-all flex flex-col gap-0.5 select-none">
-                                                            <input type="radio"
-                                                                   name="members[{{ $member->id }}][scores][{{ $asp['key'] }}]"
-                                                                   value="{{ $lv }}"
-                                                                   x-model.number="scores[{{ $member->id }}]['{{ $asp['key'] }}']"
-                                                                   class="sr-only">
-                                                            <span class="text-xs font-extrabold tabular-nums">{{ $lv }} · {{ \App\Models\CapstoneEvaluation::SCORE_LABELS[$lv] }}</span>
-                                                            <span class="text-[10px] leading-snug opacity-90">{{ $asp['levels'][$lv] }}</span>
-                                                        </label>
-                                                    @endforeach
-                                                </div>
-                                            </div>
+                                            <th class="px-3 py-3 text-center align-top min-w-[148px]">
+                                                <p class="text-[11px] font-bold text-slate-700 dark:text-slate-200 leading-tight">{{ $asp['label'] }}</p>
+                                                <p class="text-[10px] font-normal text-slate-500 dark:text-slate-400 mt-0.5">{{ $asp['indicator'] }}</p>
+                                            </th>
                                         @endforeach
-                                    </div>
+                                        <th class="px-3 py-3 text-center text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 min-w-[104px]">Nilai</th>
+                                        <th class="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 min-w-[180px]">Catatan</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                                    @forelse($selectedProject->members as $memberIdx => $member)
+                                        @php $existing = $evaluationsMap[$member->id][$activeCourse][$activeStage] ?? null; @endphp
+                                        <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 align-middle">
+                                            <td class="px-4 py-3">
+                                                <div class="flex flex-wrap items-center gap-1.5">
+                                                    <span class="font-bold text-slate-800 dark:text-slate-100 leading-snug">{{ $member->student?->name ?? '-' }}</span>
+                                                    <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                                                        {{ $member->member_role === 'leader' ? 'PM' : 'Anggota' }}
+                                                    </span>
+                                                </div>
+                                                <p class="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">{{ $member->student?->identifier ?? '-' }}</p>
+                                                @if($selectedProject->members->count() > 1 && $memberIdx === 0)
+                                                    <button type="button" @click="copyToAll({{ $member->id }})"
+                                                            class="mt-1.5 h-6 px-2 rounded-md bg-white hover:bg-orange-50 text-orange-600 dark:bg-slate-800 dark:hover:bg-orange-950/40 dark:text-orange-400 border border-orange-200 dark:border-orange-800/60 text-[10px] font-semibold cursor-pointer transition-colors">
+                                                        Samakan ke tim
+                                                    </button>
+                                                @endif
+                                            </td>
+                                            @foreach($aspects as $asp)
+                                                <td class="px-2.5 py-3 text-center">
+                                                    <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700">
+                                                        @foreach([4, 3, 2, 1] as $lv)
+                                                            <label @click="setScore({{ $member->id }}, '{{ $asp['key'] }}', {{ $lv }})"
+                                                                   title="{{ $lv }} ({{ \App\Models\CapstoneEvaluation::SCORE_LABELS[$lv] }}): {{ $asp['levels'][$lv] }}"
+                                                                   :class="scores[{{ $member->id }}]['{{ $asp['key'] }}'] === {{ $lv }}
+                                                                       ? '{{ $lv === 4 ? 'bg-emerald-600 text-white shadow-sm' : ($lv === 3 ? 'bg-blue-600 text-white shadow-sm' : ($lv === 2 ? 'bg-amber-500 text-white shadow-sm' : 'bg-rose-600 text-white shadow-sm')) }}'
+                                                                       : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700'"
+                                                                   class="w-7 h-7 rounded-lg text-[11px] font-extrabold inline-flex items-center justify-center cursor-pointer transition-all select-none tabular-nums">
+                                                                <input type="radio"
+                                                                       name="members[{{ $member->id }}][scores][{{ $asp['key'] }}]"
+                                                                       value="{{ $lv }}"
+                                                                       x-model.number="scores[{{ $member->id }}]['{{ $asp['key'] }}']"
+                                                                       class="sr-only">
+                                                                <span>{{ $lv }}</span>
+                                                            </label>
+                                                        @endforeach
+                                                    </div>
+                                                </td>
+                                            @endforeach
+                                            <td class="px-3 py-3 text-center whitespace-nowrap tabular-nums">
+                                                <template x-if="getSummary({{ $member->id }}).complete">
+                                                    <div class="inline-flex flex-col items-center">
+                                                        <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60"
+                                                              x-text="getSummary({{ $member->id }}).score100.toFixed(1) + ' (' + getSummary({{ $member->id }}).grade + ')'"></span>
+                                                        <span class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5" x-text="getSummary({{ $member->id }}).sum + '/16'"></span>
+                                                    </div>
+                                                </template>
+                                                <template x-if="!getSummary({{ $member->id }}).complete">
+                                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60"
+                                                          x-text="getSummary({{ $member->id }}).filled + '/4'"></span>
+                                                </template>
+                                            </td>
+                                            <td class="px-4 py-3">
+                                                <input type="text"
+                                                       name="members[{{ $member->id }}][notes]"
+                                                       value="{{ old("members.{$member->id}.notes", $existing?->notes) }}"
+                                                       placeholder="Catatan opsional..."
+                                                       aria-label="Catatan untuk {{ $member->student?->name ?? 'Anggota' }}"
+                                                       class="w-full h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 px-2.5 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20">
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="{{ count($aspects) + 3 }}" class="px-6 py-8 text-center text-slate-500 dark:text-slate-400">
+                                                Belum ada anggota terdaftar pada proyek ini.
+                                            </td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
 
-                                    <div>
-                                        <label for="notes_{{ $member->id }}" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
-                                            Catatan Evaluasi untuk {{ $member->student?->name ?? 'Anggota' }} (Opsional)
-                                        </label>
-                                        <textarea id="notes_{{ $member->id }}" name="members[{{ $member->id }}][notes]" rows="2"
-                                                  placeholder="Tulis catatan masukan khusus untuk mahasiswa ini..."
-                                                  class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 p-2.5">{{ old("members.{$member->id}.notes", $existing?->notes) }}</textarea>
-                                    </div>
-                                </div>
-                            </section>
-                        @endforeach
-
-                        <div class="sticky bottom-4 z-10 bg-white/95 dark:bg-slate-900/95 backdrop-blur border border-slate-200 dark:border-slate-700 rounded-2xl p-4 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="px-5 py-3.5 bg-slate-50/70 dark:bg-slate-800/40 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <p class="text-xs text-slate-600 dark:text-slate-300">
                                 Penilaian disimpan per individu untuk <strong>{{ $activeStageLabel }}</strong> — <strong>{{ $activeCourseLabel }}</strong>.
                             </p>
@@ -547,68 +573,96 @@
                         </div>
                     </form>
                 @else
-                    {{-- READ-ONLY RUBRIC VIEW (Students & Lecturers of other courses) --}}
-                    <div class="space-y-4">
-                        @foreach($selectedProject->members as $member)
-                            @php
-                                $existing = $evaluationsMap[$member->id][$activeCourse][$activeStage] ?? null;
-                                $isSelf = (int) $member->student_id === (int) $user->id;
-                            @endphp
-                            <section class="bg-white dark:bg-slate-900 border {{ $isSelf ? 'border-orange-300 dark:border-orange-700 ring-1 ring-orange-500/15' : 'border-slate-200 dark:border-slate-800' }} rounded-2xl shadow-sm overflow-hidden">
-                                <div class="px-5 py-3.5 bg-slate-50/70 dark:bg-slate-800/40 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
-                                    <div>
-                                        <p class="text-sm font-bold text-slate-800 dark:text-slate-100">
-                                            {{ $member->student?->name ?? '-' }}
-                                            @if($isSelf)
-                                                <span class="ml-1 text-[10px] font-semibold text-orange-600 dark:text-orange-400">(Anda)</span>
-                                            @endif
-                                        </p>
-                                        <p class="text-[11px] font-mono text-slate-500 dark:text-slate-400">{{ $member->student?->identifier ?? '-' }}</p>
-                                    </div>
-                                    @if($existing)
-                                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60 tabular-nums">
-                                            {{ $existing->total_points }}/16 · {{ number_format($existing->score_100, 1) }} ({{ $existing->grade }})
-                                        </span>
-                                    @else
-                                        <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">
-                                            Belum Dinilai
-                                        </span>
-                                    @endif
-                                </div>
+                    {{-- READ-ONLY RUBRIC MATRIX TABLE (Students & Lecturers of other courses) --}}
+                    <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+                        <div class="px-5 py-3.5 bg-slate-50/70 dark:bg-slate-800/40 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100">
+                                    Hasil Penilaian {{ strtoupper($activeStage) }} — {{ $activeCourseLabel }}
+                                </h3>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400">Tampilan baca-saja rincian skor rubrik per anggota mahasiswa.</p>
+                            </div>
+                        </div>
 
-                                @if($existing)
-                                    <div class="p-5 space-y-3 text-xs">
-                                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-xs">
+                                <thead class="bg-slate-50/70 dark:bg-slate-800/50">
+                                    <tr>
+                                        <th class="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 min-w-[180px]">Mahasiswa</th>
+                                        @foreach($aspects as $asp)
+                                            <th class="px-3 py-3 text-center align-top min-w-[120px]">
+                                                <p class="text-[11px] font-bold text-slate-700 dark:text-slate-200 leading-tight">{{ $asp['label'] }}</p>
+                                                <p class="text-[10px] font-normal text-slate-500 dark:text-slate-400 mt-0.5">{{ $asp['indicator'] }}</p>
+                                            </th>
+                                        @endforeach
+                                        <th class="px-3 py-3 text-center text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 min-w-[110px]">Nilai</th>
+                                        <th class="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 min-w-[180px]">Catatan</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                                    @forelse($selectedProject->members as $member)
+                                        @php
+                                            $existing = $evaluationsMap[$member->id][$activeCourse][$activeStage] ?? null;
+                                            $isSelf = (int) $member->student_id === (int) $user->id;
+                                        @endphp
+                                        <tr class="{{ $isSelf ? 'bg-orange-50/40 dark:bg-orange-950/20' : 'hover:bg-slate-50/60 dark:hover:bg-slate-800/30' }} align-middle">
+                                            <td class="px-4 py-3">
+                                                <p class="font-bold text-slate-800 dark:text-slate-100 leading-snug">
+                                                    {{ $member->student?->name ?? '-' }}
+                                                    @if($isSelf)
+                                                        <span class="ml-1 text-[10px] font-semibold text-orange-600 dark:text-orange-400">(Anda)</span>
+                                                    @endif
+                                                </p>
+                                                <p class="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">{{ $member->student?->identifier ?? '-' }}</p>
+                                            </td>
                                             @foreach($aspects as $asp)
-                                                @php $lv = (int) ($existing->scores[$asp['key']] ?? 0); @endphp
-                                                <div class="p-3 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-700/70">
-                                                    <p class="font-bold text-slate-800 dark:text-slate-100">{{ $asp['label'] }}</p>
-                                                    <p class="text-[11px] text-slate-500 dark:text-slate-400">{{ $asp['indicator'] }}</p>
-                                                    <p class="mt-2 font-extrabold {{ $lv >= 4 ? 'text-emerald-600 dark:text-emerald-400' : ($lv === 3 ? 'text-blue-600 dark:text-blue-400' : ($lv === 2 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400')) }} tabular-nums">
-                                                        Skor {{ $lv }} — {{ \App\Models\CapstoneEvaluation::SCORE_LABELS[$lv] ?? '-' }}
-                                                    </p>
-                                                    <p class="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">{{ $asp['levels'][$lv] ?? '-' }}</p>
-                                                </div>
+                                                @php $lv = $existing ? (int) ($existing->scores[$asp['key']] ?? 0) : 0; @endphp
+                                                <td class="px-3 py-3 text-center">
+                                                    @if($lv > 0)
+                                                        <span title="{{ $asp['levels'][$lv] ?? '' }}"
+                                                              class="inline-flex items-center px-2 py-0.5 rounded-lg text-[11px] font-extrabold border tabular-nums {{ $lv >= 4 ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : ($lv === 3 ? 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60' : ($lv === 2 ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60' : 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60')) }}">
+                                                            {{ $lv }} · {{ \App\Models\CapstoneEvaluation::SCORE_LABELS[$lv] ?? '-' }}
+                                                        </span>
+                                                        <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 leading-tight">{{ $asp['levels'][$lv] ?? '' }}</p>
+                                                    @else
+                                                        <span class="text-slate-400">-</span>
+                                                    @endif
+                                                </td>
                                             @endforeach
-                                        </div>
-                                        @if($existing->notes)
-                                            <div class="p-3 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border-l-4 border-emerald-500">
-                                                <p class="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Catatan Dosen Pengampu</p>
-                                                <p class="text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-line">{{ $existing->notes }}</p>
-                                            </div>
-                                        @endif
-                                        <p class="text-[11px] text-slate-400 dark:text-slate-500">
-                                            Dinilai oleh {{ $existing->evaluator?->name ?? '-' }} pada {{ $existing->evaluated_at?->locale('id')->translatedFormat('d M Y H:i') ?? '-' }}.
-                                        </p>
-                                    </div>
-                                @else
-                                    <div class="p-5 text-xs text-slate-500 dark:text-slate-400">
-                                        Belum ada nilai {{ strtoupper($activeStage) }} untuk mata kuliah <strong>{{ $activeCourseLabel }}</strong>.
-                                    </div>
-                                @endif
-                            </section>
-                        @endforeach
-                    </div>
+                                            <td class="px-3 py-3 text-center whitespace-nowrap tabular-nums">
+                                                @if($existing)
+                                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60">
+                                                        {{ number_format($existing->score_100, 1) }} ({{ $existing->grade }})
+                                                    </span>
+                                                    <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">{{ $existing->total_points }}/16</p>
+                                                @else
+                                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">
+                                                        Belum Dinilai
+                                                    </span>
+                                                @endif
+                                            </td>
+                                            <td class="px-4 py-3 text-slate-600 dark:text-slate-300">
+                                                @if($existing?->notes)
+                                                    <p class="text-[11px] leading-snug">{{ $existing->notes }}</p>
+                                                @else
+                                                    <span class="text-slate-400">-</span>
+                                                @endif
+                                                @if($existing?->evaluator)
+                                                    <p class="text-[10px] text-slate-400 dark:text-slate-500 mt-1">{{ $existing->evaluator->name }}</p>
+                                                @endif
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="{{ count($aspects) + 3 }}" class="px-6 py-8 text-center text-slate-500 dark:text-slate-400">
+                                                Belum ada anggota terdaftar pada proyek ini.
+                                            </td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
                 @endif
             @endif
             @endif
