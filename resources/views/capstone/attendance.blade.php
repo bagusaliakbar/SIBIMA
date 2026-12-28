@@ -62,7 +62,7 @@
                     </span>
                     <div>
                         <p class="text-sm font-bold text-amber-900 dark:text-amber-200">Anda Belum Terplot ke Kelompok Capstone</p>
-                        <p class="text-xs text-amber-800 dark:text-amber-300 mt-0.5">Absensi bimbingan dapat diisi setelah Anda diplot ke kelompok oleh Kaprodi.</p>
+                        <p class="text-xs text-amber-800 dark:text-amber-300 mt-0.5">Absensi bimbingan dapat diisi setelah Anda diplot ke kelompok oleh Dosen Pembimbing.</p>
                     </div>
                 </section>
             @else
