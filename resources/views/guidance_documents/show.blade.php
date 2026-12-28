@@ -223,11 +223,11 @@
         }
     </style>
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 pb-16"
+    <div class="flex flex-col lg:flex-row items-start gap-6 pb-16"
          x-data="guidanceReader(@js($toc))">
         <!-- Sticky TOC Sidebar -->
-        <aside class="lg:col-span-3 print:hidden space-y-4">
-            @if(count($toc) > 0)
+        @if(count($toc) > 0)
+        <aside class="w-full lg:w-72 shrink-0 print:hidden space-y-4">
                 <div class="lg:sticky lg:top-24 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-3">
                     <div class="flex items-center justify-between gap-2">
                         <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
@@ -276,11 +276,11 @@
                         </div>
                     @endif
                 </div>
-            @endif
         </aside>
+        @endif
 
         <!-- Document Content -->
-        <article class="{{ count($toc) > 0 ? 'lg:col-span-9' : 'lg:col-span-12' }} bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 lg:p-10 shadow-sm print:border-0 print:shadow-none print:p-0">
+        <article class="w-full flex-1 min-w-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 lg:p-10 shadow-sm print:border-0 print:shadow-none print:p-0">
             <!-- Meta Strip -->
             <div class="flex flex-wrap items-center gap-x-4 gap-y-2 pb-5 mb-6 border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 print:hidden">
                 <span class="inline-flex items-center gap-1.5">
