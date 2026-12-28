@@ -117,8 +117,25 @@
 
                                                             <!-- Dosen info jika relevan -->
                                                             @if($sessionDosen && (Auth::user()->role === 'admin' || Auth::user()->role === 'kaprodi'))
-                                                                <span class="text-xs text-slate-500 dark:text-slate-400 font-medium">
-                                                                    • Dosen: <strong class="text-slate-700 dark:text-slate-200">{{ $sessionDosen->name }}</strong>
+                                                                @php
+                                                                    $tlAdvisorRole = null;
+                                                                    if ($totalMhs === 1 && $firstSession->thesis) {
+                                                                        $tlAdvisorRole = (int) $firstSession->thesis->pembimbing1_id === (int) $sessionDosen->id
+                                                                            ? 'P1'
+                                                                            : ((int) $firstSession->thesis->pembimbing2_id === (int) $sessionDosen->id ? 'P2' : null);
+                                                                    }
+                                                                    $tlAdvisorBadgeClass = match ($tlAdvisorRole) {
+                                                                        'P1' => 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800/60',
+                                                                        'P2' => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/60',
+                                                                        default => '',
+                                                                    };
+                                                                @endphp
+                                                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white dark:bg-slate-700/80 border border-slate-200 dark:border-slate-600 text-xs shadow-2xs max-w-full">
+                                                                    <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                                                                    @if($tlAdvisorRole)
+                                                                        <span class="px-1.5 py-0.5 rounded border text-[10px] font-bold leading-none shrink-0 {{ $tlAdvisorBadgeClass }}">{{ $tlAdvisorRole }}</span>
+                                                                    @endif
+                                                                    <span class="font-semibold text-slate-700 dark:text-slate-200 truncate">{{ $sessionDosen->name }}</span>
                                                                 </span>
                                                             @endif
                                                         </div>

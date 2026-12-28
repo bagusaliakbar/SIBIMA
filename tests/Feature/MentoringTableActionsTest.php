@@ -125,4 +125,53 @@ class MentoringTableActionsTest extends TestCase
         $this->assertStringContainsString('openLiveModal()', $scheduleScope);
         $this->assertStringContainsString('openCancelModalFromEl(el)', $scheduleScope);
     }
+
+    public function test_kaprodi_sees_advisor_role_chip_on_sessions_while_regular_dosen_does_not(): void
+    {
+        $kaprodi = User::factory()->create(['role' => 'kaprodi', 'name' => 'Kaprodi Uji', 'is_active' => true]);
+        $dosen1 = User::factory()->create(['role' => 'dosen', 'name' => 'Rakhmayudhi, M.Kom', 'is_active' => true]);
+        $dosen2 = User::factory()->create(['role' => 'dosen', 'name' => 'Pembimbing Dua, M.Kom', 'is_active' => true]);
+        $student = User::factory()->create(['role' => 'mahasiswa', 'name' => 'Binta Aulia Putri', 'is_active' => true]);
+
+        $thesis = Thesis::create([
+            'student_id' => $student->id,
+            'pembimbing1_id' => $dosen1->id,
+            'pembimbing2_id' => $dosen2->id,
+            'title' => 'Sistem Informasi Pengelolaan Data',
+            'status' => 'active',
+        ]);
+
+        MentoringSession::create([
+            'thesis_id' => $thesis->id,
+            'dosen_id' => $dosen1->id,
+            'topic' => 'Bimbingan P1',
+            'type' => 'offline',
+            'scheduled_at' => now()->addHours(2),
+            'status' => 'approved',
+            'is_absent' => false,
+        ]);
+
+        MentoringSession::create([
+            'thesis_id' => $thesis->id,
+            'dosen_id' => $dosen2->id,
+            'topic' => 'Bimbingan P2',
+            'type' => 'offline',
+            'scheduled_at' => now()->addHours(4),
+            'status' => 'pending',
+            'is_absent' => false,
+        ]);
+
+        // Kaprodi sees P1 & P2 chips with advisor names, plus active filter highlight when dosen_id is set
+        $kaprodiResp = $this->actingAs($kaprodi)->get(route('mentoring-sessions.index', ['dosen_id' => $dosen1->id]));
+        $kaprodiResp->assertOk();
+        $kaprodiResp->assertSee('data-advisor-chip="true"', false);
+        $kaprodiResp->assertSee('Rakhmayudhi, M.Kom');
+        $kaprodiResp->assertSee('Pembimbing Dua, M.Kom');
+        $kaprodiResp->assertSee('border-orange-300', false);
+
+        // Regular dosen does NOT see the Kaprodi-only advisor chip
+        $dosenResp = $this->actingAs($dosen1)->get(route('mentoring-sessions.index'));
+        $dosenResp->assertOk();
+        $dosenResp->assertDontSee('data-advisor-chip="true"', false);
+    }
 }

@@ -300,6 +300,22 @@
                                                             <span>•</span>
                                                             <span class="font-bold text-slate-600 dark:text-slate-300">{{ $sMentoringCount }}x Bimbingan</span>
                                                         </div>
+                                                        @if(in_array(Auth::user()->role, ['admin', 'kaprodi']) && $session->dosen)
+                                                            @php
+                                                                $rowAdvisorRole = (int) $thesis?->pembimbing1_id === (int) $session->dosen_id
+                                                                    ? 'P1'
+                                                                    : ((int) $thesis?->pembimbing2_id === (int) $session->dosen_id ? 'P2' : 'Dosen');
+                                                                $rowAdvisorBadgeClass = match ($rowAdvisorRole) {
+                                                                    'P1' => 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800/60',
+                                                                    'P2' => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/60',
+                                                                    default => 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+                                                                };
+                                                            @endphp
+                                                            <div class="mt-1 flex items-center gap-1.5 text-[11px] min-w-0" data-advisor-chip="true">
+                                                                <span class="px-1.5 py-0.5 rounded border text-[10px] font-bold leading-none shrink-0 {{ $rowAdvisorBadgeClass }}">{{ $rowAdvisorRole }}</span>
+                                                                <span class="font-medium text-slate-600 dark:text-slate-300 truncate max-w-[180px]" title="{{ $session->dosen->name }}">{{ $session->dosen->name }}</span>
+                                                            </div>
+                                                        @endif
                                                     </div>
                                                 </div>
                                             </td>

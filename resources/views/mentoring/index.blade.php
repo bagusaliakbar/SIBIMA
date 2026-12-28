@@ -44,7 +44,7 @@
                         <form action="{{ route('mentoring-sessions.index') }}" method="GET" class="inline-block">
                             <input type="hidden" name="tab" value="{{ $activeTab }}">
                             <input type="hidden" name="search" value="{{ $search }}">
-                            <select name="dosen_id" onchange="this.form.submit()" aria-label="Filter Dosen Pembimbing" class="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 py-0 px-3 shadow-2xs focus:border-orange-500 focus:ring-orange-500 cursor-pointer">
+                            <select name="dosen_id" onchange="this.form.submit()" aria-label="Filter Dosen Pembimbing" class="h-10 rounded-xl border py-0 px-3 text-xs font-semibold shadow-2xs focus:border-orange-500 focus:ring-orange-500 cursor-pointer {{ !empty($dosenId) ? 'border-orange-300 dark:border-orange-500/60 bg-orange-50/70 dark:bg-orange-950/30 text-orange-800 dark:text-orange-200 ring-2 ring-orange-500/10' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200' }}">
                                 <option value="">Filter Dosen Pembimbing...</option>
                                 @foreach($dosens as $d)
                                     <option value="{{ $d->id }}" {{ ($dosenId ?? '') == $d->id ? 'selected' : '' }}>

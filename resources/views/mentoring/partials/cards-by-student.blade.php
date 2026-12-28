@@ -230,6 +230,23 @@
                                                                     <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg> Kelompok ({{ $groupCountMap[$gKey] }})
                                                                 </span>
                                                             @endif
+
+                                                            @if(in_array(Auth::user()->role, ['admin', 'kaprodi']) && $session->dosen)
+                                                                @php
+                                                                    $stuAdvisorRole = (int) $studentThesis?->pembimbing1_id === (int) $session->dosen_id
+                                                                        ? 'P1'
+                                                                        : ((int) $studentThesis?->pembimbing2_id === (int) $session->dosen_id ? 'P2' : 'Dosen');
+                                                                    $stuAdvisorBadgeClass = match ($stuAdvisorRole) {
+                                                                        'P1' => 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800/60',
+                                                                        'P2' => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/60',
+                                                                        default => 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+                                                                    };
+                                                                @endphp
+                                                                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-2xs max-w-full normal-case tracking-normal" data-advisor-chip="true">
+                                                                    <span class="px-1.5 py-0.5 rounded border text-[10px] font-bold leading-none shrink-0 {{ $stuAdvisorBadgeClass }}">{{ $stuAdvisorRole }}</span>
+                                                                    <span class="text-[11px] font-semibold text-slate-700 dark:text-slate-200 truncate max-w-[160px]" title="{{ $session->dosen->name }}">{{ $session->dosen->name }}</span>
+                                                                </span>
+                                                            @endif
                                                         </div>
                                                         
                                                         @if($session->notes)
