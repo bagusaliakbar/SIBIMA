@@ -329,6 +329,7 @@
                         'uts' => 'UTS (50%)',
                         'uas' => 'UAS (50%)',
                         'recap' => 'Rekap Nilai (50/50)',
+                        'peer_review' => $isMahasiswa ? 'Peer Review Tim' : 'Peer Review (Rahasia)',
                     ] as $stKey => $stLabel)
                         <a href="{{ route('capstone.evaluations.index', array_filter(['period_id' => $periodFilter, 'search' => $search, 'project_id' => $selectedProject->id, 'course' => $activeCourse, 'stage' => $stKey])) }}"
                            class="h-9 px-3.5 rounded-xl text-xs font-semibold inline-flex items-center transition-colors {{ $activeStage === $stKey ? 'bg-white dark:bg-slate-900 text-orange-600 dark:text-orange-400 shadow-sm border border-slate-200/80 dark:border-slate-700' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white' }}">
@@ -361,7 +362,170 @@
             </div>
 
             {{-- Main Content Area --}}
-            @if($activeStage === 'recap')
+            @if($activeStage === 'peer_review')
+                @php
+                    $peerStage = in_array(request()->query('peer_stage'), ['uts', 'uas'], true) ? request()->query('peer_stage') : 'uts';
+                @endphp
+                @if($isMahasiswa)
+                    @php
+                        $teammates = $selectedProject->members->filter(fn ($m) => (int) $m->student_id !== (int) $user->id)->values();
+                    @endphp
+                    <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+                        <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <h3 class="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100">Penilaian Sejawat (Peer Review)</h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Nilai kontribusi rekan satu tim Anda pada tahap UTS atau UAS (skala 1–5).</p>
+                            </div>
+                            <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                                @foreach(['uts' => 'UTS (50%)', 'uas' => 'UAS (50%)'] as $psKey => $psLbl)
+                                    <a href="{{ route('capstone.evaluations.index', ['stage' => 'peer_review', 'peer_stage' => $psKey]) }}"
+                                       class="h-8 px-3 rounded-lg inline-flex items-center font-semibold transition-colors {{ $peerStage === $psKey ? 'bg-white dark:bg-slate-900 text-orange-600 dark:text-orange-400 shadow-sm' : 'text-slate-600 dark:text-slate-300' }}">
+                                        {{ $psLbl }}
+                                    </a>
+                                @endforeach
+                            </div>
+                        </div>
+
+                        <div class="px-5 pt-4">
+                            <div class="p-3.5 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/60 flex items-start gap-2.5 text-xs text-blue-800 dark:text-blue-200">
+                                <svg class="w-4 h-4 shrink-0 mt-0.5 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+                                <span><strong>Bersifat Rahasia:</strong> Skor dan catatan yang Anda kirimkan <strong>tidak terlihat oleh rekan tim</strong> dan hanya dapat diakses oleh Dosen Pengampu &amp; Kaprodi sebagai bahan evaluasi kontribusi individu.</span>
+                            </div>
+                        </div>
+
+                        @if($teammates->isEmpty())
+                            <div class="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
+                                Tidak ada rekan tim lain pada kelompok Anda untuk dinilai.
+                            </div>
+                        @else
+                            <form method="POST" action="{{ route('capstone.projects.peer-review', $selectedProject) }}" class="p-5 space-y-4">
+                                @csrf
+                                <input type="hidden" name="stage" value="{{ $peerStage }}">
+
+                                <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+                                    <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-xs">
+                                        <thead class="bg-slate-50/70 dark:bg-slate-800/50 text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                                            <tr>
+                                                <th class="px-4 py-3 text-left min-w-[180px]">Rekan Tim</th>
+                                                <th class="px-4 py-3 text-center min-w-[240px]">Skor Kontribusi (1–5)</th>
+                                                <th class="px-4 py-3 text-left min-w-[220px]">Catatan Singkat (Opsional)</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                                            @foreach($teammates as $tm)
+                                                @php $prev = $myPeerReviews[$peerStage][$tm->id] ?? null; @endphp
+                                                <tr class="align-middle" x-data="{ val: {{ (int) old("reviews.{$tm->id}.score", $prev?->score ?? 0) }} }">
+                                                    <td class="px-4 py-3">
+                                                        <p class="font-bold text-slate-800 dark:text-slate-100">{{ $tm->student?->name ?? '-' }}</p>
+                                                        <p class="text-[11px] font-mono text-slate-500 dark:text-slate-400">{{ $tm->student?->identifier ?? '-' }}</p>
+                                                    </td>
+                                                    <td class="px-4 py-3 text-center">
+                                                        <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100/80 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                                                            @foreach([1, 2, 3, 4, 5] as $lv)
+                                                                <label @click="val = {{ $lv }}"
+                                                                       title="{{ $lv }} — {{ \App\Models\CapstonePeerReview::SCORE_LABELS[$lv] }}"
+                                                                       :class="val === {{ $lv }}
+                                                                           ? '{{ $lv >= 4 ? 'bg-emerald-600 text-white shadow-sm' : ($lv === 3 ? 'bg-blue-600 text-white shadow-sm' : ($lv === 2 ? 'bg-amber-500 text-white shadow-sm' : 'bg-rose-600 text-white shadow-sm')) }}'
+                                                                           : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700'"
+                                                                       class="w-8 h-8 rounded-lg text-xs font-extrabold inline-flex items-center justify-center cursor-pointer transition-all select-none">
+                                                                    <input type="radio" name="reviews[{{ $tm->id }}][score]" value="{{ $lv }}" x-model.number="val" required class="sr-only">
+                                                                    <span>{{ $lv }}</span>
+                                                                </label>
+                                                            @endforeach
+                                                        </div>
+                                                    </td>
+                                                    <td class="px-4 py-3">
+                                                        <input type="text" name="reviews[{{ $tm->id }}][comment]" value="{{ old("reviews.{$tm->id}.comment", $prev?->comment) }}"
+                                                               placeholder="Catatan kontribusi (rahasia)..."
+                                                               class="w-full h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
+                                                    </td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                                        Skala: 1 = Tidak Berkontribusi · 2 = Kurang · 3 = Cukup · 4 = Aktif · 5 = Sangat Aktif
+                                    </p>
+                                    <button type="submit" class="h-10 px-5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer transition-colors">
+                                        Kirim Peer Review {{ strtoupper($peerStage) }}
+                                    </button>
+                                </div>
+                            </form>
+                        @endif
+                    </section>
+                @else
+                    {{-- Lecturer & Kaprodi Confidential Peer Review Summary --}}
+                    <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+                        <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800">
+                            <h3 class="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100">Rekap Peer Review Tim (Rahasia)</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Hanya terlihat oleh Dosen Pengampu &amp; Kaprodi/Admin untuk memantau kontribusi dan mendeteksi <em>free-rider</em> (rata-rata &lt; 3,0 ditandai merah).</p>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-xs">
+                                <thead class="bg-slate-50/70 dark:bg-slate-800/50 text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                                    <tr>
+                                        <th class="px-5 py-3 text-left min-w-[180px]">Mahasiswa</th>
+                                        <th class="px-4 py-3 text-center min-w-[120px]">Rata-rata UTS</th>
+                                        <th class="px-4 py-3 text-center min-w-[120px]">Rata-rata UAS</th>
+                                        <th class="px-5 py-3 text-left min-w-[280px]">Catatan Rahasia dari Rekan Tim</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                                    @forelse($selectedProject->members as $member)
+                                        @php
+                                            $utsPr = $peerReviewSummary['uts'][$member->id] ?? null;
+                                            $uasPr = $peerReviewSummary['uas'][$member->id] ?? null;
+                                            $allNotes = collect($utsPr['reviews'] ?? [])->concat($uasPr['reviews'] ?? []);
+                                        @endphp
+                                        <tr class="align-top hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
+                                            <td class="px-5 py-3.5 whitespace-nowrap">
+                                                <p class="font-bold text-slate-800 dark:text-slate-100">{{ $member->student?->name ?? '-' }}</p>
+                                                <p class="text-[11px] font-mono text-slate-500 dark:text-slate-400">{{ $member->student?->identifier ?? '-' }}</p>
+                                            </td>
+                                            @foreach([$utsPr, $uasPr] as $pr)
+                                                <td class="px-4 py-3.5 text-center whitespace-nowrap tabular-nums">
+                                                    @if($pr)
+                                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border {{ $pr['is_flagged'] ? 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60' : ($pr['avg'] >= 4 ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60') }}">
+                                                            {{ number_format($pr['avg'], 2) }} / 5
+                                                        </span>
+                                                        <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                                                            {{ $pr['count'] }} penilai{{ $pr['is_flagged'] ? ' · Perlu Perhatian' : '' }}
+                                                        </p>
+                                                    @else
+                                                        <span class="text-slate-400">-</span>
+                                                    @endif
+                                                </td>
+                                            @endforeach
+                                            <td class="px-5 py-3.5 space-y-1.5">
+                                                @forelse($allNotes as $rev)
+                                                    <div class="p-2 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700/70 text-[11px]">
+                                                        <span class="font-bold text-slate-700 dark:text-slate-200">[{{ strtoupper($rev->stage) }}]</span>
+                                                        <span class="text-slate-500 dark:text-slate-400">{{ $rev->reviewer?->student?->name ?? 'Rekan' }}:</span>
+                                                        <span class="font-bold {{ $rev->score < 3 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400' }}">Skor {{ $rev->score }}/5</span>
+                                                        @if($rev->comment)
+                                                            <p class="text-slate-600 dark:text-slate-300 mt-0.5">{{ $rev->comment }}</p>
+                                                        @endif
+                                                    </div>
+                                                @empty
+                                                    <span class="text-slate-400">Belum ada penilaian sejawat.</span>
+                                                @endforelse
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="4" class="px-6 py-8 text-center text-slate-500 dark:text-slate-400">Belum ada anggota terdaftar pada proyek ini.</td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                @endif
+            @elseif($activeStage === 'recap')
                 {{-- RECAP 50% UTS + 50% UAS --}}
                 <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
                     <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -610,6 +774,13 @@
                                                     </span>
                                                 </div>
                                                 <p class="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">{{ $member->student?->identifier ?? '-' }}</p>
+                                                @if(! $isMahasiswa && ! empty($peerReviewSummary[$activeStage][$member->id]))
+                                                    @php $prBadge = $peerReviewSummary[$activeStage][$member->id]; @endphp
+                                                    <span title="Rata-rata Peer Review {{ strtoupper($activeStage) }} dari {{ $prBadge['count'] }} rekan tim"
+                                                          class="mt-1 inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold border tabular-nums {{ $prBadge['is_flagged'] ? 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60' : ($prBadge['avg'] >= 4 ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60') }}">
+                                                        PR: {{ number_format($prBadge['avg'], 1) }}/5
+                                                    </span>
+                                                @endif
                                                 @if($selectedProject->members->count() > 1 && $memberIdx === 0)
                                                     <button type="button" @click="copyToAll({{ $member->id }})"
                                                             class="mt-1.5 h-6 px-2 rounded-md bg-white hover:bg-orange-50 text-orange-600 dark:bg-slate-800 dark:hover:bg-orange-950/40 dark:text-orange-400 border border-orange-200 dark:border-orange-800/60 text-[10px] font-semibold cursor-pointer transition-colors">

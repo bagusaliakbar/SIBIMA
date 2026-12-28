@@ -1932,4 +1932,153 @@ class CapstoneProjectTest extends TestCase
             ->assertSee('Layak UAS')
             ->assertDontSee('Peringatan Syarat UAS');
     }
+
+    public function test_capstone_peer_review_confidentiality_and_lecturer_visibility(): void
+    {
+        \App\Models\CapstoneLecturer::create([
+            'dosen_id' => $this->dosen->id,
+            'course_key' => \App\Models\CapstoneEvaluation::COURSE_CAPSTONE,
+            'assigned_by' => $this->kaprodi->id,
+            'is_active' => true,
+        ]);
+
+        $project = CapstoneProject::create([
+            'academic_period_id' => $this->period->id,
+            'group_number' => 1,
+            'team_name' => 'Tim Peer Review',
+            'title' => 'Sistem Kolaborasi Capstone',
+            'status' => CapstoneProject::STATUS_ACTIVE,
+            'created_by' => $this->sem6a->id,
+        ]);
+
+        $m1 = \App\Models\CapstoneMember::create([
+            'capstone_project_id' => $project->id,
+            'student_id' => $this->sem6a->id,
+            'member_role' => \App\Models\CapstoneMember::ROLE_LEADER,
+        ]);
+        $m2 = \App\Models\CapstoneMember::create([
+            'capstone_project_id' => $project->id,
+            'student_id' => $this->sem6b->id,
+            'member_role' => \App\Models\CapstoneMember::ROLE_MEMBER,
+        ]);
+
+        // Self-review is rejected
+        $this->actingAs($this->sem6a)
+            ->post(route('capstone.projects.peer-review', $project), [
+                'stage' => 'uts',
+                'reviews' => [
+                    $m1->id => ['score' => 5, 'comment' => 'Nilai diri sendiri'],
+                ],
+            ])
+            ->assertSessionHasErrors('reviews');
+
+        // Student A reviews Student B confidentially
+        $this->actingAs($this->sem6a)
+            ->post(route('capstone.projects.peer-review', $project), [
+                'stage' => 'uts',
+                'reviews' => [
+                    $m2->id => ['score' => 2, 'comment' => 'Jarang ikut rapat dan telat kirim tugas'],
+                ],
+            ])
+            ->assertRedirect();
+
+        // Student B CANNOT see Student A's confidential review or comment
+        $this->actingAs($this->sem6b)
+            ->get(route('capstone.evaluations.index', ['stage' => 'peer_review', 'peer_stage' => 'uts']))
+            ->assertOk()
+            ->assertDontSee('Jarang ikut rapat dan telat kirim tugas')
+            ->assertDontSee('Perlu Perhatian');
+
+        // Plotted dosen & Kaprodi CAN see the confidential peer review & PR badge on rubric table
+        $this->actingAs($this->dosen)
+            ->get(route('capstone.evaluations.index', ['project_id' => $project->id, 'stage' => 'peer_review']))
+            ->assertOk()
+            ->assertSee('2.00 / 5')
+            ->assertSee('Perlu Perhatian')
+            ->assertSee('Jarang ikut rapat dan telat kirim tugas');
+
+        $this->actingAs($this->dosen)
+            ->get(route('capstone.evaluations.index', ['project_id' => $project->id, 'stage' => 'uts']))
+            ->assertOk()
+            ->assertSee('PR: 2.0/5');
+    }
+
+    public function test_capstone_presentation_schedule_and_berita_acara_pdf(): void
+    {
+        \App\Models\CapstoneLecturer::create([
+            'dosen_id' => $this->dosen->id,
+            'course_key' => \App\Models\CapstoneEvaluation::COURSE_CAPSTONE,
+            'assigned_by' => $this->kaprodi->id,
+            'is_active' => true,
+        ]);
+
+        $project = CapstoneProject::create([
+            'academic_period_id' => $this->period->id,
+            'group_number' => 1,
+            'team_name' => 'Tim Presentasi 1',
+            'title' => 'Sistem Informasi Akademik Terpadu',
+            'status' => CapstoneProject::STATUS_ACTIVE,
+            'created_by' => $this->sem6a->id,
+        ]);
+
+        \App\Models\CapstoneMember::create([
+            'capstone_project_id' => $project->id,
+            'student_id' => $this->sem6a->id,
+            'member_role' => \App\Models\CapstoneMember::ROLE_LEADER,
+        ]);
+
+        // Student cannot create presentations
+        $this->actingAs($this->sem6a)
+            ->post(route('capstone.presentations.store'), [
+                'capstone_project_id' => $project->id,
+                'stage' => 'uts',
+                'scheduled_date' => '2027-04-10',
+                'start_time' => '09:00',
+                'mode' => 'offline',
+                'status' => 'scheduled',
+            ])
+            ->assertForbidden();
+
+        // Kaprodi schedules UTS presentation with examiners
+        $this->actingAs($this->kaprodi)
+            ->post(route('capstone.presentations.store'), [
+                'capstone_project_id' => $project->id,
+                'stage' => 'uts',
+                'scheduled_date' => '2027-04-10',
+                'start_time' => '09:00',
+                'end_time' => '10:00',
+                'mode' => 'offline',
+                'location' => 'Lab Komputer 1',
+                'examiner_capstone_id' => $this->dosen->id,
+                'status' => 'scheduled',
+                'minutes_notes' => 'Perbaiki ERD pada BAB III.',
+            ])
+            ->assertRedirect();
+
+        $pres = \App\Models\CapstonePresentation::firstOrFail();
+
+        // Student sees their presentation schedule and can download Berita Acara PDF
+        $this->actingAs($this->sem6a)
+            ->get(route('capstone.presentations.index'))
+            ->assertOk()
+            ->assertSee('Tim Presentasi 1')
+            ->assertSee('Lab Komputer 1');
+
+        $pdfResp = $this->actingAs($this->kaprodi)
+            ->get(route('capstone.presentations.berita-acara', $pres));
+        $pdfResp->assertOk();
+        $this->assertStringContainsString('application/pdf', (string) $pdfResp->headers->get('Content-Type'));
+        $this->assertNotEmpty($pdfResp->getContent());
+
+        // Student cannot delete presentation; Kaprodi can
+        $this->actingAs($this->sem6a)
+            ->delete(route('capstone.presentations.destroy', $pres))
+            ->assertForbidden();
+
+        $this->actingAs($this->kaprodi)
+            ->delete(route('capstone.presentations.destroy', $pres))
+            ->assertRedirect();
+
+        $this->assertDatabaseMissing('capstone_presentations', ['id' => $pres->id]);
+    }
 }

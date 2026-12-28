@@ -10,6 +10,7 @@ use App\Models\CapstoneLecturer;
 use App\Models\CapstoneMember;
 use App\Models\CapstoneMentoringLog;
 use App\Models\CapstoneMilestone;
+use App\Models\CapstonePeerReview;
 use App\Models\CapstoneProject;
 use App\Models\CapstoneProjectValidation;
 use App\Models\CapstoneRoleInterest;
@@ -1211,7 +1212,7 @@ class CapstoneProjectController extends Controller
         }
 
         $requestedStage = (string) $request->query('stage', CapstoneEvaluation::STAGE_UTS);
-        $activeStage = in_array($requestedStage, [CapstoneEvaluation::STAGE_UTS, CapstoneEvaluation::STAGE_UAS, 'recap'], true)
+        $activeStage = in_array($requestedStage, [CapstoneEvaluation::STAGE_UTS, CapstoneEvaluation::STAGE_UAS, 'recap', 'peer_review'], true)
             ? $requestedStage
             : CapstoneEvaluation::STAGE_UTS;
 
@@ -1236,9 +1237,57 @@ class CapstoneProjectController extends Controller
             $courseCompletion[$cKey] = ['uts' => 0, 'uas' => 0, 'total_members' => 0];
         }
 
+        $peerReviewSummary = [
+            CapstoneEvaluation::STAGE_UTS => [],
+            CapstoneEvaluation::STAGE_UAS => [],
+        ];
+        $myPeerReviews = [
+            CapstoneEvaluation::STAGE_UTS => [],
+            CapstoneEvaluation::STAGE_UAS => [],
+        ];
+        $currentStudentMember = null;
+
         if ($selectedProject) {
-            $selectedProject->loadMissing(['evaluations.evaluator:id,name', 'members.student:id,name,identifier']);
+            $selectedProject->loadMissing([
+                'evaluations.evaluator:id,name',
+                'members.student:id,name,identifier',
+            ]);
             $memberCount = $selectedProject->members->count();
+
+            if ($isMahasiswa) {
+                $currentStudentMember = $selectedProject->members->firstWhere('student_id', $user->id);
+                if ($currentStudentMember) {
+                    $ownReviews = CapstonePeerReview::query()
+                        ->where('capstone_project_id', $selectedProject->id)
+                        ->where('reviewer_member_id', $currentStudentMember->id)
+                        ->get();
+                    foreach ($ownReviews as $pr) {
+                        $myPeerReviews[$pr->stage][$pr->target_member_id] = $pr;
+                    }
+                }
+            } else {
+                $allPeerReviews = CapstonePeerReview::query()
+                    ->with(['reviewer.student:id,name', 'target.student:id,name'])
+                    ->where('capstone_project_id', $selectedProject->id)
+                    ->orderBy('stage')
+                    ->orderBy('target_member_id')
+                    ->get();
+
+                foreach ([CapstoneEvaluation::STAGE_UTS, CapstoneEvaluation::STAGE_UAS] as $st) {
+                    foreach ($selectedProject->members as $member) {
+                        $targeted = $allPeerReviews->where('stage', $st)->where('target_member_id', $member->id)->values();
+                        if ($targeted->isNotEmpty()) {
+                            $avg = round((float) $targeted->avg('score'), 2);
+                            $peerReviewSummary[$st][$member->id] = [
+                                'avg' => $avg,
+                                'count' => $targeted->count(),
+                                'is_flagged' => $avg < 3.0,
+                                'reviews' => $targeted,
+                            ];
+                        }
+                    }
+                }
+            }
 
             foreach ($selectedProject->evaluations as $eval) {
                 $evaluationsMap[$eval->capstone_member_id][$eval->course_key][$eval->stage] = $eval;
@@ -1287,7 +1336,7 @@ class CapstoneProjectController extends Controller
             }
         }
 
-        $activeRubric = ($activeStage === 'recap' || $activeCourse === null)
+        $activeRubric = (in_array($activeStage, ['recap', 'peer_review'], true) || $activeCourse === null)
             ? null
             : CapstoneEvaluation::rubricFor($activeCourse, $activeStage);
 
@@ -1303,10 +1352,84 @@ class CapstoneProjectController extends Controller
             'evaluationsMap',
             'memberRecaps',
             'courseCompletion',
-            'activeRubric'
+            'activeRubric',
+            'peerReviewSummary',
+            'myPeerReviews',
+            'currentStudentMember'
         ));
 
         return view('capstone.evaluations', $context);
+    }
+
+    public function storePeerReview(Request $request, CapstoneProject $project)
+    {
+        $user = $this->ensureModuleAccess();
+        if ($user->role !== 'mahasiswa') {
+            abort(403, 'Hanya mahasiswa anggota kelompok yang dapat mengisi penilaian sejawat.');
+        }
+
+        $reviewerMember = $project->members()->where('student_id', $user->id)->first();
+        if (! $reviewerMember) {
+            abort(403, 'Anda bukan anggota kelompok proyek Capstone ini.');
+        }
+
+        $validated = $request->validate([
+            'stage' => ['required', Rule::in([CapstoneEvaluation::STAGE_UTS, CapstoneEvaluation::STAGE_UAS])],
+            'reviews' => ['required', 'array', 'min:1'],
+            'reviews.*.score' => ['required', 'integer', 'min:1', 'max:5'],
+            'reviews.*.comment' => ['nullable', 'string', 'max:1000'],
+        ], [
+            'reviews.required' => 'Isi evaluasi untuk rekan satu tim Anda.',
+            'reviews.*.score.required' => 'Pilih skor kontribusi (1–5) untuk setiap rekan.',
+            'reviews.*.score.min' => 'Skor kontribusi minimal 1.',
+            'reviews.*.score.max' => 'Skor kontribusi maksimal 5.',
+        ]);
+
+        $stage = $validated['stage'];
+        $projectMemberIds = $project->members()->pluck('id')->all();
+        $saved = 0;
+
+        DB::transaction(function () use ($project, $reviewerMember, $stage, $validated, $projectMemberIds, &$saved) {
+            foreach ($validated['reviews'] as $targetId => $payload) {
+                $targetMemberId = (int) $targetId;
+                if ($targetMemberId === (int) $reviewerMember->id) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'reviews' => 'Anda tidak dapat memberikan penilaian sejawat untuk diri sendiri.',
+                    ]);
+                }
+                if (! in_array($targetMemberId, $projectMemberIds, true)) {
+                    continue;
+                }
+
+                CapstonePeerReview::updateOrCreate(
+                    [
+                        'reviewer_member_id' => $reviewerMember->id,
+                        'target_member_id' => $targetMemberId,
+                        'stage' => $stage,
+                    ],
+                    [
+                        'capstone_project_id' => $project->id,
+                        'score' => (int) $payload['score'],
+                        'comment' => filled($payload['comment'] ?? null) ? trim((string) $payload['comment']) : null,
+                        'submitted_at' => now(),
+                    ]
+                );
+                $saved++;
+            }
+        });
+
+        if ($saved === 0) {
+            return back()->withErrors(['reviews' => 'Tidak ada rekan tim yang valid untuk dinilai.']);
+        }
+
+        $stageLabel = strtoupper($stage);
+
+        return redirect()
+            ->route('capstone.evaluations.index', [
+                'stage' => 'peer_review',
+                'peer_stage' => $stage,
+            ])
+            ->with('success', "Penilaian sejawat (Peer Review) tahap {$stageLabel} berhasil dikirim secara rahasia ke Dosen & Kaprodi.");
     }
 
     public function saveRubricEvaluation(Request $request, CapstoneProject $project)

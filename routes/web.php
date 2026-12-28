@@ -177,6 +177,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/capstone/penilaian', [App\Http\Controllers\CapstoneProjectController::class, 'evaluationsIndex'])->name('capstone.evaluations.index');
     Route::get('/capstone/penilaian/export-excel', [App\Http\Controllers\CapstoneProjectController::class, 'exportEvaluationsExcel'])->name('capstone.evaluations.export-excel');
     Route::get('/capstone/penilaian/export-pdf', [App\Http\Controllers\CapstoneProjectController::class, 'exportEvaluationsPdf'])->name('capstone.evaluations.export-pdf');
+    Route::get('/capstone/presentasi', [App\Http\Controllers\CapstonePresentationController::class, 'index'])->name('capstone.presentations.index');
+    Route::post('/capstone/presentasi', [App\Http\Controllers\CapstonePresentationController::class, 'store'])->name('capstone.presentations.store');
+    Route::delete('/capstone/presentasi/{presentation}', [App\Http\Controllers\CapstonePresentationController::class, 'destroy'])->name('capstone.presentations.destroy');
+    Route::get('/capstone/presentasi/{presentation}/berita-acara', [App\Http\Controllers\CapstonePresentationController::class, 'beritaAcaraPdf'])->name('capstone.presentations.berita-acara');
     Route::get('/capstone/kehadiran', [App\Http\Controllers\CapstoneProjectController::class, 'attendanceIndex'])->name('capstone.attendance.index');
     Route::post('/capstone/kehadiran/sesi', [App\Http\Controllers\CapstoneProjectController::class, 'storeAttendanceSession'])->name('capstone.attendance.sessions.store');
     Route::post('/capstone/kehadiran/sesi/{session}/toggle', [App\Http\Controllers\CapstoneProjectController::class, 'toggleAttendanceSession'])->name('capstone.attendance.sessions.toggle');
@@ -209,6 +213,7 @@ Route::middleware('auth')->group(function () {
     Route::put('/capstone/projects/{project}/deliverables', [App\Http\Controllers\CapstoneProjectController::class, 'updateDeliverables'])->name('capstone.projects.deliverables');
     Route::post('/capstone/projects/{project}/evaluate', [App\Http\Controllers\CapstoneProjectController::class, 'evaluate'])->name('capstone.projects.evaluate');
     Route::post('/capstone/projects/{project}/rubric-evaluate', [App\Http\Controllers\CapstoneProjectController::class, 'saveRubricEvaluation'])->name('capstone.projects.rubric-evaluate');
+    Route::post('/capstone/projects/{project}/peer-review', [App\Http\Controllers\CapstoneProjectController::class, 'storePeerReview'])->name('capstone.projects.peer-review');
 
     Route::get('/users/{user}/avatar', [App\Http\Controllers\UserController::class, 'avatar'])
         ->name('users.avatar');

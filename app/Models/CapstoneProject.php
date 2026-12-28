@@ -377,4 +377,14 @@ class CapstoneProject extends Model
     {
         return $this->hasMany(CapstoneEvaluation::class, 'capstone_project_id');
     }
+
+    public function peerReviews()
+    {
+        return $this->hasMany(CapstonePeerReview::class, 'capstone_project_id');
+    }
+
+    public function presentations()
+    {
+        return $this->hasMany(CapstonePresentation::class, 'capstone_project_id');
+    }
 }
