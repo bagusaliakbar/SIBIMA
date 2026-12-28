@@ -31,28 +31,15 @@
                     @endif
                 </div>
 
-                <div class="flex items-center gap-2 flex-wrap shrink-0">
-                    <a href="{{ route('guidance-documents.index') }}"
-                       class="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs transition-colors">
-                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
-                        <span>Kembali</span>
-                    </a>
-
-                    @if($guidanceDocument->hasFile())
+                @if($guidanceDocument->hasFile())
+                    <div class="flex items-center gap-2 flex-wrap shrink-0">
                         <a href="{{ route('guidance-documents.download', $guidanceDocument->id) }}"
                            class="h-10 px-3.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 dark:bg-blue-950/40 dark:hover:bg-blue-900/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
                             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
                             <span>Unduh Lampiran ({{ strtoupper($guidanceDocument->file_extension ?: 'FILE') }})</span>
                         </a>
-                    @endif
-
-                    <button type="button"
-                            onclick="window.print()"
-                            class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 dark:bg-orange-600 dark:hover:bg-orange-500 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-1.5 cursor-pointer transition-colors">
-                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
-                        <span>Cetak / PDF</span>
-                    </button>
-                </div>
+                    </div>
+                @endif
             </div>
         </div>
     </x-slot>
