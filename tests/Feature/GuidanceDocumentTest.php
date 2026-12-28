@@ -262,4 +262,88 @@ class GuidanceDocumentTest extends TestCase
         $response->assertStatus(200);
         $this->assertEquals('application/pdf', $response->headers->get('content-type'));
     }
+
+    public function test_admin_can_create_and_student_can_read_markdown_guide_with_toc(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $student = User::factory()->create(['role' => 'mahasiswa']);
+
+        $md = "# Pedoman Capstone Project\n\n## I. Pendahuluan\n\n### A. Latar Belakang\n\nIsi **penting** di sini.\n\n| Tahap | Waktu |\n| --- | --- |\n| Persiapan | Minggu 1 |\n";
+
+        $this->actingAs($admin)->post(route('guidance-documents.store'), [
+            'title' => 'Pedoman Pelaksanaan Capstone Project',
+            'description' => 'Panduan resmi Capstone.',
+            'category' => 'panduan_capstone',
+            'markdown_content' => $md,
+            'is_active' => '1',
+        ])->assertRedirect(route('guidance-documents.index'));
+
+        $doc = GuidanceDocument::where('title', 'Pedoman Pelaksanaan Capstone Project')->firstOrFail();
+        $this->assertSame('markdown', $doc->content_type);
+        $this->assertNull($doc->file_path);
+
+        // Catalog shows Baca Online / Baca Panduan
+        $this->actingAs($student)->get(route('guidance-documents.index'))
+            ->assertOk()
+            ->assertSee('Pedoman Pelaksanaan Capstone Project')
+            ->assertSee('Baca Panduan')
+            ->assertSee('Baca Online');
+
+        // Reader renders Markdown HTML, TOC heading anchors, and increments view_count
+        $this->actingAs($student)->get(route('guidance-documents.show', $doc->id))
+            ->assertOk()
+            ->assertSee('Daftar Isi')
+            ->assertSee('I. Pendahuluan')
+            ->assertSee('A. Latar Belakang')
+            ->assertSee('<strong>penting</strong>', false)
+            ->assertSee('<table', false);
+
+        $this->assertSame(1, $doc->fresh()->view_count);
+    }
+
+    public function test_admin_can_create_hybrid_markdown_with_attachment_and_validation_requires_one(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        // Neither markdown nor file -> validation error
+        $this->actingAs($admin)->post(route('guidance-documents.store'), [
+            'title' => 'Dokumen Kosong',
+            'category' => 'panduan_capstone',
+            'markdown_content' => '   ',
+        ])->assertSessionHasErrors('markdown_content');
+
+        // Both markdown and file -> hybrid
+        $pdf = UploadedFile::fake()->create('lampiran.pdf', 120, 'application/pdf');
+        $this->actingAs($admin)->post(route('guidance-documents.store'), [
+            'title' => 'Panduan Hybrid',
+            'category' => 'panduan_capstone',
+            'markdown_content' => "## Ringkasan\n\nTeks panduan.",
+            'document_file' => $pdf,
+            'is_active' => '1',
+        ])->assertRedirect(route('guidance-documents.index'));
+
+        $doc = GuidanceDocument::where('title', 'Panduan Hybrid')->firstOrFail();
+        $this->assertSame('hybrid', $doc->content_type);
+        $this->assertTrue($doc->hasMarkdown());
+        $this->assertTrue($doc->hasFile());
+
+        $this->actingAs($admin)->get(route('guidance-documents.show', $doc->id))
+            ->assertOk()
+            ->assertSee('Unduh Lampiran (PDF)');
+    }
+
+    public function test_only_admin_or_kaprodi_can_preview_markdown(): void
+    {
+        $student = User::factory()->create(['role' => 'mahasiswa']);
+        $kaprodi = User::factory()->create(['role' => 'kaprodi']);
+
+        $this->actingAs($student)->postJson(route('guidance-documents.preview-markdown'), [
+            'markdown' => '## Test',
+        ])->assertForbidden();
+
+        $this->actingAs($kaprodi)->postJson(route('guidance-documents.preview-markdown'), [
+            'markdown' => "## Aman\n\nTeks **tebal**\n\n<script>alert(1)</script>",
+        ])->assertOk()
+            ->assertJsonPath('html', fn ($html) => str_contains($html, '<strong>tebal</strong>') && ! str_contains($html, '<script>'));
+    }
 }

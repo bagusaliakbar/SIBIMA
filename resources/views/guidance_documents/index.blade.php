@@ -2,233 +2,220 @@
     <x-slot name="header">
         <div class="w-full">
             <x-breadcrumb :items="[
-                ['label' => 'Arsip Panduan & Dokumen Skripsi', 'route' => null]
+                ['label' => 'Panduan & Dokumen', 'route' => null]
             ]" />
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div>
                     <h2 class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-3">
-                        <span>Arsip Panduan & Dokumen Skripsi</span>
+                        <span>Panduan &amp; Dokumen</span>
                     </h2>
                     <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 font-medium leading-relaxed">
-                        Buku pedoman resmi penulisan, format template Word/LaTeX, form bimbingan, dan berkas administrasi skripsi program studi.
+                        Pusat pedoman resmi yang dapat dibaca langsung secara online (Markdown) maupun diunduh dalam bentuk berkas (Skripsi, Capstone Project, template, dan formulir).
                     </p>
                 </div>
 
                 @if(in_array(Auth::user()->role, ['admin', 'kaprodi']))
-                    <button type="button" 
+                    <button type="button"
                             @click.stop="$dispatch('open-guidance-upload-modal')"
                             onclick="if(window.guidanceDocumentManagerInstance) { window.guidanceDocumentManagerInstance.openUploadModal(); }"
-                            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-orange-600/25 hover:shadow-lg hover:shadow-orange-600/35 hover:scale-[1.02] active:scale-[0.98] cursor-pointer shrink-0 whitespace-nowrap">
-                        <svg class="w-4 h-4 shrink-0 stroke-[2.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-                        <span>Unggah Dokumen Baru</span>
+                            class="h-10 inline-flex items-center justify-center gap-2 px-4 bg-orange-600 hover:bg-orange-700 dark:bg-orange-600 dark:hover:bg-orange-500 text-white rounded-xl text-xs font-bold transition-all shadow-sm cursor-pointer shrink-0 whitespace-nowrap">
+                        <svg class="w-4 h-4 shrink-0 stroke-[2.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                        <span>Tambah / Unggah Dokumen</span>
                     </button>
                 @endif
             </div>
         </div>
     </x-slot>
 
-    <div x-data="guidanceDocumentManager()" 
+    <style>
+        .sibima-md-preview { font-size: 0.85rem; line-height: 1.65; color: #1e293b; }
+        .dark .sibima-md-preview { color: #e2e8f0; }
+        .sibima-md-preview h1 { font-size: 1.35rem; font-weight: 800; margin: 0.5rem 0 0.75rem; }
+        .sibima-md-preview h2 { font-size: 1.15rem; font-weight: 700; margin: 1.25rem 0 0.5rem; padding-bottom: 0.25rem; border-bottom: 1px solid #cbd5e1; }
+        .dark .sibima-md-preview h2 { border-bottom-color: #475569; }
+        .sibima-md-preview h3 { font-size: 1rem; font-weight: 700; margin: 1rem 0 0.35rem; }
+        .sibima-md-preview ul { list-style: disc; padding-left: 1.25rem; margin: 0.4rem 0; }
+        .sibima-md-preview ol { list-style: decimal; padding-left: 1.25rem; margin: 0.4rem 0; }
+        .sibima-md-preview p { margin: 0.45rem 0; }
+        .sibima-md-preview blockquote { border-left: 3px solid #ea580c; padding: 0.5rem 0.75rem; background: #f8fafc; margin: 0.65rem 0; border-radius: 0.5rem; }
+        .dark .sibima-md-preview blockquote { background: #1e293b; }
+        .sibima-md-preview table { width: 100%; border-collapse: collapse; margin: 0.75rem 0; font-size: 0.78rem; }
+        .sibima-md-preview th, .sibima-md-preview td { border: 1px solid #cbd5e1; padding: 0.4rem 0.55rem; text-align: left; }
+        .dark .sibima-md-preview th, .dark .sibima-md-preview td { border-color: #475569; }
+        .sibima-md-preview th { background: #f1f5f9; font-weight: 700; }
+        .dark .sibima-md-preview th { background: #1e293b; }
+    </style>
+
+    @php
+        $docsPayload = [];
+        foreach ($documents as $d) {
+            $docsPayload[(string) $d->id] = [
+                'id' => (int) $d->id,
+                'title' => (string) $d->title,
+                'category' => (string) $d->category,
+                'description' => (string) ($d->description ?? ''),
+                'markdown_content' => (string) ($d->markdown_content ?? ''),
+                'has_file' => (bool) $d->hasFile(),
+                'original_name' => (string) ($d->original_name ?? ''),
+                'is_active' => (bool) $d->is_active,
+            ];
+        }
+    @endphp
+
+    <div x-data="guidanceDocumentManager()"
          @open-guidance-upload-modal.window="openUploadModal()"
          @open-upload-modal.window="openUploadModal()"
          class="space-y-6 pb-16">
-        
+
         <!-- Filter Bar & Search Toolbar -->
-        <div class="bg-white dark:bg-slate-800 rounded-2xl sm:rounded-3xl p-3 sm:p-4 border border-slate-200 dark:border-slate-700 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 sm:gap-4">
-            
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-3 sm:p-4 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
             <!-- Category Filter Tabs -->
-            <div class="flex items-center gap-2.5 overflow-x-auto custom-scrollbar pb-1 md:pb-0">
-                <!-- Tab: Semua Dokumen -->
-                <a href="{{ route('guidance-documents.index', ['category' => 'all', 'search' => $search]) }}"
-                   class="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap {{ ($category ?? 'all') === 'all' ? 'bg-orange-600 text-white shadow-md shadow-orange-600/20 border border-orange-500' : 'bg-slate-50 dark:bg-slate-900/60 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/60 border border-slate-200/80 dark:border-slate-700' }}">
-                    @if(($category ?? 'all') === 'all')
-                        <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
-                    @else
-                        <svg class="w-4 h-4 text-orange-500 dark:text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
-                    @endif
-                    <span>Semua Dokumen</span>
-                    <span class="ml-0.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold {{ ($category ?? 'all') === 'all' ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300/40 dark:border-slate-700' }}">
-                        {{ $categoryCounts['all'] ?? 0 }}
-                    </span>
-                </a>
-
-                <!-- Tab: Buku Panduan -->
-                <a href="{{ route('guidance-documents.index', ['category' => 'panduan_skripsi', 'search' => $search]) }}"
-                   class="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap {{ ($category ?? 'all') === 'panduan_skripsi' ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20 border border-indigo-500' : 'bg-slate-50 dark:bg-slate-900/60 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/60 border border-slate-200/80 dark:border-slate-700' }}">
-                    @if(($category ?? 'all') === 'panduan_skripsi')
-                        <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
-                    @else
-                        <svg class="w-4 h-4 text-indigo-500 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
-                    @endif
-                    <span>Buku Panduan</span>
-                    <span class="ml-0.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold {{ ($category ?? 'all') === 'panduan_skripsi' ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300/40 dark:border-slate-700' }}">
-                        {{ $categoryCounts['panduan_skripsi'] ?? 0 }}
-                    </span>
-                </a>
-
-                <!-- Tab: Template Dokumen -->
-                <a href="{{ route('guidance-documents.index', ['category' => 'format_template', 'search' => $search]) }}"
-                   class="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap {{ ($category ?? 'all') === 'format_template' ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/20 border border-emerald-500' : 'bg-slate-50 dark:bg-slate-900/60 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/60 border border-slate-200/80 dark:border-slate-700' }}">
-                    @if(($category ?? 'all') === 'format_template')
-                        <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                    @else
-                        <svg class="w-4 h-4 text-emerald-500 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                    @endif
-                    <span>Template Dokumen</span>
-                    <span class="ml-0.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold {{ ($category ?? 'all') === 'format_template' ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300/40 dark:border-slate-700' }}">
-                        {{ $categoryCounts['format_template'] ?? 0 }}
-                    </span>
-                </a>
-
-                <!-- Tab: Pedoman Bimbingan -->
-                <a href="{{ route('guidance-documents.index', ['category' => 'pedoman_bimbingan', 'search' => $search]) }}"
-                   class="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap {{ ($category ?? 'all') === 'pedoman_bimbingan' ? 'bg-amber-600 text-white shadow-md shadow-amber-600/20 border border-amber-500' : 'bg-slate-50 dark:bg-slate-900/60 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/60 border border-slate-200/80 dark:border-slate-700' }}">
-                    @if(($category ?? 'all') === 'pedoman_bimbingan')
-                        <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3"/></svg>
-                    @else
-                        <svg class="w-4 h-4 text-amber-500 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3"/></svg>
-                    @endif
-                    <span>Pedoman Bimbingan</span>
-                    <span class="ml-0.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold {{ ($category ?? 'all') === 'pedoman_bimbingan' ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300/40 dark:border-slate-700' }}">
-                        {{ $categoryCounts['pedoman_bimbingan'] ?? 0 }}
-                    </span>
-                </a>
-
-                <!-- Tab: Berkas Pendukung -->
-                <a href="{{ route('guidance-documents.index', ['category' => 'lainnya', 'search' => $search]) }}"
-                   class="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap {{ ($category ?? 'all') === 'lainnya' ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20 border border-blue-500' : 'bg-slate-50 dark:bg-slate-900/60 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/60 border border-slate-200/80 dark:border-slate-700' }}">
-                    @if(($category ?? 'all') === 'lainnya')
-                        <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H9a2 2 0 00-2 2v5a2 2 0 01-2 2z"/></svg>
-                    @else
-                        <svg class="w-4 h-4 text-blue-500 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H9a2 2 0 00-2 2v5a2 2 0 01-2 2z"/></svg>
-                    @endif
-                    <span>Berkas Pendukung</span>
-                    <span class="ml-0.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold {{ ($category ?? 'all') === 'lainnya' ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300/40 dark:border-slate-700' }}">
-                        {{ $categoryCounts['lainnya'] ?? 0 }}
-                    </span>
-                </a>
+            <div class="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0">
+                @php
+                    $tabs = [
+                        ['key' => 'all', 'label' => 'Semua', 'activeCls' => 'bg-orange-600 text-white border-orange-600'],
+                        ['key' => 'panduan_capstone', 'label' => 'Panduan Capstone', 'activeCls' => 'bg-orange-600 text-white border-orange-600'],
+                        ['key' => 'panduan_skripsi', 'label' => 'Panduan Skripsi', 'activeCls' => 'bg-indigo-600 text-white border-indigo-600'],
+                        ['key' => 'format_template', 'label' => 'Template Dokumen', 'activeCls' => 'bg-emerald-600 text-white border-emerald-600'],
+                        ['key' => 'pedoman_bimbingan', 'label' => 'Pedoman Bimbingan', 'activeCls' => 'bg-amber-600 text-white border-amber-600'],
+                        ['key' => 'lainnya', 'label' => 'Berkas Pendukung', 'activeCls' => 'bg-blue-600 text-white border-blue-600'],
+                    ];
+                @endphp
+                @foreach($tabs as $tab)
+                    @php $isActiveTab = ($category ?? 'all') === $tab['key']; @endphp
+                    <a href="{{ route('guidance-documents.index', ['category' => $tab['key'], 'search' => $search]) }}"
+                       class="h-10 inline-flex items-center gap-2 px-3.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap border {{ $isActiveTab ? $tab['activeCls'] . ' shadow-sm' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-700' }}">
+                        <span>{{ $tab['label'] }}</span>
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-mono font-bold {{ $isActiveTab ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300' }}">
+                            {{ $categoryCounts[$tab['key']] ?? 0 }}
+                        </span>
+                    </a>
+                @endforeach
             </div>
 
-            <!-- Search Bar using x-search-input Component -->
-            <div class="w-full sm:w-72 shrink-0">
-                <x-search-input 
-                    name="search" 
-                    :value="$search ?? ''" 
-                    placeholder="Cari nama panduan / berkas..." 
+            <!-- Search Bar -->
+            <div class="w-full lg:w-72 shrink-0">
+                <x-search-input
+                    name="search"
+                    :value="$search ?? ''"
+                    placeholder="Cari panduan / isi dokumen..."
                     route="guidance-documents.index"
                     :params="['category' => $category ?? 'all']" />
             </div>
         </div>
 
+        <!-- Validation Errors Alert -->
+        @if($errors->any())
+            <div class="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-xs text-rose-800 dark:text-rose-200">
+                <ul class="list-disc pl-5 space-y-1">
+                    @foreach($errors->all() as $err)
+                        <li>{{ $err }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         <!-- Document Cards Grid -->
         @if($documents->count() > 0)
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                 @foreach($documents as $doc)
-                    <div class="bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 p-6 shadow-xs hover:shadow-xl hover:shadow-slate-200/40 dark:hover:shadow-black/40 hover:border-orange-500/40 dark:hover:border-orange-500/40 hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between group relative overflow-hidden">
-                        
-                        <!-- Top Ambient Glow -->
-                        <div class="absolute -top-12 -right-12 w-32 h-32 rounded-full blur-2xl pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-500 {{ $doc->category_color === 'indigo' ? 'bg-indigo-500/10' : ($doc->category_color === 'emerald' ? 'bg-emerald-500/10' : ($doc->category_color === 'amber' ? 'bg-amber-500/10' : 'bg-orange-500/10')) }}"></div>
-
-                        <div class="relative z-10">
-                            <!-- Card Header: Icon, Category & Status/Actions -->
+                    @php
+                        $isMd = $doc->hasMarkdown();
+                        $hasFile = $doc->hasFile();
+                        $badgeStyle = match ($doc->category_color) {
+                            'orange' => 'bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 border-orange-200 dark:border-orange-800/60',
+                            'indigo' => 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 border-indigo-200/60 dark:border-indigo-700/50',
+                            'emerald' => 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 border-emerald-200/60 dark:border-emerald-700/50',
+                            'amber' => 'bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border-amber-200/60 dark:border-amber-700/50',
+                            default => 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700',
+                        };
+                        $iconBoxStyle = match ($doc->icon_type) {
+                            'markdown' => 'bg-orange-50 dark:bg-orange-950/40 text-orange-600 dark:text-orange-400 border-orange-200 dark:border-orange-800/60',
+                            'pdf' => 'bg-rose-50 dark:bg-rose-900/25 text-rose-600 dark:text-rose-400 border-rose-100 dark:border-rose-800/40',
+                            'word' => 'bg-blue-50 dark:bg-blue-900/25 text-blue-600 dark:text-blue-400 border-blue-100 dark:border-blue-800/40',
+                            'excel' => 'bg-emerald-50 dark:bg-emerald-900/25 text-emerald-600 dark:text-emerald-400 border-emerald-100 dark:border-emerald-800/40',
+                            default => 'bg-amber-50 dark:bg-amber-900/25 text-amber-600 dark:text-amber-400 border-amber-100 dark:border-amber-800/40',
+                        };
+                    @endphp
+                    <article class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm hover:border-orange-300 dark:hover:border-orange-700 transition-all flex flex-col justify-between">
+                        <div>
+                            <!-- Card Header -->
                             <div class="flex items-start justify-between gap-3">
-                                <div class="flex items-center gap-3.5">
-                                    <!-- Styled File Icon Container -->
-                                    <div class="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 shadow-xs border transition-transform duration-300 group-hover:scale-105 {{ $doc->icon_type === 'pdf' ? 'bg-rose-50 dark:bg-rose-900/25 text-rose-600 dark:text-rose-400 border-rose-100 dark:border-rose-800/40' : ($doc->icon_type === 'word' ? 'bg-blue-50 dark:bg-blue-900/25 text-blue-600 dark:text-blue-400 border-blue-100 dark:border-blue-800/40' : ($doc->icon_type === 'excel' ? 'bg-emerald-50 dark:bg-emerald-900/25 text-emerald-600 dark:text-emerald-400 border-emerald-100 dark:border-emerald-800/40' : 'bg-amber-50 dark:bg-amber-900/25 text-amber-600 dark:text-amber-400 border-amber-100 dark:border-amber-800/40')) }}">
-                                        @if($doc->icon_type === 'pdf')
-                                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 13h6m-6 4h4"/></svg>
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 border {{ $iconBoxStyle }}">
+                                        @if($doc->icon_type === 'markdown')
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                                        @elseif($doc->icon_type === 'pdf')
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 13h6m-6 4h4"/></svg>
                                         @elseif($doc->icon_type === 'word')
-                                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                                         @elseif($doc->icon_type === 'excel')
-                                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                                         @else
-                                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
                                         @endif
                                     </div>
-                                    
-                                    <div>
-                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wide {{ $doc->category_color === 'indigo' ? 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-700/50' : ($doc->category_color === 'emerald' ? 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-700/50' : ($doc->category_color === 'amber' ? 'bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border border-amber-200/60 dark:border-amber-700/50' : 'bg-slate-100 dark:bg-slate-700/60 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600')) }}">
+                                    <div class="min-w-0">
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border {{ $badgeStyle }}">
                                             {{ $doc->category_label }}
                                         </span>
-                                        <div class="text-[11px] font-bold text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1.5 font-mono">
-                                            <span class="uppercase font-extrabold text-slate-600 dark:text-slate-200">{{ $doc->file_extension }}</span>
-                                            <span>•</span>
-                                            <span>{{ $doc->formatted_file_size }}</span>
+                                        <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1.5 flex-wrap">
+                                            @if($isMd)
+                                                <span class="text-blue-700 dark:text-blue-300 font-bold">Baca Online</span>
+                                                @if($hasFile)
+                                                    <span>•</span>
+                                                    <span class="uppercase font-mono">{{ $doc->file_extension }} ({{ $doc->formatted_file_size }})</span>
+                                                @endif
+                                            @else
+                                                <span class="uppercase font-mono font-bold text-slate-700 dark:text-slate-200">{{ $doc->file_extension }}</span>
+                                                <span>•</span>
+                                                <span class="font-mono">{{ $doc->formatted_file_size }}</span>
+                                            @endif
                                         </div>
                                     </div>
                                 </div>
 
-                                <!-- Status Badge & Admin Action Dropdown -->
-                                <div class="flex items-center gap-2">
-                                    @if(in_array(Auth::user()->role, ['admin', 'kaprodi']))
+                                @if(in_array(Auth::user()->role, ['admin', 'kaprodi']))
+                                    <div class="flex items-center gap-1.5 shrink-0">
                                         @if($doc->is_active)
-                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
-                                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
                                                 Aktif
                                             </span>
                                         @else
-                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-slate-100 dark:bg-slate-700/60 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-600">
-                                                <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
                                                 Draf
                                             </span>
                                         @endif
 
-                                        <!-- Admin 3-Dot Quick Action Dropdown -->
                                         <div x-data="{ open: false }" class="relative" @click.away="open = false">
-                                            <button @click="open = !open" 
-                                                    type="button" 
-                                                    class="w-8 h-8 rounded-xl flex items-center justify-center transition-colors cursor-pointer"
-                                                    :class="open ? 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200' : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'"
+                                            <button @click="open = !open"
+                                                    type="button"
+                                                    class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                                                     title="Menu Pengaturan" aria-label="Menu Pengaturan">
-                                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                                                    <circle cx="12" cy="5" r="2"/>
-                                                    <circle cx="12" cy="12" r="2"/>
-                                                    <circle cx="12" cy="19" r="2"/>
-                                                </svg>
+                                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
                                             </button>
-
-                                            <!-- Dropdown Popover Menu -->
-                                            <div x-show="open" 
-                                                 x-cloak
-                                                 x-transition:enter="transition ease-out duration-150"
-                                                 x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
-                                                 x-transition:enter-end="opacity-100 scale-100 translate-y-0"
-                                                 x-transition:leave="transition ease-in duration-100"
-                                                 x-transition:leave-start="opacity-100 scale-100 translate-y-0"
-                                                 x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
-                                                 class="absolute right-0 mt-2 w-52 bg-white dark:bg-slate-800 rounded-2xl shadow-xl shadow-slate-900/10 dark:shadow-black/50 border border-slate-200 dark:border-slate-700/80 p-1.5 z-30 space-y-0.5">
-                                                
-                                                <!-- Edit Option -->
-                                                <button type="button" 
-                                                        @click="open = false; openEditModal({{ json_encode($doc) }})"
-                                                        class="group flex w-full items-center gap-2.5 px-2.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/70 hover:text-slate-900 dark:hover:text-white rounded-xl transition-all cursor-pointer">
-                                                    <span class="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform border border-indigo-100/60 dark:border-indigo-800/40">
-                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
-                                                    </span>
-                                                    <span>Edit Data</span>
+                                            <div x-show="open" x-cloak
+                                                 class="absolute right-0 mt-1.5 w-48 bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 p-1.5 z-30 space-y-0.5">
+                                                <button type="button"
+                                                        @click="open = false; openEditModal({{ (int) $doc->id }})"
+                                                        class="flex w-full items-center gap-2 px-2.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg cursor-pointer">
+                                                    <svg class="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                                                    <span>Edit Dokumen</span>
                                                 </button>
-
-                                                <!-- Toggle Active Option -->
                                                 <form action="{{ route('guidance-documents.toggle', $doc->id) }}" method="POST">
                                                     @csrf
-                                                    <button type="submit" 
-                                                            class="group flex w-full items-center gap-2.5 px-2.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/70 hover:text-slate-900 dark:hover:text-white rounded-xl transition-all cursor-pointer">
+                                                    <button type="submit"
+                                                            class="flex w-full items-center gap-2 px-2.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg cursor-pointer">
                                                         @if($doc->is_active)
-                                                            <span class="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-950/70 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform border border-amber-100/60 dark:border-amber-800/40">
-                                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18"/></svg>
-                                                            </span>
+                                                            <svg class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M3 3l18 18"/></svg>
                                                             <span>Sembunyikan</span>
                                                         @else
-                                                            <span class="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform border border-emerald-100/60 dark:border-emerald-800/40">
-                                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
-                                                            </span>
+                                                            <svg class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                                                             <span>Aktifkan</span>
                                                         @endif
                                                     </button>
                                                 </form>
-
-                                                <div class="my-1 border-t border-slate-100 dark:border-slate-700/70 mx-1"></div>
-
-                                                <!-- Delete Option -->
+                                                <div class="my-1 border-t border-slate-100 dark:border-slate-700"></div>
                                                 <form action="{{ route('guidance-documents.destroy', $doc->id) }}"
                                                       method="POST"
                                                       data-confirm="Hapus permanen dokumen panduan {{ $doc->title }}?"
@@ -237,77 +224,83 @@
                                                       data-confirm-button="Ya, Hapus">
                                                     @csrf
                                                     @method('DELETE')
-                                                    <button type="submit" 
-                                                            class="group flex w-full items-center gap-2.5 px-2.5 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/15 hover:text-rose-700 dark:hover:text-rose-300 rounded-xl transition-all cursor-pointer">
-                                                        <span class="w-7 h-7 rounded-lg bg-rose-50 dark:bg-rose-950/70 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform border border-rose-100/60 dark:border-rose-800/40">
-                                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                                                        </span>
-                                                        <span>Hapus Berkas</span>
+                                                    <button type="submit"
+                                                            class="flex w-full items-center gap-2 px-2.5 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg cursor-pointer">
+                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                                        <span>Hapus</span>
                                                     </button>
                                                 </form>
                                             </div>
                                         </div>
-                                    @endif
-                                </div>
+                                    </div>
+                                @endif
                             </div>
 
-                            <!-- Document Title & Description -->
+                            <!-- Title & Description -->
                             <div class="mt-4">
-                                <h3 class="font-bold text-slate-900 dark:text-white text-base sm:text-lg leading-snug tracking-tight line-clamp-2"
-                                    title="{{ $doc->title }}">
+                                <h3 class="font-bold text-slate-900 dark:text-white text-base leading-snug line-clamp-2" title="{{ $doc->title }}">
                                     {{ $doc->title }}
                                 </h3>
-                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-2 line-clamp-2 leading-relaxed min-h-[36px]">
-                                    {{ $doc->description ?: 'Buku pedoman resmi dan format dokumen skripsi program studi.' }}
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 line-clamp-2 leading-relaxed min-h-[34px]">
+                                    {{ $doc->description ?: 'Dokumen pedoman resmi program studi.' }}
                                 </p>
                             </div>
 
-                            <!-- Document Meta Details (Clean minimal bar) -->
-                            <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                            <!-- Meta Bar -->
+                            <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 font-medium">
                                 <span class="flex items-center gap-1.5">
-                                    <svg class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                                    <span>{{ number_format($doc->download_count, 0, ',', '.') }}x diunduh</span>
+                                    @if($isMd)
+                                        <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                        <span>{{ number_format($doc->view_count ?? 0, 0, ',', '.') }}x dibaca</span>
+                                    @else
+                                        <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                                        <span>{{ number_format($doc->download_count, 0, ',', '.') }}x diunduh</span>
+                                    @endif
                                 </span>
                                 <span class="flex items-center gap-1">
-                                    <svg class="w-3 h-3 text-slate-400 dark:text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                    <svg class="w-3 h-3 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                                     <span>{{ $doc->updated_at->isoFormat('D MMM Y') }}</span>
                                 </span>
                             </div>
                         </div>
 
-                        <!-- Card Action Buttons -->
-                        <div class="mt-5 pt-4 border-t border-slate-100 dark:border-slate-700">
-                            <div class="flex items-center gap-2.5">
-                                @if($doc->icon_type === 'pdf')
-                                    <!-- Read PDF Preview Button -->
-                                    <a href="{{ route('guidance-documents.view', $doc->id) }}" 
-                                       target="_blank"
-                                       class="flex-1 py-2.5 px-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold transition-all text-center flex items-center justify-center gap-1.5 shadow-2xs hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
-                                       title="Buka dan baca dokumen PDF langsung di tab baru">
-                                        <svg class="w-4 h-4 text-slate-500 dark:text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
-                                        <span>Baca PDF</span>
-                                    </a>
-
-                                    <!-- Download Button -->
-                                    <a href="{{ route('guidance-documents.download', $doc->id) }}" 
-                                       class="flex-1 py-2.5 px-3 bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-white rounded-xl text-xs font-bold transition-all text-center flex items-center justify-center gap-1.5 shadow-md shadow-orange-600/20 hover:shadow-lg hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+                        <!-- Actions -->
+                        <div class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2">
+                            @if($isMd)
+                                <a href="{{ route('guidance-documents.show', $doc->id) }}"
+                                   class="flex-1 h-10 px-3.5 rounded-xl bg-orange-600 hover:bg-orange-700 dark:bg-orange-600 dark:hover:bg-orange-500 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-sm transition-colors">
+                                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                                    <span>Baca Panduan</span>
+                                </a>
+                                @if($hasFile)
+                                    <a href="{{ route('guidance-documents.download', $doc->id) }}"
+                                       class="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
                                        title="Unduh berkas {{ $doc->original_name }}">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
                                         <span>Unduh</span>
                                     </a>
-                                @else
-                                    <!-- Full Width Download Button for Non-PDF (Word/Excel/ZIP) -->
-                                    <a href="{{ route('guidance-documents.download', $doc->id) }}" 
-                                       class="w-full py-2.5 px-4 bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-white rounded-xl text-xs font-bold transition-all text-center flex items-center justify-center gap-2 shadow-md shadow-orange-600/20 hover:shadow-lg hover:scale-[1.01] active:scale-[0.98] cursor-pointer"
-                                       title="Unduh berkas {{ $doc->original_name }}">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                                        <span>Unduh Berkas ({{ strtoupper($doc->file_extension) }})</span>
-                                    </a>
                                 @endif
-                            </div>
+                            @elseif($doc->icon_type === 'pdf')
+                                <a href="{{ route('guidance-documents.view', $doc->id) }}"
+                                   target="_blank"
+                                   class="flex-1 h-10 px-3 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors">
+                                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                    <span>Baca PDF</span>
+                                </a>
+                                <a href="{{ route('guidance-documents.download', $doc->id) }}"
+                                   class="flex-1 h-10 px-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-sm transition-colors">
+                                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                                    <span>Unduh</span>
+                                </a>
+                            @else
+                                <a href="{{ route('guidance-documents.download', $doc->id) }}"
+                                   class="w-full h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold inline-flex items-center justify-center gap-2 shadow-sm transition-colors">
+                                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                                    <span>Unduh Berkas ({{ strtoupper($doc->file_extension) }})</span>
+                                </a>
+                            @endif
                         </div>
-
-                    </div>
+                    </article>
                 @endforeach
             </div>
 
@@ -315,25 +308,24 @@
                 {{ $documents->links() }}
             </div>
         @else
-            <!-- Empty State Card -->
-            <div class="bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 p-12 sm:p-16 text-center shadow-xs">
-                <div class="w-16 h-16 rounded-3xl bg-orange-500/10 text-orange-600 dark:text-orange-400 flex items-center justify-center text-3xl mx-auto mb-4 shadow-xs">
-                    <svg class="w-7 h-7 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path></svg>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-12 text-center shadow-sm">
+                <div class="w-14 h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-4">
+                    <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path></svg>
                 </div>
                 <h3 class="text-base font-bold text-slate-800 dark:text-white">Belum Ada Dokumen Panduan</h3>
                 <p class="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto mt-1.5 leading-relaxed">
                     @if(!empty($search))
                         Tidak ditemukan dokumen yang cocok dengan kata kunci "{{ $search }}". Silakan reset pencarian.
                     @else
-                        Dokumen panduan skripsi atau format berkas belum diunggah untuk kategori ini.
+                        Dokumen panduan belum ditambahkan untuk kategori ini.
                     @endif
                 </p>
                 @if(in_array(Auth::user()->role, ['admin', 'kaprodi']))
-                    <button type="button" 
+                    <button type="button"
                             @click="openUploadModal()"
-                            class="mt-5 inline-flex items-center gap-2 px-5 py-2.5 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer">
+                            class="mt-5 h-10 inline-flex items-center gap-2 px-4 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold shadow-sm cursor-pointer">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                        <span>Unggah Dokumen Pertama</span>
+                        <span>Tambah Dokumen Pertama</span>
                     </button>
                 @endif
             </div>
@@ -341,30 +333,18 @@
 
         <!-- Upload & Edit Modal Dialog (Admin & Kaprodi) -->
         @if(in_array(Auth::user()->role, ['admin', 'kaprodi']))
-            <div x-show="showModal" 
-                 x-cloak 
+            <div x-show="showModal"
+                 x-cloak
                  role="dialog"
                  aria-modal="true"
                  class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
-                 x-transition:enter="transition ease-out duration-200"
-                 x-transition:enter-start="opacity-0"
-                 x-transition:enter-end="opacity-100"
-                 x-transition:leave="transition ease-in duration-150"
-                 x-transition:leave-start="opacity-100"
-                 x-transition:leave-end="opacity-0"
                  @keydown.escape.window="showModal = false">
-                
-                <div class="bg-white dark:bg-slate-800 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-lg overflow-hidden"
-                     @click.away="showModal = false"
-                     x-transition:enter="transition ease-out duration-200"
-                     x-transition:enter-start="opacity-0 scale-95 translate-y-2"
-                     x-transition:enter-end="opacity-100 scale-100 translate-y-0"
-                     x-transition:leave="transition ease-in duration-150"
-                     x-transition:leave-start="opacity-100 scale-100 translate-y-0"
-                     x-transition:leave-end="opacity-0 scale-95 translate-y-2">
-                    
-                    <form :action="isEditing ? '{{ url('guidance-documents') }}/' + editId : '{{ route('guidance-documents.store') }}'" 
-                          method="POST" 
+
+                <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-3xl overflow-hidden"
+                     @click.away="showModal = false">
+
+                    <form :action="isEditing ? '{{ url('guidance-documents') }}/' + editId : '{{ route('guidance-documents.store') }}'"
+                          method="POST"
                           enctype="multipart/form-data">
                         @csrf
                         <template x-if="isEditing">
@@ -372,86 +352,137 @@
                         </template>
 
                         <!-- Modal Header -->
-                        <div class="p-5 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between bg-slate-50/50 dark:bg-slate-800">
+                        <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/70 dark:bg-slate-800/60">
                             <div class="flex items-center gap-3">
-                                <span class="w-10 h-10 rounded-2xl bg-orange-500/10 text-orange-600 dark:text-orange-400 flex items-center justify-center text-lg font-bold shadow-2xs">
-                                    <svg class="w-5 h-5 text-orange-600 dark:text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                                <span class="w-10 h-10 rounded-xl bg-orange-50 dark:bg-orange-950/50 border border-orange-200 dark:border-orange-800/60 text-orange-600 dark:text-orange-400 flex items-center justify-center">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
                                 </span>
                                 <div>
-                                    <h3 class="text-sm font-bold text-slate-900 dark:text-white" x-text="isEditing ? 'Edit Dokumen Panduan' : 'Unggah Dokumen Panduan Baru'"></h3>
-                                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Berkas akan tersimpan aman dan dapat diunduh mahasiswa & dosen</p>
+                                    <h3 class="text-sm font-bold text-slate-900 dark:text-white" x-text="isEditing ? 'Edit Panduan & Dokumen' : 'Tambah / Unggah Dokumen Baru'"></h3>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Dukung dokumen Markdown baca-online, soft file (PDF/DOCX/XLSX/ZIP), atau keduanya.</p>
                                 </div>
                             </div>
-                            <button @click="showModal = false" type="button" class="w-8 h-8 rounded-xl flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 text-lg font-bold transition-colors cursor-pointer">&times;</button>
+                            <button @click="showModal = false" type="button" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-200/70 dark:hover:bg-slate-700 text-lg font-bold cursor-pointer">&times;</button>
                         </div>
 
                         <!-- Modal Body -->
-                        <div class="p-5 space-y-4 max-h-[70vh] overflow-y-auto custom-scrollbar">
-                            <!-- Judul Dokumen -->
-                            <div>
-                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                                    Judul Dokumen <span class="text-rose-500">*</span>
-                                </label>
-                                <input type="text" 
-                                       name="title" 
-                                       x-model="formData.title" 
-                                       required
-                                       placeholder="Contoh: Buku Pedoman Penulisan Skripsi Edisi 2026" 
-                                       class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all font-semibold">
+                        <div class="p-5 space-y-4 max-h-[72vh] overflow-y-auto">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                                        Judul Dokumen <span class="text-rose-500">*</span>
+                                    </label>
+                                    <input type="text"
+                                           name="title"
+                                           x-model="formData.title"
+                                           required
+                                           placeholder="Contoh: Pedoman Pelaksanaan Capstone Project"
+                                           class="w-full h-10 px-3.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                                        Kategori Dokumen <span class="text-rose-500">*</span>
+                                    </label>
+                                    <select name="category"
+                                            x-model="formData.category"
+                                            required
+                                            class="w-full h-10 px-3.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500">
+                                        <option value="panduan_capstone">Panduan Capstone Project</option>
+                                        <option value="panduan_skripsi">Buku Panduan Skripsi</option>
+                                        <option value="format_template">Template Dokumen (Word/LaTeX)</option>
+                                        <option value="pedoman_bimbingan">Pedoman Alur Bimbingan &amp; Etika</option>
+                                        <option value="lainnya">Berkas Pendukung / Formulir Lainnya</option>
+                                    </select>
+                                </div>
                             </div>
 
-                            <!-- Kategori Dokumen -->
                             <div>
-                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                                    Kategori Dokumen <span class="text-rose-500">*</span>
-                                </label>
-                                <select name="category" 
-                                        x-model="formData.category" 
-                                        required
-                                        class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all font-semibold">
-                                    <option value="panduan_skripsi">Buku Panduan Skripsi</option>
-                                    <option value="format_template">Template Dokumen (Word/LaTeX)</option>
-                                    <option value="pedoman_bimbingan">Pedoman Alur Bimbingan & Etika</option>
-                                    <option value="lainnya">Berkas Pendukung / Formulir Lainnya</option>
-                                </select>
-                            </div>
-
-                            <!-- Deskripsi Singkat -->
-                            <div>
-                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
                                     Deskripsi Singkat (Opsional)
                                 </label>
-                                <textarea name="description" 
-                                          x-model="formData.description" 
-                                          rows="2" 
-                                          placeholder="Tuliskan catatan penting atau cakupan pedoman ini..."
-                                          class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all"></textarea>
+                                <textarea name="description"
+                                          x-model="formData.description"
+                                          rows="2"
+                                          placeholder="Ringkasan singkat isi panduan atau dokumen..."
+                                          class="w-full px-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"></textarea>
                             </div>
 
-                            <!-- Upload Berkas File -->
+                            <!-- Markdown Editor with Write/Preview + Import .md -->
+                            <div class="rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden bg-slate-50/60 dark:bg-slate-800/40">
+                                <div class="px-3.5 py-2 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2 flex-wrap">
+                                    <div class="flex items-center gap-1">
+                                        <button type="button"
+                                                @click="editorTab = 'write'"
+                                                :class="editorTab === 'write' ? 'bg-orange-600 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700'"
+                                                class="px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-colors">
+                                            Tulis Markdown
+                                        </button>
+                                        <button type="button"
+                                                @click="loadPreview()"
+                                                :class="editorTab === 'preview' ? 'bg-orange-600 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700'"
+                                                class="px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-colors">
+                                            Pratinjau
+                                        </button>
+                                    </div>
+                                    <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:border-orange-400 cursor-pointer">
+                                        <svg class="w-3.5 h-3.5 text-orange-600 dark:text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                                        <span>Impor File .md</span>
+                                        <input type="file" accept=".md,.markdown,.txt" class="sr-only" @change="importMarkdownFile($event)">
+                                    </label>
+                                </div>
+
+                                <div x-show="editorTab === 'write'" class="p-3">
+                                    <textarea name="markdown_content"
+                                              x-model="formData.markdown_content"
+                                              rows="10"
+                                              placeholder="Tulis isi panduan dalam format Markdown (gunakan ## untuk Judul Bab, ### untuk Sub-bab, tabel | A | B |, daftar bernomor, dll.)..."
+                                              class="w-full px-3.5 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-mono text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 leading-relaxed"></textarea>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">
+                                        Opsional jika Anda mengunggah soft file di bawah. Minimal isi salah satu (Markdown atau file lampiran).
+                                    </p>
+                                </div>
+
+                                <div x-show="editorTab === 'preview'" x-cloak class="p-4 max-h-72 overflow-y-auto bg-white dark:bg-slate-900">
+                                    <div x-show="previewLoading" class="text-xs text-slate-500 dark:text-slate-400 py-6 text-center">
+                                        Memuat pratinjau...
+                                    </div>
+                                    <div x-show="!previewLoading && previewHtml" class="sibima-md-preview" x-html="previewHtml"></div>
+                                    <div x-show="!previewLoading && !previewHtml" class="text-xs text-slate-500 dark:text-slate-400 py-6 text-center">
+                                        Belum ada konten Markdown untuk dipratinjau.
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Optional File Attachment -->
                             <div>
-                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                                    Pilih Berkas Dokumen <span x-show="!isEditing" class="text-rose-500">*</span>
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                                    Lampiran Soft File (Opsional jika Markdown diisi)
                                 </label>
-                                <input type="file" 
-                                       name="document_file" 
-                                       :required="!isEditing"
+                                <input type="file"
+                                       name="document_file"
                                        accept=".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar,.7z"
-                                       class="block w-full text-xs text-slate-500 dark:text-slate-400 file:mr-3 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-orange-50 file:text-orange-700 hover:file:bg-orange-100 dark:file:bg-orange-950/60 dark:file:text-orange-300 cursor-pointer border border-slate-200 dark:border-slate-700 rounded-xl p-1.5 bg-slate-50 dark:bg-slate-900">
-                                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">
-                                    Format: <strong>PDF, DOC, DOCX, XLS, XLSX, ZIP</strong>. Maksimal 25 MB.
-                                    <span x-show="isEditing" class="italic">(Kosongkan jika tidak ingin mengganti file fisik).</span>
+                                       class="block w-full text-xs text-slate-500 dark:text-slate-400 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-orange-50 file:text-orange-700 hover:file:bg-orange-100 dark:file:bg-orange-950/60 dark:file:text-orange-300 cursor-pointer border border-slate-200 dark:border-slate-700 rounded-xl p-1.5 bg-white dark:bg-slate-800">
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                                    Format: <strong>PDF, DOC, DOCX, XLS, XLSX, ZIP</strong> (maks. 25 MB).
                                 </p>
+
+                                <template x-if="isEditing && formData.has_file">
+                                    <label class="mt-2 inline-flex items-center gap-2 text-xs text-rose-600 dark:text-rose-400 cursor-pointer">
+                                        <input type="checkbox" name="remove_file" value="1" class="rounded border-slate-300 text-rose-600 focus:ring-rose-500">
+                                        <span>Hapus lampiran file saat ini (<span x-text="formData.original_name"></span>)</span>
+                                    </label>
+                                </template>
                             </div>
 
-                            <!-- Checkbox Publikasi -->
-                            <div class="pt-2">
+                            <!-- Active toggle -->
+                            <div class="pt-1">
+                                <input type="hidden" name="is_active" value="0">
                                 <label class="inline-flex items-center gap-2 cursor-pointer">
-                                    <input type="checkbox" 
-                                           name="is_active" 
-                                           value="1" 
-                                           x-model="formData.is_active" 
-                                           class="w-4 h-4 rounded text-orange-600 focus:ring-orange-500 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900">
+                                    <input type="checkbox"
+                                           name="is_active"
+                                           value="1"
+                                           x-model="formData.is_active"
+                                           class="w-4 h-4 rounded text-orange-600 focus:ring-orange-500 border-slate-300 dark:border-slate-600">
                                     <span class="text-xs font-bold text-slate-800 dark:text-slate-200">Publikasikan langsung (Aktif)</span>
                                 </label>
                                 <p class="text-[11px] text-slate-500 dark:text-slate-400 pl-6 mt-0.5">Jika tidak dicentang, dokumen berstatus Draf dan hanya terlihat oleh Admin/Kaprodi.</p>
@@ -459,36 +490,42 @@
                         </div>
 
                         <!-- Modal Footer -->
-                        <div class="p-4 sm:p-5 bg-slate-50 dark:bg-slate-900 border-t border-slate-100 dark:border-slate-700 flex items-center justify-end gap-2.5">
-                            <button type="button" 
-                                    @click="showModal = false" 
-                                    class="px-4 py-2 text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer">
+                        <div class="p-4 sm:p-5 bg-slate-50/70 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2.5">
+                            <button type="button"
+                                    @click="showModal = false"
+                                    class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer">
                                 Batal
                             </button>
-                            <button type="submit" 
-                                    class="px-5 py-2.5 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold shadow-md shadow-orange-600/20 transition-all cursor-pointer">
-                                <span x-text="isEditing ? 'Simpan Perubahan' : 'Unggah Dokumen'"></span>
+                            <button type="submit"
+                                    class="h-10 px-5 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold shadow-sm cursor-pointer">
+                                <span x-text="isEditing ? 'Simpan Perubahan' : 'Simpan Dokumen'"></span>
                             </button>
                         </div>
                     </form>
-
                 </div>
             </div>
         @endif
-
     </div>
 
     <script>
+        window.__guidanceDocsMap = @js($docsPayload);
+
         function guidanceDocumentManager() {
             return {
                 showModal: false,
                 isEditing: false,
                 editId: null,
+                editorTab: 'write',
+                previewHtml: '',
+                previewLoading: false,
                 formData: {
                     title: '',
-                    category: 'panduan_skripsi',
+                    category: 'panduan_capstone',
                     description: '',
-                    is_active: true
+                    markdown_content: '',
+                    has_file: false,
+                    original_name: '',
+                    is_active: true,
                 },
                 init() {
                     window.guidanceDocumentManagerInstance = this;
@@ -496,26 +533,83 @@
                 openUploadModal() {
                     this.isEditing = false;
                     this.editId = null;
+                    this.editorTab = 'write';
+                    this.previewHtml = '';
                     this.formData = {
                         title: '',
-                        category: 'panduan_skripsi',
+                        category: 'panduan_capstone',
                         description: '',
-                        is_active: true
+                        markdown_content: '',
+                        has_file: false,
+                        original_name: '',
+                        is_active: true,
                     };
                     this.showModal = true;
                 },
-                openEditModal(doc) {
+                openEditModal(id) {
+                    const map = window.__guidanceDocsMap || {};
+                    const doc = map[String(id)] || map[id] || null;
+                    if (!doc) return;
                     this.isEditing = true;
                     this.editId = doc.id;
+                    this.editorTab = 'write';
+                    this.previewHtml = '';
                     this.formData = {
                         title: doc.title || '',
-                        category: doc.category || 'panduan_skripsi',
+                        category: doc.category || 'panduan_capstone',
                         description: doc.description || '',
-                        is_active: Boolean(doc.is_active)
+                        markdown_content: doc.markdown_content || '',
+                        has_file: Boolean(doc.has_file),
+                        original_name: doc.original_name || '',
+                        is_active: Boolean(doc.is_active),
                     };
                     this.showModal = true;
-                }
-            }
+                },
+                importMarkdownFile(event) {
+                    const file = event.target?.files?.[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        this.formData.markdown_content = String(e.target?.result || '');
+                        if (!this.formData.title) {
+                            this.formData.title = file.name.replace(/\.(md|markdown|txt)$/i, '').replace(/[-_]+/g, ' ');
+                        }
+                        this.editorTab = 'write';
+                    };
+                    reader.readAsText(file, 'UTF-8');
+                    event.target.value = '';
+                },
+                async loadPreview() {
+                    this.editorTab = 'preview';
+                    if (!this.formData.markdown_content || !this.formData.markdown_content.trim()) {
+                        this.previewHtml = '';
+                        return;
+                    }
+                    this.previewLoading = true;
+                    try {
+                        const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                        const res = await fetch('{{ route('guidance-documents.preview-markdown') }}', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': token,
+                            },
+                            body: JSON.stringify({ markdown: this.formData.markdown_content }),
+                        });
+                        if (res.ok) {
+                            const data = await res.json();
+                            this.previewHtml = data.html || '';
+                        } else {
+                            this.previewHtml = '<p class="text-rose-600">Gagal memuat pratinjau Markdown.</p>';
+                        }
+                    } catch (_) {
+                        this.previewHtml = '<p class="text-rose-600">Gagal terhubung ke server untuk pratinjau.</p>';
+                    } finally {
+                        this.previewLoading = false;
+                    }
+                },
+            };
         }
     </script>
 </x-app-layout>

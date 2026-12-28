@@ -415,10 +415,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/guidance-documents', [App\Http\Controllers\GuidanceDocumentController::class, 'index'])->name('guidance-documents.index');
     Route::get('/guidance-documents/{guidanceDocument}/download', [App\Http\Controllers\GuidanceDocumentController::class, 'download'])->name('guidance-documents.download');
     Route::get('/guidance-documents/{guidanceDocument}/view', [App\Http\Controllers\GuidanceDocumentController::class, 'view'])->name('guidance-documents.view');
+    Route::get('/guidance-documents/{guidanceDocument}', [App\Http\Controllers\GuidanceDocumentController::class, 'show'])->name('guidance-documents.show');
 
     // Admin & Kaprodi Routes
     Route::middleware(['role:admin,kaprodi'])->group(function () {
         // Guidance Documents Management
+        Route::post('/guidance-documents/preview-markdown', [App\Http\Controllers\GuidanceDocumentController::class, 'previewMarkdown'])->name('guidance-documents.preview-markdown');
         Route::post('/guidance-documents', [App\Http\Controllers\GuidanceDocumentController::class, 'store'])->name('guidance-documents.store');
         Route::match(['put', 'patch'], '/guidance-documents/{guidanceDocument}', [App\Http\Controllers\GuidanceDocumentController::class, 'update'])->name('guidance-documents.update');
         Route::delete('/guidance-documents/{guidanceDocument}', [App\Http\Controllers\GuidanceDocumentController::class, 'destroy'])->name('guidance-documents.destroy');
