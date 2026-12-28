@@ -47,6 +47,7 @@ class GuidanceDocumentController extends Controller
             'all' => (clone $baseScope)->count(),
             'panduan_capstone' => (clone $baseScope)->where('category', 'panduan_capstone')->count(),
             'panduan_skripsi' => (clone $baseScope)->where('category', 'panduan_skripsi')->count(),
+            'panduan_mbkm' => (clone $baseScope)->where('category', 'panduan_mbkm')->count(),
             'format_template' => (clone $baseScope)->where('category', 'format_template')->count(),
             'pedoman_bimbingan' => (clone $baseScope)->where('category', 'pedoman_bimbingan')->count(),
             'lainnya' => (clone $baseScope)->where('category', 'lainnya')->count(),
@@ -116,7 +117,7 @@ class GuidanceDocumentController extends Controller
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'description' => 'nullable|string|max:1000',
-            'category' => 'required|in:panduan_capstone,panduan_skripsi,format_template,pedoman_bimbingan,lainnya',
+            'category' => 'required|in:panduan_capstone,panduan_skripsi,panduan_mbkm,format_template,pedoman_bimbingan,lainnya',
             'markdown_content' => 'nullable|string|max:500000',
             'document_file' => 'nullable|file|mimes:pdf,doc,docx,xls,xlsx,zip,rar,7z|max:25600',
         ], [
@@ -179,7 +180,7 @@ class GuidanceDocumentController extends Controller
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'description' => 'nullable|string|max:1000',
-            'category' => 'required|in:panduan_capstone,panduan_skripsi,format_template,pedoman_bimbingan,lainnya',
+            'category' => 'required|in:panduan_capstone,panduan_skripsi,panduan_mbkm,format_template,pedoman_bimbingan,lainnya',
             'markdown_content' => 'nullable|string|max:500000',
             'document_file' => 'nullable|file|mimes:pdf,doc,docx,xls,xlsx,zip,rar,7z|max:25600',
             'remove_file' => 'nullable|boolean',

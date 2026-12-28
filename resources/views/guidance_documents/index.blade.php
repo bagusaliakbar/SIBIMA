@@ -76,9 +76,10 @@
                         ['key' => 'all', 'label' => 'Semua', 'activeCls' => 'bg-orange-600 text-white border-orange-600'],
                         ['key' => 'panduan_capstone', 'label' => 'Panduan Capstone', 'activeCls' => 'bg-orange-600 text-white border-orange-600'],
                         ['key' => 'panduan_skripsi', 'label' => 'Panduan Skripsi', 'activeCls' => 'bg-indigo-600 text-white border-indigo-600'],
+                        ['key' => 'panduan_mbkm', 'label' => 'Panduan MBKM', 'activeCls' => 'bg-blue-600 text-white border-blue-600'],
                         ['key' => 'format_template', 'label' => 'Template Dokumen', 'activeCls' => 'bg-emerald-600 text-white border-emerald-600'],
                         ['key' => 'pedoman_bimbingan', 'label' => 'Pedoman Bimbingan', 'activeCls' => 'bg-amber-600 text-white border-amber-600'],
-                        ['key' => 'lainnya', 'label' => 'Berkas Pendukung', 'activeCls' => 'bg-blue-600 text-white border-blue-600'],
+                        ['key' => 'lainnya', 'label' => 'Berkas Pendukung', 'activeCls' => 'bg-slate-700 text-white border-slate-700'],
                     ];
                 @endphp
                 @foreach($tabs as $tab)
@@ -125,6 +126,7 @@
                         $badgeStyle = match ($doc->category_color) {
                             'orange' => 'bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 border-orange-200 dark:border-orange-800/60',
                             'indigo' => 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 border-indigo-200/60 dark:border-indigo-700/50',
+                            'blue' => 'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800/60',
                             'emerald' => 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 border-emerald-200/60 dark:border-emerald-700/50',
                             'amber' => 'bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border-amber-200/60 dark:border-amber-700/50',
                             default => 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700',
@@ -389,6 +391,7 @@
                                             class="w-full h-10 px-3.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500">
                                         <option value="panduan_capstone">Panduan Capstone Project</option>
                                         <option value="panduan_skripsi">Buku Panduan Skripsi</option>
+                                        <option value="panduan_mbkm">Panduan Magang MBKM</option>
                                         <option value="format_template">Template Dokumen (Word/LaTeX)</option>
                                         <option value="pedoman_bimbingan">Pedoman Alur Bimbingan &amp; Etika</option>
                                         <option value="lainnya">Berkas Pendukung / Formulir Lainnya</option>

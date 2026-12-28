@@ -11,6 +11,7 @@ class GuidanceDocument extends Model
     public const CATEGORIES = [
         'panduan_capstone' => 'Panduan Capstone',
         'panduan_skripsi' => 'Buku Panduan Skripsi',
+        'panduan_mbkm' => 'Panduan MBKM',
         'format_template' => 'Template Dokumen',
         'pedoman_bimbingan' => 'Pedoman Bimbingan',
         'lainnya' => 'Berkas Pendukung',
@@ -76,6 +77,7 @@ class GuidanceDocument extends Model
         return match ($this->category) {
             'panduan_capstone' => 'Panduan Capstone',
             'panduan_skripsi' => 'Buku Panduan',
+            'panduan_mbkm' => 'Panduan MBKM',
             'format_template' => 'Template Dokumen',
             'pedoman_bimbingan' => 'Pedoman Bimbingan',
             'lainnya' => 'Berkas Pendukung',
@@ -88,6 +90,7 @@ class GuidanceDocument extends Model
         return match ($this->category) {
             'panduan_capstone' => 'orange',
             'panduan_skripsi' => 'indigo',
+            'panduan_mbkm' => 'blue',
             'format_template' => 'emerald',
             'pedoman_bimbingan' => 'amber',
             'lainnya' => 'slate',
