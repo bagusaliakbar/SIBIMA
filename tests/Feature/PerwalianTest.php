@@ -1274,3 +1274,123 @@ test('perwalian history supports live ajax search and filtering for dosen', func
     expect($yearResp->json('html'))->toContain('Rina Angkatan 24')
         ->not->toContain('Budi Angkatan 23');
 });
+
+test('mahasiswa sidebar shows Perwalian with active advising & attendance page while Riwayat Perwalian lives in Riwayat Akademik & KRS', function () {
+    $activePeriod = AcademicPeriod::create([
+        'code' => '20261',
+        'name' => '2026/2027 Ganjil',
+        'academic_year' => '2026/2027',
+        'semester' => 'ganjil',
+        'start_date' => '2026-09-01',
+        'end_date' => '2027-01-31',
+        'advising_start_date' => now()->subDay()->toDateString(),
+        'advising_end_date' => now()->addDays(5)->toDateString(),
+        'is_active' => true,
+    ]);
+    $pastPeriod = AcademicPeriod::create([
+        'code' => '20252',
+        'name' => '2025/2026 Genap',
+        'academic_year' => '2025/2026',
+        'semester' => 'genap',
+        'start_date' => '2026-02-01',
+        'end_date' => '2026-06-30',
+        'is_active' => false,
+    ]);
+
+    $advisor = User::factory()->create(['role' => 'dosen', 'name' => 'Dr. PA Aktif', 'identifier' => '0411223344', 'is_active' => true]);
+    $student = User::factory()->create(['role' => 'mahasiswa', 'name' => 'Siti Mahasiswa', 'identifier' => 'D1A240888', 'is_active' => true]);
+
+    AcademicAdvisor::create([
+        'student_id' => $student->id,
+        'advisor_id' => $advisor->id,
+        'assigned_at' => now(),
+    ]);
+
+    \App\Models\AdvisingSchedule::create([
+        'academic_period_id' => $activePeriod->id,
+        'advisor_id' => $advisor->id,
+        'schedule_date' => now()->addDay()->toDateString(),
+        'start_time' => '10:00',
+        'end_time' => '11:30',
+        'class_type' => 'regular',
+        'delivery_mode' => 'offline',
+        'location_or_link' => 'Ruang Fasilkom 201',
+    ]);
+
+    AdvisingSession::create([
+        'academic_period_id' => $pastPeriod->id,
+        'student_id' => $student->id,
+        'advisor_id' => $advisor->id,
+        'session_type' => AdvisingSession::TYPE_MANDATORY,
+        'session_date' => '2026-02-15',
+        'study_plan' => 'Rencana studi semester lalu arsip.',
+        'advisor_notes' => 'Catatan PA semester lalu arsip.',
+        'status' => 'approved',
+        'reviewed_at' => now(),
+    ]);
+
+    $attendanceSession = \App\Models\AdvisingAttendanceSession::create([
+        'academic_period_id' => $activePeriod->id,
+        'advisor_id' => $advisor->id,
+        'token' => 'tok-test-active-123456',
+        'pin_code' => '654321',
+        'expires_at' => now()->addMinutes(30),
+    ]);
+
+    // Mahasiswa sees "Perwalian" in sidebar and active advising + attendance + schedule page
+    $studentPage = $this->actingAs($student)->get(route('perwalian.history.index'));
+    $studentPage->assertOk()
+        ->assertSee('<span class="sidebar-text">Perwalian</span>', false)
+        ->assertDontSee('<span class="sidebar-text">Riwayat Perwalian</span>', false)
+        ->assertSee('Perwalian Semester Aktif')
+        ->assertSee('Dr. PA Aktif')
+        ->assertSee('Absensi Perwalian')
+        ->assertSee('Ruang Fasilkom 201')
+        ->assertSee('Sesi Absensi Sedang Dibuka oleh Dosen PA');
+
+    // Dosen still sees "Riwayat Perwalian" in sidebar
+    $this->actingAs($advisor)
+        ->get(route('perwalian.history.index'))
+        ->assertOk()
+        ->assertSee('<span class="sidebar-text">Riwayat Perwalian</span>', false);
+
+    // Student PIN check-in with return_to=perwalian redirects back to perwalian.history.index and shows Hadir
+    $this->actingAs($student)
+        ->post(route('perwalian.attendance.check-in'), [
+            'pin_code' => $attendanceSession->pin_code,
+            'return_to' => 'perwalian',
+        ])
+        ->assertRedirect(route('perwalian.history.index'))
+        ->assertSessionHas('success');
+
+    $this->actingAs($student)
+        ->get(route('perwalian.history.index'))
+        ->assertOk()
+        ->assertSee('Status Kehadiran:')
+        ->assertSee('Hadir');
+
+    // Student's Riwayat Akademik & KRS now contains Riwayat Perwalian archive across semesters
+    $this->actingAs($student)
+        ->get(route('perwalian.academic-history'))
+        ->assertOk()
+        ->assertSee('id="riwayat-perwalian"', false)
+        ->assertSee('Riwayat Perwalian')
+        ->assertSee('Rencana studi semester lalu arsip.')
+        ->assertSee('Catatan PA semester lalu arsip.');
+
+    // Live AJAX search & period filter on academic-history
+    $searchResp = $this->actingAs($student)
+        ->getJson(route('perwalian.academic-history', ['search' => 'arsip']), [
+            'X-Requested-With' => 'XMLHttpRequest',
+        ]);
+    $searchResp->assertOk()
+        ->assertJsonPath('total', 1);
+    expect($searchResp->json('html'))->toContain('Rencana studi semester lalu arsip.');
+
+    $periodResp = $this->actingAs($student)
+        ->getJson(route('perwalian.academic-history', ['period_id' => $activePeriod->id, 'search' => 'arsip']), [
+            'X-Requested-With' => 'XMLHttpRequest',
+        ]);
+    $periodResp->assertOk()
+        ->assertJsonPath('total', 0);
+});

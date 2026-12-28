@@ -195,9 +195,13 @@ class PerwalianAttendanceController extends Controller
             'student_notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
+        $redirectRoute = $request->input('return_to') === 'perwalian'
+            ? route('perwalian.history.index')
+            : route('perwalian.index');
+
         $assignment = AcademicAdvisor::where('student_id', $user->id)->first();
         if (! $assignment) {
-            return redirect()->route('perwalian.index')
+            return redirect($redirectRoute)
                 ->with('error', 'Dosen PA Anda belum ditetapkan. Silakan hubungi Kaprodi atau Admin.');
         }
 
@@ -210,18 +214,18 @@ class PerwalianAttendanceController extends Controller
             ->first();
 
         if (! $session) {
-            return redirect()->route('perwalian.index')
+            return redirect($redirectRoute)
                 ->with('error', 'PIN absensi tidak ditemukan atau sudah kedaluwarsa.');
         }
 
         if ((int) $session->advisor_id !== (int) $assignment->advisor_id) {
-            return redirect()->route('perwalian.index')
+            return redirect($redirectRoute)
                 ->with('error', 'PIN absensi tersebut bukan milik Dosen Pembimbing Akademik (PA) Anda.');
         }
 
         $this->recordStudentSelfCheckIn($session, $user, 'pin', $validated['student_notes'] ?? null);
 
-        return redirect()->route('perwalian.index')
+        return redirect($redirectRoute)
             ->with('success', 'Absensi perwalian berhasil dicatat (Hadir) dan status perwalian Anda otomatis diperbarui.');
     }
 

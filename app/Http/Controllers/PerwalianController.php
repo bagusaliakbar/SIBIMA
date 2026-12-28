@@ -6,7 +6,9 @@ use App\Exports\PerwalianReportExport;
 use App\Models\AcademicAdvisor;
 use App\Models\AcademicPeriod;
 use App\Models\ActivityLog;
+use App\Models\AdvisingAttendance;
 use App\Models\AdvisingAttendanceSession;
+use App\Models\AdvisingSchedule;
 use App\Models\AdvisingSession;
 use App\Models\LmsStudentSnapshot;
 use App\Models\NeoFeederSetting;
@@ -335,9 +337,13 @@ class PerwalianController extends Controller
             abort(403);
         }
 
+        $redirectRoute = $request->input('return_to') === 'perwalian'
+            ? route('perwalian.history.index')
+            : route('perwalian.index');
+
         $assignment = AcademicAdvisor::where('student_id', $user->id)->first();
         if (! $assignment) {
-            return redirect()->route('perwalian.index')
+            return redirect($redirectRoute)
                 ->with('error', 'Dosen Pembimbing Akademik (PA) Anda belum ditetapkan. Silakan hubungi Kaprodi atau Admin.');
         }
 
@@ -356,7 +362,7 @@ class PerwalianController extends Controller
 
         if ($validated['session_type'] === AdvisingSession::TYPE_MANDATORY) {
             if (! $period->hasAdvisingSchedule()) {
-                return redirect()->route('perwalian.index')
+                return redirect($redirectRoute)
                     ->with('error', 'Jadwal perwalian semester untuk periode ini belum ditetapkan oleh Kaprodi.');
             }
 
@@ -365,7 +371,7 @@ class PerwalianController extends Controller
                     . ' s.d. '
                     . $period->advising_end_date->locale('id')->translatedFormat('d M Y');
 
-                return redirect()->route('perwalian.index')
+                return redirect($redirectRoute)
                     ->with('error', "Pengajuan perwalian semester hanya dibuka pada {$rangeLabel}.");
             }
 
@@ -375,7 +381,7 @@ class PerwalianController extends Controller
                 ->exists();
 
             if ($alreadySubmittedMandatory) {
-                return redirect()->route('perwalian.index')
+                return redirect($redirectRoute)
                     ->with('error', 'Anda sudah mengajukan Perwalian Semester pada periode ini (maksimal 1x per semester).');
             }
         }
@@ -404,7 +410,7 @@ class PerwalianController extends Controller
             $session
         );
 
-        return redirect()->route('perwalian.index')
+        return redirect($redirectRoute)
             ->with('success', 'Data perwalian semester berhasil dicatat dan Kartu Kendali Perwalian siap dicetak.');
     }
 
@@ -444,7 +450,11 @@ class PerwalianController extends Controller
             $session
         );
 
-        return redirect()->route('perwalian.index')
+        $redirectRoute = $request->input('return_to') === 'perwalian'
+            ? route('perwalian.history.index')
+            : route('perwalian.index');
+
+        return redirect($redirectRoute)
             ->with('success', 'Data perwalian berhasil diperbarui.');
     }
 
@@ -900,6 +910,89 @@ class PerwalianController extends Controller
             ->orderByDesc('id')
             ->get();
 
+        if ($user->role === 'mahasiswa') {
+            $activePeriod = AcademicPeriod::active() ?? $periods->first();
+
+            $assignment = AcademicAdvisor::with('advisor:id,name,identifier,email,phone_number,avatar')
+                ->where('student_id', $user->id)
+                ->first();
+
+            $mandatorySessionThisPeriod = $activePeriod
+                ? AdvisingSession::where('student_id', $user->id)
+                    ->where('academic_period_id', $activePeriod->id)
+                    ->where('session_type', AdvisingSession::TYPE_MANDATORY)
+                    ->first()
+                : null;
+
+            $activeSessions = AdvisingSession::with(['academicPeriod', 'advisor:id,name,identifier,avatar'])
+                ->where('student_id', $user->id)
+                ->when($activePeriod, fn ($q) => $q->where('academic_period_id', $activePeriod->id))
+                ->orderByDesc('session_date')
+                ->orderByDesc('id')
+                ->get();
+
+            $advisorSchedules = ($assignment && $activePeriod)
+                ? AdvisingSchedule::where('academic_period_id', $activePeriod->id)
+                    ->where('advisor_id', $assignment->advisor_id)
+                    ->orderBy('schedule_date')
+                    ->orderBy('start_time')
+                    ->get()
+                : collect();
+
+            $openAttendanceSession = ($assignment && $activePeriod)
+                ? AdvisingAttendanceSession::where('academic_period_id', $activePeriod->id)
+                    ->where('advisor_id', $assignment->advisor_id)
+                    ->whereNull('closed_at')
+                    ->where('expires_at', '>', now())
+                    ->orderByDesc('id')
+                    ->first()
+                : null;
+
+            $attendanceThisPeriod = $activePeriod
+                ? AdvisingAttendance::where('academic_period_id', $activePeriod->id)
+                    ->where('student_id', $user->id)
+                    ->first()
+                : null;
+
+            $academicSnapshot = $activePeriod
+                ? StudentAcademicSnapshot::where('academic_period_id', $activePeriod->id)
+                    ->where('student_id', $user->id)
+                    ->first()
+                : null;
+
+            $previousSnapshot = StudentAcademicSnapshot::with('academicPeriod')
+                ->where('student_id', $user->id)
+                ->when($activePeriod, fn ($q) => $q->where('academic_period_id', '!=', $activePeriod->id))
+                ->get()
+                ->filter(fn ($s) => $s->ips !== null || $s->ipk !== null)
+                ->sortByDesc(fn ($s) => $s->academicPeriod?->code ?? '')
+                ->first();
+
+            $recommendedMaxSks = PerwalianEarlyWarningService::recommendedMaxSks(
+                $previousSnapshot?->ips !== null
+                    ? (float) $previousSnapshot->ips
+                    : ($academicSnapshot?->ips !== null ? (float) $academicSnapshot->ips : null)
+            );
+
+            $totalHistoryCount = AdvisingSession::where('student_id', $user->id)->count();
+
+            return view('perwalian.student_active', compact(
+                'user',
+                'periods',
+                'activePeriod',
+                'assignment',
+                'mandatorySessionThisPeriod',
+                'activeSessions',
+                'advisorSchedules',
+                'openAttendanceSession',
+                'attendanceThisPeriod',
+                'academicSnapshot',
+                'previousSnapshot',
+                'recommendedMaxSks',
+                'totalHistoryCount'
+            ));
+        }
+
         $baseQuery = AdvisingSession::query();
         if ($user->role === 'mahasiswa') {
             $baseQuery->where('student_id', $user->id);
@@ -1017,10 +1110,55 @@ class PerwalianController extends Controller
             ->sortByDesc(fn ($s) => $s->academicPeriod?->code ?? '')
             ->values();
 
+        $periods = AcademicPeriod::orderByDesc('is_active')
+            ->orderByDesc('start_date')
+            ->orderByDesc('id')
+            ->get();
+
+        $advisingTotalCount = AdvisingSession::where('student_id', $user->id)->count();
+
+        $advisingQuery = AdvisingSession::with([
+            'academicPeriod',
+            'advisor:id,name,identifier,avatar',
+        ])->where('student_id', $user->id);
+
+        if ($request->filled('period_id')) {
+            $advisingQuery->where('academic_period_id', (int) $request->input('period_id'));
+        }
+
+        if ($request->filled('search')) {
+            $search = trim((string) $request->input('search'));
+            $advisingQuery->where(function ($q) use ($search) {
+                $q->where('study_plan', 'like', "%{$search}%")
+                    ->orWhere('advisor_notes', 'like', "%{$search}%")
+                    ->orWhere('student_notes', 'like', "%{$search}%");
+            });
+        }
+
+        $advisingSessions = $advisingQuery
+            ->orderByDesc('session_date')
+            ->orderByDesc('id')
+            ->paginate(10, ['*'], 'riwayat_page')
+            ->withQueryString();
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'html' => view('perwalian.partials.history_results', [
+                    'user' => $user,
+                    'sessions' => $advisingSessions,
+                ])->render(),
+                'total' => $advisingSessions->total(),
+                'total_all' => $advisingTotalCount,
+            ]);
+        }
+
         return view('perwalian.academic_history', [
             'user' => $user,
             'academicSnapshots' => $academicSnapshots,
             'activeAcademicPeriod' => $activeAcademicPeriod,
+            'periods' => $periods,
+            'advisingSessions' => $advisingSessions,
+            'advisingTotalCount' => $advisingTotalCount,
         ]);
     }
 

@@ -11,7 +11,7 @@
                     Riwayat Akademik &amp; KRS
                 </h1>
                 <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-                    Pantau KRS semester aktif, riwayat mata kuliah lintas semester, serta perkembangan IPS &amp; IPK Anda.
+                    Pantau KRS semester aktif, riwayat mata kuliah lintas semester, perkembangan IPS &amp; IPK, serta arsip Riwayat Perwalian Anda.
                 </p>
             </div>
         </div>
@@ -424,5 +424,197 @@
                 @endforelse
             </div>
         </section>
+
+        {{-- 4. Riwayat Perwalian Lintas Semester --}}
+        <section
+            id="riwayat-perwalian"
+            x-data="studentAdvisingHistoryFilter()"
+            class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden scroll-mt-6"
+        >
+            {{-- Tier 1 Header --}}
+            <div class="p-4 sm:px-6 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">Riwayat Perwalian</h2>
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 tabular-nums">
+                            <span x-text="totalAll">{{ $advisingTotalCount ?? 0 }}</span>&nbsp;sesi
+                        </span>
+                        <span x-show="loading" x-cloak class="inline-flex items-center gap-1 text-xs font-semibold text-orange-600 dark:text-orange-400">
+                            <svg class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                            </svg>
+                            Memuat...
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                        Arsip catatan konsultasi perwalian lintas semester. Menampilkan <span class="font-semibold text-slate-700 dark:text-slate-200 tabular-nums" x-text="total">{{ isset($advisingSessions) ? $advisingSessions->total() : 0 }}</span> catatan.
+                    </p>
+                </div>
+
+                <a
+                    :href="controlCardUrl()"
+                    href="{{ route('perwalian.control-card', request()->filled('period_id') ? ['period_id' => request('period_id')] : []) }}"
+                    target="_blank"
+                    class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 dark:bg-orange-600 dark:hover:bg-orange-500 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-1.5 shrink-0 transition-colors"
+                >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                    Cetak Kartu PDF
+                </a>
+            </div>
+
+            {{-- Tier 2 Toolbar --}}
+            <div class="px-4 sm:px-6 py-3 bg-slate-50/60 dark:bg-slate-800/40 border-y border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center gap-2.5">
+                <div class="relative flex-1 min-w-0">
+                    <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                    <input
+                        type="text"
+                        x-model="filters.search"
+                        @input.debounce.350ms="applyFilters()"
+                        placeholder="Cari rencana studi atau catatan Dosen PA..."
+                        class="w-full h-10 pl-10 pr-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
+                    />
+                </div>
+
+                <select
+                    x-model="filters.period_id"
+                    @change="applyFilters()"
+                    class="w-full sm:w-52 h-10 pl-3.5 pr-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
+                >
+                    <option value="">Semua Periode</option>
+                    @foreach(($periods ?? collect()) as $p)
+                        <option value="{{ $p->id }}">{{ $p->name }} {{ $p->is_active ? '(Aktif)' : '' }}</option>
+                    @endforeach
+                </select>
+
+                <button
+                    type="button"
+                    x-show="hasActiveFilters()"
+                    x-cloak
+                    @click="resetFilters()"
+                    class="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold shrink-0 cursor-pointer transition-colors"
+                >
+                    Reset
+                </button>
+            </div>
+
+            {{-- Live Results --}}
+            <div
+                id="riwayat-perwalian-results"
+                x-ref="resultsContainer"
+                @click="handlePaginationClick($event)"
+                :class="loading ? 'opacity-60 transition-opacity' : 'transition-opacity'"
+            >
+                @include('perwalian.partials.history_results', ['user' => $user, 'sessions' => $advisingSessions])
+            </div>
+        </section>
     </div>
+
+    @push('scripts')
+        <script>
+            function studentAdvisingHistoryFilter() {
+                return {
+                    baseUrl: @js(route('perwalian.academic-history')),
+                    controlCardBase: @js(route('perwalian.control-card')),
+                    loading: false,
+                    abortController: null,
+                    total: @js((int) (isset($advisingSessions) ? $advisingSessions->total() : 0)),
+                    totalAll: @js((int) ($advisingTotalCount ?? 0)),
+                    filters: {
+                        search: @js((string) request('search', '')),
+                        period_id: @js((string) request('period_id', '')),
+                    },
+                    hasActiveFilters() {
+                        return (this.filters.search && this.filters.search.trim() !== '') || this.filters.period_id !== '';
+                    },
+                    buildQueryString(includePage = false, pageUrl = null) {
+                        const params = new URLSearchParams();
+                        if (this.filters.search && this.filters.search.trim() !== '') {
+                            params.set('search', this.filters.search.trim());
+                        }
+                        if (this.filters.period_id !== '') {
+                            params.set('period_id', this.filters.period_id);
+                        }
+                        if (includePage && pageUrl) {
+                            try {
+                                const parsed = new URL(pageUrl, window.location.origin);
+                                const page = parsed.searchParams.get('riwayat_page');
+                                if (page && page !== '1') {
+                                    params.set('riwayat_page', page);
+                                }
+                            } catch (e) {}
+                        }
+                        return params.toString();
+                    },
+                    controlCardUrl() {
+                        return this.filters.period_id
+                            ? `${this.controlCardBase}?period_id=${encodeURIComponent(this.filters.period_id)}`
+                            : this.controlCardBase;
+                    },
+                    applyFilters() {
+                        const qs = this.buildQueryString(false);
+                        const url = qs ? `${this.baseUrl}?${qs}` : this.baseUrl;
+                        this.fetchHistory(url);
+                    },
+                    resetFilters() {
+                        this.filters.search = '';
+                        this.filters.period_id = '';
+                        this.fetchHistory(this.baseUrl);
+                    },
+                    handlePaginationClick(event) {
+                        const link = event.target.closest('a[href]');
+                        if (!link || !this.$refs.resultsContainer.contains(link)) {
+                            return;
+                        }
+                        const href = link.getAttribute('href');
+                        if (!href || href === '#') {
+                            return;
+                        }
+                        try {
+                            const parsed = new URL(href, window.location.origin);
+                            if (parsed.pathname === new URL(this.baseUrl, window.location.origin).pathname && parsed.searchParams.has('riwayat_page')) {
+                                event.preventDefault();
+                                const qs = this.buildQueryString(true, href);
+                                const targetUrl = qs ? `${this.baseUrl}?${qs}` : this.baseUrl;
+                                this.fetchHistory(targetUrl);
+                            }
+                        } catch (e) {}
+                    },
+                    async fetchHistory(url) {
+                        if (this.abortController) {
+                            this.abortController.abort();
+                        }
+                        this.abortController = new AbortController();
+                        this.loading = true;
+
+                        try {
+                            const response = await fetch(url, {
+                                headers: {
+                                    'X-Requested-With': 'XMLHttpRequest',
+                                    'Accept': 'application/json',
+                                },
+                                signal: this.abortController.signal,
+                            });
+                            if (!response.ok) {
+                                throw new Error('Gagal memuat riwayat perwalian.');
+                            }
+                            const data = await response.json();
+                            this.$refs.resultsContainer.innerHTML = data.html;
+                            this.total = data.total;
+                            this.totalAll = data.total_all;
+                            window.history.replaceState({}, '', url + '#riwayat-perwalian');
+                        } catch (err) {
+                            if (err.name !== 'AbortError') {
+                                console.error(err);
+                            }
+                        } finally {
+                            if (!this.abortController.signal.aborted) {
+                                this.loading = false;
+                            }
+                        }
+                    },
+                };
+            }
+        </script>
+    @endpush
 </x-app-layout>
