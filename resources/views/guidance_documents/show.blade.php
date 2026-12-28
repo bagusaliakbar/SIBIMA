@@ -71,7 +71,7 @@
             padding-bottom: 0.5rem;
             border-bottom: 1px solid #e2e8f0;
             color: #0f172a;
-            scroll-margin-top: 5.5rem;
+            scroll-margin-top: 1.5rem;
         }
         .dark .sibima-md h2 {
             color: #f8fafc;
@@ -84,7 +84,7 @@
             margin-top: 1.6rem;
             margin-bottom: 0.6rem;
             color: #1e293b;
-            scroll-margin-top: 5.5rem;
+            scroll-margin-top: 1.5rem;
         }
         .dark .sibima-md h3 { color: #f1f5f9; }
         .sibima-md h4 {
@@ -197,6 +197,13 @@
         .dark .sibima-md tbody tr:nth-child(even) td {
             background: rgba(30, 41, 59, 0.35);
         }
+        @media (min-width: 1024px) {
+            .sibima-toc-sticky {
+                position: sticky;
+                top: 1rem;
+                align-self: flex-start;
+            }
+        }
         @media print {
             body { background: #fff !important; }
             .sibima-md { font-size: 11pt; line-height: 1.55; color: #000 !important; }
@@ -214,8 +221,8 @@
          x-data="guidanceReader(@js($toc))">
         <!-- Sticky TOC Sidebar -->
         @if(count($toc) > 0)
-        <aside class="w-full lg:w-72 shrink-0 print:hidden space-y-4">
-                <div class="lg:sticky lg:top-24 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-3">
+        <aside class="w-full lg:w-72 shrink-0 print:hidden space-y-4 sibima-toc-sticky">
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-3">
                     <div class="flex items-center justify-between gap-2">
                         <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
                             <svg class="w-4 h-4 text-orange-600 dark:text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h7"/></svg>
@@ -233,7 +240,7 @@
                                class="w-full h-9 pl-8 pr-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20">
                     </div>
 
-                    <nav class="max-h-[55vh] overflow-y-auto space-y-0.5 pr-1">
+                    <nav class="max-h-[65vh] overflow-y-auto space-y-0.5 pr-1">
                         <template x-for="item in filteredToc" :key="item.id">
                             <a :href="'#' + item.id"
                                @click="activeId = item.id"
