@@ -138,9 +138,9 @@ class CapstoneProjectTest extends TestCase
 
         $this->actingAs($this->sem8)
             ->get(route('capstone.projects.show', ['project' => $project, 'tab' => 'evaluation']))
-            ->assertRedirect(route('capstone.deliverables.index'));
+            ->assertRedirect(route('capstone.evaluations.index'));
 
-        // Student sees log input form on Log Bimbingan menu and project on Luaran & Penilaian menu
+        // Student sees log input form on Log Bimbingan menu, deliverables only on Luaran Capstone, and grades on Penilaian Capstone
         $this->actingAs($this->sem8)
             ->get(route('capstone.mentoring.index'))
             ->assertOk()
@@ -149,9 +149,23 @@ class CapstoneProjectTest extends TestCase
         $this->actingAs($this->sem8)
             ->get(route('capstone.deliverables.index'))
             ->assertOk()
+            ->assertSee('Luaran Capstone')
             ->assertSee('Aplikasi Monitoring UMKM')
             ->assertSee('Tautan Luaran Proyek')
-            ->assertSee('Penilaian Capstone Project');
+            ->assertDontSee('Simpan Penilaian');
+
+        $this->actingAs($this->sem8)
+            ->get(route('capstone.evaluations.index'))
+            ->assertOk()
+            ->assertSee('Penilaian Capstone')
+            ->assertSee('Aplikasi Monitoring UMKM')
+            ->assertSee('Penilaian Capstone Project')
+            ->assertDontSee('Simpan Penilaian');
+
+        // Legacy URL redirects cleanly to Luaran Capstone
+        $this->actingAs($this->sem8)
+            ->get('/capstone/luaran-penilaian')
+            ->assertRedirect('/capstone/luaran');
 
         // Student can update deliverables
         $this->actingAs($this->sem8)
@@ -187,6 +201,18 @@ class CapstoneProjectTest extends TestCase
             ->assertRedirect();
 
         $member = $project->members()->firstOrFail();
+
+        $this->actingAs($this->dosen)
+            ->get(route('capstone.evaluations.index', ['project_id' => $project->id]))
+            ->assertOk()
+            ->assertSee('Penilaian Capstone')
+            ->assertSee('Simpan Penilaian');
+
+        $this->actingAs($this->dosen)
+            ->get(route('capstone.deliverables.index', ['project_id' => $project->id]))
+            ->assertOk()
+            ->assertSee('Luaran Capstone')
+            ->assertDontSee('Simpan Penilaian');
 
         $this->actingAs($this->dosen)
             ->post(route('capstone.projects.evaluate', $project), [

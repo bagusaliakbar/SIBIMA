@@ -193,7 +193,11 @@
                         </a>
                         <a href="{{ route('capstone.deliverables.index') }}"
                            class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
-                            <span>Luaran &amp; Penilaian</span>
+                            <span>Luaran Capstone</span>
+                        </a>
+                        <a href="{{ route('capstone.evaluations.index') }}"
+                           class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
+                            <span>Penilaian Capstone</span>
                         </a>
                     </div>
                 </div>

@@ -580,7 +580,7 @@ class CapstoneProjectController extends Controller
                 ]));
             }
             if ($tab === 'evaluation') {
-                return redirect()->route('capstone.deliverables.index');
+                return redirect()->route('capstone.evaluations.index');
             }
 
             return redirect()->route('capstone.groups.index');
@@ -992,7 +992,7 @@ class CapstoneProjectController extends Controller
         return view('capstone.mentoring', compact('user', 'isManager', 'isDosen', 'statusFilter', 'sessionFilter', 'sessions', 'logs', 'pendingCount', 'plottedLecturers', 'studentProject'));
     }
 
-    public function deliverablesIndex(Request $request)
+    private function buildProjectWorkspaceContext(Request $request): array
     {
         $user = $this->ensureModuleAccess();
         $request->session()->put('active_module', 'capstone');
@@ -1073,7 +1073,7 @@ class CapstoneProjectController extends Controller
         $canReview = $isManager || $isDosen;
         $plottedLecturers = $this->activePlottedLecturers();
 
-        return view('capstone.deliverables', compact(
+        return compact(
             'user',
             'isManager',
             'isDosen',
@@ -1089,7 +1089,17 @@ class CapstoneProjectController extends Controller
             'canEditDeliverables',
             'canReview',
             'plottedLecturers'
-        ));
+        );
+    }
+
+    public function deliverablesIndex(Request $request)
+    {
+        return view('capstone.deliverables', $this->buildProjectWorkspaceContext($request));
+    }
+
+    public function evaluationsIndex(Request $request)
+    {
+        return view('capstone.evaluations', $this->buildProjectWorkspaceContext($request));
     }
 
     public function storeLog(Request $request, CapstoneProject $project)
