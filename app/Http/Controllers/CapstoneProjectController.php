@@ -15,11 +15,19 @@ use App\Models\CapstoneProjectValidation;
 use App\Models\CapstoneRoleInterest;
 use App\Models\CapstoneStudentPlot;
 use App\Models\User;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Border;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class CapstoneProjectController extends Controller
 {
@@ -1410,6 +1418,303 @@ class CapstoneProjectController extends Controller
                 'stage' => $stage,
             ])
             ->with('success', "Penilaian {$stageLabel} mata kuliah {$courseLabel} berhasil disimpan untuk {$savedCount} mahasiswa.");
+    }
+
+    private function buildEvaluationsExportDataset(Request $request): array
+    {
+        $user = $this->ensureModuleAccess();
+        $isManager = $this->isManager($user);
+        $isDosen = $user->role === 'dosen';
+
+        if (! $isManager && ! $isDosen) {
+            abort(403, 'Hanya Dosen Pengampu atau Kaprodi/Admin yang dapat mengekspor rekap nilai Capstone.');
+        }
+
+        $allCourses = CapstoneEvaluation::COURSES;
+        $requestedCourse = (string) $request->query('course', $isManager ? 'all' : '');
+
+        if ($isDosen) {
+            $assignedCourseKey = CapstoneLecturer::query()
+                ->where('dosen_id', $user->id)
+                ->where('is_active', true)
+                ->value('course_key');
+
+            if (! $assignedCourseKey || ! array_key_exists($assignedCourseKey, $allCourses)) {
+                abort(403, 'Mata kuliah pengampu Anda belum ditetapkan pada menu Plot Dosen Capstone.');
+            }
+
+            $selectedCourses = [$assignedCourseKey => $allCourses[$assignedCourseKey]];
+            $isCombined = false;
+            $courseTitle = $allCourses[$assignedCourseKey];
+            $scopeSlug = str_replace('_', '-', $assignedCourseKey);
+        } else {
+            if ($requestedCourse !== '' && $requestedCourse !== 'all' && array_key_exists($requestedCourse, $allCourses)) {
+                $selectedCourses = [$requestedCourse => $allCourses[$requestedCourse]];
+                $isCombined = false;
+                $courseTitle = $allCourses[$requestedCourse];
+                $scopeSlug = str_replace('_', '-', $requestedCourse);
+            } else {
+                $selectedCourses = $allCourses;
+                $isCombined = true;
+                $courseTitle = 'Gabungan 3 Mata Kuliah (Capstone Project, APSI Lanjut, Workshop Pemrograman)';
+                $scopeSlug = 'gabungan-3-mk';
+            }
+        }
+
+        $activePeriod = AcademicPeriod::active();
+        $periodParam = $request->has('period_id') ? trim((string) $request->query('period_id', '')) : null;
+        $search = trim((string) $request->query('search', ''));
+
+        $projectsQuery = CapstoneProject::query()
+            ->with([
+                'academicPeriod:id,name',
+                'members.student:id,name,identifier',
+                'evaluations:id,capstone_project_id,capstone_member_id,course_key,stage,score_100,grade',
+            ]);
+
+        $selectedPeriod = null;
+        if ($periodParam !== null && $periodParam !== '') {
+            $selectedPeriod = AcademicPeriod::find((int) $periodParam);
+            $projectsQuery->where('academic_period_id', (int) $periodParam);
+        } elseif ($periodParam === null && $activePeriod) {
+            $hasActive = (clone $projectsQuery)->where('academic_period_id', $activePeriod->id)->exists();
+            if ($hasActive) {
+                $selectedPeriod = $activePeriod;
+                $projectsQuery->where('academic_period_id', $activePeriod->id);
+            }
+        }
+
+        if ($search !== '') {
+            $projectsQuery->where(function ($q) use ($search) {
+                $q->where('team_name', 'like', "%{$search}%")
+                    ->orWhere('title', 'like', "%{$search}%")
+                    ->orWhereHas('members.student', fn ($m) => $m->where('name', 'like', "%{$search}%"));
+            });
+        }
+
+        $projects = $projectsQuery
+            ->orderByRaw('CASE WHEN group_number IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('group_number')
+            ->orderBy('id')
+            ->get();
+
+        $plottedLecturers = $this->activePlottedLecturers();
+        $lecturerMap = [];
+        foreach (array_keys($selectedCourses) as $cKey) {
+            $names = $plottedLecturers
+                ->where('course_key', $cKey)
+                ->map(fn ($pl) => $pl->dosen?->name)
+                ->filter()
+                ->values()
+                ->all();
+            $lecturerMap[$cKey] = ! empty($names) ? implode(', ', $names) : '-';
+        }
+
+        $rows = [];
+        $no = 1;
+        foreach ($projects as $proj) {
+            $evalsByMember = $proj->evaluations->groupBy('capstone_member_id');
+            foreach ($proj->members as $member) {
+                $memberEvals = $evalsByMember->get($member->id, collect());
+                $courseData = [];
+                $completedScores = [];
+
+                foreach (array_keys($selectedCourses) as $cKey) {
+                    $cEvals = $memberEvals->where('course_key', $cKey);
+                    $uts = $cEvals->firstWhere('stage', CapstoneEvaluation::STAGE_UTS)?->score_100;
+                    $uas = $cEvals->firstWhere('stage', CapstoneEvaluation::STAGE_UAS)?->score_100;
+                    $combined = CapstoneEvaluation::combineCourseScore(
+                        $uts !== null ? (float) $uts : null,
+                        $uas !== null ? (float) $uas : null
+                    );
+                    $courseData[$cKey] = $combined;
+                    if ($combined['is_complete'] && $combined['score'] !== null) {
+                        $completedScores[] = $combined['score'];
+                    }
+                }
+
+                $overallScore = ! empty($completedScores)
+                    ? round(array_sum($completedScores) / count($completedScores), 2)
+                    : null;
+
+                $rows[] = [
+                    'no' => $no++,
+                    'npm' => $member->student?->identifier ?? '-',
+                    'name' => $member->student?->name ?? '-',
+                    'group_label' => $proj->team_name ?: ($proj->group_number ? "Kelompok {$proj->group_number}" : '-'),
+                    'project_title' => $proj->title ?? '-',
+                    'role_label' => $member->member_role === CapstoneMember::ROLE_LEADER ? 'Ketua / PM' : 'Anggota',
+                    'courses' => $courseData,
+                    'overall_score' => $overallScore,
+                    'overall_grade' => CapstoneProject::scoreToGrade($overallScore),
+                ];
+            }
+        }
+
+        return [
+            'user' => $user,
+            'selectedCourses' => $selectedCourses,
+            'isCombined' => $isCombined,
+            'courseTitle' => $courseTitle,
+            'scopeSlug' => $scopeSlug,
+            'periodName' => $selectedPeriod?->name ?? 'Semua Periode',
+            'lecturerMap' => $lecturerMap,
+            'search' => $search,
+            'rows' => $rows,
+            'generatedAt' => now(),
+        ];
+    }
+
+    public function exportEvaluationsExcel(Request $request)
+    {
+        $dataset = $this->buildEvaluationsExportDataset($request);
+        $selectedCourses = $dataset['selectedCourses'];
+        $isCombined = $dataset['isCombined'];
+        $rows = $dataset['rows'];
+
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Rekap Nilai Capstone');
+
+        $fixedCols = 4; // No, NPM, Nama Mahasiswa, Kelompok
+        $courseColSpan = 4; // UTS, UAS, Akhir, Huruf
+        $totalCols = $fixedCols + (count($selectedCourses) * $courseColSpan) + ($isCombined ? 2 : 0);
+        $lastColLetter = Coordinate::stringFromColumnIndex($totalCols);
+
+        // Title block
+        $sheet->mergeCells("A1:{$lastColLetter}1");
+        $sheet->setCellValue('A1', 'REKAP NILAI CAPSTONE PROJECT — FAKULTAS ILMU KOMPUTER UNIVERSITAS SUBANG');
+        $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(13);
+        $sheet->getStyle('A1')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
+        $sheet->mergeCells("A2:{$lastColLetter}2");
+        $sheet->setCellValue('A2', 'Mata Kuliah: ' . $dataset['courseTitle'] . '  |  Periode: ' . $dataset['periodName']);
+        $sheet->getStyle('A2')->getFont()->setSize(10)->setBold(true);
+        $sheet->getStyle('A2')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
+        $lecturerInfo = collect($selectedCourses)
+            ->map(fn ($label, $key) => "{$label}: {$dataset['lecturerMap'][$key]}")
+            ->implode('  |  ');
+        $sheet->mergeCells("A3:{$lastColLetter}3");
+        $sheet->setCellValue('A3', 'Dosen Pengampu: ' . $lecturerInfo . '  |  Dicetak: ' . $dataset['generatedAt']->locale('id')->translatedFormat('d M Y H:i') . ' WIB');
+        $sheet->getStyle('A3')->getFont()->setSize(9)->getColor()->setARGB('FF475569');
+        $sheet->getStyle('A3')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
+        $headerStyle = [
+            'font' => ['bold' => true, 'color' => ['argb' => 'FFFFFFFF'], 'size' => 10],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['argb' => 'FF1E293B']],
+            'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER, 'wrapText' => true],
+            'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['argb' => 'FFCBD5E1']]],
+        ];
+
+        $subHeaderStyle = [
+            'font' => ['bold' => true, 'color' => ['argb' => 'FF0F172A'], 'size' => 9],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['argb' => 'FFF1F5F9']],
+            'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER],
+            'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['argb' => 'FFCBD5E1']]],
+        ];
+
+        if ($isCombined) {
+            // 2-row merged header for combined 3 courses
+            foreach ([1 => 'No', 2 => 'NPM', 3 => 'Nama Mahasiswa', 4 => 'Kelompok'] as $colIdx => $label) {
+                $colL = Coordinate::stringFromColumnIndex($colIdx);
+                $sheet->mergeCells("{$colL}5:{$colL}6");
+                $sheet->setCellValue("{$colL}5", $label);
+            }
+            $colCursor = $fixedCols + 1;
+            foreach ($selectedCourses as $cLabel) {
+                $startL = Coordinate::stringFromColumnIndex($colCursor);
+                $endL = Coordinate::stringFromColumnIndex($colCursor + 3);
+                $sheet->mergeCells("{$startL}5:{$endL}5");
+                $sheet->setCellValue("{$startL}5", $cLabel);
+                $sheet->setCellValue(Coordinate::stringFromColumnIndex($colCursor) . '6', 'UTS (50%)');
+                $sheet->setCellValue(Coordinate::stringFromColumnIndex($colCursor + 1) . '6', 'UAS (50%)');
+                $sheet->setCellValue(Coordinate::stringFromColumnIndex($colCursor + 2) . '6', 'Nilai Akhir');
+                $sheet->setCellValue(Coordinate::stringFromColumnIndex($colCursor + 3) . '6', 'Huruf');
+                $colCursor += 4;
+            }
+            $avgL = Coordinate::stringFromColumnIndex($colCursor);
+            $avgGradeL = Coordinate::stringFromColumnIndex($colCursor + 1);
+            $sheet->mergeCells("{$avgL}5:{$avgGradeL}5");
+            $sheet->setCellValue("{$avgL}5", 'Rata-rata 3 MK');
+            $sheet->setCellValue("{$avgL}6", 'Nilai');
+            $sheet->setCellValue("{$avgGradeL}6", 'Huruf');
+
+            $sheet->getStyle("A5:{$lastColLetter}5")->applyFromArray($headerStyle);
+            $sheet->getStyle("A6:{$lastColLetter}6")->applyFromArray($subHeaderStyle);
+            $sheet->getStyle("A6:D6")->applyFromArray($headerStyle);
+            $sheet->getRowDimension(5)->setRowHeight(24);
+            $sheet->getRowDimension(6)->setRowHeight(20);
+            $dataStartRow = 7;
+        } else {
+            $headers = ['No', 'NPM', 'Nama Mahasiswa', 'Kelompok', 'UTS (50%)', 'UAS (50%)', 'Nilai Akhir (50/50)', 'Huruf Mutu'];
+            foreach ($headers as $idx => $label) {
+                $sheet->setCellValue(Coordinate::stringFromColumnIndex($idx + 1) . '5', $label);
+            }
+            $sheet->getStyle("A5:{$lastColLetter}5")->applyFromArray($headerStyle);
+            $sheet->getRowDimension(5)->setRowHeight(24);
+            $dataStartRow = 6;
+        }
+
+        $rowNum = $dataStartRow;
+        foreach ($rows as $row) {
+            $sheet->setCellValue("A{$rowNum}", $row['no']);
+            $sheet->setCellValueExplicit("B{$rowNum}", (string) $row['npm'], DataType::TYPE_STRING);
+            $sheet->setCellValue("C{$rowNum}", $row['name']);
+            $sheet->setCellValue("D{$rowNum}", $row['group_label']);
+
+            $colCursor = $fixedCols + 1;
+            foreach (array_keys($selectedCourses) as $cKey) {
+                $cData = $row['courses'][$cKey];
+                $sheet->setCellValue(Coordinate::stringFromColumnIndex($colCursor) . $rowNum, $cData['uts'] !== null ? round($cData['uts'], 2) : '-');
+                $sheet->setCellValue(Coordinate::stringFromColumnIndex($colCursor + 1) . $rowNum, $cData['uas'] !== null ? round($cData['uas'], 2) : '-');
+                $sheet->setCellValue(Coordinate::stringFromColumnIndex($colCursor + 2) . $rowNum, $cData['is_complete'] && $cData['score'] !== null ? round($cData['score'], 2) : '-');
+                $sheet->setCellValue(Coordinate::stringFromColumnIndex($colCursor + 3) . $rowNum, $cData['is_complete'] && $cData['grade'] ? $cData['grade'] : '-');
+                $colCursor += 4;
+            }
+
+            if ($isCombined) {
+                $sheet->setCellValue(Coordinate::stringFromColumnIndex($colCursor) . $rowNum, $row['overall_score'] !== null ? round($row['overall_score'], 2) : '-');
+                $sheet->setCellValue(Coordinate::stringFromColumnIndex($colCursor + 1) . $rowNum, $row['overall_grade'] ?? '-');
+            }
+
+            $rowNum++;
+        }
+
+        $lastDataRow = max($dataStartRow, $rowNum - 1);
+        $sheet->getStyle("A{$dataStartRow}:{$lastColLetter}{$lastDataRow}")->applyFromArray([
+            'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['argb' => 'FFCBD5E1']]],
+            'alignment' => ['vertical' => Alignment::VERTICAL_CENTER],
+        ]);
+        $sheet->getStyle("A{$dataStartRow}:B{$lastDataRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        $sheet->getStyle("E{$dataStartRow}:{$lastColLetter}{$lastDataRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
+        for ($c = 1; $c <= $totalCols; $c++) {
+            $colL = Coordinate::stringFromColumnIndex($c);
+            $sheet->getColumnDimension($colL)->setAutoSize(true);
+        }
+
+        $filename = 'rekap-nilai-capstone-' . $dataset['scopeSlug'] . '-' . now()->format('Ymd') . '.xlsx';
+
+        return response()->streamDownload(function () use ($spreadsheet) {
+            $writer = new Xlsx($spreadsheet);
+            $writer->save('php://output');
+        }, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
+    }
+
+    public function exportEvaluationsPdf(Request $request)
+    {
+        $dataset = $this->buildEvaluationsExportDataset($request);
+
+        $pdf = Pdf::loadView('capstone.evaluations_pdf', $dataset)
+            ->setPaper('a4', 'landscape')
+            ->setOption('isRemoteEnabled', false);
+
+        $filename = 'rekap-nilai-capstone-' . $dataset['scopeSlug'] . '-' . now()->format('Ymd') . '.pdf';
+
+        return $pdf->download($filename);
     }
 
     public function storeLog(Request $request, CapstoneProject $project)

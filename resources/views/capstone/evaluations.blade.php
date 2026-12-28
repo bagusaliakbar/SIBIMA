@@ -22,6 +22,78 @@
                     @endif
                 </p>
             </div>
+
+            @if(! $isMahasiswa && ! empty($visibleCourses))
+                @php
+                    $exportBaseParams = array_filter([
+                        'period_id' => $periodFilter,
+                        'search' => $search,
+                    ]);
+                @endphp
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    @if($isDosen)
+                        @php $dosenCourseKey = array_key_first($visibleCourses); @endphp
+                        <a href="{{ route('capstone.evaluations.export-excel', array_merge($exportBaseParams, ['course' => $dosenCourseKey])) }}"
+                           class="h-10 px-3.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 dark:text-emerald-300 dark:border-emerald-800/60 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                            <span>Export Excel</span>
+                        </a>
+                        <a href="{{ route('capstone.evaluations.export-pdf', array_merge($exportBaseParams, ['course' => $dosenCourseKey])) }}"
+                           class="h-10 px-3.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 dark:text-rose-300 dark:border-rose-800/60 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
+                            <span>Cetak PDF</span>
+                        </a>
+                    @else
+                        {{-- Dropdown Export Excel for Kaprodi/Admin --}}
+                        <div class="relative" x-data="{ open: false }" @click.outside="open = false">
+                            <button type="button" @click="open = !open"
+                                    class="h-10 px-3.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 dark:text-emerald-300 dark:border-emerald-800/60 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap">
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                                <span>Export Excel</span>
+                                <svg class="w-3.5 h-3.5 shrink-0 opacity-75" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+                            </button>
+                            <div x-show="open" x-transition x-cloak
+                                 class="absolute right-0 mt-1.5 w-56 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-lg py-1.5 z-30 text-xs">
+                                <a href="{{ route('capstone.evaluations.export-excel', array_merge($exportBaseParams, ['course' => 'all'])) }}"
+                                   class="block px-3.5 py-2 font-bold text-emerald-700 dark:text-emerald-300 hover:bg-slate-50 dark:hover:bg-slate-800">
+                                    Gabungan 3 Mata Kuliah
+                                </a>
+                                <div class="my-1 border-t border-slate-100 dark:border-slate-800"></div>
+                                @foreach($courses as $cKey => $cLabel)
+                                    <a href="{{ route('capstone.evaluations.export-excel', array_merge($exportBaseParams, ['course' => $cKey])) }}"
+                                       class="block px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800">
+                                        {{ $cLabel }}
+                                    </a>
+                                @endforeach
+                            </div>
+                        </div>
+
+                        {{-- Dropdown Cetak PDF for Kaprodi/Admin --}}
+                        <div class="relative" x-data="{ open: false }" @click.outside="open = false">
+                            <button type="button" @click="open = !open"
+                                    class="h-10 px-3.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 dark:text-rose-300 dark:border-rose-800/60 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap">
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
+                                <span>Cetak PDF</span>
+                                <svg class="w-3.5 h-3.5 shrink-0 opacity-75" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+                            </button>
+                            <div x-show="open" x-transition x-cloak
+                                 class="absolute right-0 mt-1.5 w-56 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-lg py-1.5 z-30 text-xs">
+                                <a href="{{ route('capstone.evaluations.export-pdf', array_merge($exportBaseParams, ['course' => 'all'])) }}"
+                                   class="block px-3.5 py-2 font-bold text-rose-700 dark:text-rose-300 hover:bg-slate-50 dark:hover:bg-slate-800">
+                                    Gabungan 3 Mata Kuliah
+                                </a>
+                                <div class="my-1 border-t border-slate-100 dark:border-slate-800"></div>
+                                @foreach($courses as $cKey => $cLabel)
+                                    <a href="{{ route('capstone.evaluations.export-pdf', array_merge($exportBaseParams, ['course' => $cKey])) }}"
+                                       class="block px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800">
+                                        {{ $cLabel }}
+                                    </a>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
+                </div>
+            @endif
         </div>
     </x-slot>
 

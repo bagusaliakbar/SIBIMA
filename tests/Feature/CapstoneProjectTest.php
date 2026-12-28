@@ -1710,4 +1710,102 @@ class CapstoneProjectTest extends TestCase
 
         $this->assertSame(CapstoneProject::STATUS_COMPLETED, $project->fresh()->status);
     }
+
+    public function test_capstone_evaluation_excel_and_pdf_exports_for_lecturer_and_kaprodi(): void
+    {
+        \App\Models\CapstoneLecturer::create([
+            'dosen_id' => $this->dosen->id,
+            'course_key' => \App\Models\CapstoneEvaluation::COURSE_CAPSTONE,
+            'assigned_by' => $this->kaprodi->id,
+            'is_active' => true,
+        ]);
+
+        $dosenUnassigned = User::factory()->create([
+            'role' => 'dosen',
+            'name' => 'Dosen Tanpa MK Export',
+            'is_active' => true,
+        ]);
+        \App\Models\CapstoneLecturer::create([
+            'dosen_id' => $dosenUnassigned->id,
+            'course_key' => null,
+            'assigned_by' => $this->kaprodi->id,
+            'is_active' => true,
+        ]);
+
+        $project = CapstoneProject::create([
+            'academic_period_id' => $this->period->id,
+            'group_number' => 1,
+            'team_name' => 'Tim Export 1',
+            'title' => 'Aplikasi Rekap Nilai',
+            'status' => CapstoneProject::STATUS_ACTIVE,
+            'created_by' => $this->sem6a->id,
+        ]);
+
+        $member = \App\Models\CapstoneMember::create([
+            'capstone_project_id' => $project->id,
+            'student_id' => $this->sem6a->id,
+            'member_role' => \App\Models\CapstoneMember::ROLE_LEADER,
+        ]);
+
+        \App\Models\CapstoneEvaluation::create([
+            'capstone_project_id' => $project->id,
+            'capstone_member_id' => $member->id,
+            'course_key' => \App\Models\CapstoneEvaluation::COURSE_CAPSTONE,
+            'stage' => \App\Models\CapstoneEvaluation::STAGE_UTS,
+            'evaluator_id' => $this->dosen->id,
+            'scores' => ['progres_proyek' => 4, 'kesesuaian_studi_kasus' => 4, 'integrasi_awal' => 3, 'presentasi' => 3],
+            'total_points' => 14,
+            'score_100' => 87.5,
+            'grade' => 'A',
+            'evaluated_at' => now(),
+        ]);
+
+        \App\Models\CapstoneEvaluation::create([
+            'capstone_project_id' => $project->id,
+            'capstone_member_id' => $member->id,
+            'course_key' => \App\Models\CapstoneEvaluation::COURSE_CAPSTONE,
+            'stage' => \App\Models\CapstoneEvaluation::STAGE_UAS,
+            'evaluator_id' => $this->dosen->id,
+            'scores' => ['produk_akhir' => 4, 'integrasi_proyek' => 4, 'nilai_solusi' => 4, 'presentasi_akhir' => 4],
+            'total_points' => 16,
+            'score_100' => 100,
+            'grade' => 'A',
+            'evaluated_at' => now(),
+        ]);
+
+        // Student & unassigned lecturer are forbidden
+        $this->actingAs($this->sem6a)->get(route('capstone.evaluations.export-excel'))->assertForbidden();
+        $this->actingAs($this->sem6a)->get(route('capstone.evaluations.export-pdf'))->assertForbidden();
+        $this->actingAs($dosenUnassigned)->get(route('capstone.evaluations.export-excel'))->assertForbidden();
+        $this->actingAs($dosenUnassigned)->get(route('capstone.evaluations.export-pdf'))->assertForbidden();
+
+        // Assigned lecturer can export Excel & PDF scoped to their course
+        $dosenXlsx = $this->actingAs($this->dosen)->get(route('capstone.evaluations.export-excel', ['course' => 'apsi_lanjut']));
+        $dosenXlsx->assertOk();
+        $this->assertStringContainsString('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', (string) $dosenXlsx->headers->get('Content-Type'));
+        $this->assertStringContainsString('capstone-project', (string) $dosenXlsx->headers->get('Content-Disposition'));
+        $this->assertStringStartsWith("PK\x03\x04", $dosenXlsx->streamedContent());
+
+        $dosenPdf = $this->actingAs($this->dosen)->get(route('capstone.evaluations.export-pdf', ['course' => 'apsi_lanjut']));
+        $dosenPdf->assertOk();
+        $this->assertStringContainsString('application/pdf', (string) $dosenPdf->headers->get('Content-Type'));
+        $this->assertStringContainsString('capstone-project', (string) $dosenPdf->headers->get('Content-Disposition'));
+        $this->assertNotEmpty($dosenPdf->getContent());
+
+        // Kaprodi can export combined 3 courses AND single course in Excel & PDF
+        $kapXlsxAll = $this->actingAs($this->kaprodi)->get(route('capstone.evaluations.export-excel', ['course' => 'all']));
+        $kapXlsxAll->assertOk();
+        $this->assertStringContainsString('gabungan-3-mk', (string) $kapXlsxAll->headers->get('Content-Disposition'));
+        $this->assertStringStartsWith("PK\x03\x04", $kapXlsxAll->streamedContent());
+
+        $kapPdfAll = $this->actingAs($this->kaprodi)->get(route('capstone.evaluations.export-pdf', ['course' => 'all']));
+        $kapPdfAll->assertOk();
+        $this->assertStringContainsString('gabungan-3-mk', (string) $kapPdfAll->headers->get('Content-Disposition'));
+        $this->assertNotEmpty($kapPdfAll->getContent());
+
+        $kapXlsxOne = $this->actingAs($this->kaprodi)->get(route('capstone.evaluations.export-excel', ['course' => \App\Models\CapstoneEvaluation::COURSE_CAPSTONE]));
+        $kapXlsxOne->assertOk();
+        $this->assertStringContainsString('capstone-project', (string) $kapXlsxOne->headers->get('Content-Disposition'));
+        $this->assertStringStartsWith("PK\x03\x04", $kapXlsxOne->streamedContent());
+    }
 }

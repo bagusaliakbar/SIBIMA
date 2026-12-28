@@ -175,6 +175,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/capstone/luaran', [App\Http\Controllers\CapstoneProjectController::class, 'deliverablesIndex'])->name('capstone.deliverables.index');
     Route::redirect('/capstone/luaran-penilaian', '/capstone/luaran');
     Route::get('/capstone/penilaian', [App\Http\Controllers\CapstoneProjectController::class, 'evaluationsIndex'])->name('capstone.evaluations.index');
+    Route::get('/capstone/penilaian/export-excel', [App\Http\Controllers\CapstoneProjectController::class, 'exportEvaluationsExcel'])->name('capstone.evaluations.export-excel');
+    Route::get('/capstone/penilaian/export-pdf', [App\Http\Controllers\CapstoneProjectController::class, 'exportEvaluationsPdf'])->name('capstone.evaluations.export-pdf');
     Route::get('/capstone/kehadiran', [App\Http\Controllers\CapstoneProjectController::class, 'attendanceIndex'])->name('capstone.attendance.index');
     Route::post('/capstone/kehadiran/sesi', [App\Http\Controllers\CapstoneProjectController::class, 'storeAttendanceSession'])->name('capstone.attendance.sessions.store');
     Route::post('/capstone/kehadiran/sesi/{session}/toggle', [App\Http\Controllers\CapstoneProjectController::class, 'toggleAttendanceSession'])->name('capstone.attendance.sessions.toggle');
