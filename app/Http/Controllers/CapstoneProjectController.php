@@ -1118,13 +1118,20 @@ class CapstoneProjectController extends Controller
                 ->value('course_key')
             : null;
 
-        $requestedCourse = (string) $request->query('course', '');
-        if (array_key_exists($requestedCourse, $courses)) {
-            $activeCourse = $requestedCourse;
-        } elseif ($assignedCourseKey && array_key_exists($assignedCourseKey, $courses)) {
-            $activeCourse = $assignedCourseKey;
+        if ($isDosen) {
+            if ($assignedCourseKey && array_key_exists($assignedCourseKey, $courses)) {
+                $visibleCourses = [$assignedCourseKey => $courses[$assignedCourseKey]];
+                $activeCourse = $assignedCourseKey;
+            } else {
+                $visibleCourses = [];
+                $activeCourse = null;
+            }
         } else {
-            $activeCourse = CapstoneEvaluation::COURSE_CAPSTONE;
+            $visibleCourses = $courses;
+            $requestedCourse = (string) $request->query('course', '');
+            $activeCourse = array_key_exists($requestedCourse, $courses)
+                ? $requestedCourse
+                : CapstoneEvaluation::COURSE_CAPSTONE;
         }
 
         $requestedStage = (string) $request->query('stage', CapstoneEvaluation::STAGE_UTS);
@@ -1132,7 +1139,9 @@ class CapstoneProjectController extends Controller
             ? $requestedStage
             : CapstoneEvaluation::STAGE_UTS;
 
-        $canEditActiveCourse = $isManager || ($isDosen && $assignedCourseKey !== null && $assignedCourseKey === $activeCourse);
+        $canEditActiveCourse = $activeCourse !== null && (
+            $isManager || ($isDosen && $assignedCourseKey !== null && $assignedCourseKey === $activeCourse)
+        );
 
         $courseLecturerMap = [];
         foreach (array_keys($courses) as $cKey) {
@@ -1202,12 +1211,13 @@ class CapstoneProjectController extends Controller
             }
         }
 
-        $activeRubric = $activeStage === 'recap'
+        $activeRubric = ($activeStage === 'recap' || $activeCourse === null)
             ? null
             : CapstoneEvaluation::rubricFor($activeCourse, $activeStage);
 
         $context = array_merge($context, compact(
             'courses',
+            'visibleCourses',
             'stages',
             'assignedCourseKey',
             'activeCourse',

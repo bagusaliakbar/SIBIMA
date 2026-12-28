@@ -1585,7 +1585,7 @@ class CapstoneProjectTest extends TestCase
             ])
             ->assertForbidden();
 
-        // Dosen A sees read-only view when switching to APSI Lanjut tab
+        // Dosen A only sees their assigned course (Capstone Project) even if requesting another course via query param
         $this->actingAs($this->dosen)
             ->get(route('capstone.evaluations.index', [
                 'project_id' => $project->id,
@@ -1593,7 +1593,39 @@ class CapstoneProjectTest extends TestCase
                 'stage' => \App\Models\CapstoneEvaluation::STAGE_UTS,
             ]))
             ->assertOk()
-            ->assertDontSee('Simpan Penilaian UTS APSI Lanjut');
+            ->assertSee('Simpan Penilaian UTS Capstone Project')
+            ->assertDontSee('Simpan Penilaian UTS APSI Lanjut')
+            ->assertDontSee('Workshop Pemrograman');
+
+        // Dosen A recap only shows Capstone Project column
+        $this->actingAs($this->dosen)
+            ->get(route('capstone.evaluations.index', [
+                'project_id' => $project->id,
+                'stage' => 'recap',
+            ]))
+            ->assertOk()
+            ->assertSee('Capstone Project')
+            ->assertDontSee('Rata-rata Akhir')
+            ->assertDontSee('Workshop Pemrograman');
+
+        // Unassigned plotted dosen sees warning and NO rubric cards
+        $dosenUnassigned = User::factory()->create([
+            'role' => 'dosen',
+            'name' => 'Dosen Belum Diplot MK',
+            'is_active' => true,
+        ]);
+        \App\Models\CapstoneLecturer::create([
+            'dosen_id' => $dosenUnassigned->id,
+            'course_key' => null,
+            'assigned_by' => $this->kaprodi->id,
+            'is_active' => true,
+        ]);
+        $this->actingAs($dosenUnassigned)
+            ->get(route('capstone.evaluations.index', ['project_id' => $project->id]))
+            ->assertOk()
+            ->assertSee('Mata Kuliah Pengampu Belum Ditetapkan')
+            ->assertDontSee('Simpan Penilaian')
+            ->assertDontSee('Pedoman Rubrik');
 
         // Dosen A grades Capstone Project UAS individually
         $this->actingAs($this->dosen)

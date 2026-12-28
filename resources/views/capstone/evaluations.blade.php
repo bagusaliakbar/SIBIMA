@@ -13,6 +13,10 @@
                 <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
                     @if($isMahasiswa)
                         Pantau hasil penilaian rubrik UTS (50%) dan UAS (50%) per mata kuliah secara individu beserta catatan dosen pengampu.
+                    @elseif($isDosen && ! empty($visibleCourses))
+                        Penilaian rubrik mata kuliah <strong>{{ reset($visibleCourses) }}</strong> untuk UTS (50%) dan UAS (50%) secara individu per anggota.
+                    @elseif($isDosen)
+                        Halaman penilaian rubrik UTS (50%) dan UAS (50%) berdasarkan mata kuliah pengampu Anda.
                     @else
                         Penilaian rubrik per mata kuliah (Capstone Project, APSI Lanjut, Workshop Pemrograman) untuk UTS (50%) dan UAS (50%) secara individu per anggota.
                     @endif
@@ -155,53 +159,59 @@
                 </div>
             </section>
 
-            {{-- Dosen unassigned notice --}}
-            @if($isDosen && empty($assignedCourseKey))
-                <div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 flex items-start gap-3">
-                    <svg class="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" /></svg>
-                    <p class="text-xs text-amber-800 dark:text-amber-200 leading-relaxed">
-                        Akun Anda belum ditetapkan ke mata kuliah pengampu pada menu <strong>Plot Dosen Capstone</strong>. Anda hanya dapat melihat penilaian dalam mode baca-saja hingga Kaprodi menetapkan mata kuliah Anda.
-                    </p>
-                </div>
-            @endif
+            {{-- Dosen unassigned state: hide all courses and rubrics --}}
+            @if($isDosen && empty($visibleCourses))
+                <section class="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-2xl p-6 flex items-start gap-3.5 shadow-sm">
+                    <span class="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" /></svg>
+                    </span>
+                    <div class="space-y-1">
+                        <h3 class="text-sm font-bold text-amber-900 dark:text-amber-100">Mata Kuliah Pengampu Belum Ditetapkan</h3>
+                        <p class="text-xs text-amber-800 dark:text-amber-200 leading-relaxed">
+                            Akun Anda belum ditetapkan ke mata kuliah pengampu pada menu <strong>Plot Dosen Capstone</strong>. Silakan hubungi Kaprodi untuk menetapkan mata kuliah yang Anda ampu agar formulir penilaian tampil di halaman ini.
+                        </p>
+                    </div>
+                </section>
+            @else
+                @php $showAllCourses = count($visibleCourses) > 1; @endphp
 
-            {{-- 3 Course Selector Cards --}}
-            <section class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-                @foreach($courses as $cKey => $cLabel)
-                    @php
-                        $isSelectedCourse = $activeStage !== 'recap' && $activeCourse === $cKey;
-                        $lecturers = $courseLecturerMap[$cKey] ?? [];
-                        $comp = $courseCompletion[$cKey] ?? ['uts' => 0, 'uas' => 0, 'total_members' => 0];
-                        $isMyCourse = $isDosen && $assignedCourseKey === $cKey;
-                    @endphp
-                    <a href="{{ route('capstone.evaluations.index', array_filter(['period_id' => $periodFilter, 'search' => $search, 'project_id' => $selectedProject->id, 'course' => $cKey, 'stage' => $activeStage === 'recap' ? 'uts' : $activeStage])) }}"
-                       class="p-4 rounded-2xl border transition-all flex flex-col justify-between gap-3 {{ $isSelectedCourse ? 'bg-orange-50/70 dark:bg-orange-950/30 border-orange-400 dark:border-orange-600 ring-2 ring-orange-500/15 shadow-sm' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-orange-300 dark:hover:border-orange-700 shadow-sm' }}">
-                        <div class="space-y-1">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="text-sm font-bold text-slate-800 dark:text-slate-100">{{ $cLabel }}</span>
-                                @if($isMyCourse)
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-600 text-white shrink-0">MK Anda</span>
-                                @elseif($isManager)
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60 shrink-0">Kelola</span>
-                                @else
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700 shrink-0">Lihat</span>
-                                @endif
+                {{-- Course Selector Cards (3 cols for Kaprodi/Mahasiswa, single wide card for plotted Dosen) --}}
+                <section class="{{ $showAllCourses ? 'grid grid-cols-1 md:grid-cols-3 gap-3.5' : 'block' }}">
+                    @foreach($visibleCourses as $cKey => $cLabel)
+                        @php
+                            $isSelectedCourse = $activeStage !== 'recap' && $activeCourse === $cKey;
+                            $lecturers = $courseLecturerMap[$cKey] ?? [];
+                            $comp = $courseCompletion[$cKey] ?? ['uts' => 0, 'uas' => 0, 'total_members' => 0];
+                            $isMyCourse = $isDosen && $assignedCourseKey === $cKey;
+                        @endphp
+                        <a href="{{ route('capstone.evaluations.index', array_filter(['period_id' => $periodFilter, 'search' => $search, 'project_id' => $selectedProject->id, 'course' => $cKey, 'stage' => $activeStage === 'recap' ? 'uts' : $activeStage])) }}"
+                           class="p-4 rounded-2xl border transition-all flex {{ $showAllCourses ? 'flex-col justify-between gap-3' : 'flex-col sm:flex-row sm:items-center justify-between gap-3' }} {{ $isSelectedCourse ? 'bg-orange-50/70 dark:bg-orange-950/30 border-orange-400 dark:border-orange-600 ring-2 ring-orange-500/15 shadow-sm' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-orange-300 dark:hover:border-orange-700 shadow-sm' }}">
+                            <div class="space-y-1">
+                                <div class="flex items-center {{ $showAllCourses ? 'justify-between' : '' }} gap-2">
+                                    <span class="text-sm font-bold text-slate-800 dark:text-slate-100">{{ $cLabel }}</span>
+                                    @if($isMyCourse)
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-600 text-white shrink-0">MK Anda</span>
+                                    @elseif($isManager)
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60 shrink-0">Kelola</span>
+                                    @else
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700 shrink-0">Lihat</span>
+                                    @endif
+                                </div>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                    Pengampu: <strong class="text-slate-700 dark:text-slate-200">{{ ! empty($lecturers) ? implode(', ', $lecturers) : 'Belum ditetapkan' }}</strong>
+                                </p>
                             </div>
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                                Pengampu: <strong class="text-slate-700 dark:text-slate-200">{{ ! empty($lecturers) ? implode(', ', $lecturers) : 'Belum ditetapkan' }}</strong>
-                            </p>
-                        </div>
-                        <div class="flex items-center gap-2 text-[11px] tabular-nums">
-                            <span class="px-2 py-0.5 rounded-lg border font-semibold {{ $comp['total_members'] > 0 && $comp['uts'] >= $comp['total_members'] ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : 'bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700' }}">
-                                UTS {{ $comp['uts'] }}/{{ $comp['total_members'] }}
-                            </span>
-                            <span class="px-2 py-0.5 rounded-lg border font-semibold {{ $comp['total_members'] > 0 && $comp['uas'] >= $comp['total_members'] ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : 'bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700' }}">
-                                UAS {{ $comp['uas'] }}/{{ $comp['total_members'] }}
-                            </span>
-                        </div>
-                    </a>
-                @endforeach
-            </section>
+                            <div class="flex items-center gap-2 text-[11px] tabular-nums shrink-0">
+                                <span class="px-2 py-0.5 rounded-lg border font-semibold {{ $comp['total_members'] > 0 && $comp['uts'] >= $comp['total_members'] ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : 'bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700' }}">
+                                    UTS {{ $comp['uts'] }}/{{ $comp['total_members'] }}
+                                </span>
+                                <span class="px-2 py-0.5 rounded-lg border font-semibold {{ $comp['total_members'] > 0 && $comp['uas'] >= $comp['total_members'] ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : 'bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700' }}">
+                                    UAS {{ $comp['uas'] }}/{{ $comp['total_members'] }}
+                                </span>
+                            </div>
+                        </a>
+                    @endforeach
+                </section>
 
             {{-- Stage Sub-Tabs + Quick Deliverable Links --}}
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -257,10 +267,12 @@
                             <thead class="bg-slate-50/70 dark:bg-slate-800/50">
                                 <tr>
                                     <th class="px-5 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Mahasiswa</th>
-                                    @foreach($courses as $cLabel)
+                                    @foreach($visibleCourses as $cLabel)
                                         <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-center">{{ $cLabel }}</th>
                                     @endforeach
-                                    <th class="px-5 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-center">Rata-rata Akhir</th>
+                                    @if($showAllCourses)
+                                        <th class="px-5 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-center">Rata-rata Akhir</th>
+                                    @endif
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -279,7 +291,7 @@
                                             </p>
                                             <p class="text-[11px] font-mono text-slate-500 dark:text-slate-400">{{ $member->student?->identifier ?? '-' }}</p>
                                         </td>
-                                        @foreach(array_keys($courses) as $cKey)
+                                        @foreach(array_keys($visibleCourses) as $cKey)
                                             @php $cRecap = $recap['courses'][$cKey] ?? ['uts' => null, 'uas' => null, 'score' => null, 'grade' => null, 'is_complete' => false]; @endphp
                                             <td class="px-4 py-3.5 text-center whitespace-nowrap tabular-nums">
                                                 @if($cRecap['is_complete'])
@@ -295,19 +307,21 @@
                                                 </p>
                                             </td>
                                         @endforeach
-                                        <td class="px-5 py-3.5 text-center whitespace-nowrap tabular-nums">
-                                            @if($recap['overall_score'] !== null)
-                                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60">
-                                                    {{ number_format($recap['overall_score'], 2) }} ({{ $recap['overall_grade'] }})
-                                                </span>
-                                            @else
-                                                <span class="text-slate-400 text-xs">-</span>
-                                            @endif
-                                        </td>
+                                        @if($showAllCourses)
+                                            <td class="px-5 py-3.5 text-center whitespace-nowrap tabular-nums">
+                                                @if($recap['overall_score'] !== null)
+                                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60">
+                                                        {{ number_format($recap['overall_score'], 2) }} ({{ $recap['overall_grade'] }})
+                                                    </span>
+                                                @else
+                                                    <span class="text-slate-400 text-xs">-</span>
+                                                @endif
+                                            </td>
+                                        @endif
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="5" class="px-6 py-8 text-center text-slate-500 dark:text-slate-400">
+                                        <td colspan="{{ count($visibleCourses) + ($showAllCourses ? 2 : 1) }}" class="px-6 py-8 text-center text-slate-500 dark:text-slate-400">
                                             Belum ada anggota terdaftar pada proyek ini.
                                         </td>
                                     </tr>
@@ -596,6 +610,7 @@
                         @endforeach
                     </div>
                 @endif
+            @endif
             @endif
         @endif
     </div>
