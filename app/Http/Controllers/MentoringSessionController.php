@@ -260,7 +260,7 @@ class MentoringSessionController extends Controller
 
             return view('mentoring.student_index', compact('sessions', 'search', 'peerArrivalCounts', 'peerArrivalDetails'));
         } elseif ($user->role === 'admin' || $user->role === 'kaprodi') {
-            $dosenId = $request->input('dosen_id');
+            $dosenId = $request->filled('dosen_id') ? (int) $request->input('dosen_id') : null;
 
             $query = MentoringSession::search($search)
                 ->whereHas('thesis', function($q) use ($activeTab) {
@@ -272,13 +272,7 @@ class MentoringSessionController extends Controller
                 });
 
             if ($dosenId) {
-                $query->where(function($q) use ($dosenId) {
-                    $q->where('dosen_id', $dosenId)
-                      ->orWhereHas('thesis', function($t) use ($dosenId) {
-                          $t->where('pembimbing1_id', $dosenId)
-                            ->orWhere('pembimbing2_id', $dosenId);
-                      });
-                });
+                $this->applyDosenSessionFilter($query, $dosenId);
             }
 
             if ($attendanceFilter && in_array($attendanceFilter, ['attending', 'permission', 'pending'])) {
@@ -310,7 +304,7 @@ class MentoringSessionController extends Controller
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
-        $dosenId = $request->input('dosen_id');
+        $dosenId = $request->filled('dosen_id') ? (int) $request->input('dosen_id') : null;
 
         $query = MentoringSession::query()
             ->whereHas('thesis', function($q) {
@@ -321,10 +315,7 @@ class MentoringSessionController extends Controller
         if ($user->role === 'dosen') {
             $query->forUser($user);
         } elseif ($dosenId) {
-            $query->where(function($q) use ($dosenId) {
-                $q->where('dosen_id', $dosenId)
-                  ->orWhereHas('thesis', fn($t) => $t->where('pembimbing1_id', $dosenId)->orWhere('pembimbing2_id', $dosenId));
-            });
+            $this->applyDosenSessionFilter($query, $dosenId);
         }
 
         $sessions = $query->with(['thesis.student', 'thesis.pembimbing1', 'thesis.pembimbing2', 'dosen'])
@@ -375,6 +366,17 @@ class MentoringSessionController extends Controller
         ]);
     }
 
+    private function applyDosenSessionFilter($query, int $dosenId): void
+    {
+        $query->where(function ($q) use ($dosenId) {
+            $q->where('dosen_id', $dosenId)
+              ->orWhere(function ($legacy) use ($dosenId) {
+                  $legacy->whereNull('dosen_id')
+                      ->whereHas('thesis', fn ($t) => $t->where('pembimbing1_id', $dosenId));
+              });
+        });
+    }
+
     private function calculateAttendanceStats($user, $dosenId = null): array
     {
         $query = MentoringSession::query()
@@ -386,10 +388,7 @@ class MentoringSessionController extends Controller
         if ($user->role === 'dosen') {
             $query->forUser($user);
         } elseif ($dosenId) {
-            $query->where(function($q) use ($dosenId) {
-                $q->where('dosen_id', $dosenId)
-                  ->orWhereHas('thesis', fn($t) => $t->where('pembimbing1_id', $dosenId)->orWhere('pembimbing2_id', $dosenId));
-            });
+            $this->applyDosenSessionFilter($query, (int) $dosenId);
         }
 
         $stats = $query->selectRaw("
@@ -418,10 +417,7 @@ class MentoringSessionController extends Controller
             : MentoringSession::query();
 
         if (in_array($user->role, ['admin', 'kaprodi']) && $dosenId) {
-            $sessionBaseQuery->where(function($q) use ($dosenId) {
-                $q->where('dosen_id', $dosenId)
-                  ->orWhereHas('thesis', fn($t) => $t->where('pembimbing1_id', $dosenId)->orWhere('pembimbing2_id', $dosenId));
-            });
+            $this->applyDosenSessionFilter($sessionBaseQuery, (int) $dosenId);
         }
 
         // 1 & 2. Jadwal Minggu Ini & Menunggu Hasil / Catatan Dosen (Combined into 1 selectRaw)

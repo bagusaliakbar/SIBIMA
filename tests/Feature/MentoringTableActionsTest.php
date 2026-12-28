@@ -161,17 +161,73 @@ class MentoringTableActionsTest extends TestCase
             'is_absent' => false,
         ]);
 
-        // Kaprodi sees P1 & P2 chips with advisor names, plus active filter highlight when dosen_id is set
-        $kaprodiResp = $this->actingAs($kaprodi)->get(route('mentoring-sessions.index', ['dosen_id' => $dosen1->id]));
-        $kaprodiResp->assertOk();
-        $kaprodiResp->assertSee('data-advisor-chip="true"', false);
-        $kaprodiResp->assertSee('Rakhmayudhi, M.Kom');
-        $kaprodiResp->assertSee('Pembimbing Dua, M.Kom');
-        $kaprodiResp->assertSee('border-orange-300', false);
+        // Kaprodi sees P1 & P2 chips with both advisor names when unfiltered
+        $unfilteredResp = $this->actingAs($kaprodi)->get(route('mentoring-sessions.index'));
+        $unfilteredResp->assertOk();
+        $unfilteredResp->assertSee('data-advisor-chip="true"', false);
+        $unfilteredResp->assertSee('Rakhmayudhi, M.Kom');
+        $unfilteredResp->assertSee('Pembimbing Dua, M.Kom');
+        $unfilteredResp->assertSee('Bimbingan P1');
+        $unfilteredResp->assertSee('Bimbingan P2');
+
+        // Active filter highlight is rendered when dosen_id is set
+        $filteredResp = $this->actingAs($kaprodi)->get(route('mentoring-sessions.index', ['dosen_id' => $dosen1->id]));
+        $filteredResp->assertOk();
+        $filteredResp->assertSee('data-advisor-chip="true"', false);
+        $filteredResp->assertSee('border-orange-300', false);
+        $filteredResp->assertSee('Bimbingan P1');
+        $filteredResp->assertDontSee('Bimbingan P2');
 
         // Regular dosen does NOT see the Kaprodi-only advisor chip
         $dosenResp = $this->actingAs($dosen1)->get(route('mentoring-sessions.index'));
         $dosenResp->assertOk();
         $dosenResp->assertDontSee('data-advisor-chip="true"', false);
+    }
+
+    public function test_kaprodi_lecturer_filter_strictly_shows_only_selected_lecturers_sessions(): void
+    {
+        $kaprodi = User::factory()->create(['role' => 'kaprodi', 'name' => 'Kaprodi Filter', 'is_active' => true]);
+        $dosenP1 = User::factory()->create(['role' => 'dosen', 'name' => 'Rino Gupitha, S.T., M.Kom', 'is_active' => true]);
+        $dosenP2 = User::factory()->create(['role' => 'dosen', 'name' => 'Maya Destriani, M.Kom', 'is_active' => true]);
+        $student = User::factory()->create(['role' => 'mahasiswa', 'name' => 'Endin Zaenuddin', 'is_active' => true]);
+
+        $thesis = Thesis::create([
+            'student_id' => $student->id,
+            'pembimbing1_id' => $dosenP1->id,
+            'pembimbing2_id' => $dosenP2->id,
+            'title' => 'Analisis dan Perancangan Sistem Informasi',
+            'status' => 'active',
+        ]);
+
+        MentoringSession::create([
+            'thesis_id' => $thesis->id,
+            'dosen_id' => $dosenP1->id,
+            'topic' => 'Bimbingan Khusus P1',
+            'type' => 'online',
+            'scheduled_at' => now()->addHours(2),
+            'status' => 'pending',
+            'is_absent' => false,
+        ]);
+
+        MentoringSession::create([
+            'thesis_id' => $thesis->id,
+            'dosen_id' => $dosenP2->id,
+            'topic' => 'Bimbingan Khusus P2',
+            'type' => 'offline',
+            'scheduled_at' => now()->addHours(4),
+            'status' => 'approved',
+            'is_absent' => false,
+        ]);
+
+        $indexResp = $this->actingAs($kaprodi)->get(route('mentoring-sessions.index', ['dosen_id' => $dosenP2->id]));
+        $indexResp->assertOk();
+        $indexResp->assertSee('Bimbingan Khusus P2');
+        $indexResp->assertDontSee('Bimbingan Khusus P1');
+
+        $liveResp = $this->actingAs($kaprodi)->getJson(route('mentoring-sessions.live-attendance', ['dosen_id' => $dosenP2->id]));
+        $liveResp->assertOk();
+        $liveResp->assertJsonPath('summary.total', 1);
+        $liveResp->assertJsonCount(1, 'sessions');
+        $liveResp->assertJsonPath('sessions.0.topic', 'Bimbingan Khusus P2');
     }
 }
