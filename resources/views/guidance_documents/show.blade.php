@@ -310,7 +310,7 @@
                     <span>Kembali ke Panduan &amp; Dokumen</span>
                 </a>
                 <button type="button"
-                        onclick="window.scrollTo({ top: 0, behavior: 'smooth' })"
+                        @click="scrollToTop()"
                         class="h-10 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"/></svg>
                     <span>Ke Atas</span>
@@ -330,8 +330,19 @@
                     if (!q) return this.toc;
                     return this.toc.filter((item) => String(item.text || '').toLowerCase().includes(q));
                 },
+                scrollToTop() {
+                    const mainEl = document.getElementById('main-content');
+                    if (mainEl) {
+                        mainEl.scrollTo({ top: 0, behavior: 'smooth' });
+                    }
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    if (this.toc.length > 0) {
+                        this.activeId = this.toc[0].id;
+                    }
+                },
                 init() {
                     if (!('IntersectionObserver' in window) || this.toc.length === 0) return;
+                    const scrollRoot = document.getElementById('main-content') || null;
                     const observer = new IntersectionObserver((entries) => {
                         for (const entry of entries) {
                             if (entry.isIntersecting) {
@@ -339,7 +350,7 @@
                                 break;
                             }
                         }
-                    }, { rootMargin: '-90px 0px -70% 0px', threshold: 0 });
+                    }, { root: scrollRoot, rootMargin: '-90px 0px -70% 0px', threshold: 0 });
                     for (const item of this.toc) {
                         const el = document.getElementById(item.id);
                         if (el) observer.observe(el);
