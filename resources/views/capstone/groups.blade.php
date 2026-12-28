@@ -511,7 +511,7 @@
                             <p class="text-sm font-bold text-amber-900 dark:text-amber-200">Anda Belum Terplot ke Kelompok Capstone</p>
                             <p class="text-xs text-amber-800 dark:text-amber-300 mt-0.5">
                                 @if($hasFilledInterest)
-                                    Data survei minat peran Anda sudah tercatat. Silakan menunggu Kaprodi melakukan pembagian kelompok Capstone Project.
+                                    Data survei minat peran Anda sudah tercatat. Silakan menunggu Dosen Pembimbing melakukan pembagian kelompok Capstone Project.
                                 @else
                                     Anda belum terdaftar pada kelompok mana pun untuk periode ini. Pastikan Anda sudah mengisi formulir Minat Peran Mahasiswa.
                                 @endif
