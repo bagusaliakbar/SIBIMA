@@ -164,6 +164,13 @@
                         @php
                             $badge = $proj->status_badge;
                             $logCount = $proj->mentoringLogs->count();
+                            $elig = ($eligibilityMap[$proj->id] ?? null) ?: $proj->mentoringEligibility(0);
+                            $eligCls = match ($elig['badge']['type']) {
+                                'emerald' => 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
+                                'blue' => 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60',
+                                'amber' => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
+                                default => 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+                            };
                         @endphp
                         <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors">
                             <td class="px-5 py-4 align-top max-w-sm">
@@ -224,6 +231,10 @@
                                 <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
                                     {{ $logCount }} log
                                 </p>
+                                <span title="Pra-UTS {{ $elig['pre_uts_count'] }}/{{ $elig['min_pre_uts'] }} · Pasca-UTS {{ $elig['post_uts_count'] }}/{{ $elig['min_post_uts'] }}"
+                                      class="mt-1 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border whitespace-nowrap {{ $eligCls }}">
+                                    {{ $elig['badge']['label'] }}
+                                </span>
                             </td>
                             <td class="px-4 py-4 align-top space-y-1">
                                 <x-status-badge :type="$badge['type']" :label="$badge['label']" />

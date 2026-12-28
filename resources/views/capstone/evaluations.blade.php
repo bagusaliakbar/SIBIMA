@@ -171,6 +171,20 @@
                                         <span>{{ $sum['final_score'] !== null ? number_format($sum['final_score'], 1) : 'Belum dinilai' }}</span>
                                         <span>{{ $sum['filled_count'] }}/4 Luaran</span>
                                     </div>
+                                    @if(! empty($sum['eligibility']))
+                                        @php
+                                            $sElig = $sum['eligibility'];
+                                            $sEligCls = match ($sElig['badge']['type']) {
+                                                'emerald' => 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
+                                                'blue' => 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60',
+                                                'amber' => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
+                                                default => 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+                                            };
+                                        @endphp
+                                        <span class="mt-1.5 inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold border {{ $sEligCls }}">
+                                            {{ $sElig['badge']['label'] }}
+                                        </span>
+                                    @endif
                                 </a>
                             @endforeach
                         </div>
@@ -206,14 +220,28 @@
                         @if($selectedProject->academicPeriod)
                             <span class="text-xs text-slate-500 dark:text-slate-400">{{ $selectedProject->academicPeriod->name }}</span>
                         @endif
-                        @php $projBadge = $selectedProject->status_badge; @endphp
+                        @php
+                            $projBadge = $selectedProject->status_badge;
+                            $elig = $selectedEligibility ?? $selectedProject->mentoringEligibility(0);
+                            $eligCls = match ($elig['badge']['type']) {
+                                'emerald' => 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
+                                'blue' => 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60',
+                                'amber' => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
+                                default => 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+                            };
+                        @endphp
                         <x-status-badge :type="$projBadge['type']" :label="$projBadge['label']" />
+                        <span title="Pra-UTS {{ $elig['pre_uts_count'] }}/{{ $elig['min_pre_uts'] }} · Pasca-UTS {{ $elig['post_uts_count'] }}/{{ $elig['min_post_uts'] }}"
+                              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border {{ $eligCls }}">
+                            {{ $elig['badge']['label'] }}
+                        </span>
                     </div>
                     <h2 class="text-base sm:text-lg font-bold text-slate-800 dark:text-slate-100 leading-snug">
                         {{ $selectedProject->title }}
                     </h2>
                     <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
                         <span>Anggota: <strong class="text-slate-700 dark:text-slate-200">{{ $selectedProject->members->count() }} mahasiswa</strong></span>
+                        <span class="tabular-nums">Bimbingan: <strong class="text-slate-700 dark:text-slate-200">Pra-UTS {{ $elig['pre_uts_count'] }}/{{ $elig['min_pre_uts'] }} · Pasca-UTS {{ $elig['post_uts_count'] }}/{{ $elig['min_post_uts'] }}</strong></span>
                         @if($selectedProject->presentation_date)
                             <span>Presentasi: <strong class="text-slate-700 dark:text-slate-200">{{ $selectedProject->presentation_date->locale('id')->translatedFormat('d M Y') }}</strong></span>
                         @endif
@@ -232,6 +260,15 @@
             </section>
 
             {{-- Dosen unassigned state: hide all courses and rubrics --}}
+            @if($activeStage === 'uas' && ! $elig['uas_eligible'] && ! $elig['is_legacy'])
+                <div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 flex items-start gap-3">
+                    <svg class="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" /></svg>
+                    <p class="text-xs text-amber-800 dark:text-amber-200 leading-relaxed">
+                        <strong>Peringatan Syarat UAS (Pedoman Bab V.A):</strong> Kelompok ini belum memenuhi syarat minimal bimbingan (saat ini <strong>Pra-UTS {{ $elig['pre_uts_count'] }}/{{ $elig['min_pre_uts'] }}</strong> dan <strong>Pasca-UTS {{ $elig['post_uts_count'] }}/{{ $elig['min_post_uts'] }}</strong>). Kekurangan: <strong>{{ $elig['uas_remaining'] }} bimbingan</strong>. Penilaian tetap dapat dibuka sebagai informasi/evaluasi.
+                    </p>
+                </div>
+            @endif
+
             @if($isDosen && empty($visibleCourses))
                 <section class="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-2xl p-6 flex items-start gap-3.5 shadow-sm">
                     <span class="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">

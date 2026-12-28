@@ -105,6 +105,45 @@ class CapstoneProjectController extends Controller
             ->get();
     }
 
+    private function approvedAttendanceSessionCountsByProject($projects): array
+    {
+        $collection = collect($projects)->filter();
+        if ($collection->isEmpty()) {
+            return [];
+        }
+
+        $memberRows = CapstoneMember::query()
+            ->whereIn('capstone_project_id', $collection->pluck('id')->all())
+            ->get(['capstone_project_id', 'student_id']);
+
+        $studentIds = $memberRows->pluck('student_id')->filter()->unique()->values()->all();
+        if (empty($studentIds)) {
+            return [];
+        }
+
+        $sessionsByStudent = CapstoneAttendance::query()
+            ->whereIn('student_id', $studentIds)
+            ->where('status', CapstoneAttendance::STATUS_HADIR)
+            ->where('validation_status', CapstoneAttendance::VAL_APPROVED)
+            ->get(['capstone_attendance_session_id', 'student_id'])
+            ->groupBy('student_id');
+
+        $studentsByProject = $memberRows->groupBy('capstone_project_id');
+        $counts = [];
+        foreach ($collection as $proj) {
+            $pStudents = $studentsByProject->get($proj->id, collect())->pluck('student_id')->all();
+            $sessionIds = [];
+            foreach ($pStudents as $sid) {
+                foreach ($sessionsByStudent->get($sid, collect()) as $att) {
+                    $sessionIds[$att->capstone_attendance_session_id] = true;
+                }
+            }
+            $counts[$proj->id] = count($sessionIds);
+        }
+
+        return $counts;
+    }
+
     private function canManageAttendance(User $user): bool
     {
         return $this->isManager($user) || ($user->role === 'dosen' && $user->isCapstoneEligible());
@@ -329,6 +368,21 @@ class CapstoneProjectController extends Controller
 
         $plottedLecturers = $this->activePlottedLecturers();
 
+        $attendanceSource = collect($projects instanceof \Illuminate\Contracts\Pagination\Paginator ? $projects->items() : $projects);
+        if (! empty($studentDashboard['project'])) {
+            $attendanceSource->push($studentDashboard['project']);
+        }
+        $attendanceCounts = $this->approvedAttendanceSessionCountsByProject($attendanceSource->unique('id'));
+
+        $eligibilityMap = [];
+        foreach ($attendanceSource->unique('id') as $projItem) {
+            $eligibilityMap[$projItem->id] = $projItem->mentoringEligibility($attendanceCounts[$projItem->id] ?? 0);
+        }
+        if ($studentDashboard !== null) {
+            $sp = $studentDashboard['project'];
+            $studentDashboard['eligibility'] = $sp ? ($eligibilityMap[$sp->id] ?? $sp->mentoringEligibility(0)) : null;
+        }
+
         return view('capstone.index', compact(
             'user',
             'isManager',
@@ -345,7 +399,8 @@ class CapstoneProjectController extends Controller
             'managerDashboard',
             'dosenDashboard',
             'studentDashboard',
-            'plottedLecturers'
+            'plottedLecturers',
+            'eligibilityMap'
         ));
     }
 
@@ -1020,6 +1075,7 @@ class CapstoneProjectController extends Controller
                 'academicPeriod:id,name',
                 'supervisor:id,name',
                 'members.student:id,name,identifier',
+                'mentoringLogs:id,capstone_project_id,milestone,status',
             ]);
 
         if ($isMahasiswa) {
@@ -1050,7 +1106,13 @@ class CapstoneProjectController extends Controller
             ->orderByDesc('id')
             ->get();
 
-        $projectSummaries = $projects->map(function (CapstoneProject $proj) {
+        $attendanceCounts = $this->approvedAttendanceSessionCountsByProject($projects);
+        $eligibilityMap = [];
+        foreach ($projects as $projItem) {
+            $eligibilityMap[$projItem->id] = $projItem->mentoringEligibility($attendanceCounts[$projItem->id] ?? 0);
+        }
+
+        $projectSummaries = $projects->map(function (CapstoneProject $proj) use ($eligibilityMap) {
             $filled = collect([
                 $proj->proposal_url,
                 $proj->repo_url,
@@ -1066,6 +1128,7 @@ class CapstoneProjectController extends Controller
                 'final_score' => $proj->final_score,
                 'final_grade' => $proj->final_grade,
                 'status' => $proj->status,
+                'eligibility' => $eligibilityMap[$proj->id] ?? $proj->mentoringEligibility(0),
             ];
         });
 
@@ -1076,6 +1139,9 @@ class CapstoneProjectController extends Controller
         if (! $selectedProject) {
             $selectedProject = $isMahasiswa ? $projects->sortByDesc('id')->first() : $projects->first();
         }
+        $selectedEligibility = $selectedProject
+            ? ($eligibilityMap[$selectedProject->id] ?? $selectedProject->mentoringEligibility(0))
+            : null;
 
         $isMember = $selectedProject ? $this->isMember($user, $selectedProject) : false;
         $canEditDeliverables = $selectedProject ? ($isMember || $isManager) : false;
@@ -1094,6 +1160,8 @@ class CapstoneProjectController extends Controller
             'projects',
             'projectSummaries',
             'selectedProject',
+            'eligibilityMap',
+            'selectedEligibility',
             'isMember',
             'canEditDeliverables',
             'canReview',

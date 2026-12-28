@@ -39,6 +39,28 @@ class CapstoneProject extends Model
         'final' => 'Presentasi & Laporan Akhir',
     ];
 
+    public const MIN_PRE_UTS_MENTORING = 4;
+    public const MIN_POST_UTS_MENTORING = 4;
+
+    public const PRE_UTS_MILESTONES = [
+        'persiapan',
+        'analisis_perancangan',
+        'implementasi_awal',
+        'uts',
+        'proposal',
+        'design',
+    ];
+
+    public const POST_UTS_MILESTONES = [
+        'pengembangan_lanjutan',
+        'pengujian_evaluasi',
+        'uas',
+        'finalisasi',
+        'development',
+        'testing',
+        'final',
+    ];
+
     public static function allMilestoneLabels(): array
     {
         return array_merge(self::MILESTONES, self::LEGACY_MILESTONES);
@@ -227,6 +249,67 @@ class CapstoneProject extends Model
         }
 
         return (int) round((($maxIndex + 1) / count($keys)) * 100);
+    }
+
+    public function mentoringEligibility(?int $approvedAttendanceSessions = null): array
+    {
+        $logs = $this->relationLoaded('mentoringLogs')
+            ? $this->mentoringLogs
+            : $this->mentoringLogs()->get(['id', 'capstone_project_id', 'milestone', 'status']);
+
+        $validLogs = $logs->filter(fn ($log) => $log->status !== CapstoneMentoringLog::STATUS_REVISION);
+
+        $preCount = $validLogs->filter(fn ($log) => in_array((string) $log->milestone, self::PRE_UTS_MILESTONES, true))->count();
+        $postCount = $validLogs->filter(fn ($log) => in_array((string) $log->milestone, self::POST_UTS_MILESTONES, true))->count();
+        $otherCount = max(0, $validLogs->count() - $preCount - $postCount);
+
+        if ($otherCount > 0) {
+            $fillPre = min($otherCount, max(0, self::MIN_PRE_UTS_MENTORING - $preCount));
+            $preCount += $fillPre;
+            $postCount += ($otherCount - $fillPre);
+        }
+
+        if ($approvedAttendanceSessions !== null) {
+            $extraAttendance = max(0, $approvedAttendanceSessions - ($preCount + $postCount));
+            if ($extraAttendance > 0) {
+                $fillPre = min($extraAttendance, max(0, self::MIN_PRE_UTS_MENTORING - $preCount));
+                $preCount += $fillPre;
+                $postCount += ($extraAttendance - $fillPre);
+            }
+        }
+
+        $totalCount = $preCount + $postCount;
+        $utsEligible = $preCount >= self::MIN_PRE_UTS_MENTORING;
+        $uasEligible = $utsEligible && $postCount >= self::MIN_POST_UTS_MENTORING;
+
+        $utsRemaining = max(0, self::MIN_PRE_UTS_MENTORING - $preCount);
+        $postUtsRemaining = max(0, self::MIN_POST_UTS_MENTORING - $postCount);
+        $uasRemaining = $utsRemaining + $postUtsRemaining;
+
+        if ($this->is_legacy) {
+            $badge = ['type' => 'slate', 'label' => 'Data Lama'];
+        } elseif ($uasEligible) {
+            $badge = ['type' => 'emerald', 'label' => 'Layak UAS'];
+        } elseif ($utsEligible) {
+            $badge = ['type' => 'blue', 'label' => "Layak UTS · Kurang {$postUtsRemaining} UAS"];
+        } else {
+            $badge = ['type' => 'amber', 'label' => "Kurang {$utsRemaining} Bimbingan UTS"];
+        }
+
+        return [
+            'pre_uts_count' => $preCount,
+            'post_uts_count' => $postCount,
+            'total_count' => $totalCount,
+            'min_pre_uts' => self::MIN_PRE_UTS_MENTORING,
+            'min_post_uts' => self::MIN_POST_UTS_MENTORING,
+            'uts_eligible' => $utsEligible,
+            'uas_eligible' => $uasEligible,
+            'uts_remaining' => $utsRemaining,
+            'post_uts_remaining' => $postUtsRemaining,
+            'uas_remaining' => $uasRemaining,
+            'is_legacy' => (bool) $this->is_legacy,
+            'badge' => $badge,
+        ];
     }
 
     public function academicPeriod()

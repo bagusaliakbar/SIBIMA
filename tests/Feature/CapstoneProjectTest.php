@@ -1808,4 +1808,128 @@ class CapstoneProjectTest extends TestCase
         $this->assertStringContainsString('capstone-project', (string) $kapXlsxOne->headers->get('Content-Disposition'));
         $this->assertStringStartsWith("PK\x03\x04", $kapXlsxOne->streamedContent());
     }
+
+    public function test_capstone_mentoring_eligibility_badges_for_pre_uts_and_post_uts(): void
+    {
+        $project = CapstoneProject::create([
+            'academic_period_id' => $this->period->id,
+            'group_number' => 1,
+            'team_name' => 'Tim Syarat Bimbingan',
+            'title' => 'Sistem Monitoring Kehadiran Bimbingan',
+            'status' => CapstoneProject::STATUS_ACTIVE,
+            'created_by' => $this->sem6a->id,
+        ]);
+
+        \App\Models\CapstoneMember::create([
+            'capstone_project_id' => $project->id,
+            'student_id' => $this->sem6a->id,
+            'member_role' => \App\Models\CapstoneMember::ROLE_LEADER,
+        ]);
+
+        // 1. Add 2 pre-UTS logs -> Kurang 2 Bimbingan UTS
+        foreach (['persiapan', 'analisis_perancangan'] as $i => $ms) {
+            CapstoneMentoringLog::create([
+                'capstone_project_id' => $project->id,
+                'submitted_by' => $this->sem6a->id,
+                'session_date' => now()->subDays(10 - $i)->toDateString(),
+                'milestone' => $ms,
+                'topic' => "Bimbingan Pra-UTS {$i}",
+                'progress_notes' => 'Progres awal',
+                'status' => CapstoneMentoringLog::STATUS_APPROVED,
+            ]);
+        }
+
+        $this->actingAs($this->sem6a)
+            ->get(route('capstone.index'))
+            ->assertOk()
+            ->assertSee('Kurang 2 Bimbingan UTS')
+            ->assertSee('Syarat Minimal Bimbingan');
+
+        $this->actingAs($this->kaprodi)
+            ->get(route('capstone.index'))
+            ->assertOk()
+            ->assertSee('Kurang 2 Bimbingan UTS');
+
+        $this->actingAs($this->kaprodi)
+            ->get(route('capstone.evaluations.index', ['project_id' => $project->id, 'stage' => 'uas']))
+            ->assertOk()
+            ->assertSee('Kurang 2 Bimbingan UTS')
+            ->assertSee('Peringatan Syarat UAS');
+
+        // 2. Add 2 approved attendance sessions (total = 4) -> Layak UTS · Kurang 4 UAS
+        foreach ([1, 2] as $num) {
+            $sess = \App\Models\CapstoneAttendanceSession::create([
+                'academic_period_id' => $this->period->id,
+                'title' => "Sesi Bimbingan #{$num}",
+                'session_date' => now()->subDays($num)->toDateString(),
+                'sort_order' => $num,
+                'is_open' => true,
+                'created_by' => $this->kaprodi->id,
+            ]);
+            \App\Models\CapstoneAttendance::create([
+                'capstone_attendance_session_id' => $sess->id,
+                'student_id' => $this->sem6a->id,
+                'status' => \App\Models\CapstoneAttendance::STATUS_HADIR,
+                'validation_status' => \App\Models\CapstoneAttendance::VAL_APPROVED,
+            ]);
+        }
+        // Still only 2 logs + 2 attendance = 2 max(2 logs, 2 att) -> add 2 more attendance sessions to reach 4
+        foreach ([3, 4] as $num) {
+            $sess = \App\Models\CapstoneAttendanceSession::create([
+                'academic_period_id' => $this->period->id,
+                'title' => "Sesi Bimbingan #{$num}",
+                'session_date' => now()->subDays($num)->toDateString(),
+                'sort_order' => $num,
+                'is_open' => true,
+                'created_by' => $this->kaprodi->id,
+            ]);
+            \App\Models\CapstoneAttendance::create([
+                'capstone_attendance_session_id' => $sess->id,
+                'student_id' => $this->sem6a->id,
+                'status' => \App\Models\CapstoneAttendance::STATUS_HADIR,
+                'validation_status' => \App\Models\CapstoneAttendance::VAL_APPROVED,
+            ]);
+        }
+
+        $this->actingAs($this->kaprodi)
+            ->get(route('capstone.evaluations.index', ['project_id' => $project->id, 'stage' => 'uas']))
+            ->assertOk()
+            ->assertSee('Layak UTS')
+            ->assertSee('Peringatan Syarat UAS');
+
+        // 3. Complete remaining 2 pre-UTS logs + 4 post-UTS logs -> Layak UAS & UAS warning disappears
+        foreach (['implementasi_awal', 'uts'] as $i => $ms) {
+            CapstoneMentoringLog::create([
+                'capstone_project_id' => $project->id,
+                'submitted_by' => $this->sem6a->id,
+                'session_date' => now()->subDays(2 - $i)->toDateString(),
+                'milestone' => $ms,
+                'topic' => "Bimbingan Pra-UTS Lanjutan {$i}",
+                'progress_notes' => 'Progres pra-UTS lengkap',
+                'status' => CapstoneMentoringLog::STATUS_APPROVED,
+            ]);
+        }
+        foreach (['pengembangan_lanjutan', 'pengujian_evaluasi', 'uas', 'finalisasi'] as $i => $ms) {
+            CapstoneMentoringLog::create([
+                'capstone_project_id' => $project->id,
+                'submitted_by' => $this->sem6a->id,
+                'session_date' => now()->addDays($i + 1)->toDateString(),
+                'milestone' => $ms,
+                'topic' => "Bimbingan Pasca-UTS {$i}",
+                'progress_notes' => 'Progres lanjutan',
+                'status' => CapstoneMentoringLog::STATUS_APPROVED,
+            ]);
+        }
+
+        $this->actingAs($this->sem6a)
+            ->get(route('capstone.index'))
+            ->assertOk()
+            ->assertSee('Layak UAS');
+
+        $this->actingAs($this->kaprodi)
+            ->get(route('capstone.evaluations.index', ['project_id' => $project->id, 'stage' => 'uas']))
+            ->assertOk()
+            ->assertSee('Layak UAS')
+            ->assertDontSee('Peringatan Syarat UAS');
+    }
 }

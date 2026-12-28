@@ -180,6 +180,40 @@
                         </div>
                     @endif
 
+                    @php
+                        $stuElig = $studentDashboard['eligibility'] ?? $project->mentoringEligibility(0);
+                        $stuEligCls = match ($stuElig['badge']['type']) {
+                            'emerald' => 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
+                            'blue' => 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60',
+                            'amber' => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
+                            default => 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+                        };
+                    @endphp
+                    <div class="p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-700/80 space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-[11px] font-bold text-slate-700 dark:text-slate-200">Syarat Minimal Bimbingan (Pedoman Bab V.A)</span>
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold border {{ $stuEligCls }}">
+                                {{ $stuElig['badge']['label'] }}
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11px] tabular-nums">
+                            <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80">
+                                <span class="text-slate-600 dark:text-slate-300">Pra-UTS</span>
+                                <span class="font-bold {{ $stuElig['uts_eligible'] ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400' }}">
+                                    {{ $stuElig['pre_uts_count'] }}/{{ $stuElig['min_pre_uts'] }}
+                                    {{ $stuElig['uts_eligible'] ? '· Layak UTS' : '· Kurang ' . $stuElig['uts_remaining'] }}
+                                </span>
+                            </div>
+                            <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80">
+                                <span class="text-slate-600 dark:text-slate-300">Pasca-UTS (UAS)</span>
+                                <span class="font-bold {{ $stuElig['uas_eligible'] ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400' }}">
+                                    {{ $stuElig['post_uts_count'] }}/{{ $stuElig['min_post_uts'] }}
+                                    {{ $stuElig['uas_eligible'] ? '· Layak UAS' : '· Kurang ' . $stuElig['post_uts_remaining'] }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="flex flex-wrap items-center gap-2.5 pt-1">
                         <a href="{{ route('capstone.milestones.index') }}"
                            class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-1.5 transition-colors">
