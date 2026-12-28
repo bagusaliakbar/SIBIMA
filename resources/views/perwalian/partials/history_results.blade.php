@@ -108,28 +108,30 @@
                         </td>
                         <td class="px-4 sm:px-6 py-3.5 text-right whitespace-nowrap">
                             <div class="inline-flex items-center justify-end gap-1.5">
-                                <button
-                                    type="button"
-                                    @click="openDetail(@js([
-                                        'studentName' => $session->student?->name ?? '-',
-                                        'studentIdentifier' => $session->student?->identifier ?? '-',
-                                        'studentProgram' => ($session->student?->study_program ?? '-') . ' (' . ($session->student?->entry_year ?? '-') . ')',
-                                        'advisorName' => $session->advisor?->name ?? '-',
-                                        'periodName' => $session->academicPeriod?->name ?? '-',
-                                        'sessionDate' => $session->session_date->locale('id')->translatedFormat('d M Y'),
-                                        'sessionType' => $session->session_type_label,
-                                        'ips' => $session->ips_previous ?? '-',
-                                        'ipk' => $session->ipk_current ?? '-',
-                                        'sks' => $session->sks_planned ?? '-',
-                                        'studyPlan' => $session->study_plan ?? '',
-                                        'advisorNotes' => $session->advisor_notes ?? '',
-                                        'studentNotes' => $session->student_notes ?? '',
-                                        'pdfUrl' => $session->student ? route('perwalian.control-card', ['student' => $session->student_id, 'period_id' => $session->academic_period_id]) : '#',
-                                    ]))"
-                                    class="h-8 px-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer"
-                                >
-                                    Detail
-                                </button>
+                                @if(in_array($user->role, ['admin', 'kaprodi'], true))
+                                    <button
+                                        type="button"
+                                        @click="openDetail(@js([
+                                            'studentName' => $session->student?->name ?? '-',
+                                            'studentIdentifier' => $session->student?->identifier ?? '-',
+                                            'studentProgram' => ($session->student?->study_program ?? '-') . ' (' . ($session->student?->entry_year ?? '-') . ')',
+                                            'advisorName' => $session->advisor?->name ?? '-',
+                                            'periodName' => $session->academicPeriod?->name ?? '-',
+                                            'sessionDate' => $session->session_date->locale('id')->translatedFormat('d M Y'),
+                                            'sessionType' => $session->session_type_label,
+                                            'ips' => $session->ips_previous ?? '-',
+                                            'ipk' => $session->ipk_current ?? '-',
+                                            'sks' => $session->sks_planned ?? '-',
+                                            'studyPlan' => $session->study_plan ?? '',
+                                            'advisorNotes' => $session->advisor_notes ?? '',
+                                            'studentNotes' => $session->student_notes ?? '',
+                                            'pdfUrl' => $session->student ? route('perwalian.control-card', ['student' => $session->student_id, 'period_id' => $session->academic_period_id]) : '#',
+                                        ]))"
+                                        class="h-8 px-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer"
+                                    >
+                                        Detail
+                                    </button>
+                                @endif
                                 @if($session->student)
                                     <a
                                         href="{{ route('perwalian.control-card', ['student' => $session->student_id, 'period_id' => $session->academic_period_id]) }}"

@@ -336,8 +336,8 @@
             </div>
         </section>
 
-        {{-- Detail Modal for Dosen / Admin / Kaprodi --}}
-        @if($user->role !== 'mahasiswa')
+        {{-- Detail Modal for Admin / Kaprodi --}}
+        @if(in_array($user->role, ['admin', 'kaprodi'], true))
             <div x-show="detailModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs" role="dialog" aria-modal="true">
                 <div @click.away="detailModalOpen = false" class="w-full max-w-xl max-h-[90vh] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl">
                     <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between sticky top-0 bg-white dark:bg-slate-900 z-10">
