@@ -16,6 +16,8 @@ class MentoringStatusUpdatedNotification extends Notification implements ShouldQ
     public $status;
     public $feedback;
     public $sendWhatsApp;
+    public $actorName;
+    public $actorRole;
 
     /**
      * Create a new notification instance.
@@ -24,13 +26,32 @@ class MentoringStatusUpdatedNotification extends Notification implements ShouldQ
      * @param string $status
      * @param string|null $feedback
      * @param bool $sendWhatsApp
+     * @param string|null $actorName
+     * @param string|null $actorRole
      */
-    public function __construct(MentoringSession $session, string $status, ?string $feedback = null, bool $sendWhatsApp = true)
-    {
+    public function __construct(
+        MentoringSession $session,
+        string $status,
+        ?string $feedback = null,
+        bool $sendWhatsApp = true,
+        ?string $actorName = null,
+        ?string $actorRole = null
+    ) {
         $this->session = $session;
         $this->status = $status;
         $this->feedback = $feedback;
         $this->sendWhatsApp = $sendWhatsApp;
+        $this->actorName = $actorName;
+        $this->actorRole = $actorRole;
+    }
+
+    private function handledByOtherRoleLabel(): ?string
+    {
+        return match ($this->actorRole) {
+            'kaprodi' => 'Kaprodi',
+            'admin' => 'Admin',
+            default => null,
+        };
     }
 
     /**
@@ -56,12 +77,27 @@ class MentoringStatusUpdatedNotification extends Notification implements ShouldQ
     {
         $dosenName = $this->session->dosen->name ?? 'Dosen Pembimbing';
         $topic = $this->session->topic ?? '-';
-        $statusText = match ($this->status) {
-            'approved' => 'DISETUJUI',
-            'rejected' => 'DITOLAK',
-            'absent'   => 'DITANDAI TIDAK HADIR',
-            default    => strtoupper($this->status),
-        };
+        $roleLabel = $this->handledByOtherRoleLabel();
+
+        if ($roleLabel !== null) {
+            $roleUpper = strtoupper($roleLabel);
+            $actorSuffix = $this->actorName ? " ({$this->actorName})" : '';
+            $statusText = match ($this->status) {
+                'approved'  => "DISETUJUI OLEH {$roleUpper}{$actorSuffix}",
+                'rejected'  => "DITOLAK OLEH {$roleUpper}{$actorSuffix}",
+                'absent'    => "DITANDAI TIDAK HADIR OLEH {$roleUpper}{$actorSuffix}",
+                'completed' => "DISELESAIKAN OLEH {$roleUpper}{$actorSuffix}",
+                default     => strtoupper($this->status) . " OLEH {$roleUpper}{$actorSuffix}",
+            };
+        } else {
+            $statusText = match ($this->status) {
+                'approved'  => 'DISETUJUI',
+                'rejected'  => 'DITOLAK',
+                'absent'    => 'DITANDAI TIDAK HADIR',
+                'completed' => 'SELESAI',
+                default     => strtoupper($this->status),
+            };
+        }
 
         return \App\Models\WaTemplate::parse('mentoring_status_updated', [
             'nama_mahasiswa' => $notifiable->name,
@@ -96,11 +132,15 @@ class MentoringStatusUpdatedNotification extends Notification implements ShouldQ
         };
 
         $dosenName = $this->session->dosen->name ?? 'Dosen Pembimbing';
+        $roleLabel = $this->handledByOtherRoleLabel();
+        $handlerNote = $roleLabel !== null
+            ? ' (ditangani oleh ' . $roleLabel . ($this->actorName ? ": {$this->actorName}" : '') . ')'
+            : '';
 
         return [
             'mentoring_id' => $this->session->id,
             'title'        => 'Status Bimbingan: ' . $statusText,
-            'message'      => "Bimbingan \"{$this->session->topic}\" bersama {$dosenName} telah {$statusText}.",
+            'message'      => "Bimbingan \"{$this->session->topic}\" bersama {$dosenName} telah {$statusText}{$handlerNote}.",
             'url'          => route('mentoring-sessions.index', ['highlight' => $this->session->id]) . '#session-' . $this->session->id,
             'type'         => $type,
         ];

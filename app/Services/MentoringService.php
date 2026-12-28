@@ -818,6 +818,15 @@ class MentoringService
             abort(403, 'Anda hanya dapat memperbarui status sesi bimbingan milik Anda sendiri.');
         }
 
+        $isHandledByManager = $user
+            && in_array($user->role, ['kaprodi', 'admin'], true)
+            && (int) $session->dosen_id !== (int) $user->id;
+        $actorName = $isHandledByManager ? $user->name : null;
+        $actorRole = $isHandledByManager ? $user->role : null;
+        $actorLogLabel = $isHandledByManager
+            ? ($user->role === 'kaprodi' ? "Kaprodi ({$user->name})" : "Admin ({$user->name})")
+            : 'Dosen';
+
         // Determine whether to send WhatsApp notification to student:
         // 1. Explicit override if provided in $data['notify_student_wa'].
         // 2. Otherwise: if session is in the past (scheduled_at > 12 hours ago), default to FALSE (silent)
@@ -840,7 +849,9 @@ class MentoringService
                     $session,
                     'absent',
                     $data['feedback'] ?? null,
-                    $sendWhatsApp
+                    $sendWhatsApp,
+                    $actorName,
+                    $actorRole
                 ));
             }
 
@@ -866,15 +877,16 @@ class MentoringService
                 $studentName = $session->thesis?->student?->name ?? 'Mahasiswa';
                 ActivityLog::log(
                     'Revisi Catatan Bimbingan',
-                    "Dosen memperbarui catatan hasil bimbingan untuk {$studentName} ({$session->topic})",
+                    "{$actorLogLabel} memperbarui catatan hasil bimbingan untuk {$studentName} ({$session->topic})",
                     'Bimbingan',
                     $session
                 );
 
                 if ($session->thesis?->student) {
+                    $revisionActorMsg = $isHandledByManager ? $actorLogLabel : 'Dosen pembimbing';
                     $session->thesis->student->notify(new GeneralNotification(
                         'Catatan Bimbingan Diperbarui',
-                        "Dosen pembimbing telah memperbarui catatan hasil bimbingan Anda: {$session->topic}",
+                        "{$revisionActorMsg} telah memperbarui catatan hasil bimbingan Anda: {$session->topic}",
                         route('mentoring-sessions.index'),
                         'info'
                     ));
@@ -888,7 +900,9 @@ class MentoringService
                     $session,
                     $data['status'],
                     $data['feedback'] ?? null,
-                    $sendWhatsApp
+                    $sendWhatsApp,
+                    $actorName,
+                    $actorRole
                 ));
             }
 
@@ -899,7 +913,7 @@ class MentoringService
             }
         }
 
-        ActivityLog::log('Update Status Bimbingan', "Dosen memperbarui status bimbingan ({$session->topic}) menjadi: " . strtoupper($data['status']), 'Bimbingan', $session);
+        ActivityLog::log('Update Status Bimbingan', "{$actorLogLabel} memperbarui status bimbingan ({$session->topic}) menjadi: " . strtoupper($data['status']), 'Bimbingan', $session);
 
         return $message;
     }

@@ -2,10 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Channels\FonnteChannel;
 use App\Models\MentoringSession;
 use App\Models\Thesis;
 use App\Models\User;
+use App\Models\WaTemplate;
+use App\Notifications\MentoringStatusUpdatedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class BulkMentoringStatusTest extends TestCase
@@ -173,5 +177,150 @@ class BulkMentoringStatusTest extends TestCase
         $response->assertSee('Absen Massal');
         $response->assertSee('Selesai Massal');
         $response->assertSee('Dipilih untuk aksi massal');
+    }
+
+    public function test_kaprodi_handling_other_dosen_session_notes_kaprodi_in_notifications_and_keeps_wa_rules(): void
+    {
+        Notification::fake();
+
+        WaTemplate::create([
+            'code' => 'mentoring_status_updated',
+            'name' => 'Status Bimbingan',
+            'category' => 'Bimbingan',
+            'content' => 'Halo {nama_mahasiswa}, bimbingan ({topik_bimbingan}) bersama {nama_dosen} telah {status_bimbingan}. Catatan: {catatan_dosen}',
+            'is_active' => true,
+        ]);
+
+        $dosen = User::factory()->create(['role' => 'dosen', 'name' => 'Rakhmayudhi, M.Kom']);
+        $kaprodi = User::factory()->create(['role' => 'kaprodi', 'name' => 'Bagus Ali Akbar, S.Si., M.Kom']);
+        $student = User::factory()->create(['role' => 'mahasiswa', 'name' => 'Binta Aulia Putri']);
+
+        $thesis = Thesis::create([
+            'title' => 'Sistem Informasi Skripsi',
+            'student_id' => $student->id,
+            'pembimbing1_id' => $dosen->id,
+            'status' => 'active',
+        ]);
+
+        $upcomingSession = MentoringSession::create([
+            'thesis_id' => $thesis->id,
+            'dosen_id' => $dosen->id,
+            'topic' => 'ACC Seminar dan Sidang',
+            'type' => 'offline',
+            'scheduled_at' => now()->addHours(2),
+            'status' => 'approved',
+            'is_absent' => false,
+        ]);
+
+        $pastSession = MentoringSession::create([
+            'thesis_id' => $thesis->id,
+            'dosen_id' => $dosen->id,
+            'topic' => 'Bimbingan Lama',
+            'type' => 'offline',
+            'scheduled_at' => now()->subDays(2),
+            'status' => 'approved',
+            'is_absent' => false,
+        ]);
+
+        // 1. Kaprodi completes another dosen's upcoming session (single) -> WA + database, notes Kaprodi
+        $this->actingAs($kaprodi)->patch(route('mentoring-sessions.status', $upcomingSession), [
+            'status' => 'completed',
+            'feedback' => 'Diselesaikan saat dosen cuti.',
+        ])->assertRedirect()->assertSessionHas('success');
+
+        Notification::assertSentTo(
+            $student,
+            MentoringStatusUpdatedNotification::class,
+            function (MentoringStatusUpdatedNotification $notification) use ($student, $dosen, $kaprodi, $upcomingSession) {
+                if ((int) $notification->session->id !== (int) $upcomingSession->id) {
+                    return false;
+                }
+                $channels = $notification->via($student);
+                $waMessage = $notification->toFonnte($student);
+                $arrayData = $notification->toArray($student);
+
+                return $channels === [FonnteChannel::class, 'database']
+                    && str_contains($waMessage, $dosen->name)
+                    && str_contains($waMessage, "DISELESAIKAN OLEH KAPRODI ({$kaprodi->name})")
+                    && str_contains($arrayData['message'], "ditangani oleh Kaprodi: {$kaprodi->name}");
+            }
+        );
+
+        // 2. Kaprodi completes another dosen's past session (>12h ago) without override -> database only (anti-spam preserved)
+        $this->actingAs($kaprodi)->patch(route('mentoring-sessions.status', $pastSession), [
+            'status' => 'completed',
+            'feedback' => 'Cleanup backlog.',
+        ])->assertRedirect()->assertSessionHas('success');
+
+        Notification::assertSentTo(
+            $student,
+            MentoringStatusUpdatedNotification::class,
+            function (MentoringStatusUpdatedNotification $notification) use ($student, $pastSession) {
+                return (int) $notification->session->id === (int) $pastSession->id
+                    && $notification->via($student) === ['database'];
+            }
+        );
+
+        // 3. Bulk update keeps default WA silent (anti-spam preserved) while still noting Kaprodi
+        $bulkSession = MentoringSession::create([
+            'thesis_id' => $thesis->id,
+            'dosen_id' => $dosen->id,
+            'topic' => 'Sesi Massal Kaprodi',
+            'type' => 'offline',
+            'scheduled_at' => now()->addHours(4),
+            'status' => 'approved',
+            'is_absent' => false,
+        ]);
+
+        $this->actingAs($kaprodi)->post(route('mentoring-sessions.bulk-status'), [
+            'session_ids' => [$bulkSession->id],
+            'status' => 'completed',
+            'feedback' => 'Diselesaikan massal oleh Kaprodi.',
+        ])->assertRedirect()->assertSessionHas('success');
+
+        Notification::assertSentTo(
+            $student,
+            MentoringStatusUpdatedNotification::class,
+            function (MentoringStatusUpdatedNotification $notification) use ($student, $kaprodi, $bulkSession) {
+                if ((int) $notification->session->id !== (int) $bulkSession->id) {
+                    return false;
+                }
+                return $notification->via($student) === ['database']
+                    && str_contains($notification->toFonnte($student), "DISELESAIKAN OLEH KAPRODI ({$kaprodi->name})");
+            }
+        );
+
+        // 4. Dosen completes their own session (single) -> WA + SELESAI (without OLEH KAPRODI)
+        $ownSession = MentoringSession::create([
+            'thesis_id' => $thesis->id,
+            'dosen_id' => $dosen->id,
+            'topic' => 'Sesi Mandiri Dosen',
+            'type' => 'offline',
+            'scheduled_at' => now()->addHours(3),
+            'status' => 'approved',
+            'is_absent' => false,
+        ]);
+
+        $this->actingAs($dosen)->patch(route('mentoring-sessions.status', $ownSession), [
+            'status' => 'completed',
+            'feedback' => 'Lanjut bab 4.',
+        ])->assertRedirect()->assertSessionHas('success');
+
+        Notification::assertSentTo(
+            $student,
+            MentoringStatusUpdatedNotification::class,
+            function (MentoringStatusUpdatedNotification $notification) use ($student, $ownSession) {
+                if ((int) $notification->session->id !== (int) $ownSession->id) {
+                    return false;
+                }
+                $waMessage = $notification->toFonnte($student);
+                $arrayData = $notification->toArray($student);
+
+                return $notification->via($student) === [FonnteChannel::class, 'database']
+                    && str_contains($waMessage, 'SELESAI')
+                    && ! str_contains($waMessage, 'OLEH KAPRODI')
+                    && ! str_contains($arrayData['message'], 'ditangani oleh');
+            }
+        );
     }
 }
