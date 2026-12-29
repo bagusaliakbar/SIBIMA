@@ -1888,7 +1888,7 @@ class CapstoneProjectController extends Controller
                 $sheet->setCellValue(Coordinate::stringFromColumnIndex($colCursor) . $rowNum, $cData['uts'] !== null ? round($cData['uts'], 2) : '-');
                 $sheet->setCellValue(Coordinate::stringFromColumnIndex($colCursor + 1) . $rowNum, $cData['uas'] !== null ? round($cData['uas'], 2) : '-');
                 $sheet->setCellValue(Coordinate::stringFromColumnIndex($colCursor + 2) . $rowNum, $cData['is_complete'] && $cData['score'] !== null ? round($cData['score'], 2) : '-');
-                $sheet->setCellValue(Coordinate::stringFromColumnIndex($colCursor + 3) . $rowNum, $cData['is_complete'] && $cData['grade'] ? $cData['grade'] : '-');
+                $sheet->setCellValue(Coordinate::stringFromColumnIndex($colCursor + 3) . $rowNum, $cData['grade'] ?? '-');
                 $colCursor += 4;
             }
 

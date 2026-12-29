@@ -179,7 +179,7 @@
                         <td class="center">{{ $cData['uts'] !== null ? number_format($cData['uts'], 1) : '-' }}</td>
                         <td class="center">{{ $cData['uas'] !== null ? number_format($cData['uas'], 1) : '-' }}</td>
                         <td class="center bold">{{ $cData['is_complete'] && $cData['score'] !== null ? number_format($cData['score'], 2) : '-' }}</td>
-                        <td class="center bold">{{ $cData['is_complete'] && $cData['grade'] ? $cData['grade'] : '-' }}</td>
+                        <td class="center bold">{{ $cData['grade'] ?? '-' }}</td>
                     @endforeach
                     @if($isCombined)
                         <td class="center bold">{{ $row['overall_score'] !== null ? number_format($row['overall_score'], 2) : '-' }}</td>

@@ -338,7 +338,7 @@ class CapstoneEvaluation extends Model
             'uas' => $uas,
             'attendance' => round($att, 2),
             'score' => null,
-            'grade' => null,
+            'grade' => ($uts !== null || $uas !== null) ? 'T' : null,
             'partial_score' => $uts ?? $uas,
             'is_complete' => false,
         ];

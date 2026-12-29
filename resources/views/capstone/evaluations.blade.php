@@ -578,8 +578,10 @@
                                                         {{ number_format($cRecap['score'], 2) }}
                                                         <span class="text-xs font-bold">({{ $cRecap['grade'] }})</span>
                                                     </p>
+                                                @elseif(($cRecap['grade'] ?? null) === 'T')
+                                                    <p class="text-xs font-semibold text-amber-600 dark:text-amber-400">T (Belum lengkap)</p>
                                                 @else
-                                                    <p class="text-xs font-semibold text-amber-600 dark:text-amber-400">Belum lengkap</p>
+                                                    <p class="text-xs font-semibold text-slate-400 dark:text-slate-500">Belum dinilai</p>
                                                 @endif
                                                 <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
                                                     UTS: {{ $cRecap['uts'] !== null ? number_format($cRecap['uts'], 1) : '-' }} · UAS: {{ $cRecap['uas'] !== null ? number_format($cRecap['uas'], 1) : '-' }}
@@ -718,7 +720,7 @@
                                       return { complete: false, filled, sum, score100: null, grade: null };
                                   }
                                   const s100 = Math.round((sum / (this.aspectKeys.length * 4)) * 10000) / 100;
-                                  const grade = s100 >= 85 ? 'A' : (s100 >= 80 ? 'A-' : (s100 >= 75 ? 'B+' : (s100 >= 70 ? 'B' : (s100 >= 65 ? 'B-' : (s100 >= 60 ? 'C+' : (s100 >= 55 ? 'C' : (s100 >= 45 ? 'D' : 'E')))))));
+                                  const grade = s100 >= 80 ? 'A' : (s100 >= 70 ? 'B' : (s100 >= 60 ? 'C' : (s100 >= 55 ? 'D' : 'E')));
                                   return { complete: true, filled, sum, score100: s100, grade };
                               },
                               copyToAll(sourceMemberId) {
@@ -918,7 +920,7 @@
                                             <td class="px-3 py-3 text-center whitespace-nowrap tabular-nums">
                                                 @if($existing)
                                                     <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60">
-                                                        {{ number_format($existing->score_100, 1) }} ({{ $existing->grade }})
+                                                        {{ number_format($existing->score_100, 1) }} ({{ \App\Models\CapstoneProject::scoreToGrade((float) $existing->score_100) }})
                                                     </span>
                                                     <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">{{ $existing->total_points }}/16</p>
                                                 @else

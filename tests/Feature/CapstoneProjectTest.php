@@ -1665,7 +1665,7 @@ class CapstoneProjectTest extends TestCase
                             'integrasi_proyek' => 3,
                             'nilai_solusi' => 3,
                             'presentasi_akhir' => 3,
-                        ], // 12/16 = 75 -> 40%*62.5 + 55%*75 + 5%*0 = 66.25 (B-)
+                        ], // 12/16 = 75 -> 40%*62.5 + 55%*75 + 5%*0 = 66.25 (C)
                     ],
                 ],
             ])
@@ -1675,9 +1675,27 @@ class CapstoneProjectTest extends TestCase
         $this->assertEquals(93.13, $member1->fresh()->individual_score);
         $this->assertSame('A', $member1->fresh()->individual_grade);
         $this->assertEquals(66.25, $member2->fresh()->individual_score);
-        $this->assertSame('B-', $member2->fresh()->individual_grade);
+        $this->assertSame('C', $member2->fresh()->individual_grade);
         $this->assertEquals(79.69, $project->fresh()->final_score);
-        $this->assertSame('B+', $project->fresh()->final_grade);
+        $this->assertSame('B', $project->fresh()->final_grade);
+
+        // Verify official UNSUB/FASILKOM grade scale (A, B, C, D, E, T only)
+        $this->assertSame('A', \App\Models\CapstoneProject::scoreToGrade(80.0));
+        $this->assertSame('B', \App\Models\CapstoneProject::scoreToGrade(79.99));
+        $this->assertSame('B', \App\Models\CapstoneProject::scoreToGrade(70.0));
+        $this->assertSame('C', \App\Models\CapstoneProject::scoreToGrade(60.0));
+        $this->assertSame('D', \App\Models\CapstoneProject::scoreToGrade(55.0));
+        $this->assertSame('E', \App\Models\CapstoneProject::scoreToGrade(54.99));
+        $this->assertSame('E', \App\Models\CapstoneProject::scoreToGrade(0.0));
+        $this->assertNull(\App\Models\CapstoneProject::scoreToGrade(null));
+
+        $incomplete = \App\Models\CapstoneEvaluation::combineCourseScore(80.0, null, 100.0);
+        $this->assertFalse($incomplete['is_complete']);
+        $this->assertSame('T', $incomplete['grade']);
+
+        $empty = \App\Models\CapstoneEvaluation::combineCourseScore(null, null, 0.0);
+        $this->assertFalse($empty['is_complete']);
+        $this->assertNull($empty['grade']);
 
         // Kaprodi can override / grade ANY course (e.g. Workshop Pemrograman)
         $this->actingAs($this->kaprodi)

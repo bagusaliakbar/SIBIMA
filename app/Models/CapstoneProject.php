@@ -183,14 +183,10 @@ class CapstoneProject extends Model
         }
 
         return match (true) {
-            $score >= 85 => 'A',
-            $score >= 80 => 'A-',
-            $score >= 75 => 'B+',
+            $score >= 80 => 'A',
             $score >= 70 => 'B',
-            $score >= 65 => 'B-',
-            $score >= 60 => 'C+',
-            $score >= 55 => 'C',
-            $score >= 45 => 'D',
+            $score >= 60 => 'C',
+            $score >= 55 => 'D',
             default => 'E',
         };
     }
