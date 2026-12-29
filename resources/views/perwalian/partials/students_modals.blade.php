@@ -64,16 +64,18 @@
 
                     <template x-if="!krsLoading && krsHistory.length > 0">
                         <div class="space-y-4">
-                            {{-- Semester Pills --}}
-                            <div class="flex flex-wrap items-center gap-2">
+                            {{-- Segmented Semester Switcher --}}
+                            <div class="p-1 rounded-xl bg-slate-100/80 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/70 flex items-center gap-1 overflow-x-auto" role="tablist" aria-label="Pilih semester">
                                 <template x-for="(sem, idx) in krsHistory" :key="sem.period_id || idx">
                                     <button
                                         type="button"
+                                        role="tab"
+                                        :aria-selected="selectedKrsIndex === idx"
                                         @click="selectedKrsIndex = idx"
                                         :class="selectedKrsIndex === idx
-                                            ? 'bg-orange-600 text-white border-orange-600 shadow-xs'
-                                            : 'bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border-slate-200 dark:border-slate-700'"
-                                        class="h-8 px-3 rounded-lg border text-xs font-semibold cursor-pointer transition-colors"
+                                            ? 'bg-orange-600 text-white shadow-xs'
+                                            : 'text-slate-600 hover:text-slate-900 hover:bg-white/80 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-900/60'"
+                                        class="h-8 px-3 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all"
                                         x-text="sem.period_name"
                                     ></button>
                                 </template>
@@ -81,13 +83,39 @@
 
                             {{-- Active Semester Summary & Table --}}
                             <template x-if="activeKrsSemester()">
-                                <div class="space-y-3">
-                                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full font-semibold bg-blue-50 text-blue-800 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60"
-                                              x-text="activeKrsSemester().submitted ? (activeKrsSemester().totalSks + ' SKS (' + activeKrsSemester().courseCount + ' Mata Kuliah)') : 'Belum Isi KRS'"></span>
-                                        <div class="flex items-center gap-3 font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
-                                            <span x-show="activeKrsSemester().ips !== null" x-text="'IPS: ' + activeKrsSemester().ips"></span>
-                                            <span x-show="activeKrsSemester().ipk !== null" x-text="'IPK: ' + activeKrsSemester().ipk"></span>
+                                <div class="space-y-3.5">
+                                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                                        <div class="rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 px-3.5 py-2.5">
+                                            <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">KRS Semester</p>
+                                            <p
+                                                class="text-base font-bold mt-0.5 tabular-nums"
+                                                :class="activeKrsSemester().submitted ? 'text-blue-700 dark:text-blue-400' : 'text-amber-700 dark:text-amber-400'"
+                                                x-text="activeKrsSemester().submitted ? (activeKrsSemester().totalSks + ' SKS') : 'Belum KRS'"
+                                            ></p>
+                                            <p class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums" x-text="(activeKrsSemester().courseCount || 0) + ' Mata Kuliah'"></p>
+                                        </div>
+
+                                        <div class="rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 px-3.5 py-2.5">
+                                            <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">IPS Semester</p>
+                                            <p class="text-base font-bold text-orange-600 dark:text-orange-400 mt-0.5 tabular-nums" x-text="activeKrsSemester().ips ?? '-'"></p>
+                                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Indeks Prestasi</p>
+                                        </div>
+
+                                        <div class="rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 px-3.5 py-2.5">
+                                            <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">IPK Kumulatif</p>
+                                            <p class="text-base font-bold text-emerald-600 dark:text-emerald-400 mt-0.5 tabular-nums" x-text="activeKrsSemester().ipk ?? '-'"></p>
+                                            <p class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums" x-text="activeKrsSemester().sksTotal ? ('Total ' + activeKrsSemester().sksTotal + ' SKS') : 'Kumulatif'"></p>
+                                        </div>
+
+                                        <div class="rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 px-3.5 py-2.5">
+                                            <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Status / Evaluasi</p>
+                                            <p class="text-sm font-bold text-slate-800 dark:text-slate-100 mt-1 truncate" x-text="activeKrsSemester().akmStatus || 'Aktif'"></p>
+                                            <template x-if="(activeKrsSemester().failedCourseCount || 0) > 0">
+                                                <span class="inline-flex items-center mt-0.5 px-1.5 py-0 rounded-md text-[10px] font-semibold bg-rose-50 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60 tabular-nums" x-text="activeKrsSemester().failedCourseCount + ' MK D/E'"></span>
+                                            </template>
+                                            <template x-if="!(activeKrsSemester().failedCourseCount || 0)">
+                                                <p class="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium">Tidak ada D/E</p>
+                                            </template>
                                         </div>
                                     </div>
 
