@@ -117,63 +117,83 @@
                             </p>
                         @endif
                     </td>
-                    <td class="px-4 py-3.5">
-                        <div class="flex flex-wrap items-center gap-1.5">
-                            @if($mandatorySession)
-                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {{ $mandatorySession->status_badge_class }}">
-                                    {{ $mandatorySession->status_label }}
-                                </span>
-                                <span class="text-[11px] text-slate-500 dark:text-slate-400">
-                                    {{ $mandatorySession->session_date->locale('id')->translatedFormat('d M Y') }}
-                                </span>
-                            @else
-                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60">
-                                    Belum Perwalian
-                                </span>
+                    <td class="px-4 py-3.5 align-top">
+                        <div class="space-y-1">
+                            {{-- Baris 1: Status Perwalian (pill utama) --}}
+                            <div class="flex flex-wrap items-center gap-2">
+                                @if($mandatorySession)
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {{ $mandatorySession->status_badge_class }}">
+                                        {{ $mandatorySession->status_label }}
+                                    </span>
+                                    <span class="text-[11px] text-slate-500 dark:text-slate-400">
+                                        {{ $mandatorySession->session_date->locale('id')->translatedFormat('d M Y') }}
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60">
+                                        Belum Perwalian
+                                    </span>
+                                @endif
+                            </div>
+
+                            {{-- Baris 2: Ringkasan Akademik (inline text) --}}
+                            @if($snapshot)
+                                <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-snug">
+                                    <span class="font-semibold {{ $snapshot->krs_submitted ? 'text-blue-700 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400' }}">
+                                        {{ $snapshot->krs_submitted ? 'KRS (' . $snapshot->krs_total_sks . ' SKS)' : 'KRS: Belum Ada Data' }}
+                                    </span>
+                                    @if($snapshot->ipk !== null)
+                                        <span class="text-slate-300 dark:text-slate-600" aria-hidden="true">&middot;</span>
+                                        <span class="font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
+                                            IPK {{ number_format((float) $snapshot->ipk, 2) }}
+                                        </span>
+                                    @endif
+                                    @if(($snapshot->failed_course_count ?? 0) > 0)
+                                        <span class="text-slate-300 dark:text-slate-600" aria-hidden="true">&middot;</span>
+                                        <span class="inline-flex items-center px-1.5 py-0 rounded-md text-[11px] font-semibold bg-rose-50 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60 tabular-nums">
+                                            {{ $snapshot->failed_course_count }} MK D/E
+                                        </span>
+                                    @endif
+                                </div>
+                            @endif
+
+                            {{-- Baris 3: Aktivitas LMS (dot indicator inline) --}}
+                            @if($lmsSnap)
+                                @php
+                                    $lmsCourseNames = collect($lmsSnap->courses ?? [])->pluck('fullname')->filter()->implode(', ');
+                                    $lmsDotClass = match ($lmsSnap->activity_status) {
+                                        'active' => 'bg-emerald-500',
+                                        'passive' => 'bg-rose-500',
+                                        default => 'bg-amber-500',
+                                    };
+                                    $lmsTextClass = match ($lmsSnap->activity_status) {
+                                        'active' => 'text-emerald-700 dark:text-emerald-400',
+                                        'passive' => 'text-rose-700 dark:text-rose-400',
+                                        default => 'text-amber-700 dark:text-amber-400',
+                                    };
+                                @endphp
+                                <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-snug text-slate-500 dark:text-slate-400">
+                                    <span
+                                        title="{{ $lmsCourseNames ? 'Kelas LMS: ' . $lmsCourseNames : 'Keaktifan LMS' }}"
+                                        class="inline-flex items-center gap-1.5 font-medium {{ $lmsTextClass }}"
+                                    >
+                                        <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ $lmsDotClass }}" aria-hidden="true"></span>
+                                        {{ $lmsSnap->activity_label }}
+                                    </span>
+                                    <span class="text-slate-300 dark:text-slate-600" aria-hidden="true">&middot;</span>
+                                    <span class="tabular-nums">{{ $lmsSnap->course_count }} MK LMS</span>
+                                    @if($lmsSnap->email_needs_update)
+                                        <span class="text-slate-300 dark:text-slate-600" aria-hidden="true">&middot;</span>
+                                        <span
+                                            title="Email LMS masih default ({{ $lmsSnap->moodle_email }}); ingatkan mahasiswa untuk memperbarui email."
+                                            class="inline-flex items-center gap-1 font-semibold text-amber-700 dark:text-amber-400"
+                                        >
+                                            <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" /></svg>
+                                            Email LMS Default
+                                        </span>
+                                    @endif
+                                </div>
                             @endif
                         </div>
-                        @if($snapshot)
-                            <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
-                                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border {{ $snapshot->krs_submitted ? 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60' : 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700' }}">
-                                    {{ $snapshot->krs_submitted ? 'KRS (' . $snapshot->krs_total_sks . ' SKS)' : 'KRS: Belum Ada Data' }}
-                                </span>
-                                @if($snapshot->ipk !== null)
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 tabular-nums">
-                                        IPK {{ number_format((float) $snapshot->ipk, 2) }}
-                                    </span>
-                                @endif
-                                @if(($snapshot->failed_course_count ?? 0) > 0)
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-50 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60">
-                                        {{ $snapshot->failed_course_count }} MK D/E
-                                    </span>
-                                @endif
-                            </div>
-                        @endif
-                        @if($lmsSnap)
-                            @php
-                                $lmsCourseNames = collect($lmsSnap->courses ?? [])->pluck('fullname')->filter()->implode(', ');
-                            @endphp
-                            <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
-                                <span
-                                    title="{{ $lmsCourseNames ? 'Kelas LMS: ' . $lmsCourseNames : 'Keaktifan LMS' }}"
-                                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border {{ $lmsSnap->activity_badge_class }}"
-                                >
-                                    <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
-                                    {{ $lmsSnap->activity_label }}
-                                </span>
-                                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 tabular-nums">
-                                    {{ $lmsSnap->course_count }} MK LMS
-                                </span>
-                                @if($lmsSnap->email_needs_update)
-                                    <span
-                                        title="Email LMS masih default ({{ $lmsSnap->moodle_email }}); ingatkan mahasiswa untuk memperbarui email."
-                                        class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60"
-                                    >
-                                        Email LMS Default
-                                    </span>
-                                @endif
-                            </div>
-                        @endif
                     </td>
                     <td class="px-4 sm:px-6 py-3.5 text-right whitespace-nowrap">
                         <div class="inline-flex items-center justify-end gap-1.5">

@@ -256,7 +256,7 @@ test('sync period pulls krs and akm into snapshots and surfaces them across perw
     $this->actingAs($dosen)
         ->get(route('perwalian.index'))
         ->assertOk()
-        ->assertSee('Data KRS Neo Feeder')
+        ->assertDontSee('Data KRS Neo Feeder')
         ->assertSee('SI501')
         ->assertSee('Sistem Informasi Manajemen')
         ->assertSee('Basis Data Lanjut');
@@ -267,11 +267,11 @@ test('sync period pulls krs and akm into snapshots and surfaces them across perw
         ->assertSee('SI501')
         ->assertSee('Sistem Informasi Manajemen');
 
-    // Student dedicated Riwayat Akademik & KRS page shows active + historical courses, while Dosen gets 403
+    // Student dedicated Riwayat Akademik page shows active + historical courses, while Dosen gets 403
     $this->actingAs($studentWithKrs)
         ->get(route('perwalian.academic-history'))
         ->assertOk()
-        ->assertSee('Riwayat Akademik &amp; KRS', false)
+        ->assertSee('Riwayat Akademik')
         ->assertSee('SI501')
         ->assertSee('Sistem Informasi Manajemen')
         ->assertSee('Basis Data Lanjut')
