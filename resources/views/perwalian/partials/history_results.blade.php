@@ -68,7 +68,9 @@
                         <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Dosen PA</th>
                     @endif
                     <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Ringkasan &amp; Catatan PA</th>
-                    <th class="px-4 sm:px-6 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-right">Aksi</th>
+                    @if(in_array($user->role, ['admin', 'kaprodi'], true))
+                        <th class="px-4 sm:px-6 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-right">Aksi</th>
+                    @endif
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -106,9 +108,9 @@
                                 <span>{{ $session->sks_planned ?? '-' }} SKS</span>
                             </div>
                         </td>
-                        <td class="px-4 sm:px-6 py-3.5 text-right whitespace-nowrap">
-                            <div class="inline-flex items-center justify-end gap-1.5">
-                                @if(in_array($user->role, ['admin', 'kaprodi'], true))
+                        @if(in_array($user->role, ['admin', 'kaprodi'], true))
+                            <td class="px-4 sm:px-6 py-3.5 text-right whitespace-nowrap">
+                                <div class="inline-flex items-center justify-end gap-1.5">
                                     <button
                                         type="button"
                                         @click="openDetail(@js([
@@ -131,17 +133,6 @@
                                     >
                                         Detail
                                     </button>
-                                @endif
-                                @if($session->student)
-                                    <a
-                                        href="{{ route('perwalian.control-card', ['student' => $session->student_id, 'period_id' => $session->academic_period_id]) }}"
-                                        target="_blank"
-                                        class="h-8 px-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center"
-                                    >
-                                        Kartu PDF
-                                    </a>
-                                @endif
-                                @if(in_array($user->role, ['admin', 'kaprodi'], true))
                                     <form
                                         action="{{ route('perwalian.sessions.destroy', $session) }}"
                                         method="POST"
@@ -160,13 +151,13 @@
                                             Hapus
                                         </button>
                                     </form>
-                                @endif
-                            </div>
-                        </td>
+                                </div>
+                            </td>
+                        @endif
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="{{ in_array($user->role, ['admin', 'kaprodi'], true) ? 5 : 4 }}" class="px-6 py-12 text-center space-y-1">
+                        <td colspan="{{ in_array($user->role, ['admin', 'kaprodi'], true) ? 5 : 3 }}" class="px-6 py-12 text-center space-y-1">
                             <p class="text-sm font-bold text-slate-800 dark:text-slate-100">Belum Ada Riwayat Perwalian</p>
                             <p class="text-xs text-slate-500 dark:text-slate-400">Belum ada catatan perwalian yang cocok dengan filter ini.</p>
                         </td>

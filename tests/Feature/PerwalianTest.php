@@ -1230,13 +1230,15 @@ test('perwalian history supports live ajax search and filtering for dosen', func
         'status' => 'approved',
     ]);
 
-    // Normal page render loads live Alpine bindings without manual Filter button or Detail button for dosen
+    // Normal page render loads live Alpine bindings without manual Filter button, Detail, Export Excel, Cetak PDF, or Kartu PDF for dosen
     $this->actingAs($advisor)
         ->get(route('perwalian.history.index'))
         ->assertOk()
         ->assertSee('fetchHistory(url)', false)
         ->assertDontSee('Detail Riwayat Perwalian')
-        ->assertSee('Kartu PDF')
+        ->assertDontSee('Kartu PDF')
+        ->assertDontSee('Export Excel')
+        ->assertDontSee('Cetak PDF')
         ->assertSee('Rina Angkatan 24')
         ->assertSee('Budi Angkatan 23');
 
@@ -1249,7 +1251,7 @@ test('perwalian history supports live ajax search and filtering for dosen', func
         ->assertJsonPath('total', 1)
         ->assertJsonPath('stats.total_sessions', 2);
     expect($searchResp->json('html'))->toContain('Rina Angkatan 24')
-        ->toContain('Kartu PDF')
+        ->not->toContain('Kartu PDF')
         ->not->toContain('openDetail(')
         ->not->toContain('Budi Angkatan 23');
 
