@@ -12,13 +12,13 @@
                 </h1>
                 <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
                     @if($isMahasiswa)
-                        Pantau hasil penilaian rubrik UTS (50%) dan UAS (50%) per mata kuliah secara individu beserta catatan dosen pengampu.
+                        Pantau hasil penilaian rubrik UTS (40%), UAS (55%), dan Absensi (5%) per mata kuliah secara individu beserta catatan dosen pengampu.
                     @elseif($isDosen && ! empty($visibleCourses))
-                        Penilaian rubrik mata kuliah <strong>{{ reset($visibleCourses) }}</strong> untuk UTS (50%) dan UAS (50%) secara individu per anggota.
+                        Penilaian rubrik mata kuliah <strong>{{ reset($visibleCourses) }}</strong> untuk UTS (40%), UAS (55%), dan Absensi (5%) secara individu per anggota.
                     @elseif($isDosen)
-                        Halaman penilaian rubrik UTS (50%) dan UAS (50%) berdasarkan mata kuliah pengampu Anda.
+                        Halaman penilaian rubrik UTS (40%), UAS (55%), dan Absensi (5%) berdasarkan mata kuliah pengampu Anda.
                     @else
-                        Penilaian rubrik per mata kuliah (Capstone Project, APSI Lanjut, Workshop Pemrograman) untuk UTS (50%) dan UAS (50%) secara individu per anggota.
+                        Penilaian rubrik per mata kuliah (Capstone Project, APSI Lanjut, Workshop Pemrograman) untuk UTS (40%), UAS (55%), dan Absensi (5%) secara individu per anggota.
                     @endif
                 </p>
             </div>
@@ -326,9 +326,9 @@
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <div class="inline-flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 w-fit">
                     @foreach([
-                        'uts' => 'UTS (50%)',
-                        'uas' => 'UAS (50%)',
-                        'recap' => 'Rekap Nilai (50/50)',
+                        'uts' => 'UTS (40%)',
+                        'uas' => 'UAS (55%)',
+                        'recap' => 'Rekap Nilai (40/55/5)',
                         'peer_review' => $isMahasiswa ? 'Peer Review Tim' : 'Peer Review (Rahasia)',
                     ] as $stKey => $stLabel)
                         <a href="{{ route('capstone.evaluations.index', array_filter(['period_id' => $periodFilter, 'search' => $search, 'project_id' => $selectedProject->id, 'course' => $activeCourse, 'stage' => $stKey])) }}"
@@ -377,7 +377,7 @@
                                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Nilai kontribusi rekan satu tim Anda pada tahap UTS atau UAS (skala 1–5).</p>
                             </div>
                             <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
-                                @foreach(['uts' => 'UTS (50%)', 'uas' => 'UAS (50%)'] as $psKey => $psLbl)
+                                @foreach(['uts' => 'UTS (40%)', 'uas' => 'UAS (55%)'] as $psKey => $psLbl)
                                     <a href="{{ route('capstone.evaluations.index', ['stage' => 'peer_review', 'peer_stage' => $psKey]) }}"
                                        class="h-8 px-3 rounded-lg inline-flex items-center font-semibold transition-colors {{ $peerStage === $psKey ? 'bg-white dark:bg-slate-900 text-orange-600 dark:text-orange-400 shadow-sm' : 'text-slate-600 dark:text-slate-300' }}">
                                         {{ $psLbl }}
@@ -526,12 +526,12 @@
                     </section>
                 @endif
             @elseif($activeStage === 'recap')
-                {{-- RECAP 50% UTS + 50% UAS --}}
+                {{-- RECAP 40% UTS + 55% UAS + 5% ABSENSI --}}
                 <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
                     <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
                             <h3 class="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100">Rekap Nilai Akhir Individu per Mata Kuliah</h3>
-                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Nilai Akhir tiap mata kuliah dihitung dari <strong>50% UTS + 50% UAS</strong>.</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Nilai Akhir tiap mata kuliah dihitung dari <strong>40% UTS + 55% UAS + 5% Absensi</strong>.</p>
                         </div>
                     </div>
 
@@ -540,6 +540,7 @@
                             <thead class="bg-slate-50/70 dark:bg-slate-800/50">
                                 <tr>
                                     <th class="px-5 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Mahasiswa</th>
+                                    <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-center">Absensi (5%)</th>
                                     @foreach($visibleCourses as $cLabel)
                                         <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-center">{{ $cLabel }}</th>
                                     @endforeach
@@ -551,7 +552,8 @@
                             <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                                 @forelse($selectedProject->members as $member)
                                     @php
-                                        $recap = $memberRecaps[$member->id] ?? ['courses' => [], 'overall_score' => null, 'overall_grade' => null];
+                                        $recap = $memberRecaps[$member->id] ?? ['attendance' => ['present' => 0, 'total' => 0, 'score_100' => 0.0], 'courses' => [], 'overall_score' => null, 'overall_grade' => null];
+                                        $attInfo = $recap['attendance'] ?? ['present' => 0, 'total' => 0, 'score_100' => 0.0];
                                         $isSelf = (int) $member->student_id === (int) $user->id;
                                     @endphp
                                     <tr class="{{ $isSelf ? 'bg-orange-50/40 dark:bg-orange-950/20' : 'hover:bg-slate-50/60 dark:hover:bg-slate-800/30' }}">
@@ -563,6 +565,10 @@
                                                 @endif
                                             </p>
                                             <p class="text-[11px] font-mono text-slate-500 dark:text-slate-400">{{ $member->student?->identifier ?? '-' }}</p>
+                                        </td>
+                                        <td class="px-4 py-3.5 text-center whitespace-nowrap tabular-nums">
+                                            <p class="text-xs font-bold text-slate-800 dark:text-slate-100">{{ number_format((float) ($attInfo['score_100'] ?? 0), 1) }}</p>
+                                            <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">{{ $attInfo['present'] ?? 0 }}/{{ $attInfo['total'] ?? 0 }} sesi</p>
                                         </td>
                                         @foreach(array_keys($visibleCourses) as $cKey)
                                             @php $cRecap = $recap['courses'][$cKey] ?? ['uts' => null, 'uas' => null, 'score' => null, 'grade' => null, 'is_complete' => false]; @endphp
@@ -594,7 +600,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="{{ count($visibleCourses) + ($showAllCourses ? 2 : 1) }}" class="px-6 py-8 text-center text-slate-500 dark:text-slate-400">
+                                        <td colspan="{{ count($visibleCourses) + ($showAllCourses ? 3 : 2) }}" class="px-6 py-8 text-center text-slate-500 dark:text-slate-400">
                                             Belum ada anggota terdaftar pada proyek ini.
                                         </td>
                                     </tr>

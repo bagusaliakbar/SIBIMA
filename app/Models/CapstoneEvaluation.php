@@ -19,6 +19,10 @@ class CapstoneEvaluation extends Model
     public const STAGE_UTS = 'uts';
     public const STAGE_UAS = 'uas';
 
+    public const WEIGHT_UTS = 0.40;
+    public const WEIGHT_UAS = 0.55;
+    public const WEIGHT_ATTENDANCE = 0.05;
+
     public const STAGES = [
         self::STAGE_UTS => 'UTS (Presentasi Progres ±50%)',
         self::STAGE_UAS => 'UAS (Presentasi & Demo Final 100%)',
@@ -251,14 +255,77 @@ class CapstoneEvaluation extends Model
         ];
     }
 
-    public static function combineCourseScore(?float $uts, ?float $uas): array
+    /**
+     * Hitung skor kehadiran (0–100) per mahasiswa berdasarkan sesi absensi yang
+     * berstatus Hadir & Tervalidasi pada periode akademik tertentu.
+     *
+     * @param  array<int, int>  $studentIds
+     * @return array<int, array{present: int, total: int, score_100: float}>
+     */
+    public static function attendanceScoresForStudents(?int $periodId, array $studentIds): array
     {
+        $uniqueIds = array_values(array_unique(array_map('intval', array_filter($studentIds))));
+        if (empty($uniqueIds)) {
+            return [];
+        }
+
+        $sessionIds = CapstoneAttendanceSession::query()
+            ->when(
+                $periodId !== null,
+                fn ($q) => $q->where('academic_period_id', $periodId),
+                fn ($q) => $q->whereNull('academic_period_id')
+            )
+            ->pluck('id')
+            ->all();
+
+        $totalSessions = count($sessionIds);
+        $presentCounts = [];
+
+        if ($totalSessions > 0) {
+            $presentCounts = CapstoneAttendance::query()
+                ->whereIn('capstone_attendance_session_id', $sessionIds)
+                ->whereIn('student_id', $uniqueIds)
+                ->where('status', CapstoneAttendance::STATUS_HADIR)
+                ->where('validation_status', CapstoneAttendance::VAL_APPROVED)
+                ->selectRaw('student_id, COUNT(*) as cnt')
+                ->groupBy('student_id')
+                ->pluck('cnt', 'student_id')
+                ->all();
+        }
+
+        $result = [];
+        foreach ($uniqueIds as $sid) {
+            $present = (int) ($presentCounts[$sid] ?? 0);
+            $score100 = $totalSessions > 0
+                ? min(100.0, round(($present / $totalSessions) * 100, 2))
+                : 0.0;
+
+            $result[$sid] = [
+                'present' => $present,
+                'total' => $totalSessions,
+                'score_100' => $score100,
+            ];
+        }
+
+        return $result;
+    }
+
+    public static function combineCourseScore(?float $uts, ?float $uas, float $attendanceScore = 0.0): array
+    {
+        $att = max(0.0, min(100.0, $attendanceScore));
+
         if ($uts !== null && $uas !== null) {
-            $final = round(($uts * 0.5) + ($uas * 0.5), 2);
+            $final = round(
+                ($uts * self::WEIGHT_UTS)
+                + ($uas * self::WEIGHT_UAS)
+                + ($att * self::WEIGHT_ATTENDANCE),
+                2
+            );
 
             return [
                 'uts' => $uts,
                 'uas' => $uas,
+                'attendance' => round($att, 2),
                 'score' => $final,
                 'grade' => CapstoneProject::scoreToGrade($final),
                 'partial_score' => null,
@@ -269,6 +336,7 @@ class CapstoneEvaluation extends Model
         return [
             'uts' => $uts,
             'uas' => $uas,
+            'attendance' => round($att, 2),
             'score' => null,
             'grade' => null,
             'partial_score' => $uts ?? $uas,

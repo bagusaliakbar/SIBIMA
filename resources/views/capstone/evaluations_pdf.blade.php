@@ -106,7 +106,7 @@
     <div class="header">
         <h1>REKAP NILAI CAPSTONE PROJECT</h1>
         <h2>Fakultas Ilmu Komputer — Universitas Subang</h2>
-        <p>Program Studi Sistem Informasi · Bobot Nilai Akhir: 50% UTS + 50% UAS</p>
+        <p>Program Studi Sistem Informasi · Bobot Nilai Akhir: 40% UTS + 55% UAS + 5% Absensi</p>
     </div>
 
     <table class="meta">
@@ -136,6 +136,7 @@
                     <th rowspan="2" style="width: 72px;">NPM</th>
                     <th rowspan="2">Nama Mahasiswa</th>
                     <th rowspan="2" style="width: 82px;">Kelompok</th>
+                    <th rowspan="2" style="width: 48px;">Absensi (5%)</th>
                     @foreach($selectedCourses as $cLabel)
                         <th colspan="4">{{ $cLabel }}</th>
                     @endforeach
@@ -143,8 +144,8 @@
                 </tr>
                 <tr class="sub">
                     @foreach($selectedCourses as $cLabel)
-                        <th style="width: 34px;">UTS</th>
-                        <th style="width: 34px;">UAS</th>
+                        <th style="width: 34px;">UTS (40%)</th>
+                        <th style="width: 34px;">UAS (55%)</th>
                         <th style="width: 38px;">Akhir</th>
                         <th style="width: 28px;">HM</th>
                     @endforeach
@@ -157,10 +158,11 @@
                     <th style="width: 95px;">NPM</th>
                     <th>Nama Mahasiswa</th>
                     <th style="width: 120px;">Kelompok</th>
-                    <th style="width: 72px;">UTS (50%)</th>
-                    <th style="width: 72px;">UAS (50%)</th>
-                    <th style="width: 85px;">Nilai Akhir (50/50)</th>
-                    <th style="width: 60px;">Huruf Mutu</th>
+                    <th style="width: 68px;">Absensi (5%)</th>
+                    <th style="width: 68px;">UTS (40%)</th>
+                    <th style="width: 68px;">UAS (55%)</th>
+                    <th style="width: 82px;">Nilai Akhir</th>
+                    <th style="width: 56px;">Huruf Mutu</th>
                 </tr>
             @endif
         </thead>
@@ -171,6 +173,7 @@
                     <td class="center mono">{{ $row['npm'] }}</td>
                     <td class="bold">{{ $row['name'] }}</td>
                     <td>{{ $row['group_label'] }}</td>
+                    <td class="center">{{ number_format((float) ($row['attendance_score'] ?? 0), 0) }} <span class="muted">({{ $row['attendance_ratio'] ?? '0/0' }})</span></td>
                     @foreach(array_keys($selectedCourses) as $cKey)
                         @php $cData = $row['courses'][$cKey]; @endphp
                         <td class="center">{{ $cData['uts'] !== null ? number_format($cData['uts'], 1) : '-' }}</td>
@@ -185,7 +188,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="{{ 4 + (count($selectedCourses) * 4) + ($isCombined ? 2 : 0) }}" class="empty">
+                    <td colspan="{{ 5 + (count($selectedCourses) * 4) + ($isCombined ? 2 : 0) }}" class="empty">
                         Belum ada data mahasiswa pada filter periode ini.
                     </td>
                 </tr>

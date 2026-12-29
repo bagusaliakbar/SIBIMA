@@ -1627,6 +1627,24 @@ class CapstoneProjectTest extends TestCase
             ->assertDontSee('Simpan Penilaian')
             ->assertDontSee('Pedoman Rubrik');
 
+        // Create 1 attendance session: member1 hadir & approved (100%), member2 absent (0%)
+        $attSession = \App\Models\CapstoneAttendanceSession::create([
+            'academic_period_id' => $project->academic_period_id,
+            'title' => 'Pertemuan 1',
+            'session_date' => '2027-03-01',
+            'sort_order' => 1,
+            'is_open' => true,
+            'created_by' => $this->dosen->id,
+        ]);
+        \App\Models\CapstoneAttendance::create([
+            'capstone_attendance_session_id' => $attSession->id,
+            'student_id' => $member1->student_id,
+            'status' => \App\Models\CapstoneAttendance::STATUS_HADIR,
+            'validation_status' => \App\Models\CapstoneAttendance::VAL_APPROVED,
+            'validated_by' => $this->dosen->id,
+            'validated_at' => now(),
+        ]);
+
         // Dosen A grades Capstone Project UAS individually
         $this->actingAs($this->dosen)
             ->post(route('capstone.projects.rubric-evaluate', $project), [
@@ -1639,7 +1657,7 @@ class CapstoneProjectTest extends TestCase
                             'integrasi_proyek' => 4,
                             'nilai_solusi' => 3,
                             'presentasi_akhir' => 3,
-                        ], // 14/16 = 87.5 -> 50/50 with 100 = 93.75 (A)
+                        ], // 14/16 = 87.5 -> 40%*100 + 55%*87.5 + 5%*100 = 93.13 (A)
                     ],
                     $member2->id => [
                         'scores' => [
@@ -1647,19 +1665,19 @@ class CapstoneProjectTest extends TestCase
                             'integrasi_proyek' => 3,
                             'nilai_solusi' => 3,
                             'presentasi_akhir' => 3,
-                        ], // 12/16 = 75 -> 50/50 with 62.5 = 68.75 (B-)
+                        ], // 12/16 = 75 -> 40%*62.5 + 55%*75 + 5%*0 = 66.25 (B-)
                     ],
                 ],
             ])
             ->assertRedirect();
 
-        // Check 50% UTS + 50% UAS calculation & member/project sync
-        $this->assertEquals(93.75, $member1->fresh()->individual_score);
+        // Check 40% UTS + 55% UAS + 5% Absensi calculation & member/project sync
+        $this->assertEquals(93.13, $member1->fresh()->individual_score);
         $this->assertSame('A', $member1->fresh()->individual_grade);
-        $this->assertEquals(68.75, $member2->fresh()->individual_score);
+        $this->assertEquals(66.25, $member2->fresh()->individual_score);
         $this->assertSame('B-', $member2->fresh()->individual_grade);
-        $this->assertEquals(81.25, $project->fresh()->final_score);
-        $this->assertSame('A-', $project->fresh()->final_grade);
+        $this->assertEquals(79.69, $project->fresh()->final_score);
+        $this->assertSame('B+', $project->fresh()->final_grade);
 
         // Kaprodi can override / grade ANY course (e.g. Workshop Pemrograman)
         $this->actingAs($this->kaprodi)
@@ -1687,12 +1705,13 @@ class CapstoneProjectTest extends TestCase
             'evaluator_id' => $this->kaprodi->id,
         ]);
 
-        // Student sees recap 50/50 with exact numbers
+        // Student sees recap 40/55/5 with exact numbers
         $this->actingAs($this->sem6a)
             ->get(route('capstone.evaluations.index', ['stage' => 'recap']))
             ->assertOk()
-            ->assertSee('93.75')
-            ->assertSee('68.75')
+            ->assertSee('40% UTS + 55% UAS + 5% Absensi')
+            ->assertSee('93.13')
+            ->assertSee('66.25')
             ->assertSee('UTS: 100.0')
             ->assertSee('UAS: 87.5');
 

@@ -1310,7 +1310,13 @@ class CapstoneProjectController extends Controller
                 ];
             }
 
+            $attendanceScores = CapstoneEvaluation::attendanceScoresForStudents(
+                $selectedProject->academic_period_id,
+                $selectedProject->members->pluck('student_id')->all()
+            );
+
             foreach ($selectedProject->members as $member) {
+                $attData = $attendanceScores[$member->student_id] ?? ['present' => 0, 'total' => 0, 'score_100' => 0.0];
                 $perCourse = [];
                 $completedScores = [];
                 foreach (array_keys($courses) as $cKey) {
@@ -1318,7 +1324,8 @@ class CapstoneProjectController extends Controller
                     $uasScore = $evaluationsMap[$member->id][$cKey][CapstoneEvaluation::STAGE_UAS]->score_100 ?? null;
                     $combined = CapstoneEvaluation::combineCourseScore(
                         $utsScore !== null ? (float) $utsScore : null,
-                        $uasScore !== null ? (float) $uasScore : null
+                        $uasScore !== null ? (float) $uasScore : null,
+                        (float) $attData['score_100']
                     );
                     $perCourse[$cKey] = $combined;
                     if ($combined['is_complete'] && $combined['score'] !== null) {
@@ -1327,6 +1334,7 @@ class CapstoneProjectController extends Controller
                 }
                 $overallAvg = ! empty($completedScores) ? round(array_sum($completedScores) / count($completedScores), 2) : null;
                 $memberRecaps[$member->id] = [
+                    'attendance' => $attData,
                     'courses' => $perCourse,
                     'completed_course_count' => count($completedScores),
                     'overall_score' => $overallAvg,
@@ -1541,6 +1549,11 @@ class CapstoneProjectController extends Controller
                 ->get()
                 ->groupBy('capstone_member_id');
 
+            $attendanceScores = CapstoneEvaluation::attendanceScoresForStudents(
+                $project->academic_period_id,
+                $projectMembers->pluck('student_id')->all()
+            );
+
             $memberAverages = [];
             foreach ($projectMembers as $member) {
                 $memberEvals = $allEvaluations->get($member->id, collect());
@@ -1548,6 +1561,7 @@ class CapstoneProjectController extends Controller
                     continue;
                 }
 
+                $attScore = (float) ($attendanceScores[$member->student_id]['score_100'] ?? 0.0);
                 $courseScores = [];
                 foreach (array_keys(CapstoneEvaluation::COURSES) as $cKey) {
                     $cEvals = $memberEvals->where('course_key', $cKey);
@@ -1555,7 +1569,8 @@ class CapstoneProjectController extends Controller
                     $uas = $cEvals->firstWhere('stage', CapstoneEvaluation::STAGE_UAS)?->score_100;
                     $combined = CapstoneEvaluation::combineCourseScore(
                         $uts !== null ? (float) $uts : null,
-                        $uas !== null ? (float) $uas : null
+                        $uas !== null ? (float) $uas : null,
+                        $attScore
                     );
                     if ($combined['is_complete'] && $combined['score'] !== null) {
                         $courseScores[] = $combined['score'];
@@ -1700,11 +1715,21 @@ class CapstoneProjectController extends Controller
             $lecturerMap[$cKey] = ! empty($names) ? implode(', ', $names) : '-';
         }
 
+        $attendanceByPeriod = [];
+        foreach ($projects->groupBy(fn ($p) => $p->academic_period_id === null ? '__null__' : (string) $p->academic_period_id) as $pKey => $periodProjects) {
+            $pId = $pKey === '__null__' ? null : (int) $pKey;
+            $sIds = $periodProjects->flatMap(fn ($p) => $p->members->pluck('student_id'))->all();
+            $attendanceByPeriod[$pKey] = CapstoneEvaluation::attendanceScoresForStudents($pId, $sIds);
+        }
+
         $rows = [];
         $no = 1;
         foreach ($projects as $proj) {
+            $pKey = $proj->academic_period_id === null ? '__null__' : (string) $proj->academic_period_id;
+            $periodAttMap = $attendanceByPeriod[$pKey] ?? [];
             $evalsByMember = $proj->evaluations->groupBy('capstone_member_id');
             foreach ($proj->members as $member) {
+                $attData = $periodAttMap[$member->student_id] ?? ['present' => 0, 'total' => 0, 'score_100' => 0.0];
                 $memberEvals = $evalsByMember->get($member->id, collect());
                 $courseData = [];
                 $completedScores = [];
@@ -1715,7 +1740,8 @@ class CapstoneProjectController extends Controller
                     $uas = $cEvals->firstWhere('stage', CapstoneEvaluation::STAGE_UAS)?->score_100;
                     $combined = CapstoneEvaluation::combineCourseScore(
                         $uts !== null ? (float) $uts : null,
-                        $uas !== null ? (float) $uas : null
+                        $uas !== null ? (float) $uas : null,
+                        (float) $attData['score_100']
                     );
                     $courseData[$cKey] = $combined;
                     if ($combined['is_complete'] && $combined['score'] !== null) {
@@ -1734,6 +1760,8 @@ class CapstoneProjectController extends Controller
                     'group_label' => $proj->team_name ?: ($proj->group_number ? "Kelompok {$proj->group_number}" : '-'),
                     'project_title' => $proj->title ?? '-',
                     'role_label' => $member->member_role === CapstoneMember::ROLE_LEADER ? 'Ketua / PM' : 'Anggota',
+                    'attendance_score' => (float) $attData['score_100'],
+                    'attendance_ratio' => $attData['present'] . '/' . $attData['total'],
                     'courses' => $courseData,
                     'overall_score' => $overallScore,
                     'overall_grade' => CapstoneProject::scoreToGrade($overallScore),
@@ -1766,7 +1794,7 @@ class CapstoneProjectController extends Controller
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle('Rekap Nilai Capstone');
 
-        $fixedCols = 4; // No, NPM, Nama Mahasiswa, Kelompok
+        $fixedCols = 5; // No, NPM, Nama Mahasiswa, Kelompok, Absensi (5%)
         $courseColSpan = 4; // UTS, UAS, Akhir, Huruf
         $totalCols = $fixedCols + (count($selectedCourses) * $courseColSpan) + ($isCombined ? 2 : 0);
         $lastColLetter = Coordinate::stringFromColumnIndex($totalCols);
@@ -1806,7 +1834,7 @@ class CapstoneProjectController extends Controller
 
         if ($isCombined) {
             // 2-row merged header for combined 3 courses
-            foreach ([1 => 'No', 2 => 'NPM', 3 => 'Nama Mahasiswa', 4 => 'Kelompok'] as $colIdx => $label) {
+            foreach ([1 => 'No', 2 => 'NPM', 3 => 'Nama Mahasiswa', 4 => 'Kelompok', 5 => 'Absensi (5%)'] as $colIdx => $label) {
                 $colL = Coordinate::stringFromColumnIndex($colIdx);
                 $sheet->mergeCells("{$colL}5:{$colL}6");
                 $sheet->setCellValue("{$colL}5", $label);
@@ -1817,8 +1845,8 @@ class CapstoneProjectController extends Controller
                 $endL = Coordinate::stringFromColumnIndex($colCursor + 3);
                 $sheet->mergeCells("{$startL}5:{$endL}5");
                 $sheet->setCellValue("{$startL}5", $cLabel);
-                $sheet->setCellValue(Coordinate::stringFromColumnIndex($colCursor) . '6', 'UTS (50%)');
-                $sheet->setCellValue(Coordinate::stringFromColumnIndex($colCursor + 1) . '6', 'UAS (50%)');
+                $sheet->setCellValue(Coordinate::stringFromColumnIndex($colCursor) . '6', 'UTS (40%)');
+                $sheet->setCellValue(Coordinate::stringFromColumnIndex($colCursor + 1) . '6', 'UAS (55%)');
                 $sheet->setCellValue(Coordinate::stringFromColumnIndex($colCursor + 2) . '6', 'Nilai Akhir');
                 $sheet->setCellValue(Coordinate::stringFromColumnIndex($colCursor + 3) . '6', 'Huruf');
                 $colCursor += 4;
@@ -1832,12 +1860,12 @@ class CapstoneProjectController extends Controller
 
             $sheet->getStyle("A5:{$lastColLetter}5")->applyFromArray($headerStyle);
             $sheet->getStyle("A6:{$lastColLetter}6")->applyFromArray($subHeaderStyle);
-            $sheet->getStyle("A6:D6")->applyFromArray($headerStyle);
+            $sheet->getStyle("A6:E6")->applyFromArray($headerStyle);
             $sheet->getRowDimension(5)->setRowHeight(24);
             $sheet->getRowDimension(6)->setRowHeight(20);
             $dataStartRow = 7;
         } else {
-            $headers = ['No', 'NPM', 'Nama Mahasiswa', 'Kelompok', 'UTS (50%)', 'UAS (50%)', 'Nilai Akhir (50/50)', 'Huruf Mutu'];
+            $headers = ['No', 'NPM', 'Nama Mahasiswa', 'Kelompok', 'Absensi (5%)', 'UTS (40%)', 'UAS (55%)', 'Nilai Akhir (40/55/5)', 'Huruf Mutu'];
             foreach ($headers as $idx => $label) {
                 $sheet->setCellValue(Coordinate::stringFromColumnIndex($idx + 1) . '5', $label);
             }
@@ -1852,6 +1880,7 @@ class CapstoneProjectController extends Controller
             $sheet->setCellValueExplicit("B{$rowNum}", (string) $row['npm'], DataType::TYPE_STRING);
             $sheet->setCellValue("C{$rowNum}", $row['name']);
             $sheet->setCellValue("D{$rowNum}", $row['group_label']);
+            $sheet->setCellValue("E{$rowNum}", round((float) ($row['attendance_score'] ?? 0), 2));
 
             $colCursor = $fixedCols + 1;
             foreach (array_keys($selectedCourses) as $cKey) {
