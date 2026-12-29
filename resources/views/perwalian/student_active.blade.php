@@ -408,6 +408,7 @@
                                         'sks_planned' => $session->sks_planned,
                                         'study_plan' => $session->study_plan,
                                         'student_notes' => $session->student_notes ?? '',
+                                        'krs_proof_url' => $session->krs_proof_url,
                                         'updateUrl' => route('perwalian.sessions.update', $session),
                                     ]))"
                                     class="h-8 px-3 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer transition-colors"
@@ -447,6 +448,20 @@
                             @if($session->student_notes)
                                 <p class="text-xs text-slate-500 dark:text-slate-400">Catatan Anda: {{ $session->student_notes }}</p>
                             @endif
+
+                            @if($session->krs_proof_url)
+                                <div>
+                                    <a
+                                        href="{{ $session->krs_proof_url }}"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-white hover:bg-slate-50 text-orange-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-orange-300 border border-slate-200 dark:border-slate-700 text-xs font-semibold transition-colors"
+                                    >
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" /></svg>
+                                        Lihat Bukti KRS SIAKAD
+                                    </a>
+                                </div>
+                            @endif
                         </article>
                     @empty
                         <div class="p-8 text-center space-y-2">
@@ -470,7 +485,7 @@
                     </button>
                 </div>
 
-                <form :action="sessionFormAction" method="POST" class="p-5 space-y-4">
+                <form :action="sessionFormAction" method="POST" enctype="multipart/form-data" class="p-5 space-y-4">
                     @csrf
                     <template x-if="editingSession">
                         <input type="hidden" name="_method" value="PUT">
@@ -583,6 +598,29 @@
                         <textarea name="student_notes" x-model="sessionForm.student_notes" rows="2" placeholder="Kendala perkuliahan, prasyarat mata kuliah, atau rencana MBKM/skripsi..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100"></textarea>
                     </div>
 
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Bukti KRS SIAKAD (Opsional)</label>
+                        <input
+                            type="file"
+                            name="krs_proof"
+                            accept=".pdf,.jpg,.jpeg,.png"
+                            class="block w-full text-xs text-slate-600 dark:text-slate-300 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border file:border-slate-200 dark:file:border-slate-700 file:text-xs file:font-semibold file:bg-slate-50 dark:file:bg-slate-800 file:text-slate-700 dark:file:text-slate-200 hover:file:bg-slate-100 dark:hover:file:bg-slate-700 cursor-pointer"
+                        />
+                        <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                            Format PDF/JPG/PNG (maks. 3 MB). Berguna bila data KRS Neo Feeder belum disinkronkan di awal semester.
+                        </p>
+                        <a
+                            x-show="sessionForm.krs_proof_url"
+                            x-cloak
+                            :href="sessionForm.krs_proof_url"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="inline-flex items-center gap-1 mt-1.5 text-[11px] font-semibold text-orange-600 hover:underline dark:text-orange-400"
+                        >
+                            Lihat bukti KRS yang sudah diunggah &rarr;
+                        </a>
+                    </div>
+
                     <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2">
                         <button type="button" @click="sessionModalOpen = false" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer">Batal</button>
                         <button type="submit" class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">Simpan Perwalian</button>
@@ -619,6 +657,7 @@
                         sks_planned: feederPrefill.sks,
                         study_plan: '',
                         student_notes: '',
+                        krs_proof_url: null,
                     },
                     recommendedMaxSks() {
                         const raw = parseFloat(this.sessionForm.ips_previous);
@@ -658,6 +697,7 @@
                             sks_planned: item.sks_planned ?? '',
                             study_plan: item.study_plan ?? '',
                             student_notes: item.student_notes ?? '',
+                            krs_proof_url: item.krs_proof_url ?? null,
                         };
                         this.sessionModalOpen = true;
                     },

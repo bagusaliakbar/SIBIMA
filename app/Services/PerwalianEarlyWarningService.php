@@ -56,6 +56,12 @@ class PerwalianEarlyWarningService
             ? StudentAcademicSnapshot::where('academic_period_id', $period->id)->exists()
             : false;
 
+        $periodHasKrsSync = $period
+            ? StudentAcademicSnapshot::where('academic_period_id', $period->id)
+                ->where('krs_submitted', true)
+                ->exists()
+            : false;
+
         $summary = [
             'total_at_risk' => 0,
             'low_ipk_count' => 0,
@@ -127,7 +133,7 @@ class PerwalianEarlyWarningService
                         'label' => 'Status ' . $currentSnap->akm_status,
                         'severity' => 'high',
                     ];
-                } elseif ($noKrs) {
+                } elseif ($periodHasKrsSync && $noKrs) {
                     $summary['no_krs_count']++;
                     $severityScore += 1;
                     $reasons[] = [

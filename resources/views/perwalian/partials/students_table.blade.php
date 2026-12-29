@@ -30,6 +30,14 @@
                     $mandatorySession = $student->advisingSessions->firstWhere('session_type', \App\Models\AdvisingSession::TYPE_MANDATORY);
                     $latestSession = $mandatorySession ?? $student->advisingSessions->first();
                     $consultationCount = $student->advisingSessions->where('session_type', \App\Models\AdvisingSession::TYPE_CONSULTATION)->count();
+                    $hasFeederKrsSync = $hasFeederKrsSync ?? true;
+                    $fallback = ($fallbackSnapshots ?? [])[$student->id] ?? null;
+                    $displayIpk = $snapshot?->ipk !== null
+                        ? (float) $snapshot->ipk
+                        : ($fallback['ipk'] ?? null);
+                    $maxSks = $fallback['max_sks'] ?? null;
+                    $plannedSks = $mandatorySession?->sks_planned;
+                    $krsProofUrl = $mandatorySession?->krs_proof_url;
                     $krsCourses = $snapshot
                         ? (! empty($snapshot->krs_courses) ? $snapshot->krs_courses : ($snapshot->khs_courses ?? []))
                         : [];
@@ -135,23 +143,65 @@
                                 @endif
                             </div>
 
-                            {{-- Baris 2: Ringkasan Akademik (inline text) --}}
-                            @if($snapshot)
+                            {{-- Baris 2: Ringkasan Akademik (inline text dengan fallback awal semester) --}}
+                            @php
+                                $hasAcademicLine = ($snapshot && $snapshot->krs_submitted)
+                                    || ! $hasFeederKrsSync
+                                    || $snapshot
+                                    || $displayIpk !== null
+                                    || $krsProofUrl;
+                            @endphp
+                            @if($hasAcademicLine)
                                 <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-snug">
-                                    <span class="font-semibold {{ $snapshot->krs_submitted ? 'text-blue-700 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400' }}">
-                                        {{ $snapshot->krs_submitted ? 'KRS (' . $snapshot->krs_total_sks . ' SKS)' : 'KRS: Belum Ada Data' }}
-                                    </span>
-                                    @if($snapshot->ipk !== null)
-                                        <span class="text-slate-300 dark:text-slate-600" aria-hidden="true">&middot;</span>
-                                        <span class="font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
-                                            IPK {{ number_format((float) $snapshot->ipk, 2) }}
+                                    @if($snapshot && $snapshot->krs_submitted)
+                                        <span class="font-semibold text-blue-700 dark:text-blue-400">
+                                            KRS ({{ $snapshot->krs_total_sks }} SKS)
+                                        </span>
+                                    @elseif(! $hasFeederKrsSync)
+                                        @if($plannedSks)
+                                            <span class="font-semibold text-blue-700 dark:text-blue-400">
+                                                Rencana {{ $plannedSks }} SKS
+                                            </span>
+                                            <span class="text-slate-400 dark:text-slate-500">(Menunggu Feeder)</span>
+                                        @elseif($maxSks)
+                                            <span class="font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+                                                Maks. {{ $maxSks }} SKS
+                                            </span>
+                                            <span class="text-slate-400 dark:text-slate-500">(Feeder belum sinkron)</span>
+                                        @else
+                                            <span class="text-slate-500 dark:text-slate-400">Feeder belum sinkron</span>
+                                        @endif
+                                    @else
+                                        <span class="font-semibold text-slate-500 dark:text-slate-400">
+                                            KRS: Belum Ada Data
                                         </span>
                                     @endif
-                                    @if(($snapshot->failed_course_count ?? 0) > 0)
+
+                                    @if($displayIpk !== null)
+                                        <span class="text-slate-300 dark:text-slate-600" aria-hidden="true">&middot;</span>
+                                        <span class="font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
+                                            IPK {{ number_format($displayIpk, 2) }}
+                                        </span>
+                                    @endif
+
+                                    @if($snapshot && ($snapshot->failed_course_count ?? 0) > 0)
                                         <span class="text-slate-300 dark:text-slate-600" aria-hidden="true">&middot;</span>
                                         <span class="inline-flex items-center px-1.5 py-0 rounded-md text-[11px] font-semibold bg-rose-50 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60 tabular-nums">
                                             {{ $snapshot->failed_course_count }} MK D/E
                                         </span>
+                                    @endif
+
+                                    @if($krsProofUrl)
+                                        <span class="text-slate-300 dark:text-slate-600" aria-hidden="true">&middot;</span>
+                                        <a
+                                            href="{{ $krsProofUrl }}"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="inline-flex items-center gap-1 font-semibold text-orange-600 hover:text-orange-700 dark:text-orange-400 dark:hover:text-orange-300 hover:underline"
+                                        >
+                                            <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" /></svg>
+                                            Bukti KRS
+                                        </a>
                                     @endif
                                 </div>
                             @endif

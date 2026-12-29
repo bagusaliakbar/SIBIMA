@@ -49,6 +49,20 @@
                 @if($session->student_notes)
                     <p class="text-xs text-slate-500 dark:text-slate-400">Catatan Anda: {{ $session->student_notes }}</p>
                 @endif
+
+                @if($session->krs_proof_url)
+                    <div>
+                        <a
+                            href="{{ $session->krs_proof_url }}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-white hover:bg-slate-50 text-orange-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-orange-300 border border-slate-200 dark:border-slate-700 text-xs font-semibold transition-colors"
+                        >
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" /></svg>
+                            Lihat Bukti KRS SIAKAD
+                        </a>
+                    </div>
+                @endif
             </article>
         @empty
             <div class="p-10 text-center space-y-1.5">

@@ -25,6 +25,7 @@ class AdvisingSession extends Model
         'sks_planned',
         'study_plan',
         'student_notes',
+        'krs_proof_path',
         'advisor_notes',
         'status',
         'reviewed_at',
@@ -80,6 +81,13 @@ class AdvisingSession extends Model
     public function getStatusBadgeClassAttribute(): string
     {
         return 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60';
+    }
+
+    public function getKrsProofUrlAttribute(): ?string
+    {
+        return $this->krs_proof_path
+            ? asset('storage/' . ltrim($this->krs_proof_path, '/'))
+            : null;
     }
 
     public function ensureVerificationToken(): string

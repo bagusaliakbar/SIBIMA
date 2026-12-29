@@ -19,6 +19,7 @@ use App\Services\PerwalianEarlyWarningService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -356,6 +357,7 @@ class PerwalianController extends Controller
             'sks_planned' => ['nullable', 'integer', 'min:0', 'max:30'],
             'study_plan' => ['required', 'string', 'min:5', 'max:3000'],
             'student_notes' => ['nullable', 'string', 'max:2000'],
+            'krs_proof' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:3072'],
         ]);
 
         $period = AcademicPeriod::findOrFail($validated['academic_period_id']);
@@ -386,6 +388,10 @@ class PerwalianController extends Controller
             }
         }
 
+        $krsProofPath = $request->hasFile('krs_proof')
+            ? $request->file('krs_proof')->store('perwalian/krs_proofs', 'public')
+            : null;
+
         $session = AdvisingSession::create([
             'academic_period_id' => $validated['academic_period_id'],
             'student_id' => $user->id,
@@ -397,6 +403,7 @@ class PerwalianController extends Controller
             'sks_planned' => $validated['sks_planned'] ?? null,
             'study_plan' => $validated['study_plan'],
             'student_notes' => $validated['student_notes'] ?? null,
+            'krs_proof_path' => $krsProofPath,
             'status' => 'approved',
             'reviewed_at' => now(),
         ]);
@@ -428,7 +435,16 @@ class PerwalianController extends Controller
             'sks_planned' => ['nullable', 'integer', 'min:0', 'max:30'],
             'study_plan' => ['required', 'string', 'min:5', 'max:3000'],
             'student_notes' => ['nullable', 'string', 'max:2000'],
+            'krs_proof' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:3072'],
         ]);
+
+        $krsProofPath = $session->krs_proof_path;
+        if ($request->hasFile('krs_proof')) {
+            if ($krsProofPath) {
+                Storage::disk('public')->delete($krsProofPath);
+            }
+            $krsProofPath = $request->file('krs_proof')->store('perwalian/krs_proofs', 'public');
+        }
 
         $session->update([
             'session_date' => $validated['session_date'],
@@ -437,6 +453,7 @@ class PerwalianController extends Controller
             'sks_planned' => $validated['sks_planned'] ?? null,
             'study_plan' => $validated['study_plan'],
             'student_notes' => $validated['student_notes'] ?? null,
+            'krs_proof_path' => $krsProofPath,
             'status' => 'approved',
             'reviewed_at' => $session->reviewed_at ?? now(),
         ]);
@@ -767,9 +784,46 @@ class PerwalianController extends Controller
             ->paginate(20)
             ->withQueryString();
 
+        $hasFeederKrsSync = $periodId
+            ? StudentAcademicSnapshot::where('academic_period_id', $periodId)
+                ->where('krs_submitted', true)
+                ->exists()
+            : false;
+
+        $pageStudentIds = $students->getCollection()->pluck('id')->all();
+        $fallbackSnapshots = [];
+        if (! empty($pageStudentIds)) {
+            $historicalSnapshots = StudentAcademicSnapshot::with('academicPeriod:id,code')
+                ->whereIn('student_id', $pageStudentIds)
+                ->when($periodId, fn ($q) => $q->where('academic_period_id', '!=', $periodId))
+                ->get()
+                ->filter(fn ($s) => $s->ipk !== null || $s->ips !== null)
+                ->groupBy('student_id');
+
+            foreach ($historicalSnapshots as $studentId => $snaps) {
+                $sorted = $snaps->sortByDesc(fn ($s) => $s->academicPeriod?->code ?? '')->values();
+                $latestIpk = $sorted->first(fn ($s) => $s->ipk !== null)?->ipk;
+                $latestIps = $sorted->first(fn ($s) => $s->ips !== null)?->ips;
+
+                $fallbackSnapshots[$studentId] = [
+                    'ipk' => $latestIpk !== null ? (float) $latestIpk : null,
+                    'ips' => $latestIps !== null ? (float) $latestIps : null,
+                    'max_sks' => $latestIps !== null
+                        ? PerwalianEarlyWarningService::recommendedMaxSks((float) $latestIps)
+                        : null,
+                ];
+            }
+        }
+
         if ($request->header('X-Live-Filter') === '1' || $request->wantsJson()) {
             return response()->json([
-                'html' => view('perwalian.partials.students_table', compact('user', 'selectedPeriod', 'students'))->render(),
+                'html' => view('perwalian.partials.students_table', compact(
+                    'user',
+                    'selectedPeriod',
+                    'students',
+                    'hasFeederKrsSync',
+                    'fallbackSnapshots'
+                ))->render(),
                 'total' => $students->total(),
                 'period_name' => $selectedPeriod?->name ?? 'Belum ada periode',
                 'stats' => $stats,
@@ -801,7 +855,9 @@ class PerwalianController extends Controller
             'entryYears',
             'advisors',
             'activeAttendanceSession',
-            'hasLmsSync'
+            'hasLmsSync',
+            'hasFeederKrsSync',
+            'fallbackSnapshots'
         ));
     }
 

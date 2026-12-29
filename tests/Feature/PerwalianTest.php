@@ -1451,3 +1451,105 @@ test('per-semester krs history modal merges khs grades with krs courses and show
     expect($courses->get('SI103')['nilai_huruf'])->toBeNull();
     expect($courses->get('SI103')['is_failed'])->toBeFalse();
 });
+
+test('pre-feeder period falls back to previous IPK and max SKS, suppresses false EWS no-krs warning, and supports optional SIAKAD KRS proof upload', function () {
+    \Illuminate\Support\Facades\Storage::fake('public');
+
+    $prevPeriod = AcademicPeriod::create([
+        'code' => '20261',
+        'name' => '2026/2027 Ganjil',
+        'academic_year' => '2026/2027',
+        'semester' => 'ganjil',
+        'start_date' => '2026-09-01',
+        'end_date' => '2027-01-31',
+        'is_active' => false,
+    ]);
+
+    $activePeriod = AcademicPeriod::create([
+        'code' => '20262',
+        'name' => '2026/2027 Genap',
+        'academic_year' => '2026/2027',
+        'semester' => 'genap',
+        'start_date' => '2027-02-01',
+        'end_date' => '2027-06-30',
+        'advising_start_date' => now()->subDay()->toDateString(),
+        'advising_end_date' => now()->addDays(5)->toDateString(),
+        'is_active' => true,
+    ]);
+
+    $advisor = User::factory()->create(['role' => 'dosen', 'name' => 'Dosen PA Awal Semester', 'is_active' => true]);
+    $student = User::factory()->create(['role' => 'mahasiswa', 'name' => 'Mhs Awal Semester', 'identifier' => 'D1A240555', 'entry_year' => 2024, 'is_active' => true]);
+
+    AcademicAdvisor::create([
+        'student_id' => $student->id,
+        'advisor_id' => $advisor->id,
+        'assigned_at' => now(),
+    ]);
+
+    \App\Models\StudentAcademicSnapshot::create([
+        'academic_period_id' => $prevPeriod->id,
+        'student_id' => $student->id,
+        'nim' => 'D1A240555',
+        'krs_submitted' => true,
+        'krs_course_count' => 7,
+        'krs_total_sks' => 21,
+        'ips' => 3.45,
+        'ipk' => 3.52,
+        'synced_at' => now(),
+    ]);
+
+    // 1. EWS must NOT flag no_krs when active period has zero feeder KRS rows
+    $ews = app(\App\Services\PerwalianEarlyWarningService::class)->analyze([$student->id], $activePeriod->id);
+    expect($ews['summary']['no_krs_count'])->toBe(0);
+
+    // 2. Advisor view shows previous IPK fallback, recommended max SKS, and pre-feeder notice (not "KRS: Belum Ada Data")
+    $this->actingAs($advisor)
+        ->get(route('perwalian.students.index', ['period_id' => $activePeriod->id]))
+        ->assertOk()
+        ->assertSee('Maks. 24 SKS')
+        ->assertSee('Feeder belum sinkron')
+        ->assertSee('IPK 3.52')
+        ->assertDontSee('KRS: Belum Ada Data');
+
+    // 3. Student submits advising with optional SIAKAD KRS proof PDF
+    $proof = \Illuminate\Http\UploadedFile::fake()->create('krs-siakad.pdf', 120, 'application/pdf');
+    $this->actingAs($student)
+        ->post(route('perwalian.sessions.store'), [
+            'academic_period_id' => $activePeriod->id,
+            'session_type' => AdvisingSession::TYPE_MANDATORY,
+            'session_date' => now()->toDateString(),
+            'ips_previous' => 3.45,
+            'ipk_current' => 3.52,
+            'sks_planned' => 22,
+            'study_plan' => 'Rencana mengambil 22 SKS sesuai draft SIAKAD.',
+            'return_to' => 'perwalian',
+            'krs_proof' => $proof,
+        ])
+        ->assertRedirect(route('perwalian.history.index'))
+        ->assertSessionHas('success');
+
+    $session = AdvisingSession::where('student_id', $student->id)
+        ->where('academic_period_id', $activePeriod->id)
+        ->first();
+    expect($session)->not->toBeNull();
+    expect($session->krs_proof_path)->not->toBeNull();
+    \Illuminate\Support\Facades\Storage::disk('public')->assertExists($session->krs_proof_path);
+
+    // 4. Advisor now sees Rencana 22 SKS + Bukti KRS link, student sees Lihat Bukti KRS SIAKAD
+    $this->actingAs($advisor)
+        ->get(route('perwalian.students.index', ['period_id' => $activePeriod->id]))
+        ->assertOk()
+        ->assertSee('Rencana 22 SKS')
+        ->assertSee('Menunggu Feeder')
+        ->assertSee('Bukti KRS');
+
+    $this->actingAs($student)
+        ->get(route('perwalian.history.index'))
+        ->assertOk()
+        ->assertSee('Lihat Bukti KRS SIAKAD');
+
+    $this->actingAs($student)
+        ->get(route('perwalian.academic-history'))
+        ->assertOk()
+        ->assertSee('Lihat Bukti KRS SIAKAD');
+});

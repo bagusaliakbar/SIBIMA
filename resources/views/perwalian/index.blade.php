@@ -285,7 +285,7 @@
                         </button>
                     </div>
 
-                    <form :action="sessionFormAction" method="POST" class="p-5 space-y-4">
+                    <form :action="sessionFormAction" method="POST" enctype="multipart/form-data" class="p-5 space-y-4">
                         @csrf
                         <template x-if="editingSession">
                             <input type="hidden" name="_method" value="PUT">
@@ -400,6 +400,19 @@
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Kendala / Catatan Tambahan (Opsional)</label>
                             <textarea name="student_notes" x-model="sessionForm.student_notes" rows="2" placeholder="Kendala perkuliahan, prasyarat mata kuliah, atau rencana MBKM/skripsi..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100"></textarea>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Bukti KRS SIAKAD (Opsional)</label>
+                            <input
+                                type="file"
+                                name="krs_proof"
+                                accept=".pdf,.jpg,.jpeg,.png"
+                                class="block w-full text-xs text-slate-600 dark:text-slate-300 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border file:border-slate-200 dark:file:border-slate-700 file:text-xs file:font-semibold file:bg-slate-50 dark:file:bg-slate-800 file:text-slate-700 dark:file:text-slate-200 hover:file:bg-slate-100 dark:hover:file:bg-slate-700 cursor-pointer"
+                            />
+                            <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                                Format PDF/JPG/PNG (maks. 3 MB). Berguna bila data KRS Neo Feeder belum disinkronkan di awal semester.
+                            </p>
                         </div>
 
                         <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2">
