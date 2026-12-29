@@ -4,10 +4,29 @@
     <meta charset="utf-8">
     <title>Rekap Perwalian Akademik - {{ $period?->name ?? 'Semua Periode' }}</title>
     <style>
-        body { font-family: DejaVu Sans, sans-serif; font-size: 9.5px; color: #1e293b; margin: 0; padding: 14px; }
-        .header { border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 12px; }
-        .header h1 { margin: 0; font-size: 14px; text-transform: uppercase; letter-spacing: 0.4px; }
-        .header p { margin: 3px 0 0; font-size: 9.5px; color: #475569; }
+        @page { margin: 12mm 14mm 14mm 14mm; }
+        body { font-family: 'DejaVu Sans', sans-serif; font-size: 9px; color: #1e293b; margin: 0; padding: 0; line-height: 1.35; }
+        .kop-surat { width: 100%; margin-bottom: 10px; text-align: center; }
+        .kop-img { max-width: 100%; max-height: 105px; width: auto; height: auto; display: block; margin: 0 auto; }
+        .kop-table-wrapper { border-bottom: 3px double #000; padding-bottom: 6px; }
+        .kop-surat table { width: 100%; border-collapse: collapse; margin-top: 0; }
+        .kop-surat td { border: none; padding: 0; vertical-align: middle; background: transparent !important; }
+        .logo-cell { width: 80px; text-align: left; }
+        .logo-img { width: 68px; height: auto; }
+        .info-cell { text-align: center; padding-right: 80px; }
+        .univ-name { font-family: 'DejaVu Serif', 'Times New Roman', serif; font-size: 14px; }
+        .faculty-name { font-family: 'DejaVu Serif', 'Times New Roman', serif; font-size: 17px; font-weight: bold; }
+        .accreditation { font-size: 9px; font-weight: bold; margin: 2px 0; }
+        .address, .email { font-size: 8px; margin: 1px 0; }
+        .doc-title {
+            text-align: center;
+            font-size: 12.5px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            margin: 6px 0 10px;
+            text-decoration: underline;
+        }
         .meta { margin-bottom: 10px; font-size: 9px; color: #334155; }
         .meta span { margin-right: 16px; }
         table { width: 100%; border-collapse: collapse; margin-top: 6px; }
@@ -21,10 +40,32 @@
     </style>
 </head>
 <body>
-    <div class="header">
-        <h1>Rekapitulasi Perwalian Akademik Mahasiswa</h1>
-        <p>Fakultas Ilmu Komputer (FASILKOM) &mdash; Universitas Subang &bull; SIBIMA</p>
+    <div class="kop-surat">
+        @if(!empty($kopBase64))
+            <img src="data:image/png;base64,{{ $kopBase64 }}" class="kop-img" alt="Kop Surat FASILKOM UNSUB">
+        @else
+            <div class="kop-table-wrapper">
+                <table>
+                    <tr>
+                        <td class="logo-cell">
+                            @if(!empty($logoBase64))
+                                <img src="data:image/png;base64,{{ $logoBase64 }}" class="logo-img" alt="Logo UNSUB">
+                            @endif
+                        </td>
+                        <td class="info-cell">
+                            <div class="univ-name">UNIVERSITAS SUBANG</div>
+                            <div class="faculty-name">FAKULTAS ILMU KOMPUTER</div>
+                            <div class="accreditation">Akreditasi BAIK SEKALI No. 110/SK/LAM-INFOKOM/Ak/S/VIII/2025</div>
+                            <div class="address">Jalan R.A Kartini KM 3 Telp (0260) 411415 Subang</div>
+                            <div class="email">E-Mail : <span style="color: #1d4ed8; text-decoration: underline;">fasilkom@unsub.ac.id</span></div>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        @endif
     </div>
+
+    <div class="doc-title">Rekapitulasi Perwalian Akademik Mahasiswa</div>
 
     <div class="meta">
         <span><strong>Periode:</strong> {{ $period?->name ?? 'Semua Periode' }}</span>

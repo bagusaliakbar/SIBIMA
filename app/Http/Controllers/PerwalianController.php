@@ -1178,10 +1178,38 @@ class PerwalianController extends Controller
         $payload = $this->buildExportPayload($request, $ewsService);
         $slug = $payload['period']?->code ?? 'semua';
 
+        $hasGd = extension_loaded('gd');
+        $kopBase64 = null;
+        $logoBase64 = null;
+
+        if ($hasGd) {
+            foreach ([
+                public_path('images/kop_fasilkom.png'),
+                public_path('kop_fasilkom.png'),
+                base_path('public/images/kop_fasilkom.png'),
+                base_path('public/kop_fasilkom.png'),
+                resource_path('images/kop_fasilkom.png'),
+            ] as $candidate) {
+                if (is_file($candidate) && is_readable($candidate)) {
+                    $kopBase64 = base64_encode(file_get_contents($candidate));
+                    break;
+                }
+            }
+
+            foreach ([public_path('logo_unsub.png'), base_path('logo_unsub.png')] as $candidate) {
+                if (is_file($candidate) && is_readable($candidate)) {
+                    $logoBase64 = base64_encode(file_get_contents($candidate));
+                    break;
+                }
+            }
+        }
+
         $pdf = Pdf::loadView('perwalian.report_pdf', [
             'period' => $payload['period'],
             'rows' => $payload['rows'],
             'scopeLabel' => $payload['scopeLabel'],
+            'kopBase64' => $kopBase64,
+            'logoBase64' => $logoBase64,
         ])->setPaper('a4', 'landscape');
 
         return $pdf->stream("rekap-perwalian-{$slug}.pdf");
