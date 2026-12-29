@@ -149,7 +149,7 @@
             $botNumberFormatted = $botNumberRaw ? \App\Helpers\PhoneHelper::formatForWhatsApp($botNumberRaw) : null;
         @endphp
 
-        @if(session('info'))
+        @if(session('info') && ! session('capstone_locked') && ! session('alumni_locked'))
             <div class="{{ $portalContainerMaxClass }} mx-auto">
                 <div class="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-4 sm:px-5 sm:py-3.5 flex items-start sm:items-center gap-3.5 shadow-sm">
                     <span class="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200/70 dark:border-amber-800/60 text-amber-600 dark:text-amber-300 flex items-center justify-center shrink-0">

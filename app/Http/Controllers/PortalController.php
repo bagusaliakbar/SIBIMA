@@ -347,8 +347,7 @@ class PortalController extends Controller
                 return redirect()->route('portal.index')
                     ->with('capstone_locked', true)
                     ->with('locked_title', 'Khusus Dosen Capstone Terplot')
-                    ->with('locked_message', $msg)
-                    ->with('info', $msg);
+                    ->with('locked_message', $msg);
             }
 
             $sem = $user->getEffectiveSemester();

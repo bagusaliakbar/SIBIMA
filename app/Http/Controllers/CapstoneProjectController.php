@@ -48,7 +48,6 @@ class CapstoneProjectController extends Controller
                     ->with('capstone_locked', true)
                     ->with('locked_title', 'Khusus Dosen Capstone Terplot')
                     ->with('locked_message', $msg)
-                    ->with('info', $msg)
             );
         }
 
