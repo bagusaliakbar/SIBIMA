@@ -1547,19 +1547,19 @@ class CapstoneProjectTest extends TestCase
                 'members' => [
                     $member1->id => [
                         'scores' => [
-                            'progres_proyek' => 4,
-                            'kesesuaian_studi_kasus' => 4,
-                            'integrasi_awal' => 4,
-                            'presentasi' => 4,
+                            'rencana_capaian_milestone' => 4,
+                            'pengendalian_integrasi_awal' => 4,
+                            'etika_kerja_tim' => 4,
+                            'presentasi_progres' => 4,
                         ], // 16/16 = 100
                         'notes' => 'Progres sangat baik',
                     ],
                     $member2->id => [
                         'scores' => [
-                            'progres_proyek' => 3,
-                            'kesesuaian_studi_kasus' => 3,
-                            'integrasi_awal' => 2,
-                            'presentasi' => 2,
+                            'rencana_capaian_milestone' => 3,
+                            'pengendalian_integrasi_awal' => 3,
+                            'etika_kerja_tim' => 2,
+                            'presentasi_progres' => 2,
                         ], // 10/16 = 62.5
                         'notes' => 'Perlu peningkatan presentasi',
                     ],
@@ -1594,8 +1594,26 @@ class CapstoneProjectTest extends TestCase
             ]))
             ->assertOk()
             ->assertSee('Simpan Penilaian UTS Capstone Project')
+            ->assertSee('Rencana dan capaian milestone (15.1)')
+            ->assertSee('Pengendalian dan integrasi awal (15.2)')
+            ->assertSee('Etika dan kerja tim (16.1)')
+            ->assertSee('Presentasi progres (16.2)')
             ->assertDontSee('Simpan Penilaian UTS APSI Lanjut')
             ->assertDontSee('Workshop Pemrograman');
+
+        // Dosen A sees the 5 Sub-CPMK aspects on UAS Capstone Project
+        $this->actingAs($this->dosen)
+            ->get(route('capstone.evaluations.index', [
+                'project_id' => $project->id,
+                'course' => \App\Models\CapstoneEvaluation::COURSE_CAPSTONE,
+                'stage' => \App\Models\CapstoneEvaluation::STAGE_UAS,
+            ]))
+            ->assertOk()
+            ->assertSee('Integrasi dan kesiapan produk (15.2)')
+            ->assertSee('Evaluasi dan nilai solusi (15.3)')
+            ->assertSee('Laporan dan presentasi akhir (16.2)')
+            ->assertSee('Artikel ilmiah (14.1)')
+            ->assertSee('Orisinalitas dan kontribusi individu (16.1)');
 
         // Dosen A recap only shows Capstone Project column
         $this->actingAs($this->dosen)
@@ -1653,31 +1671,33 @@ class CapstoneProjectTest extends TestCase
                 'members' => [
                     $member1->id => [
                         'scores' => [
-                            'produk_akhir' => 4,
-                            'integrasi_proyek' => 4,
-                            'nilai_solusi' => 3,
-                            'presentasi_akhir' => 3,
-                        ], // 14/16 = 87.5 -> 40%*100 + 55%*87.5 + 5%*100 = 93.13 (A)
+                            'integrasi_kesiapan_produk' => 4,
+                            'evaluasi_nilai_solusi' => 4,
+                            'laporan_presentasi_akhir' => 3,
+                            'artikel_ilmiah' => 3,
+                            'orisinalitas_kontribusi_individu' => 4,
+                        ], // 18/20 = 90.0 -> 40%*100 + 55%*90 + 5%*100 = 94.5 (A)
                     ],
                     $member2->id => [
                         'scores' => [
-                            'produk_akhir' => 3,
-                            'integrasi_proyek' => 3,
-                            'nilai_solusi' => 3,
-                            'presentasi_akhir' => 3,
-                        ], // 12/16 = 75 -> 40%*62.5 + 55%*75 + 5%*0 = 66.25 (C)
+                            'integrasi_kesiapan_produk' => 3,
+                            'evaluasi_nilai_solusi' => 3,
+                            'laporan_presentasi_akhir' => 3,
+                            'artikel_ilmiah' => 3,
+                            'orisinalitas_kontribusi_individu' => 3,
+                        ], // 15/20 = 75.0 -> 40%*62.5 + 55%*75 + 5%*0 = 66.25 (C)
                     ],
                 ],
             ])
             ->assertRedirect();
 
         // Check 40% UTS + 55% UAS + 5% Absensi calculation & member/project sync
-        $this->assertEquals(93.13, $member1->fresh()->individual_score);
+        $this->assertEquals(94.5, $member1->fresh()->individual_score);
         $this->assertSame('A', $member1->fresh()->individual_grade);
         $this->assertEquals(66.25, $member2->fresh()->individual_score);
         $this->assertSame('C', $member2->fresh()->individual_grade);
-        $this->assertEquals(79.69, $project->fresh()->final_score);
-        $this->assertSame('B', $project->fresh()->final_grade);
+        $this->assertEquals(80.38, $project->fresh()->final_score);
+        $this->assertSame('A', $project->fresh()->final_grade);
 
         // Verify official UNSUB/FASILKOM grade scale (A, B, C, D, E, T only)
         $this->assertSame('A', \App\Models\CapstoneProject::scoreToGrade(80.0));
@@ -1728,10 +1748,10 @@ class CapstoneProjectTest extends TestCase
             ->get(route('capstone.evaluations.index', ['stage' => 'recap']))
             ->assertOk()
             ->assertSee('40% UTS + 55% UAS + 5% Absensi')
-            ->assertSee('93.13')
+            ->assertSee('94.50')
             ->assertSee('66.25')
             ->assertSee('UTS: 100.0')
-            ->assertSee('UAS: 87.5');
+            ->assertSee('UAS: 90.0');
 
         // Kaprodi marks project completed from recap footer meta form
         $this->actingAs($this->kaprodi)
@@ -1790,7 +1810,12 @@ class CapstoneProjectTest extends TestCase
             'course_key' => \App\Models\CapstoneEvaluation::COURSE_CAPSTONE,
             'stage' => \App\Models\CapstoneEvaluation::STAGE_UTS,
             'evaluator_id' => $this->dosen->id,
-            'scores' => ['progres_proyek' => 4, 'kesesuaian_studi_kasus' => 4, 'integrasi_awal' => 3, 'presentasi' => 3],
+            'scores' => [
+                'rencana_capaian_milestone' => 4,
+                'pengendalian_integrasi_awal' => 4,
+                'etika_kerja_tim' => 3,
+                'presentasi_progres' => 3,
+            ],
             'total_points' => 14,
             'score_100' => 87.5,
             'grade' => 'A',
@@ -1803,8 +1828,14 @@ class CapstoneProjectTest extends TestCase
             'course_key' => \App\Models\CapstoneEvaluation::COURSE_CAPSTONE,
             'stage' => \App\Models\CapstoneEvaluation::STAGE_UAS,
             'evaluator_id' => $this->dosen->id,
-            'scores' => ['produk_akhir' => 4, 'integrasi_proyek' => 4, 'nilai_solusi' => 4, 'presentasi_akhir' => 4],
-            'total_points' => 16,
+            'scores' => [
+                'integrasi_kesiapan_produk' => 4,
+                'evaluasi_nilai_solusi' => 4,
+                'laporan_presentasi_akhir' => 4,
+                'artikel_ilmiah' => 4,
+                'orisinalitas_kontribusi_individu' => 4,
+            ],
+            'total_points' => 20,
             'score_100' => 100,
             'grade' => 'A',
             'evaluated_at' => now(),

@@ -61,29 +61,29 @@ class CapstoneEvaluation extends Model
         $rubrics = [
             self::STAGE_UTS => [
                 self::COURSE_CAPSTONE => [
-                    'focus' => 'Progres proyek, integrasi awal, dan kelayakan solusi',
+                    'focus' => 'Perencanaan milestone, pengendalian & integrasi awal, etika tim, dan presentasi progres',
                     'aspects' => [
                         [
-                            'key' => 'progres_proyek',
-                            'label' => 'Progres Proyek',
+                            'key' => 'rencana_capaian_milestone',
+                            'label' => 'Rencana dan capaian milestone (15.1)',
                             'indicator' => 'Capaian milestone',
                             'levels' => [4 => '≥50% tercapai jelas', 3 => '±50% tercapai', 2 => '<50%', 1 => 'Tidak jelas'],
                         ],
                         [
-                            'key' => 'kesesuaian_studi_kasus',
-                            'label' => 'Kesesuaian Studi Kasus',
-                            'indicator' => 'Masalah & solusi',
-                            'levels' => [4 => 'Sangat relevan', 3 => 'Relevan', 2 => 'Kurang relevan', 1 => 'Tidak relevan'],
-                        ],
-                        [
-                            'key' => 'integrasi_awal',
-                            'label' => 'Integrasi Awal',
+                            'key' => 'pengendalian_integrasi_awal',
+                            'label' => 'Pengendalian dan integrasi awal (15.2)',
                             'indicator' => 'APSI & implementasi',
-                            'levels' => [4 => 'Terlihat jelas', 3 => 'Mulai terlihat', 2 => 'Minim', 1 => 'Tidak ada'],
+                            'levels' => [4 => 'Terlihat jelas & terkendali', 3 => 'Mulai terlihat', 2 => 'Minim', 1 => 'Tidak ada'],
                         ],
                         [
-                            'key' => 'presentasi',
-                            'label' => 'Presentasi',
+                            'key' => 'etika_kerja_tim',
+                            'label' => 'Etika dan kerja tim (16.1)',
+                            'indicator' => 'Kolaborasi & tanggung jawab',
+                            'levels' => [4 => 'Sangat aktif & etis', 3 => 'Aktif & kooperatif', 2 => 'Kurang aktif', 1 => 'Tidak berkontribusi'],
+                        ],
+                        [
+                            'key' => 'presentasi_progres',
+                            'label' => 'Presentasi progres (16.2)',
                             'indicator' => 'Kejelasan penyampaian',
                             'levels' => [4 => 'Sistematis & meyakinkan', 3 => 'Jelas', 2 => 'Kurang jelas', 1 => 'Tidak jelas'],
                         ],
@@ -150,31 +150,37 @@ class CapstoneEvaluation extends Model
             ],
             self::STAGE_UAS => [
                 self::COURSE_CAPSTONE => [
-                    'focus' => 'Integrasi solusi dan hasil akhir',
+                    'focus' => 'Integrasi & kesiapan produk, evaluasi solusi, laporan & presentasi akhir, artikel ilmiah, dan kontribusi individu',
                     'aspects' => [
                         [
-                            'key' => 'produk_akhir',
-                            'label' => 'Produk Akhir',
-                            'indicator' => 'Kesiapan sistem dan LoA Jurnal',
-                            'levels' => [4 => 'Siap pakai & stabil', 3 => 'Siap', 2 => 'Kurang siap', 1 => 'Tidak siap'],
+                            'key' => 'integrasi_kesiapan_produk',
+                            'label' => 'Integrasi dan kesiapan produk (15.2)',
+                            'indicator' => 'APSI–Implementasi & kesiapan sistem',
+                            'levels' => [4 => 'Siap pakai, stabil & sangat terintegrasi', 3 => 'Siap & terintegrasi', 2 => 'Kurang siap/kurang terintegrasi', 1 => 'Tidak siap/tidak terintegrasi'],
                         ],
                         [
-                            'key' => 'integrasi_proyek',
-                            'label' => 'Integrasi Proyek',
-                            'indicator' => 'APSI–Implementasi',
-                            'levels' => [4 => 'Sangat terintegrasi', 3 => 'Terintegrasi', 2 => 'Kurang', 1 => 'Tidak terintegrasi'],
+                            'key' => 'evaluasi_nilai_solusi',
+                            'label' => 'Evaluasi dan nilai solusi (15.3)',
+                            'indicator' => 'Manfaat, evaluasi & dampak',
+                            'levels' => [4 => 'Sangat solutif & teruji', 3 => 'Solutif', 2 => 'Kurang solutif', 1 => 'Tidak solutif'],
                         ],
                         [
-                            'key' => 'nilai_solusi',
-                            'label' => 'Nilai Solusi',
-                            'indicator' => 'Manfaat & dampak',
-                            'levels' => [4 => 'Sangat solutif', 3 => 'Solutif', 2 => 'Kurang solutif', 1 => 'Tidak solutif'],
+                            'key' => 'laporan_presentasi_akhir',
+                            'label' => 'Laporan dan presentasi akhir (16.2)',
+                            'indicator' => 'Kelengkapan laporan & demo',
+                            'levels' => [4 => 'Profesional & lengkap', 3 => 'Jelas & cukup lengkap', 2 => 'Kurang jelas', 1 => 'Tidak jelas'],
                         ],
                         [
-                            'key' => 'presentasi_akhir',
-                            'label' => 'Presentasi Akhir',
-                            'indicator' => 'Penyajian & demo',
-                            'levels' => [4 => 'Profesional', 3 => 'Jelas', 2 => 'Kurang jelas', 1 => 'Tidak jelas'],
+                            'key' => 'artikel_ilmiah',
+                            'label' => 'Artikel ilmiah (14.1)',
+                            'indicator' => 'Draft, submit & LoA Jurnal SINTA',
+                            'levels' => [4 => 'Submitted/LoA & sesuai kaidah ilmiah', 3 => 'Draft lengkap siap submit', 2 => 'Draft belum lengkap', 1 => 'Tidak ada'],
+                        ],
+                        [
+                            'key' => 'orisinalitas_kontribusi_individu',
+                            'label' => 'Orisinalitas dan kontribusi individu (16.1)',
+                            'indicator' => 'Keaslian & peran nyata individu',
+                            'levels' => [4 => 'Sangat orisinal & kontribusi dominan', 3 => 'Orisinal & kontribusi jelas', 2 => 'Kontribusi minim', 1 => 'Tidak orisinal/tidak berkontribusi'],
                         ],
                     ],
                 ],

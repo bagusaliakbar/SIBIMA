@@ -822,12 +822,12 @@
                                                     <div class="inline-flex flex-col items-center">
                                                         <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60"
                                                               x-text="getSummary({{ $member->id }}).score100.toFixed(1) + ' (' + getSummary({{ $member->id }}).grade + ')'"></span>
-                                                        <span class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5" x-text="getSummary({{ $member->id }}).sum + '/16'"></span>
+                                                        <span class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5" x-text="getSummary({{ $member->id }}).sum + '/' + (aspectKeys.length * 4)"></span>
                                                     </div>
                                                 </template>
                                                 <template x-if="!getSummary({{ $member->id }}).complete">
                                                     <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60"
-                                                          x-text="getSummary({{ $member->id }}).filled + '/4'"></span>
+                                                          x-text="getSummary({{ $member->id }}).filled + '/' + aspectKeys.length"></span>
                                                 </template>
                                             </td>
                                             <td class="px-4 py-3">
@@ -922,7 +922,7 @@
                                                     <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60">
                                                         {{ number_format($existing->score_100, 1) }} ({{ \App\Models\CapstoneProject::scoreToGrade((float) $existing->score_100) }})
                                                     </span>
-                                                    <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">{{ $existing->total_points }}/16</p>
+                                                    <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">{{ $existing->total_points }}/{{ count($aspects) * 4 }}</p>
                                                 @else
                                                     <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">
                                                         Belum Dinilai
