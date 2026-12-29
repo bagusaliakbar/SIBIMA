@@ -1288,23 +1288,90 @@ class PerwalianController extends Controller
             ->filter(fn ($s) => $s->krs_submitted || $s->ips !== null || $s->ipk !== null || (bool) $s->academicPeriod?->is_active)
             ->sortByDesc(fn ($s) => $s->academicPeriod?->code ?? '')
             ->values()
-            ->map(fn ($snap) => [
-                'id' => $snap->id,
-                'period_id' => $snap->academic_period_id,
-                'period_code' => $snap->academicPeriod?->code ?? '',
-                'period_name' => $snap->academicPeriod?->name ?? ('Periode #' . $snap->academic_period_id),
-                'submitted' => (bool) $snap->krs_submitted,
-                'totalSks' => (int) ($snap->krs_total_sks ?? 0),
-                'courseCount' => (int) ($snap->krs_course_count ?? 0),
-                'ips' => $snap->ips !== null ? number_format((float) $snap->ips, 2) : null,
-                'ipk' => $snap->ipk !== null ? number_format((float) $snap->ipk, 2) : null,
-                'sksTotal' => $snap->sks_total,
-                'sksLulus' => $snap->sks_lulus,
-                'failedCourseCount' => (int) ($snap->failed_course_count ?? 0),
-                'akmStatus' => $snap->akm_status ?? 'Aktif',
-                'courses' => array_values(! empty($snap->krs_courses) ? $snap->krs_courses : ($snap->khs_courses ?? [])),
-                'syncedAt' => $snap->synced_at?->locale('id')->translatedFormat('d M Y H:i'),
-            ])
+            ->map(function ($snap) {
+                $krsList = is_array($snap->krs_courses) ? array_values($snap->krs_courses) : [];
+                $khsList = is_array($snap->khs_courses) ? array_values($snap->khs_courses) : [];
+
+                if (! empty($khsList) && ! empty($krsList)) {
+                    $krsByCode = [];
+                    $krsByName = [];
+                    foreach ($krsList as $idx => $kr) {
+                        $cKey = strtoupper(trim((string) ($kr['kode'] ?? '')));
+                        $nKey = preg_replace('/\s+/', ' ', mb_strtolower(trim((string) ($kr['nama'] ?? ''))));
+                        if ($cKey !== '') {
+                            $krsByCode[$cKey] = ['idx' => $idx, 'course' => $kr];
+                        }
+                        if ($nKey !== '') {
+                            $krsByName[$nKey] = ['idx' => $idx, 'course' => $kr];
+                        }
+                    }
+
+                    $matchedKrsIndices = [];
+                    $merged = [];
+                    foreach ($khsList as $course) {
+                        $cKey = strtoupper(trim((string) ($course['kode'] ?? '')));
+                        $nKey = preg_replace('/\s+/', ' ', mb_strtolower(trim((string) ($course['nama'] ?? ''))));
+                        $hit = ($cKey !== '' ? ($krsByCode[$cKey] ?? null) : null) ?? ($nKey !== '' ? ($krsByName[$nKey] ?? null) : null);
+                        if ($hit) {
+                            $matchedKrsIndices[$hit['idx']] = true;
+                            $match = $hit['course'];
+                            if (empty($course['kode']) && ! empty($match['kode'])) {
+                                $course['kode'] = $match['kode'];
+                            }
+                            if (empty($course['kelas']) && ! empty($match['kelas'])) {
+                                $course['kelas'] = $match['kelas'];
+                            }
+                            if (empty($course['sks']) && ! empty($match['sks'])) {
+                                $course['sks'] = $match['sks'];
+                            }
+                        }
+                        $merged[] = $course;
+                    }
+
+                    foreach ($krsList as $idx => $kr) {
+                        if (! isset($matchedKrsIndices[$idx])) {
+                            $merged[] = $kr;
+                        }
+                    }
+                } else {
+                    $merged = ! empty($khsList) ? $khsList : $krsList;
+                }
+
+                $courses = array_map(function ($course) {
+                    $huruf = isset($course['nilai_huruf']) && trim((string) $course['nilai_huruf']) !== ''
+                        ? strtoupper(trim((string) $course['nilai_huruf']))
+                        : null;
+                    $indeks = isset($course['nilai_indeks']) && is_numeric($course['nilai_indeks'])
+                        ? (float) $course['nilai_indeks']
+                        : null;
+                    $isFailed = array_key_exists('is_failed', $course)
+                        ? (bool) $course['is_failed']
+                        : ($huruf !== null || $indeks !== null ? NeoFeederService::isFailingGrade($huruf, $indeks) : false);
+
+                    return array_merge($course, [
+                        'nilai_huruf' => $huruf,
+                        'is_failed' => $isFailed,
+                    ]);
+                }, $merged);
+
+                return [
+                    'id' => $snap->id,
+                    'period_id' => $snap->academic_period_id,
+                    'period_code' => $snap->academicPeriod?->code ?? '',
+                    'period_name' => $snap->academicPeriod?->name ?? ('Periode #' . $snap->academic_period_id),
+                    'submitted' => (bool) $snap->krs_submitted,
+                    'totalSks' => (int) ($snap->krs_total_sks ?? 0),
+                    'courseCount' => (int) ($snap->krs_course_count ?? 0),
+                    'ips' => $snap->ips !== null ? number_format((float) $snap->ips, 2) : null,
+                    'ipk' => $snap->ipk !== null ? number_format((float) $snap->ipk, 2) : null,
+                    'sksTotal' => $snap->sks_total,
+                    'sksLulus' => $snap->sks_lulus,
+                    'failedCourseCount' => (int) ($snap->failed_course_count ?? 0),
+                    'akmStatus' => $snap->akm_status ?? 'Aktif',
+                    'courses' => array_values($courses),
+                    'syncedAt' => $snap->synced_at?->locale('id')->translatedFormat('d M Y H:i'),
+                ];
+            })
             ->all();
     }
 }

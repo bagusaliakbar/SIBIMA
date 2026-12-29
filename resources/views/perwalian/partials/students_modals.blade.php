@@ -99,6 +99,7 @@
                                                         <th class="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Kode</th>
                                                         <th class="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Mata Kuliah</th>
                                                         <th class="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-center">Kelas</th>
+                                                        <th class="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-center">Nilai</th>
                                                         <th class="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-right">SKS</th>
                                                     </tr>
                                                 </thead>
@@ -108,6 +109,21 @@
                                                             <td class="px-3.5 py-2.5 font-mono text-slate-600 dark:text-slate-300 whitespace-nowrap" x-text="mk.kode || '-'"></td>
                                                             <td class="px-3.5 py-2.5 text-slate-800 dark:text-slate-100 font-medium" x-text="mk.nama || '-'"></td>
                                                             <td class="px-3.5 py-2.5 text-center text-slate-600 dark:text-slate-300 whitespace-nowrap" x-text="mk.kelas || '-'"></td>
+                                                            <td class="px-3.5 py-2.5 text-center whitespace-nowrap">
+                                                                <span
+                                                                    class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold border"
+                                                                    :class="!mk.nilai_huruf
+                                                                        ? 'bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'
+                                                                        : (mk.is_failed
+                                                                            ? 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60'
+                                                                            : (String(mk.nilai_huruf).toUpperCase().startsWith('A')
+                                                                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60'
+                                                                                : (String(mk.nilai_huruf).toUpperCase().startsWith('B')
+                                                                                    ? 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60'
+                                                                                    : 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60')))"
+                                                                    x-text="mk.nilai_huruf || '-'"
+                                                                ></span>
+                                                            </td>
                                                             <td class="px-3.5 py-2.5 text-right font-semibold text-slate-800 dark:text-slate-100 tabular-nums whitespace-nowrap" x-text="mk.sks ?? 0"></td>
                                                         </tr>
                                                     </template>

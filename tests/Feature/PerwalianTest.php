@@ -1394,3 +1394,58 @@ test('mahasiswa sidebar shows Perwalian with active advising & attendance page w
     $periodResp->assertOk()
         ->assertJsonPath('total', 0);
 });
+
+test('per-semester krs history modal merges khs grades with krs courses and shows nilai column', function () {
+    $period = createActiveAcademicPeriod();
+    $advisor = User::factory()->create(['role' => 'dosen', 'name' => 'Dosen PA Nilai', 'is_active' => true]);
+    $student = User::factory()->create(['role' => 'mahasiswa', 'name' => 'Mhs Nilai', 'identifier' => 'D1A240777', 'is_active' => true]);
+
+    AcademicAdvisor::create([
+        'student_id' => $student->id,
+        'advisor_id' => $advisor->id,
+        'assigned_at' => now(),
+    ]);
+
+    \App\Models\StudentAcademicSnapshot::create([
+        'academic_period_id' => $period->id,
+        'student_id' => $student->id,
+        'nim' => 'D1A240777',
+        'krs_submitted' => true,
+        'krs_course_count' => 3,
+        'krs_total_sks' => 9,
+        'ips' => 3.00,
+        'ipk' => 3.20,
+        'krs_courses' => [
+            ['kode' => 'SI101', 'nama' => 'Algoritma', 'kelas' => '1A', 'sks' => 3],
+            ['kode' => 'SI102', 'nama' => 'Basis Data', 'kelas' => '1A', 'sks' => 3],
+            ['kode' => 'SI103', 'nama' => 'Jaringan Komputer', 'kelas' => '1A', 'sks' => 3],
+        ],
+        'khs_courses' => [
+            ['kode' => 'SI101', 'nama' => 'Algoritma', 'sks' => 3, 'nilai_huruf' => 'A', 'nilai_indeks' => 4.0],
+            ['kode' => 'SI102', 'nama' => 'Basis Data', 'sks' => 3, 'nilai_huruf' => 'D', 'nilai_indeks' => 1.0],
+        ],
+        'synced_at' => now(),
+    ]);
+
+    $this->actingAs($advisor)
+        ->get(route('perwalian.students.index'))
+        ->assertOk()
+        ->assertSee('Riwayat KRS per Semester (Neo Feeder)')
+        ->assertSee('>Nilai</th>', false);
+
+    $resp = $this->actingAs($advisor)
+        ->getJson(route('perwalian.students.krs-history', $student))
+        ->assertOk();
+
+    $courses = collect($resp->json('history.0.courses'))->keyBy('kode');
+    expect($courses->get('SI101')['kelas'])->toBe('1A');
+    expect($courses->get('SI101')['nilai_huruf'])->toBe('A');
+    expect($courses->get('SI101')['is_failed'])->toBeFalse();
+
+    expect($courses->get('SI102')['nilai_huruf'])->toBe('D');
+    expect($courses->get('SI102')['is_failed'])->toBeTrue();
+
+    expect($courses->get('SI103')['kelas'])->toBe('1A');
+    expect($courses->get('SI103')['nilai_huruf'])->toBeNull();
+    expect($courses->get('SI103')['is_failed'])->toBeFalse();
+});
