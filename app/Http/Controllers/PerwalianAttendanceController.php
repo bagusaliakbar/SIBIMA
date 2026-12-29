@@ -273,7 +273,7 @@ class PerwalianAttendanceController extends Controller
 
         $period = $request->filled('period_id')
             ? AcademicPeriod::find((int) $request->input('period_id'))
-            : AcademicPeriod::active();
+            : AcademicPeriod::activeFor('perwalian');
 
         $isManager = in_array($user->role, ['admin', 'kaprodi'], true);
         $advisorId = ($isManager && $request->filled('advisor_id'))

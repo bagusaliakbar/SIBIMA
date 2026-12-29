@@ -26,7 +26,7 @@ class SyncNeoFeederCommand extends Command
         $periodCode = trim((string) $this->option('period'));
         $period = $periodCode !== ''
             ? AcademicPeriod::where('code', $periodCode)->first()
-            : AcademicPeriod::active();
+            : AcademicPeriod::activeFor('perwalian');
 
         if (! $period) {
             $this->warn('Periode akademik aktif tidak ditemukan.');

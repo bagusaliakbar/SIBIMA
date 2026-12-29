@@ -28,7 +28,7 @@ class PerwalianAnalyticsController extends Controller
             ->orderByDesc('id')
             ->get();
 
-        $activePeriod = AcademicPeriod::active() ?? $periods->first();
+        $activePeriod = AcademicPeriod::activeFor('perwalian') ?? $periods->first();
         $selectedPeriod = $request->filled('period_id')
             ? ($periods->firstWhere('id', (int) $request->input('period_id')) ?? $activePeriod)
             : $activePeriod;

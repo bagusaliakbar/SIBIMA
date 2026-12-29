@@ -44,7 +44,7 @@ class PerwalianController extends Controller
             ->orderByDesc('id')
             ->get();
 
-        $activePeriod = AcademicPeriod::active() ?? $periods->first();
+        $activePeriod = AcademicPeriod::activeFor('perwalian') ?? $periods->first();
         $selectedPeriodId = $request->filled('period_id')
             ? (int) $request->input('period_id')
             : ($activePeriod?->id);
@@ -564,7 +564,7 @@ class PerwalianController extends Controller
 
         $period = $request->filled('period_id')
             ? AcademicPeriod::find($request->input('period_id'))
-            : AcademicPeriod::active();
+            : AcademicPeriod::activeFor('perwalian');
 
         $assignment = AcademicAdvisor::with('advisor')
             ->where('student_id', $targetStudent->id)
@@ -677,7 +677,7 @@ class PerwalianController extends Controller
 
         $selectedPeriod = $request->filled('period_id')
             ? AcademicPeriod::find($request->input('period_id'))
-            : (AcademicPeriod::active() ?? $periods->first());
+            : (AcademicPeriod::activeFor('perwalian') ?? $periods->first());
 
         $periodId = $selectedPeriod?->id;
 
@@ -967,7 +967,7 @@ class PerwalianController extends Controller
             ->get();
 
         if ($user->role === 'mahasiswa') {
-            $activePeriod = AcademicPeriod::active() ?? $periods->first();
+            $activePeriod = AcademicPeriod::activeFor('perwalian') ?? $periods->first();
 
             $assignment = AcademicAdvisor::with('advisor:id,name,identifier,email,phone_number,avatar')
                 ->where('student_id', $user->id)
@@ -1158,7 +1158,7 @@ class PerwalianController extends Controller
         $user = $request->user();
         abort_unless($user && $user->role === 'mahasiswa', 403);
 
-        $activeAcademicPeriod = AcademicPeriod::active();
+        $activeAcademicPeriod = AcademicPeriod::activeFor('perwalian');
         $academicSnapshots = StudentAcademicSnapshot::with('academicPeriod')
             ->where('student_id', $user->id)
             ->get()
@@ -1267,7 +1267,7 @@ class PerwalianController extends Controller
 
         $period = $request->filled('period_id')
             ? AcademicPeriod::find((int) $request->input('period_id'))
-            : AcademicPeriod::active();
+            : AcademicPeriod::activeFor('perwalian');
 
         $isAdmin = in_array($user->role, ['admin', 'kaprodi'], true);
         $advisorFilterId = $isAdmin

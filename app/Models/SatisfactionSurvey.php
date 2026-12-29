@@ -314,7 +314,7 @@ class SatisfactionSurvey extends Model
         $period = $activePeriod;
         if (! $period) {
             try {
-                $period = AcademicPeriod::active();
+                $period = AcademicPeriod::activeFor('tracer');
             } catch (\Throwable $e) {
                 $period = null;
             }
@@ -397,7 +397,7 @@ class SatisfactionSurvey extends Model
         $period = $activePeriod;
         if (! $period) {
             try {
-                $period = AcademicPeriod::active();
+                $period = AcademicPeriod::activeFor('tracer');
             } catch (\Throwable $e) {
                 $period = null;
             }

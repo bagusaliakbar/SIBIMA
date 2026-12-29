@@ -22,7 +22,7 @@ class PerwalianEarlyWarningService
      */
     public function analyze(?array $studentIds, ?int $periodId): array
     {
-        $period = $periodId ? AcademicPeriod::find($periodId) : AcademicPeriod::active();
+        $period = $periodId ? AcademicPeriod::find($periodId) : AcademicPeriod::activeFor('perwalian');
         $studentsQuery = User::query()
             ->where('role', 'mahasiswa')
             ->where('is_active', true)

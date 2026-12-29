@@ -189,7 +189,7 @@ class CapstoneProjectController extends Controller
 
         $isManager = $this->isManager($user);
         $isDosen = $user->role === 'dosen';
-        $activePeriod = AcademicPeriod::active();
+        $activePeriod = AcademicPeriod::activeFor('capstone');
         $activePeriodId = $activePeriod?->id;
         $periods = AcademicPeriod::orderByDesc('start_date')->orderByDesc('id')->get();
 
@@ -408,7 +408,7 @@ class CapstoneProjectController extends Controller
     {
         $user = $this->ensureModuleAccess();
         $isManager = $this->isManager($user);
-        $activePeriod = AcademicPeriod::active();
+        $activePeriod = AcademicPeriod::activeFor('capstone');
         $periods = AcademicPeriod::orderByDesc('start_date')->orderByDesc('id')->get();
         $isLegacyDefault = $isManager && $request->boolean('legacy');
 
@@ -534,7 +534,7 @@ class CapstoneProjectController extends Controller
 
         $validated = $request->validate($rules);
 
-        $activePeriod = AcademicPeriod::active();
+        $activePeriod = AcademicPeriod::activeFor('capstone');
         if (! $isManager) {
             $hasOpenProject = CapstoneProject::whereHas('members', fn ($q) => $q->where('student_id', $user->id))
                 ->whereIn('status', [CapstoneProject::STATUS_PENDING, CapstoneProject::STATUS_REVISION, CapstoneProject::STATUS_ACTIVE])
@@ -687,7 +687,7 @@ class CapstoneProjectController extends Controller
             ? User::whereIn('role', ['dosen', 'kaprodi'])->orderBy('name')->get(['id', 'name', 'identifier', 'role'])
             : collect();
 
-        $activePeriod = AcademicPeriod::active();
+        $activePeriod = AcademicPeriod::activeFor('capstone');
         $existingMemberIds = $project->members->pluck('student_id')->all();
         $availableStudents = $isManager
             ? User::where('role', 'mahasiswa')
@@ -1005,7 +1005,7 @@ class CapstoneProjectController extends Controller
         $isDosen = $user->role === 'dosen';
         $statusFilter = $request->query('status');
         $sessionFilter = $request->query('session_id');
-        $activePeriod = AcademicPeriod::active();
+        $activePeriod = AcademicPeriod::activeFor('capstone');
 
         $sessions = CapstoneAttendanceSession::query()
             ->when(
@@ -1065,7 +1065,7 @@ class CapstoneProjectController extends Controller
         $isDosen = $user->role === 'dosen';
         $isMahasiswa = $user->role === 'mahasiswa';
 
-        $activePeriod = AcademicPeriod::active();
+        $activePeriod = AcademicPeriod::activeFor('capstone');
         $periods = AcademicPeriod::orderByDesc('start_date')->orderByDesc('id')->get();
         $periodFilter = $request->has('period_id') ? trim((string) $request->query('period_id', '')) : '';
         $search = trim((string) $request->query('search', ''));
@@ -1651,7 +1651,7 @@ class CapstoneProjectController extends Controller
             }
         }
 
-        $activePeriod = AcademicPeriod::active();
+        $activePeriod = AcademicPeriod::activeFor('capstone');
         $periodParam = $request->has('period_id') ? trim((string) $request->query('period_id', '')) : null;
         $search = trim((string) $request->query('search', ''));
 
@@ -2045,7 +2045,7 @@ class CapstoneProjectController extends Controller
 
         $isManager = $this->isManager($user);
         $isDosen = $user->role === 'dosen';
-        $activePeriod = AcademicPeriod::active();
+        $activePeriod = AcademicPeriod::activeFor('capstone');
         $periods = AcademicPeriod::orderByDesc('start_date')->orderByDesc('id')->get();
         $roles = CapstoneRoleInterest::ROLES;
         $roleDescriptions = CapstoneRoleInterest::ROLE_DESCRIPTIONS;
@@ -2139,7 +2139,7 @@ class CapstoneProjectController extends Controller
             abort(403, 'Hanya mahasiswa yang dapat mengisi form minat peran Capstone Project.');
         }
 
-        $activePeriod = AcademicPeriod::active();
+        $activePeriod = AcademicPeriod::activeFor('capstone');
 
         $existing = CapstoneRoleInterest::where('student_id', $user->id)
             ->when($activePeriod, fn ($q) => $q->where('academic_period_id', $activePeriod->id))
@@ -2215,7 +2215,7 @@ class CapstoneProjectController extends Controller
             'reopen_reason.min' => 'Alasan pengajuan buka kunci minimal 5 karakter.',
         ]);
 
-        $activePeriod = AcademicPeriod::active();
+        $activePeriod = AcademicPeriod::activeFor('capstone');
         $interest = CapstoneRoleInterest::where('student_id', $user->id)
             ->when($activePeriod, fn ($q) => $q->where('academic_period_id', $activePeriod->id))
             ->first()
@@ -2507,7 +2507,7 @@ class CapstoneProjectController extends Controller
         $request->session()->put('active_module', 'capstone');
 
         $periods = AcademicPeriod::orderByDesc('start_date')->orderByDesc('id')->get();
-        $activePeriod = AcademicPeriod::active();
+        $activePeriod = AcademicPeriod::activeFor('capstone');
 
         $periodParam = $request->query('period_id');
         if ($periodParam !== null && $periodParam !== '') {
@@ -2613,7 +2613,7 @@ class CapstoneProjectController extends Controller
 
         $periodId = ! empty($validated['academic_period_id'])
             ? (int) $validated['academic_period_id']
-            : AcademicPeriod::active()?->id;
+            : AcademicPeriod::activeFor('capstone')?->id;
         $groupNumber = (int) $validated['group_number'];
         $roleSlot = $validated['role_slot'];
         $studentId = (int) $validated['student_id'];
@@ -2692,7 +2692,7 @@ class CapstoneProjectController extends Controller
 
         $periodId = ! empty($validated['academic_period_id'])
             ? (int) $validated['academic_period_id']
-            : AcademicPeriod::active()?->id;
+            : AcademicPeriod::activeFor('capstone')?->id;
 
         $existingPlots = CapstoneStudentPlot::query()
             ->when($periodId !== null, fn ($q) => $q->where('academic_period_id', $periodId), fn ($q) => $q->whereNull('academic_period_id'))
@@ -2875,7 +2875,7 @@ class CapstoneProjectController extends Controller
         $periodParam = $request->input('academic_period_id');
         $periodId = ($periodParam !== null && $periodParam !== '')
             ? (int) $periodParam
-            : AcademicPeriod::active()?->id;
+            : AcademicPeriod::activeFor('capstone')?->id;
 
         $deleted = CapstoneStudentPlot::query()
             ->when($periodId !== null, fn ($q) => $q->where('academic_period_id', $periodId), fn ($q) => $q->whereNull('academic_period_id'))
@@ -2893,7 +2893,7 @@ class CapstoneProjectController extends Controller
         $periodParam = $request->input('period_id');
         $periodId = ($periodParam !== null && $periodParam !== '')
             ? (int) $periodParam
-            : AcademicPeriod::active()?->id;
+            : AcademicPeriod::activeFor('capstone')?->id;
 
         $plots = CapstoneStudentPlot::query()
             ->with(['student:id,name,identifier'])
@@ -2942,7 +2942,7 @@ class CapstoneProjectController extends Controller
         $isManager = $this->isManager($user);
         $isMahasiswa = $user->role === 'mahasiswa';
         $periods = AcademicPeriod::orderByDesc('start_date')->orderByDesc('id')->get();
-        $activePeriod = AcademicPeriod::active();
+        $activePeriod = AcademicPeriod::activeFor('capstone');
 
         $periodParam = $request->query('period_id');
         if ($periodParam !== null && $periodParam !== '') {
@@ -3115,7 +3115,7 @@ class CapstoneProjectController extends Controller
         $periodParam = $request->input('academic_period_id');
         $periodId = ($periodParam !== null && $periodParam !== '')
             ? (int) $periodParam
-            : AcademicPeriod::active()?->id;
+            : AcademicPeriod::activeFor('capstone')?->id;
 
         $scopePeriod = fn ($query) => $query->when(
             $periodId !== null,
@@ -3253,7 +3253,7 @@ class CapstoneProjectController extends Controller
         $canManageAttendance = $this->canManageAttendance($user);
 
         $periods = AcademicPeriod::orderByDesc('start_date')->orderByDesc('id')->get();
-        $activePeriod = AcademicPeriod::active();
+        $activePeriod = AcademicPeriod::activeFor('capstone');
         $periodParam = $request->query('period_id');
         if ($periodParam !== null && $periodParam !== '') {
             $selectedPeriodId = (int) $periodParam;
@@ -3460,7 +3460,7 @@ class CapstoneProjectController extends Controller
 
         $periodId = ! empty($validated['academic_period_id'])
             ? (int) $validated['academic_period_id']
-            : AcademicPeriod::active()?->id;
+            : AcademicPeriod::activeFor('capstone')?->id;
 
         $nextSort = (int) CapstoneAttendanceSession::query()
             ->when($periodId !== null, fn ($q) => $q->where('academic_period_id', $periodId), fn ($q) => $q->whereNull('academic_period_id'))
@@ -3637,7 +3637,7 @@ class CapstoneProjectController extends Controller
         $periodParam = $request->query('period_id');
         $selectedPeriodId = ($periodParam !== null && $periodParam !== '')
             ? (int) $periodParam
-            : AcademicPeriod::active()?->id;
+            : AcademicPeriod::activeFor('capstone')?->id;
 
         $scopePeriod = fn ($query) => $query->when(
             $selectedPeriodId !== null,
@@ -3796,7 +3796,7 @@ class CapstoneProjectController extends Controller
         $isDosen = $user->role === 'dosen';
         $isMahasiswa = $user->role === 'mahasiswa';
 
-        $activePeriod = AcademicPeriod::active();
+        $activePeriod = AcademicPeriod::activeFor('capstone');
         $periods = AcademicPeriod::orderByDesc('start_date')->orderByDesc('id')->get();
         $periodFilter = $request->has('period_id')
             ? trim((string) $request->query('period_id', ''))

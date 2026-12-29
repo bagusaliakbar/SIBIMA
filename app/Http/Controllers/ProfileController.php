@@ -47,7 +47,7 @@ class ProfileController extends Controller
                 ->filter(fn ($s) => ! (bool) $s->academicPeriod?->is_active && ($s->krs_submitted || $s->ips !== null || $s->ipk !== null))
                 ->sortByDesc(fn ($s) => $s->academicPeriod?->code ?? '')
                 ->values();
-            $activeAcademicPeriod = AcademicPeriod::active();
+            $activeAcademicPeriod = AcademicPeriod::activeFor('perwalian');
 
             $thesis = Thesis::where('student_id', $user->id)
                 ->with(['pembimbing1', 'pembimbing2', 'graduation'])

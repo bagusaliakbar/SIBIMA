@@ -27,7 +27,7 @@ class LmsIntegrationController extends Controller
             ->orderByDesc('start_date')
             ->orderByDesc('id')
             ->get();
-        $activePeriod = AcademicPeriod::active() ?? $periods->first();
+        $activePeriod = AcademicPeriod::activeFor('perwalian') ?? $periods->first();
 
         return view('system-management.lms', compact('config', 'periods', 'activePeriod'));
     }

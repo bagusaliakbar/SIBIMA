@@ -30,7 +30,7 @@ class NeoFeederController extends Controller
             ->orderByDesc('start_date')
             ->orderByDesc('id')
             ->get();
-        $activePeriod = AcademicPeriod::active() ?? $periods->first();
+        $activePeriod = AcademicPeriod::activeFor('perwalian') ?? $periods->first();
 
         $prodiOptions = session('feeder_prodi_options', []);
 

@@ -46,7 +46,7 @@ class CapstonePresentationController extends Controller
         $isMahasiswa = $user->role === 'mahasiswa';
         $canManage = $this->canManage($user);
 
-        $activePeriod = AcademicPeriod::active();
+        $activePeriod = AcademicPeriod::activeFor('capstone');
         $periods = AcademicPeriod::orderByDesc('start_date')->orderByDesc('id')->get();
         $periodFilter = $request->has('period_id') ? trim((string) $request->query('period_id', '')) : '';
         $stageFilter = (string) $request->query('stage', 'all');

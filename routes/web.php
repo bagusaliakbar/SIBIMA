@@ -544,6 +544,7 @@ Route::middleware('auth')->group(function () {
 
         // Academic Period Management (Master Semester Lintas Modul)
         Route::get('/admin/academic-periods', [App\Http\Controllers\AcademicPeriodController::class, 'index'])->name('admin.academic-periods.index');
+        Route::put('/admin/academic-periods/module-overrides', [App\Http\Controllers\AcademicPeriodController::class, 'updateModuleOverrides'])->name('admin.academic-periods.module-overrides');
         Route::post('/admin/academic-periods', [App\Http\Controllers\AcademicPeriodController::class, 'store'])->name('admin.academic-periods.store');
         Route::put('/admin/academic-periods/{academicPeriod}', [App\Http\Controllers\AcademicPeriodController::class, 'update'])->name('admin.academic-periods.update');
         Route::post('/admin/academic-periods/{academicPeriod}/activate', [App\Http\Controllers\AcademicPeriodController::class, 'activate'])->name('admin.academic-periods.activate');

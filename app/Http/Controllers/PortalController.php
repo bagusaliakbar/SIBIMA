@@ -17,17 +17,20 @@ class PortalController extends Controller
     {
         $user = Auth::user();
         $activePeriod = null;
+        $capstoneActivePeriod = null;
         try {
             $activePeriod = AcademicPeriod::active();
+            $capstoneActivePeriod = AcademicPeriod::activeFor('capstone');
         } catch (\Throwable $e) {
             $activePeriod = null;
+            $capstoneActivePeriod = null;
         }
 
         $configuredModules = config('modules.items', []);
         $role = $user->role ?? 'mahasiswa';
         $isAlumniEligible = $user->isAlumniEligible();
-        $isCapstoneEligible = $user->isCapstoneEligible($activePeriod);
-        $effectiveSemester = $role === 'mahasiswa' ? $user->getEffectiveSemester($activePeriod) : null;
+        $isCapstoneEligible = $user->isCapstoneEligible($capstoneActivePeriod);
+        $effectiveSemester = $role === 'mahasiswa' ? $user->getEffectiveSemester($capstoneActivePeriod) : null;
 
         $lastModuleKey = session('active_module') ?? $request->cookie('sibima_last_module');
         $lastModule = ($lastModuleKey

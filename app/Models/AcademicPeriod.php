@@ -8,6 +8,25 @@ use Illuminate\Support\Facades\DB;
 
 class AcademicPeriod extends Model
 {
+    public const MODULE_OVERRIDE_KEYS = [
+        'perwalian' => [
+            'name' => 'Perwalian Akademik',
+            'description' => 'Termasuk jadwal, absensi, EWS, serta sinkronisasi Neo Feeder & LMS Moodle.',
+        ],
+        'capstone' => [
+            'name' => 'Capstone Project',
+            'description' => 'Termasuk survei minat, plot dosen, kelompok, milestone, bimbingan, presentasi & nilai.',
+        ],
+        'mbkm' => [
+            'name' => 'MBKM & Praktik Kerja',
+            'description' => 'Termasuk pendaftaran, logbook, evaluasi mitra, dan seminar MBKM.',
+        ],
+        'tracer' => [
+            'name' => 'Tracer Study & Survei',
+            'description' => 'Termasuk kuesioner tracer study alumni dan survei kepuasan akademik.',
+        ],
+    ];
+
     protected $fillable = [
         'code',
         'name',
@@ -38,6 +57,85 @@ class AcademicPeriod extends Model
             ->first();
     }
 
+    public static function moduleOverrideId(string $module): ?int
+    {
+        if (! array_key_exists($module, self::MODULE_OVERRIDE_KEYS)) {
+            return null;
+        }
+
+        try {
+            $raw = Setting::get("module_active_period_{$module}");
+            $id = is_numeric($raw) ? (int) $raw : 0;
+
+            return $id > 0 ? $id : null;
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    public static function activeFor(string $module): ?self
+    {
+        $overrideId = self::moduleOverrideId($module);
+        if ($overrideId) {
+            $period = self::find($overrideId);
+            if ($period) {
+                return $period;
+            }
+        }
+
+        return self::active();
+    }
+
+    /**
+     * @return array<string, int|null>
+     */
+    public static function moduleOverrides(): array
+    {
+        $result = [];
+        foreach (array_keys(self::MODULE_OVERRIDE_KEYS) as $module) {
+            $result[$module] = self::moduleOverrideId($module);
+        }
+
+        return $result;
+    }
+
+    public static function setModuleOverride(string $module, ?int $periodId): void
+    {
+        if (! array_key_exists($module, self::MODULE_OVERRIDE_KEYS)) {
+            return;
+        }
+
+        Setting::set(
+            "module_active_period_{$module}",
+            $periodId && $periodId > 0 ? (string) $periodId : '',
+            'string'
+        );
+    }
+
+    public static function clearOverridesPointingTo(int $periodId): void
+    {
+        foreach (array_keys(self::MODULE_OVERRIDE_KEYS) as $module) {
+            if (self::moduleOverrideId($module) === $periodId) {
+                self::setModuleOverride($module, null);
+            }
+        }
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function overrideModuleLabelsFor(int $periodId): array
+    {
+        $labels = [];
+        foreach (self::MODULE_OVERRIDE_KEYS as $module => $meta) {
+            if (self::moduleOverrideId($module) === $periodId) {
+                $labels[] = $meta['name'];
+            }
+        }
+
+        return $labels;
+    }
+
     public function activate(): void
     {
         DB::transaction(function () {
@@ -49,6 +147,8 @@ class AcademicPeriod extends Model
                 $this->forceFill(['is_active' => true])->save();
             }
         });
+
+        self::clearOverridesPointingTo((int) $this->id);
     }
 
     public function getSemesterLabelAttribute(): string

@@ -642,7 +642,7 @@ class User extends Authenticatable
         }
 
         try {
-            $period = $activePeriod ?? AcademicPeriod::active();
+            $period = $activePeriod ?? AcademicPeriod::activeFor('capstone');
             if ($period && preg_match('/^(\d{4})/', (string) ($period->academic_year ?? ''), $m)) {
                 $startYear = (int) $m[1];
                 $semesterKey = strtolower((string) ($period->semester ?? ''));

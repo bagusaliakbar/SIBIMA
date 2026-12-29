@@ -67,7 +67,7 @@ class TracerStudyController extends Controller
         $periods = collect();
 
         try {
-            $activePeriod = AcademicPeriod::active();
+            $activePeriod = AcademicPeriod::activeFor('tracer');
             $periods = AcademicPeriod::orderByDesc('code')->get();
         } catch (\Throwable $e) {
             $activePeriod = null;
@@ -374,7 +374,7 @@ class TracerStudyController extends Controller
 
         $currentYear = (int) date('Y');
         $nim = $user->identifier ?: ('USR-' . $user->id);
-        $activePeriod = AcademicPeriod::active();
+        $activePeriod = AcademicPeriod::activeFor('tracer');
         if (empty($validated['academic_year'])) {
             $validated['academic_year'] = TracerStudyResponse::defaultAcademicYear($activePeriod);
         }
@@ -463,7 +463,7 @@ class TracerStudyController extends Controller
         $validated = $this->normalizeQuestionnaireAnswers($validated);
 
         $nim = $user->identifier ?: ('USR-' . $user->id);
-        $activePeriod = AcademicPeriod::active();
+        $activePeriod = AcademicPeriod::activeFor('tracer');
         if (empty($validated['academic_year'])) {
             $validated['academic_year'] = TracerStudyResponse::defaultAcademicYear($activePeriod);
         }
@@ -495,7 +495,7 @@ class TracerStudyController extends Controller
 
     public function publicQuestionnaireForm()
     {
-        $activePeriod = AcademicPeriod::active();
+        $activePeriod = AcademicPeriod::activeFor('tracer');
         $academicYearOptions = TracerStudyResponse::academicYearOptions();
         $defaultAcademicYear = TracerStudyResponse::defaultAcademicYear($activePeriod);
         $response = new TracerStudyResponse([
@@ -519,7 +519,7 @@ class TracerStudyController extends Controller
             ], 422);
         }
 
-        $activePeriod = AcademicPeriod::active();
+        $activePeriod = AcademicPeriod::activeFor('tracer');
         $maskEmail = static function (?string $email): ?string {
             if (! $email || ! str_contains($email, '@')) {
                 return null;
@@ -636,7 +636,7 @@ class TracerStudyController extends Controller
 
     public function submitPublicQuestionnaire(Request $request)
     {
-        $activePeriod = AcademicPeriod::active();
+        $activePeriod = AcademicPeriod::activeFor('tracer');
         $rawNim = strtoupper((string) preg_replace('/\s+/', '', trim((string) $request->input('nim', ''))));
         $existingPreview = $rawNim !== ''
             ? TracerStudyResponse::query()
@@ -772,7 +772,7 @@ class TracerStudyController extends Controller
     public function edit(TracerStudyResponse $response)
     {
         $user = $this->ensureManager();
-        $activePeriod = $response->academicPeriod ?? AcademicPeriod::active();
+        $activePeriod = $response->academicPeriod ?? AcademicPeriod::activeFor('tracer');
 
         return view('tracer-study.questionnaire', [
             'user' => $user,
@@ -916,7 +916,7 @@ class TracerStudyController extends Controller
         $updated = 0;
         $skipped = 0;
         $rowErrors = [];
-        $activePeriod = AcademicPeriod::active();
+        $activePeriod = AcademicPeriod::activeFor('tracer');
 
         $nimColIndices = array_keys(array_filter(
             $headers,
@@ -1776,7 +1776,7 @@ class TracerStudyController extends Controller
 
         $questions = SatisfactionSurveyQuestion::groupedActiveForCategory($category)->flatten(1);
         $questionKeys = $questions->pluck('question_key')->values()->all();
-        $activePeriod = AcademicPeriod::active();
+        $activePeriod = AcademicPeriod::activeFor('tracer');
         $isEmployerCompetency = $category === 'pengguna_lulusan_kompetensi';
 
         $created = 0;
@@ -1945,7 +1945,7 @@ class TracerStudyController extends Controller
         }
 
         $meta = SatisfactionSurvey::CATEGORIES[$category];
-        $activePeriod = AcademicPeriod::active();
+        $activePeriod = AcademicPeriod::activeFor('tracer');
         $currentYear = (int) date('Y');
         $returnTo = in_array($request->query('return_to'), ['seminar', 'defense'], true)
             ? (string) $request->query('return_to')
@@ -1977,7 +1977,7 @@ class TracerStudyController extends Controller
         }
 
         $currentYear = (int) date('Y');
-        $activePeriod = AcademicPeriod::active();
+        $activePeriod = AcademicPeriod::activeFor('tracer');
         $keys = $activePeriod
             ? [
                 'category' => $category,
@@ -2116,7 +2116,7 @@ class TracerStudyController extends Controller
         }
 
         $meta = SatisfactionSurvey::CATEGORIES[$category];
-        $activePeriod = AcademicPeriod::active();
+        $activePeriod = AcademicPeriod::activeFor('tracer');
         $questionSections = SatisfactionSurveyQuestion::groupedActiveForCategory($category);
 
         return view('tracer-study.public_category_form', compact('category', 'meta', 'activePeriod', 'questionSections'));
@@ -2189,7 +2189,7 @@ class TracerStudyController extends Controller
         SatisfactionSurvey::create(array_merge($payload, [
             'category' => $category,
             'survey_year' => (int) date('Y'),
-            'academic_period_id' => AcademicPeriod::active()?->id,
+            'academic_period_id' => AcademicPeriod::activeFor('tracer')?->id,
             'submitted_at' => now(),
         ]));
 
@@ -2217,7 +2217,7 @@ class TracerStudyController extends Controller
             return back()->with('error', "Nomor WhatsApp {$dosen->name} belum terdaftar.");
         }
 
-        $activePeriod = AcademicPeriod::active();
+        $activePeriod = AcademicPeriod::activeFor('tracer');
         $periodLabel = $activePeriod ? "periode *{$activePeriod->name}*" : 'semester ini';
         $surveyUrl = route('tracer-study.satisfaction.form', 'dosen');
 
@@ -2245,7 +2245,7 @@ class TracerStudyController extends Controller
             return back()->with('error', "Nomor WhatsApp {$mahasiswa->name} belum terdaftar.");
         }
 
-        $activePeriod = AcademicPeriod::active();
+        $activePeriod = AcademicPeriod::activeFor('tracer');
         $periodLabel = $activePeriod ? "periode *{$activePeriod->name}*" : 'semester ini';
         $surveyUrl = route('tracer-study.employer-surveys');
 
@@ -2264,7 +2264,7 @@ class TracerStudyController extends Controller
 
     public function publicEmployerSurveyForm()
     {
-        $activePeriod = AcademicPeriod::active();
+        $activePeriod = AcademicPeriod::activeFor('tracer');
         $questionSections = SatisfactionSurveyQuestion::groupedActiveForCategory('pengguna_lulusan_kompetensi');
 
         return view('tracer-study.public_employer_form', compact('activePeriod', 'questionSections'));
@@ -2360,7 +2360,7 @@ class TracerStudyController extends Controller
 
         EmployerSatisfactionSurvey::create(array_merge($payload, [
             'token' => Str::random(40),
-            'academic_period_id' => AcademicPeriod::active()?->id,
+            'academic_period_id' => AcademicPeriod::activeFor('tracer')?->id,
             'alumni_profile_id' => $alumniProfileId,
             'submitted_at' => now(),
         ]));

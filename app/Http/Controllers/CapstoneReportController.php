@@ -213,7 +213,7 @@ class CapstoneReportController extends Controller
         $isDosen = $user->role === 'dosen';
         $isMahasiswa = $user->role === 'mahasiswa';
 
-        $activePeriod = AcademicPeriod::active();
+        $activePeriod = AcademicPeriod::activeFor('capstone');
         $periods = AcademicPeriod::orderByDesc('start_date')->orderByDesc('id')->get();
         $periodFilter = $request->has('period_id') ? trim((string) $request->query('period_id', '')) : '';
         $search = trim((string) $request->query('search', ''));

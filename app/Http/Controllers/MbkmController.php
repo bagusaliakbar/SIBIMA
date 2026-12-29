@@ -35,7 +35,7 @@ class MbkmController extends Controller
         $request->session()->put('active_module', 'mbkm');
 
         $periods = AcademicPeriod::orderByDesc('is_active')->orderByDesc('start_date')->get();
-        $activePeriod = AcademicPeriod::active() ?? $periods->first();
+        $activePeriod = AcademicPeriod::activeFor('mbkm') ?? $periods->first();
         $programs = config('modules.mbkm_programs', []);
         $programCodes = collect($programs)->pluck('code')->all();
 
@@ -406,7 +406,7 @@ class MbkmController extends Controller
         $request->session()->put('active_module', 'mbkm');
 
         $periods = AcademicPeriod::orderByDesc('is_active')->orderByDesc('start_date')->get();
-        $activePeriod = AcademicPeriod::active() ?? $periods->first();
+        $activePeriod = AcademicPeriod::activeFor('mbkm') ?? $periods->first();
         $programs = config('modules.mbkm_programs', []);
         $programCodes = collect($programs)->pluck('code')->all();
 
@@ -551,7 +551,7 @@ class MbkmController extends Controller
         $request->session()->put('active_module', 'mbkm');
 
         $periods = AcademicPeriod::orderByDesc('is_active')->orderByDesc('start_date')->get();
-        $activePeriod = AcademicPeriod::active() ?? $periods->first();
+        $activePeriod = AcademicPeriod::activeFor('mbkm') ?? $periods->first();
         $programs = config('modules.mbkm_programs', []);
         $partners = MbkmPartner::where('is_active', true)->orderBy('name')->get(['id', 'name', 'city', 'contact_person', 'contact_phone']);
         $existingActiveRegistration = $this->findActiveSemesterRegistration($user->id, $activePeriod?->id);
@@ -593,7 +593,7 @@ class MbkmController extends Controller
             'proposal_file' => ['nullable', 'file', 'mimes:pdf,doc,docx', 'max:10240'],
         ]);
 
-        $periodId = $validated['academic_period_id'] ?? AcademicPeriod::active()?->id;
+        $periodId = $validated['academic_period_id'] ?? AcademicPeriod::activeFor('mbkm')?->id;
 
         if ($this->findActiveSemesterRegistration($user->id, $periodId ? (int) $periodId : null)) {
             return redirect()->route('mbkm.create')
@@ -1621,7 +1621,7 @@ class MbkmController extends Controller
         $request->session()->put('active_module', 'mbkm');
 
         $periods = AcademicPeriod::orderByDesc('is_active')->orderByDesc('start_date')->get();
-        $activePeriod = AcademicPeriod::active() ?? $periods->first();
+        $activePeriod = AcademicPeriod::activeFor('mbkm') ?? $periods->first();
 
         $requestedPeriod = $request->query('academic_period_id');
         if ($requestedPeriod === 'all') {

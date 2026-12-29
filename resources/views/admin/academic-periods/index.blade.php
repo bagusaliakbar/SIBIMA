@@ -9,7 +9,7 @@
                 Master Periode Akademik
             </h1>
             <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-                Kelola tahun akademik dan semester aktif yang menjadi acuan bersama modul Perwalian, MBKM, dan Skripsi.
+                Kelola tahun akademik dan semester aktif global beserta override opsional per modul (Perwalian, Capstone, MBKM, Tracer Study).
             </p>
         </div>
     </x-slot>
@@ -53,7 +53,7 @@
                 <div class="flex items-center gap-2">
                     <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold {{ $activePeriod ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : 'bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60' }}">
                         <span class="w-1.5 h-1.5 rounded-full {{ $activePeriod ? 'bg-emerald-500' : 'bg-amber-500' }}"></span>
-                        {{ $activePeriod ? 'Periode Aktif Lintas Modul' : 'Belum Ada Periode Aktif' }}
+                        {{ $activePeriod ? 'Periode Aktif Global (Default)' : 'Belum Ada Periode Aktif' }}
                     </span>
                     @if($activePeriod)
                         <span class="text-xs font-mono font-semibold text-slate-500 dark:text-slate-400">Kode: {{ $activePeriod->code }}</span>
@@ -87,6 +87,96 @@
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" /></svg>
                 Tambah Periode
             </button>
+        </section>
+
+        {{-- Per-Module Active Period Overrides --}}
+        <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+            <div class="p-4 sm:px-6 sm:py-4 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">Periode Aktif per Modul (Override Opsional)</h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">
+                        Secara default semua modul mengikuti periode global. Pilih semester berbeda hanya jika sebuah modul perlu berjalan lebih awal atau lebih lambat saat transisi semester.
+                    </p>
+                </div>
+                @php
+                    $activeOverrideCount = collect($moduleOverrides ?? [])->filter()->count();
+                @endphp
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border shrink-0 {{ $activeOverrideCount > 0 ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60' : 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700' }}">
+                    {{ $activeOverrideCount > 0 ? $activeOverrideCount . ' override aktif' : 'Semua Ikuti Global' }}
+                </span>
+            </div>
+
+            <form action="{{ route('admin.academic-periods.module-overrides') }}" method="POST">
+                @csrf
+                @method('PUT')
+
+                <div class="p-4 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+                    @foreach(($moduleConfigs ?? []) as $moduleKey => $meta)
+                        @php
+                            $overrideId = ($moduleOverrides ?? [])[$moduleKey] ?? null;
+                            $effectivePeriod = ($effectivePeriods ?? [])[$moduleKey] ?? $activePeriod;
+                            $isOverridden = $overrideId !== null && $effectivePeriod && $effectivePeriod->id === $overrideId && (! $activePeriod || $overrideId !== $activePeriod->id);
+                        @endphp
+                        <div class="p-4 rounded-xl bg-slate-50/60 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 space-y-3">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0">
+                                    <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100">{{ $meta['name'] }}</h3>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">{{ $meta['description'] }}</p>
+                                </div>
+                                @if($isOverridden)
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60 shrink-0">
+                                        Override Aktif
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 shrink-0">
+                                        Ikuti Global
+                                    </span>
+                                @endif
+                            </div>
+
+                            <div class="space-y-1">
+                                <label for="override_{{ $moduleKey }}" class="sr-only">Periode aktif untuk {{ $meta['name'] }}</label>
+                                <select
+                                    id="override_{{ $moduleKey }}"
+                                    name="overrides[{{ $moduleKey }}]"
+                                    class="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-800 dark:text-slate-100 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
+                                >
+                                    <option value="" @selected(!$isOverridden)>
+                                        Ikuti Global {{ $activePeriod ? '(' . $activePeriod->name . ')' : '' }}
+                                    </option>
+                                    @foreach(($allPeriods ?? collect()) as $optPeriod)
+                                        <option value="{{ $optPeriod->id }}" @selected($overrideId === $optPeriod->id && $isOverridden)>
+                                            {{ $optPeriod->name }} ({{ $optPeriod->code }}){{ $optPeriod->is_active ? ' — Global' : '' }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                                    Berjalan saat ini: <strong class="text-slate-700 dark:text-slate-200">{{ $effectivePeriod?->name ?? 'Belum ada' }}</strong>
+                                </p>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+
+                <div class="px-4 sm:px-6 py-3.5 bg-slate-50/60 dark:bg-slate-800/40 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-end gap-2.5">
+                    @if($activeOverrideCount > 0)
+                        <button
+                            type="submit"
+                            name="reset_all"
+                            value="1"
+                            class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold transition-colors cursor-pointer"
+                        >
+                            Reset Semua ke Global
+                        </button>
+                    @endif
+                    <button
+                        type="submit"
+                        class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 dark:bg-orange-600 dark:hover:bg-orange-500 text-white text-xs font-semibold shadow-sm transition-colors cursor-pointer"
+                    >
+                        Simpan Pengaturan Modul
+                    </button>
+                </div>
+            </form>
         </section>
 
         {{-- Periods Table Card --}}
@@ -142,16 +232,27 @@
                                     </div>
                                 </td>
                                 <td class="px-4 py-3.5 whitespace-nowrap">
-                                    @if($period->is_active)
-                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60">
-                                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                                            Aktif
-                                        </span>
-                                    @else
-                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700">
-                                            Nonaktif
-                                        </span>
-                                    @endif
+                                    @php
+                                        $periodOverrideLabels = \App\Models\AcademicPeriod::overrideModuleLabelsFor((int) $period->id);
+                                    @endphp
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        @if($period->is_active)
+                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                                Aktif Global
+                                            </span>
+                                        @elseif(empty($periodOverrideLabels))
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700">
+                                                Nonaktif
+                                            </span>
+                                        @endif
+
+                                        @foreach($periodOverrideLabels as $overrideLabel)
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">
+                                                Override: {{ $overrideLabel }}
+                                            </span>
+                                        @endforeach
+                                    </div>
                                 </td>
                                 <td class="px-4 sm:px-6 py-3.5 text-right whitespace-nowrap">
                                     <div class="inline-flex items-center justify-end gap-1.5">

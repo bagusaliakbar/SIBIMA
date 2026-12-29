@@ -204,7 +204,7 @@ class PerwalianAdminController extends Controller
             ->orderByDesc('id')
             ->get();
 
-        $activePeriod = AcademicPeriod::active() ?? $periods->first();
+        $activePeriod = AcademicPeriod::activeFor('perwalian') ?? $periods->first();
         $selectedPeriod = $request->filled('period_id')
             ? $periods->firstWhere('id', (int) $request->input('period_id'))
             : $activePeriod;
@@ -536,7 +536,7 @@ class PerwalianAdminController extends Controller
 
         $selectedPeriod = $request->filled('period_id')
             ? AcademicPeriod::find($request->input('period_id'))
-            : (AcademicPeriod::active() ?? $periods->first());
+            : (AcademicPeriod::activeFor('perwalian') ?? $periods->first());
 
         $periodId = $selectedPeriod?->id;
 
@@ -656,7 +656,7 @@ class PerwalianAdminController extends Controller
 
         $period = $request->filled('period_id')
             ? AcademicPeriod::find($request->input('period_id'))
-            : AcademicPeriod::active();
+            : AcademicPeriod::activeFor('perwalian');
 
         $periodLabel = $period ? "Periode {$period->name}" : 'semester berjalan';
         $advisorName = $student->academicAdvisorAssignment?->advisor?->name;
