@@ -5,10 +5,10 @@
                 <x-breadcrumb :items="[
                     ['label' => 'Portal Modul', 'route' => route('portal.index')],
                     ['label' => 'Perwalian Akademik', 'route' => route('perwalian.index')],
-                    ['label' => 'Riwayat Akademik & KRS', 'route' => null],
+                    ['label' => 'Riwayat Akademik', 'route' => null],
                 ]" />
                 <h1 class="text-xl sm:text-2xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">
-                    Riwayat Akademik &amp; KRS
+                    Riwayat Akademik
                 </h1>
                 <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
                     Pantau KRS semester aktif, riwayat mata kuliah lintas semester, perkembangan IPS &amp; IPK, serta arsip Riwayat Perwalian Anda.
