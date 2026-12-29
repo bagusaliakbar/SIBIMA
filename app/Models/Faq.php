@@ -58,6 +58,18 @@ class Faq extends Model
     public static function categories(): array
     {
         return [
+            'perwalian' => [
+                'name' => 'Perwalian Akademik',
+                'color' => 'blue',
+            ],
+            'capstone' => [
+                'name' => 'Capstone Project',
+                'color' => 'orange',
+            ],
+            'mbkm' => [
+                'name' => 'MBKM & Praktik Kerja',
+                'color' => 'emerald',
+            ],
             'bimbingan' => [
                 'name' => 'Bimbingan & Logbook',
                 'color' => 'orange',
@@ -73,6 +85,10 @@ class Faq extends Model
             'revisi' => [
                 'name' => 'Revisi & Berkas',
                 'color' => 'amber',
+            ],
+            'alumni' => [
+                'name' => 'Alumni & Tracer Study',
+                'color' => 'indigo',
             ],
             'teknis' => [
                 'name' => 'Akun & Teknis',

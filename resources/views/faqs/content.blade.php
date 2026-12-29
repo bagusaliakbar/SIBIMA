@@ -38,7 +38,7 @@
                 Pusat Bantuan SIBIMA
             </h1>
             <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium leading-relaxed max-w-2xl mx-auto">
-                Temukan panduan lengkap alur bimbingan, seminar proposal, sidang skripsi, hingga solusi kendala teknis akun.
+                Temukan panduan lengkap alur Perwalian Akademik, Capstone Project, MBKM, Bimbingan &amp; Sidang Skripsi, Tracer Study, hingga solusi kendala teknis akun.
             </p>
 
             <!-- Search Input Box -->
@@ -49,7 +49,7 @@
                     </span>
                     <input type="text" 
                         x-model="searchQuery" 
-                        placeholder="Ketik kata kunci pertanyaan (misal: bimbingan, jam hadir, acc, revisi, yudisium, pwa)..." 
+                        placeholder="Ketik kata kunci pertanyaan (misal: perwalian, absensi pin, capstone, mbkm, tracer study, acc, revisi)..." 
                         class="block w-full pl-11 pr-10 py-3.5 text-xs sm:text-sm rounded-2xl bg-slate-50 dark:bg-slate-900/60 hover:bg-slate-100/80 dark:hover:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 border border-slate-200 dark:border-slate-700 focus:bg-white dark:focus:bg-slate-900 focus:border-orange-500 focus:ring-4 focus:ring-orange-500/15 transition-all shadow-inner font-medium">
                     <button type="button" 
                         x-show="searchQuery.length > 0" 
@@ -65,7 +65,7 @@
                 <!-- Popular Quick Search Chips -->
                 <div class="flex flex-wrap items-center justify-center gap-1.5 text-[11px]">
                     <span class="text-slate-500 dark:text-slate-400 font-semibold mr-1">Populer:</span>
-                    @foreach(['Konfirmasi Kehadiran', 'ACC', 'Kartu Bimbingan', 'Revisi', 'Yudisium', 'Jurnal', 'Auto Logout', 'PWA'] as $chip)
+                    @foreach(['Perwalian', 'Absensi PIN', 'Capstone', 'Milestone', 'MBKM', 'Tracer Study', 'Panduan Online', 'ACC', 'Revisi', 'PWA'] as $chip)
                         <button type="button"
                                 @click="selectedCategory = 'all'; searchQuery = '{{ $chip }}'"
                                 class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-orange-50 dark:bg-slate-700/70 dark:hover:bg-orange-950/50 text-slate-600 hover:text-orange-700 dark:text-slate-300 dark:hover:text-orange-300 border border-slate-200/80 hover:border-orange-200 dark:border-slate-600/80 dark:hover:border-orange-800 font-semibold transition-colors cursor-pointer">
@@ -106,7 +106,15 @@
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/80 dark:hover:bg-slate-700/70'"
                 class="px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer select-none">
                 
-                @if($catKey === 'bimbingan')
+                @if($catKey === 'perwalian')
+                    <svg class="w-3.5 h-3.5 transition-colors" :class="selectedCategory === '{{ $catKey }}' ? 'text-white' : 'text-slate-400 dark:text-slate-500'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                @elseif($catKey === 'capstone')
+                    <svg class="w-3.5 h-3.5 transition-colors" :class="selectedCategory === '{{ $catKey }}' ? 'text-white' : 'text-slate-400 dark:text-slate-500'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                @elseif($catKey === 'mbkm')
+                    <svg class="w-3.5 h-3.5 transition-colors" :class="selectedCategory === '{{ $catKey }}' ? 'text-white' : 'text-slate-400 dark:text-slate-500'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                @elseif($catKey === 'alumni')
+                    <svg class="w-3.5 h-3.5 transition-colors" :class="selectedCategory === '{{ $catKey }}' ? 'text-white' : 'text-slate-400 dark:text-slate-500'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14zm-4 6v-7.5l4-2.222"></path></svg>
+                @elseif($catKey === 'bimbingan')
                     <svg class="w-3.5 h-3.5 transition-colors" :class="selectedCategory === '{{ $catKey }}' ? 'text-white' : 'text-slate-400 dark:text-slate-500'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
                 @elseif($catKey === 'seminar')
                     <svg class="w-3.5 h-3.5 transition-colors" :class="selectedCategory === '{{ $catKey }}' ? 'text-white' : 'text-slate-400 dark:text-slate-500'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"></path></svg>
@@ -225,7 +233,7 @@
         <div class="text-left space-y-1">
             <h4 class="text-base sm:text-lg font-bold text-slate-800 dark:text-slate-100">Masih punya pertanyaan yang belum terjawab?</h4>
             <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-2xl leading-relaxed">
-                Hubungi Admin Program Studi atau Dosen Pembimbing Anda untuk bantuan lebih lanjut seputar alur bimbingan dan sidang skripsi.
+                Hubungi Admin Program Studi atau Dosen Pembimbing Anda untuk bantuan lebih lanjut seputar layanan Perwalian Akademik, Capstone Project, MBKM, Skripsi, maupun Tracer Study.
             </p>
         </div>
         <div class="shrink-0 flex flex-wrap items-center gap-3 w-full sm:w-auto justify-start md:justify-end">
@@ -243,7 +251,7 @@
                     Lapor Kendala
                 </button>
             @endauth
-            <a href="https://wa.me/?text={{ urlencode('Halo Admin SIBIMA, saya memiliki pertanyaan seputar bimbingan skripsi:') }}" 
+            <a href="https://wa.me/?text={{ urlencode('Halo Admin SIBIMA, saya memiliki pertanyaan seputar layanan akademik di SIBIMA:') }}" 
                target="_blank" 
                rel="noopener noreferrer" 
                class="inline-flex items-center justify-center px-5 py-3 rounded-2xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/25 hover:shadow-emerald-600/40 transition-all hover:scale-105 active:scale-95 cursor-pointer">

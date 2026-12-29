@@ -255,7 +255,7 @@ class FaqSeeder extends Seeder
             [
                 'category' => 'umum',
                 'question' => 'Apa itu SIBIMA dan siapa saja penggunanya?',
-                'answer' => "SIBIMA (**Sistem Informasi Bimbingan Mahasiswa**) adalah platform akademik terpadu Fakultas Ilmu Komputer (FASILKOM) Universitas Subang untuk mengelola seluruh siklus tugas akhir/skripsi secara digital.\n\nSIBIMA digunakan oleh 4 peran utama:\n- **Mahasiswa**: Pengajuan judul, penjadwalan & logbook bimbingan, pendaftaran seminar/sidang, ruang revisi, yudisium, dan repositori.\n- **Dosen**: Penjadwalan bimbingan (tunggal/massal), pemberian feedback & ACC, penilaian ujian, dan persetujuan revisi.\n- **Kaprodi & Admin**: Penetapan pembimbing, pengelolaan gelombang & jadwal ujian, monitoring progres, surat tugas/berita acara, dan analitik akademik.",
+                'answer' => "SIBIMA (**Sistem Informasi Bimbingan Mahasiswa**) adalah platform akademik terpadu Fakultas Ilmu Komputer (FASILKOM) Universitas Subang untuk mengelola seluruh ekosistem layanan akademik secara digital:\n- **Perwalian Akademik**: Penetapan Dosen PA, jadwal, absensi QR/PIN, catatan perwalian, integrasi Neo Feeder PDDIKTI & LMS Moodle, serta Early Warning System (EWS).\n- **Capstone Project Terintegrasi**: Survei minat peran, validasi tech stack oleh seluruh dosen pengampu, kehadiran & log bimbingan, Milestone Gantt Chart, peer review, penjadwalan presentasi, serta rubrik penilaian 3 mata kuliah.\n- **MBKM & Praktik Kerja**: Pendaftaran Magang, Proyek Independen, dan Kewirausahaan, logbook kegiatan, evaluasi mitra, dan konversi SKS.\n- **Skripsi / Tugas Akhir**: Pengajuan judul, penjadwalan & logbook bimbingan, seminar proposal, sidang akhir, ruang revisi, yudisium, SKL, dan repositori digital.\n- **Alumni & Tracer Study**: Kuesioner tracer study, pembaruan karier alumni, serta laporan analitik akreditasi.\n\nSIBIMA digunakan oleh **Mahasiswa**, **Dosen (PA/Pembimbing/Penguji)**, **Mitra MBKM**, **Alumni**, serta **Kaprodi & Admin**.",
                 'target_role' => 'all',
                 'order' => 28,
                 'is_active' => true,
@@ -287,9 +287,177 @@ class FaqSeeder extends Seeder
             [
                 'category' => 'umum',
                 'question' => 'Bagaimana cara kerja Verifikasi QR Code pada dokumen resmi SIBIMA?',
-                'answer' => 'Dokumen resmi yang dihasilkan SIBIMA (seperti **Kartu Bimbingan Digital**, **Lembar Revisi**, **Surat Tugas**, **Berita Acara**, dan **SKL**) dilengkapi dengan **QR Code** unik. Cukup pindai QR Code tersebut menggunakan kamera HP untuk membuka halaman verifikasi resmi SIBIMA yang memastikan dokumen benar-benar sah dan diterbitkan oleh sistem.',
+                'answer' => 'Dokumen resmi yang dihasilkan SIBIMA (seperti **Kartu Bimbingan Digital**, **Kartu Kendali Perwalian**, **Lembar Revisi**, **Surat Tugas**, **Berita Acara**, dan **SKL**) dilengkapi dengan **QR Code** unik. Cukup pindai QR Code tersebut menggunakan kamera HP untuk membuka halaman verifikasi resmi SIBIMA yang memastikan dokumen benar-benar sah dan diterbitkan oleh sistem.',
                 'target_role' => 'all',
                 'order' => 32,
+                'is_active' => true,
+            ],
+            [
+                'category' => 'umum',
+                'question' => 'Bagaimana cara berpindah antar-modul melalui Portal Modul Terpadu SIBIMA?',
+                'answer' => "Setelah login, Anda dapat menekan menu **Portal Modul** pada sidebar untuk memilih modul yang ingin diakses sesuai peran akun Anda (**Perwalian Akademik**, **Capstone Project**, **MBKM & Praktik Kerja**, **Skripsi / Tugas Akhir**, atau **Alumni & Tracer Study**).\n\nMenu sidebar dan dashboard akan otomatis menyesuaikan dengan modul aktif yang Anda pilih. Halaman bersama seperti **Profil**, **Repositori & Pustaka**, **Kalender**, dan **Panduan & Dokumen** tetap mempertahankan modul aktif terakhir.",
+                'target_role' => 'all',
+                'order' => 33,
+                'is_active' => true,
+            ],
+            [
+                'category' => 'umum',
+                'question' => 'Bagaimana cara membaca buku pedoman resmi di menu Panduan & Dokumen secara online?',
+                'answer' => "Menu **Panduan & Dokumen** kini mendukung mode hybrid (baca langsung online dan unduh soft file PDF):\n1. Pilih dokumen pedoman resmi yang tersedia (seperti **Pedoman Capstone Project 2026**, **Panduan Skripsi 2026**, **Panduan Magang**, **Panduan Kewirausahaan**, atau **Panduan Proyek Independen MBKM**).\n2. Klik **Baca Online** untuk membaca versi **Markdown** terstruktur lengkap dengan **Daftar Isi interaktif** yang mengikuti posisi baca Anda dan fitur pencarian bab.\n3. Gunakan tombol **Cetak / PDF** apabila Anda ingin mencetak atau menyimpan dokumen pedoman.",
+                'target_role' => 'all',
+                'order' => 34,
+                'is_active' => true,
+            ],
+
+            // =================================================================
+            // 7. PERWALIAN AKADEMIK (6 FAQ)
+            // =================================================================
+            [
+                'category' => 'perwalian',
+                'question' => 'Bagaimana cara melihat status perwalian berjalan dan melakukan Absensi Perwalian (QR / PIN)?',
+                'answer' => "Masuk ke modul **Perwalian Akademik**, lalu buka menu **Perwalian**:\n1. Pada halaman **Perwalian Semester Aktif**, Anda dapat melihat status perwalian semester ini, periode & jadwal perwalian, info **Dosen PA**, serta jadwal pertemuan yang ditetapkan.\n2. Saat Dosen PA membuka sesi absensi, lakukan presensi dengan memindai **QR Code** dari Dosen PA atau memasukkan **6 digit PIN** langsung pada bagian **Absensi Perwalian** lalu klik **Konfirmasi Hadir**.\n3. Jika jadwal pengisian perwalian wajib masih terbuka, gunakan tombol **Isi Perwalian Semester** untuk mencatat rencana studi dan mencetak **Kartu Kendali Perwalian PDF**.",
+                'target_role' => 'mahasiswa',
+                'order' => 35,
+                'is_active' => true,
+            ],
+            [
+                'category' => 'perwalian',
+                'question' => 'Di mana mahasiswa dapat melihat Riwayat Akademik, KRS, Nilai KHS, dan arsip Riwayat Perwalian?',
+                'answer' => "Buka menu **Riwayat Akademik** pada modul Perwalian Akademik:\n- Menampilkan ringkasan **IPK Kumulatif**, **IPS Terakhir**, **Total SKS**, dan status **KRS Semester Aktif** hasil sinkronisasi Neo Feeder PDDIKTI.\n- Menampilkan daftar mata kuliah lintas semester beserta **Kelas**, **Nilai Huruf**, dan peringatan otomatis untuk mata kuliah bernilai **D/E** yang perlu diulang.\n- Gulir ke bagian **Riwayat Perwalian** di bawah halaman untuk menelusuri seluruh arsip catatan perwalian lintas semester dengan fitur **pencarian & filter periode secara live** serta tombol **Cetak Kartu PDF**.",
+                'target_role' => 'mahasiswa',
+                'order' => 36,
+                'is_active' => true,
+            ],
+            [
+                'category' => 'perwalian',
+                'question' => 'Apakah mahasiswa bisa menghubungi Dosen PA melalui Live Chat tanpa memiliki skripsi?',
+                'answer' => "Ya, mahasiswa yang sudah ditetapkan **Dosen Pembimbing Akademik (PA)** dapat langsung menekan tombol **Chat Dosen PA** pada halaman **Perwalian** (atau melalui menu **Pesan / Chat**) untuk berkonsultasi mengenai rencana studi, KRS, maupun kendala akademik lainnya meskipun belum memasuki tahap skripsi.",
+                'target_role' => 'mahasiswa',
+                'order' => 37,
+                'is_active' => true,
+            ],
+            [
+                'category' => 'perwalian',
+                'question' => 'Bagaimana cara Dosen PA mengelola Mahasiswa Perwalian, absensi QR/PIN, dan riwayat KRS/Nilai?',
+                'answer' => "Dosen PA dapat membuka menu **Mahasiswa Perwalian** pada modul Perwalian Akademik untuk:\n- Menandai kehadiran mahasiswa secara cepat (**Hadir / Izin / Alpha**) atau massal, serta membuka sesi **Absensi QR Code & PIN 6 Digit** secara live.\n- Menuliskan **Catatan & Arahan Dosen PA** yang langsung tampil pada **Kartu Kendali Perwalian** mahasiswa.\n- Membuka modal **Riwayat KRS per Semester (Neo Feeder)** lengkap dengan tab semester, strip KPI (`SKS`, `IPS`, `IPK`, status AKM/D/E), dan **Nilai** setiap mata kuliah.\n- Mencetak **Daftar Hadir Perwalian PDF**, **Rekapitulasi Perwalian PDF** (dengan kop standar FASILKOM UNSUB A4 landscape), mengekspor Excel, serta memantau **Peta Sebaran** domisili mahasiswa bimbingan.",
+                'target_role' => 'dosen',
+                'order' => 38,
+                'is_active' => true,
+            ],
+            [
+                'category' => 'perwalian',
+                'question' => 'Bagaimana cara Kaprodi/Admin menetapkan Dosen PA, mengatur jadwal, dan memantau Early Warning System (EWS)?',
+                'answer' => "Melalui modul **Perwalian Akademik**:\n- **Penetapan Dosen PA**: Petakan mahasiswa ke Dosen PA secara satuan maupun massal melalui fitur **Import Excel** (template tersedia untuk diunduh).\n- **Jadwal Perwalian**: Tetapkan rentang tanggal perwalian wajib per periode serta slot jadwal per Dosen PA (Reguler/Karyawan, Online/Offline).\n- **Monitoring & Analitik**: Pantau status perwalian seluruh mahasiswa, kirim pengingat WhatsApp, lihat grafik analitik lintas semester, dan deteksi dini mahasiswa berisiko melalui indikator **Early Warning System (EWS)** seperti IPK rendah, penurunan IPS, atau mata kuliah D/E.",
+                'target_role' => 'dosen',
+                'order' => 39,
+                'is_active' => true,
+            ],
+            [
+                'category' => 'perwalian',
+                'question' => 'Bagaimana sinkronisasi data Neo Feeder PDDIKTI dan LMS Moodle bekerja pada modul Perwalian?',
+                'answer' => "Admin/Kaprodi dapat menyinkronkan data akademik langsung dari **Neo Feeder PDDIKTI** (KRS, KHS, IPS/IPK, dan status AKM) serta keaktifan mahasiswa dari **LMS Moodle** (waktu akses terakhir, jumlah mata kuliah LMS, dan deteksi email LMS default).\n\nJika sewaktu-waktu Neo Feeder sedang mengalami gangguan sementara, Admin/Kaprodi juga dapat menggunakan fitur **Hitung Ulang IPK Lokal** langsung dari data snapshot yang sudah tersimpan di SIBIMA tanpa perlu menghubungi server Feeder.",
+                'target_role' => 'all',
+                'order' => 40,
+                'is_active' => true,
+            ],
+
+            // =================================================================
+            // 8. CAPSTONE PROJECT (6 FAQ)
+            // =================================================================
+            [
+                'category' => 'capstone',
+                'question' => 'Apa itu Capstone Project Terintegrasi dan bagaimana aturan pengisian Survei Minat Peran?',
+                'answer' => "Capstone Project adalah proyek tim terintegrasi yang menggabungkan 3 mata kuliah sekaligus: **Capstone Project**, **APSI Lanjut**, dan **Workshop Pemrograman**.\n\nPada tahap awal, setiap mahasiswa wajib mengisi **Survei Minat & Peran Tim** sebagai dasar pembagian kelompok oleh Dosen Pembimbing. Pengisian survei ini hanya dapat dilakukan **1 kali**; setelah tersimpan, mahasiswa tidak dapat mengubah sendiri dan perubahan hanya dapat dibuka melalui pengajuan ke **Dosen Pembimbing** atau **Kaprodi/Admin**.",
+                'target_role' => 'all',
+                'order' => 41,
+                'is_active' => true,
+            ],
+            [
+                'category' => 'capstone',
+                'question' => 'Bagaimana proses pengajuan judul, pemilihan Tech Stack, dan validasi oleh Dosen Pembimbing?',
+                'answer' => "Setelah mahasiswa mendapatkan kelompok Capstone:\n1. Tim menginput **nama proyek** dan memilih **environment / teknologi (Tech Stack)** yang akan digunakan.\n2. Pilihan teknologi tersebut wajib **divalidasi oleh seluruh Dosen Pembimbing yang diplot** pada mata kuliah terkait (Kaprodi/Admin juga dapat membantu memvalidasi langsung).\n3. Sebelum seluruh dosen yang diplot menyetujui validasi tech stack, proyek **belum dapat berjalan** ke tahap pengerjaan berikutnya.",
+                'target_role' => 'all',
+                'order' => 42,
+                'is_active' => true,
+            ],
+            [
+                'category' => 'capstone',
+                'question' => 'Bagaimana alur Kehadiran & Log Bimbingan Capstone serta syarat minimal pra-UTS dan pra-UAS?',
+                'answer' => "Setiap kelompok wajib memenuhi minimal **4× bimbingan sebelum UTS** dan **4× bimbingan setelah UTS** untuk memenuhi syarat mengikuti UTS dan UAS (status **Layak UTS / Layak UAS** tampil otomatis di Dashboard dan halaman Penilaian Capstone).\n\nAlur pencatatan:\n1. Mahasiswa mengisi kehadiran mandiri (**Hadir / Izin / Sakit / Tidak Hadir**), lalu divalidasi oleh salah satu dosen pembimbing.\n2. Setelah sesi bimbingan berlangsung, mahasiswa langsung mencatat hasil/ringkasan arahan pada menu **Log Bimbingan** (tanpa perlu proses review tambahan).",
+                'target_role' => 'all',
+                'order' => 43,
+                'is_active' => true,
+            ],
+            [
+                'category' => 'capstone',
+                'question' => 'Bagaimana cara mahasiswa mengelola Milestone Project (Gantt Chart) per fase dan tugas?',
+                'answer' => "Buka menu **Milestone Project** di bawah **Kelompok Capstone** pada sidebar:\n- Proyek disusun dalam bentuk **Gantt Chart** interaktif dengan tampilan rentang tanggal yang jelas.\n- Dalam **1 fase**, tim dapat menambahkan **beberapa tugas/milestone** secara langsung menggunakan tombol tambah di sebelah nama fase.\n- Perbarui progres, tanggal mulai/selesai, dan status penyelesaian tiap tugas agar dosen pembimbing dapat memantau kemajuan proyek secara real-time.",
+                'target_role' => 'mahasiswa',
+                'order' => 44,
+                'is_active' => true,
+            ],
+            [
+                'category' => 'capstone',
+                'question' => 'Bagaimana cara mengunggah Luaran Capstone dan mengisi Penilaian Sejawat (Peer Review)?',
+                'answer' => "- **Luaran Capstone**: Unggah tautan maupun dokumen luaran proyek (seperti SRS, repositori source code, demo aplikasi, draft/LoA jurnal, serta laporan akhir) melalui menu **Luaran Capstone**.\n- **Penilaian Sejawat (Peer Review)**: Pada periode UTS dan UAS, setiap mahasiswa dapat memberikan evaluasi kontribusi rekan satu tim dengan skala **1–5** beserta catatan singkat. Hasil evaluasi ini bersifat **rahasia** dan hanya dapat dilihat oleh **Dosen & Kaprodi** untuk menjaga objektivitas penilaian individu.",
+                'target_role' => 'mahasiswa',
+                'order' => 45,
+                'is_active' => true,
+            ],
+            [
+                'category' => 'capstone',
+                'question' => 'Bagaimana cara dosen melakukan Penilaian Capstone, menjadwalkan Presentasi UTS/UAS, dan mengekspor rekap nilai?',
+                'answer' => "Melalui modul **Capstone Project**:\n- **Penilaian Capstone**: Setiap dosen pengampu otomatis hanya melihat formulir rubrik untuk **mata kuliah yang diampunya** (*Capstone Project*, *APSI Lanjut*, atau *Workshop Pemrograman*) dalam format **tabel matriks** yang ringkas dengan bobot **UTS 50% + UAS 50%**.\n- **Presentasi & Berita Acara**: Jadwalkan sesi presentasi **UTS (50%)** dan **UAS (100%)** per kelompok (tanggal, jam, ruang/tautan online, 3 dosen penguji) lengkap dengan cetak **Berita Acara Presentasi PDF**.\n- **Ekspor Rekap Nilai**: Unduh rekap nilai ke **Excel (.xlsx)** atau **Cetak Rekap PDF** (per mata kuliah untuk dosen pengampu, atau gabungan 3 MK sekaligus untuk Kaprodi).",
+                'target_role' => 'dosen',
+                'order' => 46,
+                'is_active' => true,
+            ],
+
+            // =================================================================
+            // 9. MBKM & PRAKTIK KERJA (3 FAQ)
+            // =================================================================
+            [
+                'category' => 'mbkm',
+                'question' => 'Apa saja skema program MBKM di SIBIMA dan bagaimana alur pendaftarannya?',
+                'answer' => "SIBIMA mendukung 3 skema pelaksanaan **MBKM & Praktik Kerja** FASILKOM UNSUB:\n1. **Magang / Praktik Kerja** di instansi atau perusahaan mitra.\n2. **Proyek Independen** (pengembangan karya/solusi teknologi secara mandiri atau tim).\n3. **Kewirausahaan** (rintisan usaha berbasis teknologi/digital).\n\nMahasiswa mendaftar melalui menu **Kegiatan MBKM Saya**, memilih skema dan mitra/lokasi, lalu Admin/Kaprodi memverifikasi pendaftaran serta menetapkan **Dosen Pembimbing** dan **Mitra MBKM**. Pedoman resmi tiap skema dapat dibaca langsung di menu **Panduan & Dokumen**.",
+                'target_role' => 'all',
+                'order' => 47,
+                'is_active' => true,
+            ],
+            [
+                'category' => 'mbkm',
+                'question' => 'Bagaimana cara mengisi Logbook Kegiatan MBKM, mengunggah laporan, dan mengikuti Seminar / Konversi SKS?',
+                'answer' => "Selama periode pelaksanaan program:\n1. Mahasiswa mencatat aktivitas harian/mingguan beserta bukti kegiatan pada **Logbook MBKM**.\n2. Dosen pembimbing dan pembimbing lapangan (mitra) memantau serta memvalidasi logbook secara berkala.\n3. Setelah kegiatan selesai, mahasiswa mengunggah laporan akhir, mengikuti **Seminar MBKM**, dan hasil penilaian dikonversi ke **SKS mata kuliah** sesuai ketentuan program studi.",
+                'target_role' => 'all',
+                'order' => 48,
+                'is_active' => true,
+            ],
+            [
+                'category' => 'mbkm',
+                'question' => 'Bagaimana peran Mitra MBKM di dalam SIBIMA?',
+                'answer' => "Akun **Mitra MBKM** (pembimbing lapangan dari instansi/perusahaan) dapat masuk ke modul **MBKM & Praktik Kerja** melalui menu **Peserta MBKM** untuk memantau daftar mahasiswa yang dibimbing, meninjau logbook kegiatan, serta memberikan catatan dan nilai evaluasi lapangan.",
+                'target_role' => 'all',
+                'order' => 49,
+                'is_active' => true,
+            ],
+
+            // =================================================================
+            // 10. ALUMNI & TRACER STUDY (2 FAQ)
+            // =================================================================
+            [
+                'category' => 'alumni',
+                'question' => 'Bagaimana cara alumni mengisi kuesioner Tracer Study dan memperbarui data karier?',
+                'answer' => "Alumni dapat masuk ke SIBIMA menggunakan akun alumni dan membuka modul **Alumni & Tracer Study**.\n- Lengkapi kuesioner **Tracer Study** (status bekerja/wirausaha/lanjut studi, masa tunggu lulusan, kesesuaian bidang kerja, nama instansi, dan masukan bagi kurikulum).\n- Perbarui profil karier secara berkala apabila terdapat perubahan pekerjaan atau kontak.",
+                'target_role' => 'all',
+                'order' => 50,
+                'is_active' => true,
+            ],
+            [
+                'category' => 'alumni',
+                'question' => 'Bagaimana Kaprodi/Admin memantau laporan dan analitik Tracer Study untuk akreditasi?',
+                'answer' => "Melalui modul **Alumni & Tracer Study**, Kaprodi/Admin dapat memantau tingkat respons alumni, statistik masa tunggu kerja, keselarasan bidang pekerjaan dengan profil lulusan, sebaran instansi, serta mengekspor rekap data Tracer Study sebagai dokumen pendukung evaluasi kurikulum dan akreditasi program studi.",
+                'target_role' => 'dosen',
+                'order' => 51,
                 'is_active' => true,
             ],
         ];

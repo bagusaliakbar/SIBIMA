@@ -13,16 +13,21 @@ class FaqHelpCenterTest extends TestCase
 
     public function test_complete_sibima_faqs_are_seeded_across_all_categories_and_visible_by_role(): void
     {
-        $this->assertGreaterThanOrEqual(30, Faq::count());
+        $this->assertGreaterThanOrEqual(50, Faq::count());
 
         foreach (array_keys(Faq::categories()) as $category) {
             $this->assertGreaterThan(0, Faq::where('category', $category)->count(), "Category {$category} must have FAQs.");
         }
 
-        // Public guest can access help center
+        // Public guest can access help center and sees all module topics
         $this->get(route('faqs.index'))
             ->assertOk()
             ->assertSee('Pusat Bantuan SIBIMA')
+            ->assertSee('Perwalian Akademik')
+            ->assertSee('Capstone Project')
+            ->assertSee('MBKM')
+            ->assertSee('Tracer Study')
+            ->assertSee('Panduan &amp; Dokumen', false)
             ->assertSee('Kartu Bimbingan Digital')
             ->assertDontSee('**');
 
@@ -32,7 +37,8 @@ class FaqHelpCenterTest extends TestCase
             ->get(route('faqs.index'))
             ->assertOk()
             ->assertSee('Live Attendance')
-            ->assertSee('Lapor Kendala');
+            ->assertSee('Lapor Kendala')
+            ->assertSee('Mahasiswa Perwalian');
     }
 
     public function test_formatted_answer_renders_markdown_safely_and_escapes_html(): void
