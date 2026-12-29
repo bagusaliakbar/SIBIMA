@@ -191,31 +191,6 @@
             </div>
         @endif
 
-        {{-- KPI Cards --}}
-        <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Total Sesi Perwalian</p>
-                <p class="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1 tabular-nums" x-text="stats.total_sessions">{{ $stats['total_sessions'] }}</p>
-            </div>
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Periode Tercatat</p>
-                <p class="text-2xl font-bold text-blue-600 dark:text-blue-400 mt-1 tabular-nums" x-text="stats.unique_periods">{{ $stats['unique_periods'] }}</p>
-            </div>
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Dengan Catatan PA</p>
-                <p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums" x-text="stats.with_advisor_notes">{{ $stats['with_advisor_notes'] }}</p>
-            </div>
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-                @if($user->role === 'mahasiswa')
-                    <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Perwalian Terakhir</p>
-                    <p class="text-lg sm:text-xl font-bold text-orange-600 dark:text-orange-400 mt-1.5" x-text="stats.latest_date">{{ $stats['latest_date'] }}</p>
-                @else
-                    <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Mahasiswa Tercatat</p>
-                    <p class="text-2xl font-bold text-orange-600 dark:text-orange-400 mt-1 tabular-nums" x-text="stats.unique_students">{{ $stats['unique_students'] }}</p>
-                @endif
-            </div>
-        </section>
-
         {{-- 2-Tier History Card --}}
         <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
             {{-- Tier 1 --}}
