@@ -2081,4 +2081,63 @@ class CapstoneProjectTest extends TestCase
 
         $this->assertDatabaseMissing('capstone_presentations', ['id' => $pres->id]);
     }
+
+    public function test_capstone_dummy_data_seeder_only_includes_active_2024_d1a24_students(): void
+    {
+        $genap = AcademicPeriod::firstOrCreate(
+            ['code' => '20262'],
+            [
+                'name' => '2026/2027 Genap',
+                'academic_year' => '2026/2027',
+                'semester' => 'genap',
+                'start_date' => '2027-02-01',
+                'end_date' => '2027-06-30',
+                'is_active' => false,
+            ]
+        );
+        AcademicPeriod::setModuleOverride('capstone', $genap->id);
+
+        $existingActiveD1a24 = User::where('role', 'mahasiswa')
+            ->where('is_active', true)
+            ->where(fn ($q) => $q->where('entry_year', 2024)->orWhere('identifier', 'like', 'D1A24%'))
+            ->count();
+
+        // Create 10 active 2024 / D1A24 students
+        $activeIds = [];
+        for ($i = 1; $i <= 10; $i++) {
+            $u = User::factory()->create([
+                'role' => 'mahasiswa',
+                'is_active' => true,
+                'entry_year' => 2024,
+                'identifier' => 'D1A24' . str_pad((string) $i, 4, '0', STR_PAD_LEFT),
+                'pddikti_status' => $i % 2 === 0 ? 'Aktif' : null,
+            ]);
+            $activeIds[] = $u->id;
+        }
+
+        // Excluded students: inactive, Cuti, Non-Aktif, different cohort
+        $inactive = User::factory()->create(['role' => 'mahasiswa', 'is_active' => false, 'entry_year' => 2024, 'identifier' => 'D1A249001']);
+        $cuti = User::factory()->create(['role' => 'mahasiswa', 'is_active' => true, 'entry_year' => 2024, 'identifier' => 'D1A249002', 'pddikti_status' => 'Cuti']);
+        $nonAktif = User::factory()->create(['role' => 'mahasiswa', 'is_active' => true, 'entry_year' => 2024, 'identifier' => 'D1A249003', 'pddikti_status' => 'Non-Aktif']);
+        $otherCohort = User::factory()->create(['role' => 'mahasiswa', 'is_active' => true, 'entry_year' => 2023, 'identifier' => 'D1A239001']);
+
+        // Run seeder twice to confirm idempotency
+        (new \Database\Seeders\CapstoneDummyDataSeeder())->run();
+        (new \Database\Seeders\CapstoneDummyDataSeeder())->run();
+
+        $expectedCount = $existingActiveD1a24 + 10;
+        $this->assertSame($expectedCount, \App\Models\CapstoneRoleInterest::where('academic_period_id', $genap->id)->count());
+        $this->assertSame($expectedCount, \App\Models\CapstoneStudentPlot::where('academic_period_id', $genap->id)->count());
+        $this->assertSame($expectedCount % 4, \App\Models\CapstoneStudentPlot::where('academic_period_id', $genap->id)->where('role_slot', \App\Models\CapstoneStudentPlot::SLOT_ADDITIONAL)->count());
+
+        foreach ($activeIds as $sid) {
+            $this->assertDatabaseHas('capstone_role_interests', ['academic_period_id' => $genap->id, 'student_id' => $sid]);
+            $this->assertDatabaseHas('capstone_student_plots', ['academic_period_id' => $genap->id, 'student_id' => $sid]);
+        }
+
+        foreach ([$inactive, $cuti, $nonAktif, $otherCohort] as $excluded) {
+            $this->assertDatabaseMissing('capstone_role_interests', ['student_id' => $excluded->id]);
+            $this->assertDatabaseMissing('capstone_student_plots', ['student_id' => $excluded->id]);
+        }
+    }
 }
