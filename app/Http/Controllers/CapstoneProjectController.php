@@ -1478,7 +1478,7 @@ class CapstoneProjectController extends Controller
         $savedCount = 0;
         $errors = [];
 
-        DB::transaction(function () use ($request, $project, $user, $isManager, $courseKey, $stage, $expectedAspectKeys, $projectMembers, $validated, &$savedCount, &$errors) {
+        DB::transaction(function () use ($request, $project, $user, $isManager, $courseKey, $stage, $rubric, $expectedAspectKeys, $projectMembers, $validated, &$savedCount, &$errors) {
             foreach ($validated['members'] ?? [] as $memberId => $payload) {
                 $memberIdInt = (int) $memberId;
                 $member = $projectMembers->get($memberIdInt);
@@ -1503,11 +1503,11 @@ class CapstoneProjectController extends Controller
 
                 if (count($cleanScores) < count($expectedAspectKeys)) {
                     $studentName = $member->student?->name ?? "Anggota #{$member->id}";
-                    $errors["members.{$member->id}.scores"] = "Lengkapi seluruh 4 aspek rubrik untuk {$studentName}.";
+                    $errors["members.{$member->id}.scores"] = 'Lengkapi seluruh ' . count($expectedAspectKeys) . " aspek rubrik untuk {$studentName}.";
                     continue;
                 }
 
-                $calc = CapstoneEvaluation::calculateScore100($cleanScores);
+                $calc = CapstoneEvaluation::calculateScore100($cleanScores, $rubric['aspects']);
                 $notes = isset($payload['notes']) && trim((string) $payload['notes']) !== ''
                     ? trim((string) $payload['notes'])
                     : null;

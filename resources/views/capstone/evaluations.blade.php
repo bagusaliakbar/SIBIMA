@@ -657,6 +657,10 @@
                 @endphp
 
                 {{-- Rubric Reference Guide (Collapsible) --}}
+                @php
+                    $hasWeights = collect($aspects)->contains(fn ($a) => isset($a['weight']));
+                    $aspectWeights = collect($aspects)->mapWithKeys(fn ($a) => [$a['key'] => (float) ($a['weight'] ?? 0)])->all();
+                @endphp
                 <details class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden group">
                     <summary class="px-5 py-3.5 cursor-pointer flex items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-slate-800/40 select-none">
                         <div class="min-w-0">
@@ -664,7 +668,7 @@
                                 Pedoman Rubrik {{ strtoupper($activeStage) }} — {{ $activeCourseLabel }}
                             </p>
                             <p class="text-xs text-slate-500 dark:text-slate-400">
-                                Fokus: {{ $activeRubric['focus'] ?? '-' }} · Skor 1–4 per aspek (Total maks 16 = 100)
+                                Fokus: {{ $activeRubric['focus'] ?? '-' }} · Skor 1–4 per aspek (Total maks {{ count($aspects) * 4 }} = 100{{ $hasWeights ? ' · Berbobot' : '' }})
                             </p>
                         </div>
                         <span class="text-xs font-semibold text-orange-600 dark:text-orange-400 shrink-0 group-open:rotate-180 transition-transform">
@@ -676,7 +680,7 @@
                             <thead class="bg-slate-50/70 dark:bg-slate-800/50">
                                 <tr>
                                     <th class="px-4 py-2.5 text-left font-bold text-slate-600 dark:text-slate-300">Aspek</th>
-                                    <th class="px-4 py-2.5 text-left font-bold text-slate-600 dark:text-slate-300">Indikator</th>
+                                    <th class="px-4 py-2.5 text-left font-bold text-slate-600 dark:text-slate-300">{{ $hasWeights ? 'Bobot' : 'Indikator' }}</th>
                                     <th class="px-3 py-2.5 text-left font-bold text-emerald-700 dark:text-emerald-300">4 (Sangat Baik)</th>
                                     <th class="px-3 py-2.5 text-left font-bold text-blue-700 dark:text-blue-300">3 (Baik)</th>
                                     <th class="px-3 py-2.5 text-left font-bold text-amber-700 dark:text-amber-300">2 (Cukup)</th>
@@ -687,7 +691,7 @@
                                 @foreach($aspects as $asp)
                                     <tr>
                                         <td class="px-4 py-2.5 font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap">{{ $asp['label'] }}</td>
-                                        <td class="px-4 py-2.5 text-slate-600 dark:text-slate-300 whitespace-nowrap">{{ $asp['indicator'] }}</td>
+                                        <td class="px-4 py-2.5 text-slate-600 dark:text-slate-300 whitespace-nowrap tabular-nums">{{ $hasWeights ? ($asp['weight'] ?? '-') : $asp['indicator'] }}</td>
                                         <td class="px-3 py-2.5 text-slate-600 dark:text-slate-300">{{ $asp['levels'][4] }}</td>
                                         <td class="px-3 py-2.5 text-slate-600 dark:text-slate-300">{{ $asp['levels'][3] }}</td>
                                         <td class="px-3 py-2.5 text-slate-600 dark:text-slate-300">{{ $asp['levels'][2] }}</td>
@@ -705,21 +709,29 @@
                           x-data="{
                               scores: @js($initialMembersState),
                               aspectKeys: @js($aspectKeys),
+                              aspectWeights: @js($aspectWeights),
                               setScore(memberId, aspectKey, val) {
                                   if (!this.scores[memberId]) this.scores[memberId] = {};
                                   this.scores[memberId][aspectKey] = val;
                               },
                               getSummary(memberId) {
                                   const row = this.scores[memberId] || {};
-                                  let filled = 0, sum = 0;
+                                  let filled = 0, sum = 0, wSum = 0, wTotal = 0;
                                   for (const k of this.aspectKeys) {
                                       const v = Number(row[k]);
-                                      if (v >= 1 && v <= 4) { filled++; sum += v; }
+                                      const w = Number(this.aspectWeights[k] || 0);
+                                      if (v >= 1 && v <= 4) {
+                                          filled++;
+                                          sum += v;
+                                          if (w > 0) { wSum += (v / 4) * w; wTotal += w; }
+                                      }
                                   }
                                   if (filled < this.aspectKeys.length) {
                                       return { complete: false, filled, sum, score100: null, grade: null };
                                   }
-                                  const s100 = Math.round((sum / (this.aspectKeys.length * 4)) * 10000) / 100;
+                                  const s100 = wTotal > 0
+                                      ? Math.round((wSum / wTotal) * 10000) / 100
+                                      : Math.round((sum / (this.aspectKeys.length * 4)) * 10000) / 100;
                                   const grade = s100 >= 80 ? 'A' : (s100 >= 70 ? 'B' : (s100 >= 60 ? 'C' : (s100 >= 55 ? 'D' : 'E')));
                                   return { complete: true, filled, sum, score100: s100, grade };
                               },
@@ -763,7 +775,7 @@
                                         @foreach($aspects as $asp)
                                             <th class="px-3 py-3 text-center align-top min-w-[148px]">
                                                 <p class="text-[11px] font-bold text-slate-700 dark:text-slate-200 leading-tight">{{ $asp['label'] }}</p>
-                                                <p class="text-[10px] font-normal text-slate-500 dark:text-slate-400 mt-0.5">{{ $asp['indicator'] }}</p>
+                                                <p class="text-[10px] font-normal text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">{{ isset($asp['weight']) ? 'Bobot ' . $asp['weight'] : $asp['indicator'] }}</p>
                                             </th>
                                         @endforeach
                                         <th class="px-3 py-3 text-center text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 min-w-[104px]">Nilai</th>
@@ -880,7 +892,7 @@
                                         @foreach($aspects as $asp)
                                             <th class="px-3 py-3 text-center align-top min-w-[120px]">
                                                 <p class="text-[11px] font-bold text-slate-700 dark:text-slate-200 leading-tight">{{ $asp['label'] }}</p>
-                                                <p class="text-[10px] font-normal text-slate-500 dark:text-slate-400 mt-0.5">{{ $asp['indicator'] }}</p>
+                                                <p class="text-[10px] font-normal text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">{{ isset($asp['weight']) ? 'Bobot ' . $asp['weight'] : $asp['indicator'] }}</p>
                                             </th>
                                         @endforeach
                                         <th class="px-3 py-3 text-center text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 min-w-[110px]">Nilai</th>

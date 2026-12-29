@@ -67,24 +67,28 @@ class CapstoneEvaluation extends Model
                             'key' => 'rencana_capaian_milestone',
                             'label' => 'Rencana dan capaian milestone (15.1)',
                             'indicator' => 'Capaian milestone',
+                            'weight' => 15,
                             'levels' => [4 => '≥50% tercapai jelas', 3 => '±50% tercapai', 2 => '<50%', 1 => 'Tidak jelas'],
                         ],
                         [
                             'key' => 'pengendalian_integrasi_awal',
                             'label' => 'Pengendalian dan integrasi awal (15.2)',
                             'indicator' => 'APSI & implementasi',
+                            'weight' => 10,
                             'levels' => [4 => 'Terlihat jelas & terkendali', 3 => 'Mulai terlihat', 2 => 'Minim', 1 => 'Tidak ada'],
                         ],
                         [
                             'key' => 'etika_kerja_tim',
                             'label' => 'Etika dan kerja tim (16.1)',
                             'indicator' => 'Kolaborasi & tanggung jawab',
+                            'weight' => 8,
                             'levels' => [4 => 'Sangat aktif & etis', 3 => 'Aktif & kooperatif', 2 => 'Kurang aktif', 1 => 'Tidak berkontribusi'],
                         ],
                         [
                             'key' => 'presentasi_progres',
                             'label' => 'Presentasi progres (16.2)',
                             'indicator' => 'Kejelasan penyampaian',
+                            'weight' => 7,
                             'levels' => [4 => 'Sistematis & meyakinkan', 3 => 'Jelas', 2 => 'Kurang jelas', 1 => 'Tidak jelas'],
                         ],
                     ],
@@ -156,30 +160,35 @@ class CapstoneEvaluation extends Model
                             'key' => 'integrasi_kesiapan_produk',
                             'label' => 'Integrasi dan kesiapan produk (15.2)',
                             'indicator' => 'APSI–Implementasi & kesiapan sistem',
+                            'weight' => 18,
                             'levels' => [4 => 'Siap pakai, stabil & sangat terintegrasi', 3 => 'Siap & terintegrasi', 2 => 'Kurang siap/kurang terintegrasi', 1 => 'Tidak siap/tidak terintegrasi'],
                         ],
                         [
                             'key' => 'evaluasi_nilai_solusi',
                             'label' => 'Evaluasi dan nilai solusi (15.3)',
                             'indicator' => 'Manfaat, evaluasi & dampak',
+                            'weight' => 7,
                             'levels' => [4 => 'Sangat solutif & teruji', 3 => 'Solutif', 2 => 'Kurang solutif', 1 => 'Tidak solutif'],
                         ],
                         [
                             'key' => 'laporan_presentasi_akhir',
                             'label' => 'Laporan dan presentasi akhir (16.2)',
                             'indicator' => 'Kelengkapan laporan & demo',
+                            'weight' => 5,
                             'levels' => [4 => 'Profesional & lengkap', 3 => 'Jelas & cukup lengkap', 2 => 'Kurang jelas', 1 => 'Tidak jelas'],
                         ],
                         [
                             'key' => 'artikel_ilmiah',
                             'label' => 'Artikel ilmiah (14.1)',
                             'indicator' => 'Draft, submit & LoA Jurnal SINTA',
+                            'weight' => 15,
                             'levels' => [4 => 'Submitted/LoA & sesuai kaidah ilmiah', 3 => 'Draft lengkap siap submit', 2 => 'Draft belum lengkap', 1 => 'Tidak ada'],
                         ],
                         [
                             'key' => 'orisinalitas_kontribusi_individu',
                             'label' => 'Orisinalitas dan kontribusi individu (16.1)',
                             'indicator' => 'Keaslian & peran nyata individu',
+                            'weight' => 4,
                             'levels' => [4 => 'Sangat orisinal & kontribusi dominan', 3 => 'Orisinal & kontribusi jelas', 2 => 'Kontribusi minim', 1 => 'Tidak orisinal/tidak berkontribusi'],
                         ],
                     ],
@@ -248,11 +257,32 @@ class CapstoneEvaluation extends Model
         return $rubrics[$stage][$courseKey] ?? ['focus' => '', 'aspects' => []];
     }
 
-    public static function calculateScore100(array $scores): array
+    public static function calculateScore100(array $scores, ?array $aspects = null): array
     {
         $totalPoints = array_sum(array_map('intval', $scores));
         $maxPoints = max(1, count($scores) * 4);
         $score100 = round(($totalPoints / $maxPoints) * 100, 2);
+
+        if ($aspects !== null) {
+            $totalWeight = 0.0;
+            $weightedSum = 0.0;
+
+            foreach ($aspects as $aspect) {
+                $weight = (float) ($aspect['weight'] ?? 0);
+                if ($weight <= 0) {
+                    continue;
+                }
+
+                $key = $aspect['key'] ?? '';
+                $val = (int) ($scores[$key] ?? 0);
+                $weightedSum += ($val / 4.0) * $weight;
+                $totalWeight += $weight;
+            }
+
+            if ($totalWeight > 0) {
+                $score100 = round(($weightedSum / $totalWeight) * 100, 2);
+            }
+        }
 
         return [
             'total_points' => $totalPoints,

@@ -1598,6 +1598,10 @@ class CapstoneProjectTest extends TestCase
             ->assertSee('Pengendalian dan integrasi awal (15.2)')
             ->assertSee('Etika dan kerja tim (16.1)')
             ->assertSee('Presentasi progres (16.2)')
+            ->assertSee('Bobot 15')
+            ->assertSee('Bobot 10')
+            ->assertSee('Bobot 8')
+            ->assertSee('Bobot 7')
             ->assertDontSee('Simpan Penilaian UTS APSI Lanjut')
             ->assertDontSee('Workshop Pemrograman');
 
@@ -1613,7 +1617,12 @@ class CapstoneProjectTest extends TestCase
             ->assertSee('Evaluasi dan nilai solusi (15.3)')
             ->assertSee('Laporan dan presentasi akhir (16.2)')
             ->assertSee('Artikel ilmiah (14.1)')
-            ->assertSee('Orisinalitas dan kontribusi individu (16.1)');
+            ->assertSee('Orisinalitas dan kontribusi individu (16.1)')
+            ->assertSee('Bobot 18')
+            ->assertSee('Bobot 7')
+            ->assertSee('Bobot 5')
+            ->assertSee('Bobot 15')
+            ->assertSee('Bobot 4');
 
         // Dosen A recap only shows Capstone Project column
         $this->actingAs($this->dosen)
@@ -1691,12 +1700,12 @@ class CapstoneProjectTest extends TestCase
             ])
             ->assertRedirect();
 
-        // Check 40% UTS + 55% UAS + 5% Absensi calculation & member/project sync
-        $this->assertEquals(94.5, $member1->fresh()->individual_score);
+        // Check weighted UTS (15,10,8,7=40) & UAS (18,7,5,15,4=49) + 40%/55%/5% Absensi sync
+        $this->assertEquals(94.39, $member1->fresh()->individual_score);
         $this->assertSame('A', $member1->fresh()->individual_grade);
-        $this->assertEquals(66.25, $member2->fresh()->individual_score);
+        $this->assertEquals(67.5, $member2->fresh()->individual_score);
         $this->assertSame('C', $member2->fresh()->individual_grade);
-        $this->assertEquals(80.38, $project->fresh()->final_score);
+        $this->assertEquals(80.95, $project->fresh()->final_score);
         $this->assertSame('A', $project->fresh()->final_grade);
 
         // Verify official UNSUB/FASILKOM grade scale (A, B, C, D, E, T only)
@@ -1748,10 +1757,10 @@ class CapstoneProjectTest extends TestCase
             ->get(route('capstone.evaluations.index', ['stage' => 'recap']))
             ->assertOk()
             ->assertSee('40% UTS + 55% UAS + 5% Absensi')
-            ->assertSee('94.50')
-            ->assertSee('66.25')
+            ->assertSee('94.39')
+            ->assertSee('67.50')
             ->assertSee('UTS: 100.0')
-            ->assertSee('UAS: 90.0');
+            ->assertSee('UAS: 89.8');
 
         // Kaprodi marks project completed from recap footer meta form
         $this->actingAs($this->kaprodi)
