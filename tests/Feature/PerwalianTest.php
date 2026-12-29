@@ -1366,7 +1366,7 @@ test('mahasiswa sidebar shows Perwalian with active advising & attendance page w
     $this->actingAs($student)
         ->get(route('perwalian.history.index'))
         ->assertOk()
-        ->assertSee('Status Kehadiran:')
+        ->assertSee('PIN 6 Digit')
         ->assertSee('Hadir');
 
     // Student's Riwayat Akademik & KRS now contains Riwayat Perwalian archive across semesters
