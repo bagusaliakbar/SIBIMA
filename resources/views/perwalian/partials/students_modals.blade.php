@@ -1,6 +1,6 @@
         {{-- Review Modal --}}
         <div x-show="reviewModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs" role="dialog" aria-modal="true">
-            <div @click.away="reviewModalOpen = false" class="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl">
+            <div @click.away="reviewModalOpen = false" class="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl">
                 <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between sticky top-0 bg-white dark:bg-slate-900 z-10">
                     <div>
                         <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Catatan &amp; Arahan Dosen PA</h3>
@@ -15,17 +15,9 @@
                     @csrf
                     <input type="hidden" name="redirect_to" value="students">
 
-                    <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-1">
-                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400" x-text="reviewData.sessionType"></p>
-                        <p class="text-xs text-slate-700 dark:text-slate-200 whitespace-pre-line" x-text="reviewData.studyPlan"></p>
-                        <p x-show="reviewData.studentNotes" class="text-xs text-slate-500 dark:text-slate-400 pt-1" x-text="'Catatan: ' + reviewData.studentNotes"></p>
-                    </div>
-
-                    @include('perwalian.partials.krs_review_section')
-
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Catatan / Arahan Dosen PA</label>
-                        <textarea name="advisor_notes" x-model="reviewData.advisorNotes" rows="3" required placeholder="Berikan arahan mata kuliah atau catatan perwalian untuk mahasiswa..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100"></textarea>
+                        <textarea name="advisor_notes" x-model="reviewData.advisorNotes" rows="4" required placeholder="Berikan arahan mata kuliah atau catatan perwalian untuk mahasiswa..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100"></textarea>
                     </div>
 
                     <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2">
