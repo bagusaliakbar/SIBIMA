@@ -4,20 +4,18 @@
     <meta charset="utf-8">
     <title>Rekap Perwalian Akademik - {{ $period?->name ?? 'Semua Periode' }}</title>
     <style>
-        @page { margin: 12mm 14mm 14mm 14mm; }
+        @page { size: a4 landscape; margin: 10mm 14mm 12mm 14mm; }
         body { font-family: 'DejaVu Sans', sans-serif; font-size: 9px; color: #1e293b; margin: 0; padding: 0; line-height: 1.35; }
-        .kop-surat { width: 100%; margin-bottom: 10px; text-align: center; }
-        .kop-img { max-width: 100%; max-height: 105px; width: auto; height: auto; display: block; margin: 0 auto; }
-        .kop-table-wrapper { border-bottom: 3px double #000; padding-bottom: 6px; }
-        .kop-surat table { width: 100%; border-collapse: collapse; margin-top: 0; }
-        .kop-surat td { border: none; padding: 0; vertical-align: middle; background: transparent !important; }
-        .logo-cell { width: 80px; text-align: left; }
-        .logo-img { width: 68px; height: auto; }
-        .info-cell { text-align: center; padding-right: 80px; }
-        .univ-name { font-family: 'DejaVu Serif', 'Times New Roman', serif; font-size: 14px; }
-        .faculty-name { font-family: 'DejaVu Serif', 'Times New Roman', serif; font-size: 17px; font-weight: bold; }
-        .accreditation { font-size: 9px; font-weight: bold; margin: 2px 0; }
-        .address, .email { font-size: 8px; margin: 1px 0; }
+        .kop-surat { width: 100%; border-bottom: 3px double #000; padding-bottom: 6px; margin-bottom: 12px; }
+        .kop-surat table { width: 100%; border: none; border-collapse: collapse; margin-top: 0; }
+        .kop-surat td { border: none !important; padding: 0 !important; vertical-align: middle; background: transparent !important; }
+        .kop-surat .logo-cell { width: 85px; text-align: left; }
+        .kop-surat .logo-img { width: 75px; height: auto; display: block; }
+        .kop-surat .info-cell { text-align: center; padding-right: 85px !important; }
+        .kop-surat .univ-name { font-family: 'DejaVu Serif', 'Times New Roman', serif; font-size: 16px; margin: 0; letter-spacing: 0.5px; color: #000; }
+        .kop-surat .faculty-name { font-family: 'DejaVu Serif', 'Times New Roman', serif; font-size: 21px; font-weight: bold; margin: 1px 0; letter-spacing: 0.5px; color: #000; }
+        .kop-surat .accreditation { font-size: 11px; font-weight: bold; margin: 2px 0 1px 0; color: #000; }
+        .kop-surat .address, .kop-surat .email { font-size: 9.5px; margin: 1px 0; color: #000; }
         .doc-title {
             text-align: center;
             font-size: 12.5px;
@@ -41,28 +39,22 @@
 </head>
 <body>
     <div class="kop-surat">
-        @if(!empty($kopBase64))
-            <img src="data:image/png;base64,{{ $kopBase64 }}" class="kop-img" alt="Kop Surat FASILKOM UNSUB">
-        @else
-            <div class="kop-table-wrapper">
-                <table>
-                    <tr>
-                        <td class="logo-cell">
-                            @if(!empty($logoBase64))
-                                <img src="data:image/png;base64,{{ $logoBase64 }}" class="logo-img" alt="Logo UNSUB">
-                            @endif
-                        </td>
-                        <td class="info-cell">
-                            <div class="univ-name">UNIVERSITAS SUBANG</div>
-                            <div class="faculty-name">FAKULTAS ILMU KOMPUTER</div>
-                            <div class="accreditation">Akreditasi BAIK SEKALI No. 110/SK/LAM-INFOKOM/Ak/S/VIII/2025</div>
-                            <div class="address">Jalan R.A Kartini KM 3 Telp (0260) 411415 Subang</div>
-                            <div class="email">E-Mail : <span style="color: #1d4ed8; text-decoration: underline;">fasilkom@unsub.ac.id</span></div>
-                        </td>
-                    </tr>
-                </table>
-            </div>
-        @endif
+        <table>
+            <tr>
+                <td class="logo-cell">
+                    @if(!empty($logoBase64))
+                        <img src="data:image/png;base64,{{ $logoBase64 }}" class="logo-img" alt="Logo UNSUB">
+                    @endif
+                </td>
+                <td class="info-cell">
+                    <div class="univ-name">UNIVERSITAS SUBANG</div>
+                    <div class="faculty-name">FAKULTAS ILMU KOMPUTER</div>
+                    <div class="accreditation">Akreditasi BAIK SEKALI No. 110/SK/LAM-INFOKOM/Ak/S/VIII/2025</div>
+                    <div class="address">Jalan R.A Kartini KM 3 Telp (0260) 411415 Subang</div>
+                    <div class="email">E-Mail : <span style="color: #1d4ed8; text-decoration: underline;">fasilkom@unsub.ac.id</span></div>
+                </td>
+            </tr>
+        </table>
     </div>
 
     <div class="doc-title">Rekapitulasi Perwalian Akademik Mahasiswa</div>
