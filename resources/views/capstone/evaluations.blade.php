@@ -328,7 +328,7 @@
                     @foreach([
                         'uts' => 'UTS (40%)',
                         'uas' => 'UAS (55%)',
-                        'recap' => 'Rekap Nilai (40/55/5)',
+                        'recap' => 'Nilai per CPMK',
                         'peer_review' => $isMahasiswa ? 'Peer Review Tim' : 'Peer Review (Rahasia)',
                     ] as $stKey => $stLabel)
                         <a href="{{ route('capstone.evaluations.index', array_filter(['period_id' => $periodFilter, 'search' => $search, 'project_id' => $selectedProject->id, 'course' => $activeCourse, 'stage' => $stKey])) }}"
@@ -526,128 +526,18 @@
                     </section>
                 @endif
             @elseif($activeStage === 'recap')
-                {{-- RECAP 40% UTS + 55% UAS + 5% ABSENSI --}}
+                {{-- NILAI PER CPMK (OBE - TOTAL BOBOT SIBIMA 95) --}}
                 <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
                     <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
-                            <h3 class="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100">Rekap Nilai Akhir Individu per Mata Kuliah</h3>
-                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Nilai Akhir tiap mata kuliah dihitung dari <strong>40% UTS + 55% UAS + 5% Absensi</strong>.</p>
+                            <h3 class="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100">Nilai per CPMK — Capstone Project</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                                Pemetaan OBE <strong>CPL-2</strong> (total bobot SIBIMA <strong>95</strong>: UTS 40 + UAS rubrik 50 + Kehadiran Bimbingan 5; 5% absensi perkuliahan di luar SIBIMA).
+                            </p>
                         </div>
                     </div>
 
-                    <div class="overflow-x-auto">
-                        <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-left text-xs">
-                            <thead class="bg-slate-50/70 dark:bg-slate-800/50">
-                                <tr>
-                                    <th class="px-5 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Mahasiswa</th>
-                                    <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-center">Absensi (5%)</th>
-                                    @foreach($visibleCourses as $cLabel)
-                                        <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-center">{{ $cLabel }}</th>
-                                    @endforeach
-                                    @if($showAllCourses)
-                                        <th class="px-5 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-center">Rata-rata Akhir</th>
-                                    @endif
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                                @forelse($selectedProject->members as $member)
-                                    @php
-                                        $recap = $memberRecaps[$member->id] ?? ['attendance' => ['present' => 0, 'total' => 0, 'score_100' => 0.0], 'courses' => [], 'overall_score' => null, 'overall_grade' => null];
-                                        $attInfo = $recap['attendance'] ?? ['present' => 0, 'total' => 0, 'score_100' => 0.0];
-                                        $isSelf = (int) $member->student_id === (int) $user->id;
-                                    @endphp
-                                    <tr class="{{ $isSelf ? 'bg-orange-50/40 dark:bg-orange-950/20' : 'hover:bg-slate-50/60 dark:hover:bg-slate-800/30' }}">
-                                        <td class="px-5 py-3.5 whitespace-nowrap">
-                                            <p class="font-bold text-slate-800 dark:text-slate-100">
-                                                {{ $member->student?->name ?? '-' }}
-                                                @if($isSelf)
-                                                    <span class="ml-1 text-[10px] font-semibold text-orange-600 dark:text-orange-400">(Anda)</span>
-                                                @endif
-                                            </p>
-                                            <p class="text-[11px] font-mono text-slate-500 dark:text-slate-400">{{ $member->student?->identifier ?? '-' }}</p>
-                                        </td>
-                                        <td class="px-4 py-3.5 text-center whitespace-nowrap tabular-nums">
-                                            <p class="text-xs font-bold text-slate-800 dark:text-slate-100">{{ number_format((float) ($attInfo['score_100'] ?? 0), 1) }}</p>
-                                            <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">{{ $attInfo['present'] ?? 0 }}/{{ $attInfo['total'] ?? 0 }} sesi</p>
-                                        </td>
-                                        @foreach(array_keys($visibleCourses) as $cKey)
-                                            @php $cRecap = $recap['courses'][$cKey] ?? ['uts' => null, 'uas' => null, 'score' => null, 'grade' => null, 'is_complete' => false]; @endphp
-                                            <td class="px-4 py-3.5 text-center whitespace-nowrap tabular-nums">
-                                                @if($cRecap['is_complete'])
-                                                    <p class="text-sm font-extrabold text-emerald-600 dark:text-emerald-400">
-                                                        {{ number_format($cRecap['score'], 2) }}
-                                                        <span class="text-xs font-bold">({{ $cRecap['grade'] }})</span>
-                                                    </p>
-                                                @elseif(($cRecap['grade'] ?? null) === 'T')
-                                                    <p class="text-xs font-semibold text-amber-600 dark:text-amber-400">T (Belum lengkap)</p>
-                                                @else
-                                                    <p class="text-xs font-semibold text-slate-400 dark:text-slate-500">Belum dinilai</p>
-                                                @endif
-                                                <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                                                    UTS: {{ $cRecap['uts'] !== null ? number_format($cRecap['uts'], 1) : '-' }} · UAS: {{ $cRecap['uas'] !== null ? number_format($cRecap['uas'], 1) : '-' }}
-                                                </p>
-                                            </td>
-                                        @endforeach
-                                        @if($showAllCourses)
-                                            <td class="px-5 py-3.5 text-center whitespace-nowrap tabular-nums">
-                                                @if($recap['overall_score'] !== null)
-                                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60">
-                                                        {{ number_format($recap['overall_score'], 2) }} ({{ $recap['overall_grade'] }})
-                                                    </span>
-                                                @else
-                                                    <span class="text-slate-400 text-xs">-</span>
-                                                @endif
-                                            </td>
-                                        @endif
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="{{ count($visibleCourses) + ($showAllCourses ? 3 : 2) }}" class="px-6 py-8 text-center text-slate-500 dark:text-slate-400">
-                                            Belum ada anggota terdaftar pada proyek ini.
-                                        </td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-
-                    @if($isManager)
-                        <div class="px-5 py-4 bg-slate-50/60 dark:bg-slate-800/40 border-t border-slate-100 dark:border-slate-800">
-                            <form method="POST" action="{{ route('capstone.projects.rubric-evaluate', $selectedProject) }}" class="flex flex-wrap items-center justify-between gap-4">
-                                @csrf
-                                <input type="hidden" name="course_key" value="{{ $activeCourse }}">
-                                <input type="hidden" name="stage" value="uts">
-                                <input type="hidden" name="has_project_meta" value="1">
-                                <div class="flex flex-wrap items-center gap-4">
-                                    <div class="flex items-center gap-2">
-                                        <label for="recap_pres_date" class="text-xs font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">Tanggal Presentasi:</label>
-                                        <input id="recap_pres_date" type="date" name="presentation_date" value="{{ $selectedProject->presentation_date?->toDateString() }}"
-                                               class="h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
-                                    </div>
-                                    <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
-                                        <input type="checkbox" name="mark_completed" value="1" @checked($selectedProject->status === 'completed') class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
-                                        <span>Tandai proyek sebagai <strong>Selesai</strong></span>
-                                    </label>
-                                </div>
-                                <button type="submit" class="h-9 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">
-                                    Simpan Status Proyek
-                                </button>
-                            </form>
-                        </div>
-                    @endif
-                </section>
-
-                @if(array_key_exists(\App\Models\CapstoneEvaluation::COURSE_CAPSTONE, $visibleCourses))
-                    {{-- REKAP NILAI PER CPMK (OBE - TOTAL BOBOT SIBIMA 95) --}}
-                    <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
-                        <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                            <div>
-                                <h3 class="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100">Rekap Nilai per CPMK — Capstone Project</h3>
-                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                                    Pemetaan OBE <strong>CPL-2</strong> (total bobot SIBIMA <strong>95</strong>: UTS 40 + UAS rubrik 50 + Kehadiran Bimbingan 5; 5% absensi perkuliahan di luar SIBIMA).
-                                </p>
-                            </div>
-                        </div>
+                    @if(array_key_exists(\App\Models\CapstoneEvaluation::COURSE_CAPSTONE, $visibleCourses))
                         <div class="overflow-x-auto">
                             <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-left text-xs">
                                 <thead class="bg-slate-50/70 dark:bg-slate-800/50">
@@ -667,7 +557,12 @@
                                         @endphp
                                         <tr class="{{ $isSelf ? 'bg-orange-50/40 dark:bg-orange-950/20' : 'hover:bg-slate-50/60 dark:hover:bg-slate-800/30' }}">
                                             <td class="px-5 py-3.5 whitespace-nowrap">
-                                                <p class="font-bold text-slate-800 dark:text-slate-100">{{ $member->student?->name ?? '-' }}</p>
+                                                <p class="font-bold text-slate-800 dark:text-slate-100">
+                                                    {{ $member->student?->name ?? '-' }}
+                                                    @if($isSelf)
+                                                        <span class="ml-1 text-[10px] font-semibold text-orange-600 dark:text-orange-400">(Anda)</span>
+                                                    @endif
+                                                </p>
                                                 <p class="text-[11px] font-mono text-slate-500 dark:text-slate-400">{{ $member->student?->identifier ?? '-' }}</p>
                                             </td>
                                             @foreach(['CPMK-14', 'CPMK-15', 'CPMK-16'] as $cCode)
@@ -699,8 +594,37 @@
                                 </tbody>
                             </table>
                         </div>
-                    </section>
-                @endif
+                    @else
+                        <div class="px-6 py-10 text-center text-xs text-slate-500 dark:text-slate-400">
+                            Pemetaan Nilai per CPMK untuk mata kuliah ini belum ditetapkan.
+                        </div>
+                    @endif
+
+                    @if($isManager)
+                        <div class="px-5 py-4 bg-slate-50/60 dark:bg-slate-800/40 border-t border-slate-100 dark:border-slate-800">
+                            <form method="POST" action="{{ route('capstone.projects.rubric-evaluate', $selectedProject) }}" class="flex flex-wrap items-center justify-between gap-4">
+                                @csrf
+                                <input type="hidden" name="course_key" value="{{ $activeCourse }}">
+                                <input type="hidden" name="stage" value="uts">
+                                <input type="hidden" name="has_project_meta" value="1">
+                                <div class="flex flex-wrap items-center gap-4">
+                                    <div class="flex items-center gap-2">
+                                        <label for="recap_pres_date" class="text-xs font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">Tanggal Presentasi:</label>
+                                        <input id="recap_pres_date" type="date" name="presentation_date" value="{{ $selectedProject->presentation_date?->toDateString() }}"
+                                               class="h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
+                                    </div>
+                                    <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
+                                        <input type="checkbox" name="mark_completed" value="1" @checked($selectedProject->status === 'completed') class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
+                                        <span>Tandai proyek sebagai <strong>Selesai</strong></span>
+                                    </label>
+                                </div>
+                                <button type="submit" class="h-9 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">
+                                    Simpan Status Proyek
+                                </button>
+                            </form>
+                        </div>
+                    @endif
+                </section>
             @else
                 {{-- UTS / UAS RUBRIC VIEW --}}
                 @php

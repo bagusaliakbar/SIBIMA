@@ -1775,18 +1775,16 @@ class CapstoneProjectTest extends TestCase
             'evaluator_id' => $this->kaprodi->id,
         ]);
 
-        // Student sees recap 40/55/5 with exact numbers
+        // Student sees Nilai per CPMK tab (without legacy Rekap Nilai Akhir Individu per Mata Kuliah card)
         $this->actingAs($this->sem6a)
             ->get(route('capstone.evaluations.index', ['stage' => 'recap']))
             ->assertOk()
-            ->assertSee('40% UTS + 55% UAS + 5% Absensi')
-            ->assertSee('94.50')
-            ->assertSee('67.50')
-            ->assertSee('UTS: 100.0')
-            ->assertSee('UAS: 90.0')
+            ->assertSee('Nilai per CPMK')
             ->assertSee('CPMK-14')
             ->assertSee('CPMK-15')
-            ->assertSee('CPMK-16');
+            ->assertSee('CPMK-16')
+            ->assertSee('90.00 / 95')
+            ->assertDontSee('Rekap Nilai Akhir Individu per Mata Kuliah');
 
         // Kaprodi marks project completed from recap footer meta form
         $this->actingAs($this->kaprodi)
