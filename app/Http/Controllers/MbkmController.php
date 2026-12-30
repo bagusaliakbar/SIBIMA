@@ -1415,6 +1415,12 @@ class MbkmController extends Controller
 
         $kopAssets = $this->resolveKopAssets();
         $kaprodi = User::where('role', 'kaprodi')->where('is_active', true)->first();
+        $showMitraSignatory = ! in_array((string) $registration->program_type, [
+            'studi_independen',
+            'proyek_independen',
+            'wirausaha',
+            'kewirausahaan',
+        ], true);
         $mitraSignatoryName = $registration->mitraUser?->name
             ?: ($registration->supervisor2?->role === 'mitra' ? $registration->supervisor2->name : null)
             ?: (filled($registration->partner_mentor_name) ? trim((string) $registration->partner_mentor_name) : null)
@@ -1437,6 +1443,7 @@ class MbkmController extends Controller
             'logoBase64' => $kopAssets['logoBase64'],
             'kaprodiName' => $kaprodi?->name ?? 'Ketua Program Studi Sistem Informasi',
             'kaprodiIdentifier' => $kaprodi?->identifier,
+            'showMitraSignatory' => $showMitraSignatory,
             'mitraSignatoryName' => $mitraSignatoryName,
         ])->setPaper('a4', 'landscape');
 

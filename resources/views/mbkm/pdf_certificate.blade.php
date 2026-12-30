@@ -345,16 +345,24 @@
             <div class="sign-date">Subang, {{ now()->locale('id')->translatedFormat('d F Y') }}</div>
             <table class="footer-table">
                 <tr>
-                    <td class="sign-box" style="width: 50%;">
-                        <div>Ketua Program Studi Sistem Informasi</div>
-                        <div class="sign-space" style="height: 100px;"></div>
-                        <div class="sign-name">{{ $kaprodiName }}</div>
-                    </td>
-                    <td class="sign-box" style="width: 50%;">
-                        <div>Mitra MBKM</div>
-                        <div class="sign-space" style="height: 100px;"></div>
-                        <div class="sign-name">{{ $mitraSignatoryName }}</div>
-                    </td>
+                    @if($showMitraSignatory ?? true)
+                        <td class="sign-box" style="width: 50%;">
+                            <div>Ketua Program Studi Sistem Informasi</div>
+                            <div class="sign-space" style="height: 100px;"></div>
+                            <div class="sign-name">{{ $kaprodiName }}</div>
+                        </td>
+                        <td class="sign-box" style="width: 50%;">
+                            <div>Mitra MBKM</div>
+                            <div class="sign-space" style="height: 100px;"></div>
+                            <div class="sign-name">{{ $mitraSignatoryName }}</div>
+                        </td>
+                    @else
+                        <td class="sign-box" style="width: 100%;">
+                            <div>Ketua Program Studi Sistem Informasi</div>
+                            <div class="sign-space" style="height: 100px;"></div>
+                            <div class="sign-name">{{ $kaprodiName }}</div>
+                        </td>
+                    @endif
                 </tr>
             </table>
             <br><br>
