@@ -309,7 +309,6 @@
                     @if($programType === 'magang')
                         Telah menyelesaikan program <strong>Merdeka Belajar Kampus Merdeka (MBKM) &mdash;
                             {{ $programLabel }}</strong>
-                        dengan topik <strong>&ldquo;{{ $activityTitle }}&rdquo;</strong>
                         di <strong>{{ $partnerName }}</strong>
                     @elseif($programType === 'proyek_independen')
                         Telah menyelesaikan program <strong>Merdeka Belajar Kampus Merdeka (MBKM) &mdash;
@@ -337,7 +336,11 @@
                         di <strong>{{ $partnerName }}</strong>
                     @endif
                     pada periode <strong>{{ $startStr }} s.d. {{ $endStr }}</strong>
-                    ({{ $hoursFormatted }} jam kegiatan)
+                    @if($programType === 'magang')
+                        dengan total {{ $hoursFormatted }} jam kegiatan
+                    @else
+                        ({{ $hoursFormatted }} jam kegiatan)
+                    @endif
                     @if($scoreText)
                         dengan predikat <strong>{{ $predicate }} ({{ $scoreText }})</strong>
                     @endif
