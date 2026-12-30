@@ -532,7 +532,7 @@
                         <div>
                             <h3 class="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100">Nilai per CPMK — Capstone Project</h3>
                             <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                                Pemetaan OBE <strong>CPL-2</strong> (total bobot SIBIMA <strong>95</strong>: UTS 40 + UAS rubrik 50 + Kehadiran Bimbingan 5; 5% absensi perkuliahan di luar SIBIMA).
+                                Pemetaan OBE <strong>CPL-2</strong> — skala <strong>0–100</strong> per CPMK sesuai rumus Excel (total bobot SIBIMA <strong>95</strong>: UTS 40 + UAS rubrik 50 + Kehadiran Bimbingan <strong>/ 8 sesi</strong> bobot 5).
                             </p>
                         </div>
                     </div>
@@ -543,6 +543,7 @@
                                 <thead class="bg-slate-50/70 dark:bg-slate-800/50">
                                     <tr>
                                         <th class="px-5 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Mahasiswa</th>
+                                        <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-center">Kehadiran (/8)</th>
                                         <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300 text-center">CPMK-14 (15)</th>
                                         <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300 text-center">CPMK-15 (50)</th>
                                         <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300 text-center">CPMK-16 (30)</th>
@@ -552,7 +553,7 @@
                                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                                     @forelse($selectedProject->members as $member)
                                         @php
-                                            $cpmkBundle = $memberRecaps[$member->id]['capstone_cpmk'] ?? ['cpmk' => [], 'total_points' => null, 'total_weight' => 95, 'is_complete' => false];
+                                            $cpmkBundle = $memberRecaps[$member->id]['capstone_cpmk'] ?? ['cpmk' => [], 'attendance_present' => 0, 'attendance_target' => 8, 'total_points' => null, 'total_weight' => 95, 'is_complete' => false];
                                             $isSelf = (int) $member->student_id === (int) $user->id;
                                         @endphp
                                         <tr class="{{ $isSelf ? 'bg-orange-50/40 dark:bg-orange-950/20' : 'hover:bg-slate-50/60 dark:hover:bg-slate-800/30' }}">
@@ -565,12 +566,18 @@
                                                 </p>
                                                 <p class="text-[11px] font-mono text-slate-500 dark:text-slate-400">{{ $member->student?->identifier ?? '-' }}</p>
                                             </td>
+                                            <td class="px-4 py-3.5 text-center whitespace-nowrap tabular-nums">
+                                                <p class="text-xs font-bold text-slate-800 dark:text-slate-100">
+                                                    {{ (int) ($cpmkBundle['attendance_present'] ?? 0) }}/{{ (int) ($cpmkBundle['attendance_target'] ?? 8) }}
+                                                </p>
+                                                <p class="text-[10px] text-slate-500 dark:text-slate-400">sesi</p>
+                                            </td>
                                             @foreach(['CPMK-14', 'CPMK-15', 'CPMK-16'] as $cCode)
                                                 @php $cEntry = $cpmkBundle['cpmk'][$cCode] ?? null; @endphp
                                                 <td class="px-4 py-3.5 text-center whitespace-nowrap tabular-nums">
                                                     @if($cEntry && $cEntry['is_complete'])
-                                                        <p class="text-sm font-bold text-slate-800 dark:text-slate-100">{{ number_format($cEntry['points'], 2) }}</p>
-                                                        <p class="text-[10px] text-slate-500 dark:text-slate-400">{{ number_format($cEntry['score_100'], 1) }}%</p>
+                                                        <p class="text-sm font-bold text-slate-800 dark:text-slate-100">{{ number_format($cEntry['score_100'], 2) }}</p>
+                                                        <p class="text-[10px] text-slate-500 dark:text-slate-400">{{ number_format($cEntry['points'], 2) }} / {{ (int) $cEntry['weight'] }}</p>
                                                     @else
                                                         <span class="text-slate-400">-</span>
                                                     @endif
@@ -588,7 +595,7 @@
                                         </tr>
                                     @empty
                                         <tr>
-                                            <td colspan="5" class="px-6 py-8 text-center text-slate-500 dark:text-slate-400">Belum ada anggota terdaftar pada proyek ini.</td>
+                                            <td colspan="6" class="px-6 py-8 text-center text-slate-500 dark:text-slate-400">Belum ada anggota terdaftar pada proyek ini.</td>
                                         </tr>
                                     @endforelse
                                 </tbody>

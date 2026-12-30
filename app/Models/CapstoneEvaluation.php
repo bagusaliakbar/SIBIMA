@@ -22,6 +22,7 @@ class CapstoneEvaluation extends Model
     public const WEIGHT_UTS = 0.40;
     public const WEIGHT_UAS = 0.55;
     public const WEIGHT_ATTENDANCE = 0.05;
+    public const TARGET_GUIDANCE_SESSIONS = 8;
 
     public const STAGES = [
         self::STAGE_UTS => 'UTS (Presentasi Progres ±50%)',
@@ -356,11 +357,12 @@ class CapstoneEvaluation extends Model
 
     /**
      * Hitung capaian OBE per CPMK untuk mata kuliah Capstone Project (total bobot SIBIMA 95:
-     * UTS 40 + UAS rubrik 50 + Kehadiran Bimbingan 5; 5% absensi perkuliahan di luar SIBIMA).
+     * UTS 40 + UAS rubrik 50 + Kehadiran Bimbingan 5 dengan pembagi tetap 8 sesi sesuai rumus Excel).
      */
-    public static function computeCapstoneCpmkBreakdown(?self $utsEval, ?self $uasEval, float $attendanceScore = 0.0): array
+    public static function computeCapstoneCpmkBreakdown(?self $utsEval, ?self $uasEval, int $presentCount = 0): array
     {
-        $att = max(0.0, min(100.0, $attendanceScore));
+        $present = max(0, $presentCount);
+        $attPct = (min(self::TARGET_GUIDANCE_SESSIONS, $present) * 100.0) / self::TARGET_GUIDANCE_SESSIONS;
         $utsScores = is_array($utsEval?->scores) ? $utsEval->scores : [];
         $uasScores = is_array($uasEval?->scores) ? $uasEval->scores : [];
         $isComplete = $utsEval !== null && $uasEval !== null;
@@ -392,10 +394,10 @@ class CapstoneEvaluation extends Model
             }
         }
 
-        // Kehadiran Bimbingan (CPL-2 · CPMK-16, bobot 5) dihitung otomatis dari absensi bimbingan di SIBIMA
+        // Kehadiran Bimbingan (CPL-2 · CPMK-16, bobot 5) dihitung dari (min(hadir, 8) * 100 / 8) * 5%
         $buckets['CPMK-16']['weight'] += 5.0;
         if ($isComplete) {
-            $buckets['CPMK-16']['points'] += ($att / 100.0) * 5.0;
+            $buckets['CPMK-16']['points'] += ($attPct / 100.0) * 5.0;
         } else {
             $buckets['CPMK-16']['has_all'] = false;
         }
@@ -410,13 +412,13 @@ class CapstoneEvaluation extends Model
             $totalWeight += $w;
             if ($bucket['has_all'] && $w > 0) {
                 $pts = round($bucket['points'], 2);
-                $totalPoints += $pts;
+                $totalPoints += $bucket['points'];
                 $cpmk[$code] = [
                     'code' => $code,
                     'cpl' => $bucket['cpl'],
                     'weight' => $w,
                     'points' => $pts,
-                    'score_100' => round(($pts / $w) * 100, 2),
+                    'score_100' => round(($bucket['points'] / $w) * 100, 2),
                     'is_complete' => true,
                 ];
             } else {
@@ -434,6 +436,8 @@ class CapstoneEvaluation extends Model
 
         return [
             'cpmk' => $cpmk,
+            'attendance_present' => $present,
+            'attendance_target' => self::TARGET_GUIDANCE_SESSIONS,
             'total_weight' => round($totalWeight, 2),
             'total_points' => $allComplete ? round($totalPoints, 2) : null,
             'is_complete' => $allComplete,

@@ -1344,7 +1344,7 @@ class CapstoneProjectController extends Controller
                     'capstone_cpmk' => CapstoneEvaluation::computeCapstoneCpmkBreakdown(
                         $utsCapstoneEval,
                         $uasCapstoneEval,
-                        (float) $attData['score_100']
+                        (int) ($attData['present'] ?? 0)
                     ),
                 ];
             }
@@ -1779,7 +1779,7 @@ class CapstoneProjectController extends Controller
                     'capstone_cpmk' => CapstoneEvaluation::computeCapstoneCpmkBreakdown(
                         $capUtsEval,
                         $capUasEval,
-                        (float) $attData['score_100']
+                        (int) ($attData['present'] ?? 0)
                     ),
                 ];
             }
@@ -1918,8 +1918,8 @@ class CapstoneProjectController extends Controller
             } elseif ($includeCapstoneCpmk) {
                 $cpmkMap = $row['capstone_cpmk']['cpmk'] ?? [];
                 foreach (['CPMK-14', 'CPMK-15', 'CPMK-16'] as $offset => $code) {
-                    $pts = $cpmkMap[$code]['points'] ?? null;
-                    $sheet->setCellValue(Coordinate::stringFromColumnIndex($colCursor + $offset) . $rowNum, $pts !== null ? round((float) $pts, 2) : '-');
+                    $s100 = $cpmkMap[$code]['score_100'] ?? null;
+                    $sheet->setCellValue(Coordinate::stringFromColumnIndex($colCursor + $offset) . $rowNum, $s100 !== null ? round((float) $s100, 2) : '-');
                 }
             }
 

@@ -1711,7 +1711,7 @@ class CapstoneProjectTest extends TestCase
         $this->assertEquals(81.0, $project->fresh()->final_score);
         $this->assertSame('A', $project->fresh()->final_grade);
 
-        // Verify OBE per-CPMK breakdown for member1 (total weight 95: UTS 40 + UAS 50 + Kehadiran 5)
+        // Verify OBE per-CPMK breakdown for member1 (total weight 95, attendance /8 fixed target)
         $m1Uts = \App\Models\CapstoneEvaluation::where('capstone_member_id', $member1->id)
             ->where('course_key', \App\Models\CapstoneEvaluation::COURSE_CAPSTONE)
             ->where('stage', \App\Models\CapstoneEvaluation::STAGE_UTS)
@@ -1720,16 +1720,40 @@ class CapstoneProjectTest extends TestCase
             ->where('course_key', \App\Models\CapstoneEvaluation::COURSE_CAPSTONE)
             ->where('stage', \App\Models\CapstoneEvaluation::STAGE_UAS)
             ->first();
-        $cpmk = \App\Models\CapstoneEvaluation::computeCapstoneCpmkBreakdown($m1Uts, $m1Uas, 100.0);
+        $cpmk = \App\Models\CapstoneEvaluation::computeCapstoneCpmkBreakdown($m1Uts, $m1Uas, 1);
         $this->assertTrue($cpmk['is_complete']);
         $this->assertEquals(95.0, $cpmk['total_weight']);
-        $this->assertEquals(90.0, $cpmk['total_points']);
+        $this->assertEquals(85.63, $cpmk['total_points']);
+        $this->assertSame(1, $cpmk['attendance_present']);
+        $this->assertSame(8, $cpmk['attendance_target']);
         $this->assertEquals(11.25, $cpmk['cpmk']['CPMK-14']['points']);
         $this->assertEquals(75.0, $cpmk['cpmk']['CPMK-14']['score_100']);
         $this->assertEquals(50.0, $cpmk['cpmk']['CPMK-15']['points']);
         $this->assertEquals(100.0, $cpmk['cpmk']['CPMK-15']['score_100']);
-        $this->assertEquals(28.75, $cpmk['cpmk']['CPMK-16']['points']);
-        $this->assertEquals(95.83, $cpmk['cpmk']['CPMK-16']['score_100']);
+        $this->assertEquals(24.38, $cpmk['cpmk']['CPMK-16']['points']);
+        $this->assertEquals(81.25, $cpmk['cpmk']['CPMK-16']['score_100']);
+
+        // Exact parity with OBE Excel: all 4s + 4/8 sessions => CPMK-14=100, CPMK-15=100, CPMK-16=91.67
+        $allFourUts = new \App\Models\CapstoneEvaluation(['scores' => [
+            'rencana_capaian_milestone' => 4,
+            'pengendalian_integrasi_awal' => 4,
+            'etika_kerja_tim' => 4,
+            'presentasi_progres' => 4,
+        ]]);
+        $allFourUas = new \App\Models\CapstoneEvaluation(['scores' => [
+            'integrasi_kesiapan_produk' => 4,
+            'evaluasi_nilai_solusi' => 4,
+            'laporan_presentasi_akhir' => 4,
+            'artikel_ilmiah' => 4,
+            'orisinalitas_kontribusi_individu' => 4,
+        ]]);
+        $excelParity4 = \App\Models\CapstoneEvaluation::computeCapstoneCpmkBreakdown($allFourUts, $allFourUas, 4);
+        $this->assertEquals(100.0, $excelParity4['cpmk']['CPMK-14']['score_100']);
+        $this->assertEquals(100.0, $excelParity4['cpmk']['CPMK-15']['score_100']);
+        $this->assertEquals(91.67, $excelParity4['cpmk']['CPMK-16']['score_100']);
+
+        $excelParity8 = \App\Models\CapstoneEvaluation::computeCapstoneCpmkBreakdown($allFourUts, $allFourUas, 8);
+        $this->assertEquals(100.0, $excelParity8['cpmk']['CPMK-16']['score_100']);
 
         // Verify official UNSUB/FASILKOM grade scale (A, B, C, D, E, T only)
         $this->assertSame('A', \App\Models\CapstoneProject::scoreToGrade(80.0));
@@ -1783,7 +1807,8 @@ class CapstoneProjectTest extends TestCase
             ->assertSee('CPMK-14')
             ->assertSee('CPMK-15')
             ->assertSee('CPMK-16')
-            ->assertSee('90.00 / 95')
+            ->assertSee('81.25')
+            ->assertSee('85.63 / 95')
             ->assertDontSee('Rekap Nilai Akhir Individu per Mata Kuliah');
 
         // Kaprodi marks project completed from recap footer meta form
