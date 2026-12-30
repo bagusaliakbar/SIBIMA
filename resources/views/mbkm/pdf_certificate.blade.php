@@ -183,11 +183,10 @@
 
         .signer-img {
             position: absolute;
-            left: 44px;
+            left: 55px;
             top: 14px;
-            width: 140px;
-            max-height: 76px;
-            height: auto;
+            height: 72px;
+            width: auto;
             z-index: 5;
         }
 
