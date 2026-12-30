@@ -311,12 +311,19 @@
                             {{ $programLabel }}</strong>
                         dengan topik <strong>&ldquo;{{ $activityTitle }}&rdquo;</strong>
                         di <strong>{{ $partnerName }}</strong>
+                    @elseif($programType === 'proyek_independen')
+                        Telah menyelesaikan program <strong>Merdeka Belajar Kampus Merdeka (MBKM) &mdash;
+                            {{ $programLabel }}</strong>
+                        dengan karya proyek <strong>&ldquo;{{ $activityTitle }}&rdquo;</strong>
+                        @if($partnerName !== '-' && $partnerName !== '')
+                            bersama <strong>{{ $partnerName }}</strong>
+                        @endif
                     @elseif($programType === 'studi_independen')
                         Telah menyelesaikan program <strong>Merdeka Belajar Kampus Merdeka (MBKM) &mdash;
                             {{ $programLabel }}</strong>
                         dengan karya proyek <strong>&ldquo;{{ $activityTitle }}&rdquo;</strong>
                         bersama mitra penyelenggara <strong>{{ $partnerName }}</strong>
-                    @elseif($programType === 'kewirausahaan')
+                    @elseif(in_array($programType, ['kewirausahaan', 'wirausaha'], true))
                         Telah menyelesaikan program <strong>Merdeka Belajar Kampus Merdeka (MBKM) &mdash;
                             {{ $programLabel }}</strong>
                         dengan pengembangan rintisan usaha <strong>&ldquo;{{ $activityTitle }}&rdquo;</strong>

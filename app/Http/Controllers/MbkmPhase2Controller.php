@@ -590,6 +590,7 @@ class MbkmPhase2Controller extends Controller
         }
 
         return match (true) {
+            str_contains($lower, 'proyek') && str_contains($lower, 'independen') => 'proyek_independen',
             str_contains($lower, 'studi') || str_contains($lower, 'independen') => 'studi_independen',
             str_contains($lower, 'pertukaran') || str_contains($lower, 'pmm') => 'pertukaran_mahasiswa',
             str_contains($lower, 'mengajar') || str_contains($lower, 'asistensi') => 'asistensi_mengajar',

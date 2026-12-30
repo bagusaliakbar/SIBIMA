@@ -30,6 +30,7 @@ class MbkmRegistration extends Model
 
     public const FLEXIBLE_ATTENDANCE_PROGRAMS = [
         'studi_independen',
+        'proyek_independen',
         'wirausaha',
         'riset',
     ];

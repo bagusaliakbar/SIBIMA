@@ -30,9 +30,9 @@
                                    placeholder="https://drive.google.com/..."
                                    class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3.5">
                         </div>
-                        @if($registration->program_type === 'studi_independen')
+                        @if(in_array($registration->program_type, ['studi_independen', 'proyek_independen'], true))
                             <div>
-                                <label class="block text-xs font-semibold text-orange-700 dark:text-orange-300 mb-1">4. Aplikasi / Prototype (Khusus Studi / Proyek Independen — Link Google Drive)</label>
+                                <label class="block text-xs font-semibold text-orange-700 dark:text-orange-300 mb-1">4. Aplikasi / Prototype (Khusus Studi Independen &amp; Proyek Independen — Link Google Drive)</label>
                                 <input type="url" name="prototype_url"
                                        value="{{ old('prototype_url', $registration->prototype_url) }}"
                                        placeholder="https://drive.google.com/..."
@@ -51,7 +51,7 @@
                         ['label' => 'Video Dokumentasi', 'val' => $registration->video_doc_url],
                         ['label' => 'Foto Dokumentasi', 'val' => $registration->photo_doc_url],
                     ];
-                    if ($registration->program_type === 'studi_independen') {
+                    if (in_array($registration->program_type, ['studi_independen', 'proyek_independen'], true)) {
                         $finalDocs[] = ['label' => 'Aplikasi / Prototype', 'val' => $registration->prototype_url];
                     }
                 @endphp

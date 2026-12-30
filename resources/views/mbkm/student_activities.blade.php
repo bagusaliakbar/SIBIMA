@@ -127,7 +127,7 @@
                         ! empty($reg->certificate_path),
                         ! empty($reg->field_score_doc_url),
                     ];
-                    if ($reg->program_type === 'studi_independen') {
+                    if (in_array($reg->program_type, ['studi_independen', 'proyek_independen'], true)) {
                         $luaranChecks[] = ! empty($reg->prototype_url);
                     }
                     $luaranDone = count(array_filter($luaranChecks));

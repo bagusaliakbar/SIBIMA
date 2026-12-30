@@ -1123,7 +1123,7 @@ class MbkmController extends Controller
             'certificate_url' => 'certificate_path',
             'field_score_doc_url' => 'field_score_doc_url',
         ];
-        if ($registration->program_type === 'studi_independen') {
+        if (in_array($registration->program_type, ['studi_independen', 'proyek_independen'], true)) {
             $urlMappings['prototype_url'] = 'prototype_url';
         }
 

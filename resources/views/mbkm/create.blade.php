@@ -211,8 +211,8 @@
                                    class="w-full text-xs text-slate-600 dark:text-slate-300 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-white dark:file:bg-slate-900 file:text-slate-700 dark:file:text-slate-200">
                         </div>
 
-                        <div x-show="programType === 'wirausaha' || programType === 'studi_independen'" x-cloak>
-                            <label class="block text-xs font-semibold text-orange-700 dark:text-orange-300 mb-1">Proposal Rencana (Khusus Kewirausahaan &amp; Proyek Independen, PDF/DOC/DOCX, maks 10MB)</label>
+                        <div x-show="programType === 'wirausaha' || programType === 'studi_independen' || programType === 'proyek_independen'" x-cloak>
+                            <label class="block text-xs font-semibold text-orange-700 dark:text-orange-300 mb-1">Proposal Rencana (Khusus Kewirausahaan, Studi Independen &amp; Proyek Independen, PDF/DOC/DOCX, maks 10MB)</label>
                             <input type="file" name="proposal_file" accept=".pdf,.doc,.docx"
                                    class="w-full text-xs text-slate-600 dark:text-slate-300 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-orange-50 dark:file:bg-orange-950/60 file:text-orange-700 dark:file:text-orange-300">
                         </div>

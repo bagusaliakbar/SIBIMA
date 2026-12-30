@@ -23,7 +23,7 @@
             ['label' => 'Video Dokumentasi', 'done' => ! empty($primary->video_doc_url)],
             ['label' => 'Foto Dokumentasi', 'done' => ! empty($primary->photo_doc_url)],
         ];
-        if ($primary->program_type === 'studi_independen') {
+        if (in_array($primary->program_type, ['studi_independen', 'proyek_independen'], true)) {
             $luaranItems[] = ['label' => 'Aplikasi / Prototype', 'done' => ! empty($primary->prototype_url)];
         }
         $luaranDoneCount = collect($luaranItems)->where('done', true)->count();
