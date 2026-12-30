@@ -173,9 +173,9 @@
 
         .stamp-img {
             position: absolute;
-            left: 6px;
-            top: 4px;
-            width: 92px;
+            left: 10px;
+            top: 6px;
+            width: 86px;
             height: auto;
             opacity: 0.85;
             z-index: 10;
@@ -183,9 +183,9 @@
 
         .signer-img {
             position: absolute;
-            left: 55px;
-            top: 14px;
-            height: 72px;
+            left: 52px;
+            top: 2px;
+            height: 98px;
             width: auto;
             z-index: 5;
         }
