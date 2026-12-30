@@ -321,7 +321,7 @@
                     @elseif($programType === 'studi_independen')
                         Telah menyelesaikan program <strong>Merdeka Belajar Kampus Merdeka (MBKM) &mdash;
                             {{ $programLabel }}</strong>
-                        dengan karya proyek <strong>&ldquo;{{ $activityTitle }}&rdquo;</strong>
+                        dengan Learning Path <strong>&ldquo;{{ $activityTitle }}&rdquo;</strong>
                         bersama mitra penyelenggara <strong>{{ $partnerName }}</strong>
                     @elseif(in_array($programType, ['kewirausahaan', 'wirausaha'], true))
                         Telah menyelesaikan program <strong>Merdeka Belajar Kampus Merdeka (MBKM) &mdash;
