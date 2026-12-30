@@ -183,9 +183,9 @@
 
         .signer-img {
             position: absolute;
-            left: 52px;
-            top: 2px;
-            height: 98px;
+            left: 48px;
+            top: -6px;
+            height: 116px;
             width: auto;
             z-index: 5;
         }
