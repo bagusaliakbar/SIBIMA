@@ -876,7 +876,6 @@
                                                 <p class="text-[10px] font-normal text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">{{ isset($asp['weight']) ? 'Bobot ' . $asp['weight'] : $asp['indicator'] }}</p>
                                             </th>
                                         @endforeach
-                                        <th class="px-3 py-3 text-center text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 min-w-[104px]">Nilai</th>
                                         <th class="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 min-w-[180px]">Catatan</th>
                                     </tr>
                                 </thead>
@@ -927,19 +926,6 @@
                                                     </div>
                                                 </td>
                                             @endforeach
-                                            <td class="px-3 py-3 text-center whitespace-nowrap tabular-nums">
-                                                <template x-if="getSummary({{ $member->id }}).complete">
-                                                    <div class="inline-flex flex-col items-center">
-                                                        <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60"
-                                                              x-text="getSummary({{ $member->id }}).score100.toFixed(1) + ' (' + getSummary({{ $member->id }}).grade + ')'"></span>
-                                                        <span class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5" x-text="getSummary({{ $member->id }}).sum + '/' + (aspectKeys.length * 4)"></span>
-                                                    </div>
-                                                </template>
-                                                <template x-if="!getSummary({{ $member->id }}).complete">
-                                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60"
-                                                          x-text="getSummary({{ $member->id }}).filled + '/' + aspectKeys.length"></span>
-                                                </template>
-                                            </td>
                                             <td class="px-4 py-3">
                                                 <input type="text"
                                                        name="members[{{ $member->id }}][notes]"
@@ -951,7 +937,7 @@
                                         </tr>
                                     @empty
                                         <tr>
-                                            <td colspan="{{ count($aspects) + 3 }}" class="px-6 py-8 text-center text-slate-500 dark:text-slate-400">
+                                            <td colspan="{{ count($aspects) + 2 }}" class="px-6 py-8 text-center text-slate-500 dark:text-slate-400">
                                                 Belum ada anggota terdaftar pada proyek ini.
                                             </td>
                                         </tr>
@@ -1006,7 +992,6 @@
                                                 <p class="text-[10px] font-normal text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">{{ isset($asp['weight']) ? 'Bobot ' . $asp['weight'] : $asp['indicator'] }}</p>
                                             </th>
                                         @endforeach
-                                        <th class="px-3 py-3 text-center text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 min-w-[110px]">Nilai</th>
                                         <th class="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 min-w-[180px]">Catatan</th>
                                     </tr>
                                 </thead>
@@ -1040,18 +1025,6 @@
                                                     @endif
                                                 </td>
                                             @endforeach
-                                            <td class="px-3 py-3 text-center whitespace-nowrap tabular-nums">
-                                                @if($existing)
-                                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60">
-                                                        {{ number_format($existing->score_100, 1) }} ({{ \App\Models\CapstoneProject::scoreToGrade((float) $existing->score_100) }})
-                                                    </span>
-                                                    <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">{{ $existing->total_points }}/{{ count($aspects) * 4 }}</p>
-                                                @else
-                                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">
-                                                        Belum Dinilai
-                                                    </span>
-                                                @endif
-                                            </td>
                                             <td class="px-4 py-3 text-slate-600 dark:text-slate-300">
                                                 @if($existing?->notes)
                                                     <p class="text-[11px] leading-snug">{{ $existing->notes }}</p>
@@ -1065,7 +1038,7 @@
                                         </tr>
                                     @empty
                                         <tr>
-                                            <td colspan="{{ count($aspects) + 3 }}" class="px-6 py-8 text-center text-slate-500 dark:text-slate-400">
+                                            <td colspan="{{ count($aspects) + 2 }}" class="px-6 py-8 text-center text-slate-500 dark:text-slate-400">
                                                 Belum ada anggota terdaftar pada proyek ini.
                                             </td>
                                         </tr>
