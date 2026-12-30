@@ -108,7 +108,7 @@ return [
     ],
 
     'mbkm_programs' => [
-        ['code' => 'magang', 'name' => 'Magang / Praktik Kerja', 'desc' => 'KP reguler maupun MSIB di perusahaan, instansi, atau startup mitra.'],
+        ['code' => 'magang', 'name' => 'Magang', 'desc' => 'KP reguler maupun MSIB di perusahaan, instansi, atau startup mitra.'],
         ['code' => 'studi_independen', 'name' => 'Studi Independen', 'desc' => 'Pengembangan kompetensi terstruktur melalui program pelatihan atau sertifikasi independen.'],
         ['code' => 'proyek_independen', 'name' => 'Proyek Independen', 'desc' => 'Pengembangan produk atau sistem inovatif secara mandiri maupun tim berbasis karya proyek.'],
         ['code' => 'pertukaran_mahasiswa', 'name' => 'Pertukaran Mahasiswa', 'desc' => 'Perkuliahan lintas perguruan tinggi dalam negeri maupun luar negeri.'],
