@@ -210,54 +210,9 @@
                 @endif
             </section>
         @else
-            {{-- Project Identity Header --}}
-            <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div class="min-w-0 space-y-1">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-orange-50 text-orange-700 border border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800/60">
-                            {{ $selectedProject->team_name }}
-                        </span>
-                        @if($selectedProject->academicPeriod)
-                            <span class="text-xs text-slate-500 dark:text-slate-400">{{ $selectedProject->academicPeriod->name }}</span>
-                        @endif
-                        @php
-                            $projBadge = $selectedProject->status_badge;
-                            $elig = $selectedEligibility ?? $selectedProject->mentoringEligibility(0);
-                            $eligCls = match ($elig['badge']['type']) {
-                                'emerald' => 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
-                                'blue' => 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60',
-                                'amber' => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
-                                default => 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
-                            };
-                        @endphp
-                        <x-status-badge :type="$projBadge['type']" :label="$projBadge['label']" />
-                        <span title="Pra-UTS {{ $elig['pre_uts_count'] }}/{{ $elig['min_pre_uts'] }} · Pasca-UTS {{ $elig['post_uts_count'] }}/{{ $elig['min_post_uts'] }}"
-                              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border {{ $eligCls }}">
-                            {{ $elig['badge']['label'] }}
-                        </span>
-                    </div>
-                    <h2 class="text-base sm:text-lg font-bold text-slate-800 dark:text-slate-100 leading-snug">
-                        {{ $selectedProject->title }}
-                    </h2>
-                    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
-                        <span>Anggota: <strong class="text-slate-700 dark:text-slate-200">{{ $selectedProject->members->count() }} mahasiswa</strong></span>
-                        <span class="tabular-nums">Bimbingan: <strong class="text-slate-700 dark:text-slate-200">Pra-UTS {{ $elig['pre_uts_count'] }}/{{ $elig['min_pre_uts'] }} · Pasca-UTS {{ $elig['post_uts_count'] }}/{{ $elig['min_post_uts'] }}</strong></span>
-                        @if($selectedProject->presentation_date)
-                            <span>Presentasi: <strong class="text-slate-700 dark:text-slate-200">{{ $selectedProject->presentation_date->locale('id')->translatedFormat('d M Y') }}</strong></span>
-                        @endif
-                        @if($selectedProject->final_score !== null)
-                            <span>Rata-rata Proyek: <strong class="text-emerald-600 dark:text-emerald-400 tabular-nums">{{ number_format($selectedProject->final_score, 2) }} ({{ $selectedProject->final_grade }})</strong></span>
-                        @endif
-                    </div>
-                </div>
-                <div class="flex items-center gap-2 shrink-0">
-                    <a href="{{ route('capstone.deliverables.index', $isMahasiswa ? [] : ['project_id' => $selectedProject->id]) }}"
-                       class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap">
-                        <svg class="w-4 h-4 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
-                        <span>Lihat Luaran</span>
-                    </a>
-                </div>
-            </section>
+            @php
+                $elig = $selectedEligibility ?? $selectedProject->mentoringEligibility(0);
+            @endphp
 
             {{-- Dosen unassigned state: hide all courses and rubrics --}}
             @if($activeStage === 'uas' && ! $elig['uas_eligible'] && ! $elig['is_legacy'])

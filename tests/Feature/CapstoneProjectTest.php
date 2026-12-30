@@ -158,7 +158,6 @@ class CapstoneProjectTest extends TestCase
             ->get(route('capstone.evaluations.index'))
             ->assertOk()
             ->assertSee('Penilaian Capstone')
-            ->assertSee('Aplikasi Monitoring UMKM')
             ->assertSee('Capstone Project')
             ->assertSee('APSI Lanjut')
             ->assertSee('Workshop Pemrograman')
