@@ -314,9 +314,9 @@
                     @elseif($programType === 'proyek_independen')
                         Telah menyelesaikan program <strong>Merdeka Belajar Kampus Merdeka (MBKM) &mdash;
                             {{ $programLabel }}</strong>
-                        dengan karya proyek <strong>&ldquo;{{ $activityTitle }}&rdquo;</strong>
+                        melalui pengembangan proyek <strong>{{ $activityTitle }}</strong>
                         @if($partnerName !== '-' && $partnerName !== '')
-                            bersama <strong>{{ $partnerName }}</strong>
+                            yang bekerja sama dengan <strong>{{ $partnerName }}</strong>
                         @endif
                     @elseif($programType === 'studi_independen')
                         Telah menyelesaikan program <strong>Merdeka Belajar Kampus Merdeka (MBKM) &mdash;
@@ -342,7 +342,7 @@
                         dengan predikat <strong>{{ $predicate }} ({{ $scoreText }})</strong>
                     @endif
                     @if($totalSks > 0)
-                        serta pengakuan konversi sebanyak <strong>{{ $totalSks }} SKS</strong>.
+                        serta memperoleh pengakuan konversi sebanyak <strong>{{ $totalSks }} SKS</strong>.
                     @else
                         .
                     @endif
