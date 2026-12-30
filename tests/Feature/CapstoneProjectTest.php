@@ -1622,7 +1622,10 @@ class CapstoneProjectTest extends TestCase
             ->assertSee('Bobot 7')
             ->assertSee('Bobot 5')
             ->assertSee('Bobot 15')
-            ->assertSee('Bobot 4');
+            ->assertSee('CPL-2')
+            ->assertSee('CPMK-14')
+            ->assertSee('CPMK-15')
+            ->assertSee('CPMK-16');
 
         // Dosen A recap only shows Capstone Project column
         $this->actingAs($this->dosen)
@@ -1700,13 +1703,33 @@ class CapstoneProjectTest extends TestCase
             ])
             ->assertRedirect();
 
-        // Check weighted UTS (15,10,8,7=40) & UAS (18,7,5,15,4=49) + 40%/55%/5% Absensi sync
-        $this->assertEquals(94.39, $member1->fresh()->individual_score);
+        // Check weighted UTS (15,10,8,7=40) & UAS (18,7,5,15,5=50) + 40%/55%/5% Absensi sync
+        $this->assertEquals(94.5, $member1->fresh()->individual_score);
         $this->assertSame('A', $member1->fresh()->individual_grade);
         $this->assertEquals(67.5, $member2->fresh()->individual_score);
         $this->assertSame('C', $member2->fresh()->individual_grade);
-        $this->assertEquals(80.95, $project->fresh()->final_score);
+        $this->assertEquals(81.0, $project->fresh()->final_score);
         $this->assertSame('A', $project->fresh()->final_grade);
+
+        // Verify OBE per-CPMK breakdown for member1 (total weight 95: UTS 40 + UAS 50 + Kehadiran 5)
+        $m1Uts = \App\Models\CapstoneEvaluation::where('capstone_member_id', $member1->id)
+            ->where('course_key', \App\Models\CapstoneEvaluation::COURSE_CAPSTONE)
+            ->where('stage', \App\Models\CapstoneEvaluation::STAGE_UTS)
+            ->first();
+        $m1Uas = \App\Models\CapstoneEvaluation::where('capstone_member_id', $member1->id)
+            ->where('course_key', \App\Models\CapstoneEvaluation::COURSE_CAPSTONE)
+            ->where('stage', \App\Models\CapstoneEvaluation::STAGE_UAS)
+            ->first();
+        $cpmk = \App\Models\CapstoneEvaluation::computeCapstoneCpmkBreakdown($m1Uts, $m1Uas, 100.0);
+        $this->assertTrue($cpmk['is_complete']);
+        $this->assertEquals(95.0, $cpmk['total_weight']);
+        $this->assertEquals(90.0, $cpmk['total_points']);
+        $this->assertEquals(11.25, $cpmk['cpmk']['CPMK-14']['points']);
+        $this->assertEquals(75.0, $cpmk['cpmk']['CPMK-14']['score_100']);
+        $this->assertEquals(50.0, $cpmk['cpmk']['CPMK-15']['points']);
+        $this->assertEquals(100.0, $cpmk['cpmk']['CPMK-15']['score_100']);
+        $this->assertEquals(28.75, $cpmk['cpmk']['CPMK-16']['points']);
+        $this->assertEquals(95.83, $cpmk['cpmk']['CPMK-16']['score_100']);
 
         // Verify official UNSUB/FASILKOM grade scale (A, B, C, D, E, T only)
         $this->assertSame('A', \App\Models\CapstoneProject::scoreToGrade(80.0));
@@ -1757,10 +1780,13 @@ class CapstoneProjectTest extends TestCase
             ->get(route('capstone.evaluations.index', ['stage' => 'recap']))
             ->assertOk()
             ->assertSee('40% UTS + 55% UAS + 5% Absensi')
-            ->assertSee('94.39')
+            ->assertSee('94.50')
             ->assertSee('67.50')
             ->assertSee('UTS: 100.0')
-            ->assertSee('UAS: 89.8');
+            ->assertSee('UAS: 90.0')
+            ->assertSee('CPMK-14')
+            ->assertSee('CPMK-15')
+            ->assertSee('CPMK-16');
 
         // Kaprodi marks project completed from recap footer meta form
         $this->actingAs($this->kaprodi)

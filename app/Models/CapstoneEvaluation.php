@@ -67,6 +67,8 @@ class CapstoneEvaluation extends Model
                             'key' => 'rencana_capaian_milestone',
                             'label' => 'Rencana dan capaian milestone (15.1)',
                             'indicator' => 'Capaian milestone',
+                            'cpl' => 'CPL-2',
+                            'cpmk' => 'CPMK-15',
                             'weight' => 15,
                             'levels' => [
                                 4 => 'Rencana lengkap, progres di atas 50% terbukti',
@@ -79,6 +81,8 @@ class CapstoneEvaluation extends Model
                             'key' => 'pengendalian_integrasi_awal',
                             'label' => 'Pengendalian dan integrasi awal (15.2)',
                             'indicator' => 'APSI & implementasi',
+                            'cpl' => 'CPL-2',
+                            'cpmk' => 'CPMK-15',
                             'weight' => 10,
                             'levels' => [
                                 4 => 'Risiko dan perubahan terkendali, analisis dan prototype selaras',
@@ -91,6 +95,8 @@ class CapstoneEvaluation extends Model
                             'key' => 'etika_kerja_tim',
                             'label' => 'Etika dan kerja tim (16.1)',
                             'indicator' => 'Kolaborasi & tanggung jawab',
+                            'cpl' => 'CPL-2',
+                            'cpmk' => 'CPMK-16',
                             'weight' => 8,
                             'levels' => [
                                 4 => 'Peran jelas, kontribusi merata, izin data lengkap',
@@ -103,6 +109,8 @@ class CapstoneEvaluation extends Model
                             'key' => 'presentasi_progres',
                             'label' => 'Presentasi progres (16.2)',
                             'indicator' => 'Kejelasan penyampaian',
+                            'cpl' => 'CPL-2',
+                            'cpmk' => 'CPMK-16',
                             'weight' => 7,
                             'levels' => [
                                 4 => 'Sistematis dan meyakinkan',
@@ -180,6 +188,8 @@ class CapstoneEvaluation extends Model
                             'key' => 'integrasi_kesiapan_produk',
                             'label' => 'Integrasi dan kesiapan produk (15.2)',
                             'indicator' => 'APSI–Implementasi & kesiapan sistem',
+                            'cpl' => 'CPL-2',
+                            'cpmk' => 'CPMK-15',
                             'weight' => 18,
                             'levels' => [
                                 4 => 'Terintegrasi penuh, stabil, siap pakai',
@@ -192,6 +202,8 @@ class CapstoneEvaluation extends Model
                             'key' => 'evaluasi_nilai_solusi',
                             'label' => 'Evaluasi dan nilai solusi (15.3)',
                             'indicator' => 'Manfaat, evaluasi & dampak',
+                            'cpl' => 'CPL-2',
+                            'cpmk' => 'CPMK-15',
                             'weight' => 7,
                             'levels' => [
                                 4 => 'Manfaat terukur dan divalidasi pengguna',
@@ -204,6 +216,8 @@ class CapstoneEvaluation extends Model
                             'key' => 'laporan_presentasi_akhir',
                             'label' => 'Laporan dan presentasi akhir (16.2)',
                             'indicator' => 'Kelengkapan laporan & demo',
+                            'cpl' => 'CPL-2',
+                            'cpmk' => 'CPMK-16',
                             'weight' => 5,
                             'levels' => [
                                 4 => 'Lengkap sesuai format, presentasi profesional',
@@ -216,6 +230,8 @@ class CapstoneEvaluation extends Model
                             'key' => 'artikel_ilmiah',
                             'label' => 'Artikel ilmiah (14.1)',
                             'indicator' => 'Draft, submit & LoA Jurnal SINTA',
+                            'cpl' => 'CPL-2',
+                            'cpmk' => 'CPMK-14',
                             'weight' => 15,
                             'levels' => [
                                 4 => 'Sesuai template, sudah submit ke jurnal SINTA, bukti lengkap',
@@ -228,7 +244,9 @@ class CapstoneEvaluation extends Model
                             'key' => 'orisinalitas_kontribusi_individu',
                             'label' => 'Orisinalitas dan kontribusi individu (16.1)',
                             'indicator' => 'Keaslian & peran nyata individu',
-                            'weight' => 4,
+                            'cpl' => 'CPL-2',
+                            'cpmk' => 'CPMK-16',
+                            'weight' => 5,
                             'levels' => [
                                 4 => 'Sumber lengkap, kontribusi nyata dan terbukti',
                                 3 => 'Sumber cukup, kontribusi baik',
@@ -333,6 +351,92 @@ class CapstoneEvaluation extends Model
             'total_points' => $totalPoints,
             'score_100' => $score100,
             'grade' => (string) CapstoneProject::scoreToGrade($score100),
+        ];
+    }
+
+    /**
+     * Hitung capaian OBE per CPMK untuk mata kuliah Capstone Project (total bobot SIBIMA 95:
+     * UTS 40 + UAS rubrik 50 + Kehadiran Bimbingan 5; 5% absensi perkuliahan di luar SIBIMA).
+     */
+    public static function computeCapstoneCpmkBreakdown(?self $utsEval, ?self $uasEval, float $attendanceScore = 0.0): array
+    {
+        $att = max(0.0, min(100.0, $attendanceScore));
+        $utsScores = is_array($utsEval?->scores) ? $utsEval->scores : [];
+        $uasScores = is_array($uasEval?->scores) ? $uasEval->scores : [];
+        $isComplete = $utsEval !== null && $uasEval !== null;
+
+        $buckets = [
+            'CPMK-14' => ['code' => 'CPMK-14', 'cpl' => 'CPL-2', 'weight' => 0.0, 'points' => 0.0, 'has_all' => true],
+            'CPMK-15' => ['code' => 'CPMK-15', 'cpl' => 'CPL-2', 'weight' => 0.0, 'points' => 0.0, 'has_all' => true],
+            'CPMK-16' => ['code' => 'CPMK-16', 'cpl' => 'CPL-2', 'weight' => 0.0, 'points' => 0.0, 'has_all' => true],
+        ];
+
+        $stagePairs = [
+            [self::rubricFor(self::COURSE_CAPSTONE, self::STAGE_UTS)['aspects'] ?? [], $utsScores, $utsEval !== null],
+            [self::rubricFor(self::COURSE_CAPSTONE, self::STAGE_UAS)['aspects'] ?? [], $uasScores, $uasEval !== null],
+        ];
+
+        foreach ($stagePairs as [$aspects, $scores, $stagePresent]) {
+            foreach ($aspects as $aspect) {
+                $code = $aspect['cpmk'] ?? null;
+                $weight = (float) ($aspect['weight'] ?? 0);
+                if (! $code || $weight <= 0 || ! isset($buckets[$code])) {
+                    continue;
+                }
+                $buckets[$code]['weight'] += $weight;
+                if ($stagePresent && isset($scores[$aspect['key']])) {
+                    $buckets[$code]['points'] += (((int) $scores[$aspect['key']]) / 4.0) * $weight;
+                } else {
+                    $buckets[$code]['has_all'] = false;
+                }
+            }
+        }
+
+        // Kehadiran Bimbingan (CPL-2 · CPMK-16, bobot 5) dihitung otomatis dari absensi bimbingan di SIBIMA
+        $buckets['CPMK-16']['weight'] += 5.0;
+        if ($isComplete) {
+            $buckets['CPMK-16']['points'] += ($att / 100.0) * 5.0;
+        } else {
+            $buckets['CPMK-16']['has_all'] = false;
+        }
+
+        $cpmk = [];
+        $totalWeight = 0.0;
+        $totalPoints = 0.0;
+        $allComplete = true;
+
+        foreach ($buckets as $code => $bucket) {
+            $w = round($bucket['weight'], 2);
+            $totalWeight += $w;
+            if ($bucket['has_all'] && $w > 0) {
+                $pts = round($bucket['points'], 2);
+                $totalPoints += $pts;
+                $cpmk[$code] = [
+                    'code' => $code,
+                    'cpl' => $bucket['cpl'],
+                    'weight' => $w,
+                    'points' => $pts,
+                    'score_100' => round(($pts / $w) * 100, 2),
+                    'is_complete' => true,
+                ];
+            } else {
+                $allComplete = false;
+                $cpmk[$code] = [
+                    'code' => $code,
+                    'cpl' => $bucket['cpl'],
+                    'weight' => $w,
+                    'points' => null,
+                    'score_100' => null,
+                    'is_complete' => false,
+                ];
+            }
+        }
+
+        return [
+            'cpmk' => $cpmk,
+            'total_weight' => round($totalWeight, 2),
+            'total_points' => $allComplete ? round($totalPoints, 2) : null,
+            'is_complete' => $allComplete,
         ];
     }
 

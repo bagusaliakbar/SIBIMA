@@ -1333,12 +1333,19 @@ class CapstoneProjectController extends Controller
                     }
                 }
                 $overallAvg = ! empty($completedScores) ? round(array_sum($completedScores) / count($completedScores), 2) : null;
+                $utsCapstoneEval = $evaluationsMap[$member->id][CapstoneEvaluation::COURSE_CAPSTONE][CapstoneEvaluation::STAGE_UTS] ?? null;
+                $uasCapstoneEval = $evaluationsMap[$member->id][CapstoneEvaluation::COURSE_CAPSTONE][CapstoneEvaluation::STAGE_UAS] ?? null;
                 $memberRecaps[$member->id] = [
                     'attendance' => $attData,
                     'courses' => $perCourse,
                     'completed_course_count' => count($completedScores),
                     'overall_score' => $overallAvg,
                     'overall_grade' => CapstoneProject::scoreToGrade($overallAvg),
+                    'capstone_cpmk' => CapstoneEvaluation::computeCapstoneCpmkBreakdown(
+                        $utsCapstoneEval,
+                        $uasCapstoneEval,
+                        (float) $attData['score_100']
+                    ),
                 ];
             }
         }
@@ -1753,6 +1760,10 @@ class CapstoneProjectController extends Controller
                     ? round(array_sum($completedScores) / count($completedScores), 2)
                     : null;
 
+                $capEvals = $memberEvals->where('course_key', CapstoneEvaluation::COURSE_CAPSTONE);
+                $capUtsEval = $capEvals->firstWhere('stage', CapstoneEvaluation::STAGE_UTS);
+                $capUasEval = $capEvals->firstWhere('stage', CapstoneEvaluation::STAGE_UAS);
+
                 $rows[] = [
                     'no' => $no++,
                     'npm' => $member->student?->identifier ?? '-',
@@ -1765,6 +1776,11 @@ class CapstoneProjectController extends Controller
                     'courses' => $courseData,
                     'overall_score' => $overallScore,
                     'overall_grade' => CapstoneProject::scoreToGrade($overallScore),
+                    'capstone_cpmk' => CapstoneEvaluation::computeCapstoneCpmkBreakdown(
+                        $capUtsEval,
+                        $capUasEval,
+                        (float) $attData['score_100']
+                    ),
                 ];
             }
         }
@@ -1796,7 +1812,8 @@ class CapstoneProjectController extends Controller
 
         $fixedCols = 5; // No, NPM, Nama Mahasiswa, Kelompok, Absensi (5%)
         $courseColSpan = 4; // UTS, UAS, Akhir, Huruf
-        $totalCols = $fixedCols + (count($selectedCourses) * $courseColSpan) + ($isCombined ? 2 : 0);
+        $includeCapstoneCpmk = ! $isCombined && isset($selectedCourses[CapstoneEvaluation::COURSE_CAPSTONE]);
+        $totalCols = $fixedCols + (count($selectedCourses) * $courseColSpan) + ($isCombined ? 2 : 0) + ($includeCapstoneCpmk ? 3 : 0);
         $lastColLetter = Coordinate::stringFromColumnIndex($totalCols);
 
         // Title block
@@ -1866,6 +1883,9 @@ class CapstoneProjectController extends Controller
             $dataStartRow = 7;
         } else {
             $headers = ['No', 'NPM', 'Nama Mahasiswa', 'Kelompok', 'Absensi (5%)', 'UTS (40%)', 'UAS (55%)', 'Nilai Akhir (40/55/5)', 'Huruf Mutu'];
+            if ($includeCapstoneCpmk) {
+                $headers = array_merge($headers, ['CPMK-14 (15)', 'CPMK-15 (50)', 'CPMK-16 (30)']);
+            }
             foreach ($headers as $idx => $label) {
                 $sheet->setCellValue(Coordinate::stringFromColumnIndex($idx + 1) . '5', $label);
             }
@@ -1895,6 +1915,12 @@ class CapstoneProjectController extends Controller
             if ($isCombined) {
                 $sheet->setCellValue(Coordinate::stringFromColumnIndex($colCursor) . $rowNum, $row['overall_score'] !== null ? round($row['overall_score'], 2) : '-');
                 $sheet->setCellValue(Coordinate::stringFromColumnIndex($colCursor + 1) . $rowNum, $row['overall_grade'] ?? '-');
+            } elseif ($includeCapstoneCpmk) {
+                $cpmkMap = $row['capstone_cpmk']['cpmk'] ?? [];
+                foreach (['CPMK-14', 'CPMK-15', 'CPMK-16'] as $offset => $code) {
+                    $pts = $cpmkMap[$code]['points'] ?? null;
+                    $sheet->setCellValue(Coordinate::stringFromColumnIndex($colCursor + $offset) . $rowNum, $pts !== null ? round((float) $pts, 2) : '-');
+                }
             }
 
             $rowNum++;
