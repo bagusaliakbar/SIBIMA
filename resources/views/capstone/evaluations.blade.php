@@ -30,16 +30,16 @@
                         'search' => $search,
                     ]);
                 @endphp
-                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <div class="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto shrink-0">
                     @if($isDosen)
                         @php $dosenCourseKey = array_key_first($visibleCourses); @endphp
                         <a href="{{ route('capstone.evaluations.export-excel', array_merge($exportBaseParams, ['course' => $dosenCourseKey])) }}"
-                           class="h-10 px-3.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 dark:text-emerald-300 dark:border-emerald-800/60 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap">
+                           class="h-10 px-3.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 dark:text-emerald-300 dark:border-emerald-800/60 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap">
                             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
                             <span>Export Excel</span>
                         </a>
                         <a href="{{ route('capstone.evaluations.export-pdf', array_merge($exportBaseParams, ['course' => $dosenCourseKey])) }}"
-                           class="h-10 px-3.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 dark:text-rose-300 dark:border-rose-800/60 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap">
+                           class="h-10 px-3.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 dark:text-rose-300 dark:border-rose-800/60 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap">
                             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
                             <span>Cetak PDF</span>
                         </a>
@@ -47,13 +47,13 @@
                         {{-- Dropdown Export Excel for Kaprodi/Admin --}}
                         <div class="relative" x-data="{ open: false }" @click.outside="open = false">
                             <button type="button" @click="open = !open"
-                                    class="h-10 px-3.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 dark:text-emerald-300 dark:border-emerald-800/60 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap">
+                                    class="w-full sm:w-auto h-10 px-3.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 dark:text-emerald-300 dark:border-emerald-800/60 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap">
                                 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
                                 <span>Export Excel</span>
                                 <svg class="w-3.5 h-3.5 shrink-0 opacity-75" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
                             </button>
                             <div x-show="open" x-transition x-cloak
-                                 class="absolute right-0 mt-1.5 w-56 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-lg py-1.5 z-30 text-xs">
+                                 class="absolute left-0 sm:left-auto sm:right-0 mt-1.5 w-56 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-lg py-1.5 z-30 text-xs">
                                 <a href="{{ route('capstone.evaluations.export-excel', array_merge($exportBaseParams, ['course' => 'all'])) }}"
                                    class="block px-3.5 py-2 font-bold text-emerald-700 dark:text-emerald-300 hover:bg-slate-50 dark:hover:bg-slate-800">
                                     Gabungan 3 Mata Kuliah
@@ -71,7 +71,7 @@
                         {{-- Dropdown Cetak PDF for Kaprodi/Admin --}}
                         <div class="relative" x-data="{ open: false }" @click.outside="open = false">
                             <button type="button" @click="open = !open"
-                                    class="h-10 px-3.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 dark:text-rose-300 dark:border-rose-800/60 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap">
+                                    class="w-full sm:w-auto h-10 px-3.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 dark:text-rose-300 dark:border-rose-800/60 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap">
                                 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
                                 <span>Cetak PDF</span>
                                 <svg class="w-3.5 h-3.5 shrink-0 opacity-75" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
@@ -118,19 +118,21 @@
             </div>
         @endif
 
-        {{-- Dosen / Kaprodi Filter & Summary Strip --}}
+        {{-- Dosen / Kaprodi Filter & Quick Group Switcher --}}
         @if(! $isMahasiswa)
             <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
-                <form method="GET" action="{{ route('capstone.evaluations.index') }}" class="px-5 py-3.5 bg-slate-50/60 dark:bg-slate-800/40 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-3">
+                <form method="GET" action="{{ route('capstone.evaluations.index') }}" class="p-3.5 sm:px-5 sm:py-3.5 bg-slate-50/60 dark:bg-slate-800/40 {{ $projectSummaries->count() > 1 ? 'border-b border-slate-100 dark:border-slate-800' : '' }} grid grid-cols-1 sm:grid-cols-2 lg:flex lg:items-center gap-2.5">
                     <input type="hidden" name="course" value="{{ $activeCourse }}">
                     <input type="hidden" name="stage" value="{{ $activeStage }}">
-                    <select name="period_id" onchange="this.form.submit()" class="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 px-3 min-w-[180px]">
+                    <select name="period_id" onchange="this.form.submit()" aria-label="Filter periode akademik"
+                            class="w-full lg:w-48 h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 px-3">
                         <option value="">Semua Periode</option>
                         @foreach($periods as $p)
                             <option value="{{ $p->id }}" @selected($periodFilter === (string) $p->id)>{{ $p->name }}</option>
                         @endforeach
                     </select>
-                    <select name="project_id" onchange="this.form.submit()" class="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 px-3 min-w-[240px] flex-1 max-w-md">
+                    <select name="project_id" onchange="this.form.submit()" aria-label="Pilih kelompok capstone"
+                            class="w-full lg:flex-1 lg:max-w-md h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 px-3">
                         @forelse($projects as $pOpt)
                             <option value="{{ $pOpt->id }}" @selected($selectedProject && $selectedProject->id === $pOpt->id)>
                                 {{ $pOpt->team_name }} — {{ \Illuminate\Support\Str::limit($pOpt->title, 50) }}
@@ -139,23 +141,25 @@
                             <option value="">Belum ada proyek terdaftar</option>
                         @endforelse
                     </select>
-                    <div class="relative min-w-[190px]">
+                    <div class="relative w-full sm:col-span-2 lg:w-56">
                         <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" /></svg>
                         <input type="search" name="search" value="{{ $search }}" placeholder="Cari kelompok / judul..."
                                class="w-full h-10 pl-10 pr-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400">
                     </div>
-                    <button type="submit" class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">Terapkan</button>
+                    <button type="submit" class="w-full sm:col-span-2 lg:w-auto h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer transition-colors whitespace-nowrap">
+                        Terapkan
+                    </button>
                 </form>
 
-                @if($projectSummaries->isNotEmpty())
-                    <div class="p-4 overflow-x-auto">
-                        <div class="flex items-stretch gap-3 min-w-max">
+                @if($projectSummaries->count() > 1)
+                    <div class="px-3.5 sm:px-5 py-2.5 overflow-x-auto">
+                        <div class="flex items-center gap-2 min-w-max">
                             @foreach($projectSummaries as $sum)
                                 @php $isActiveSum = $selectedProject && $selectedProject->id === $sum['id']; @endphp
                                 <a href="{{ route('capstone.evaluations.index', array_filter(['period_id' => $periodFilter, 'search' => $search, 'project_id' => $sum['id'], 'course' => $activeCourse, 'stage' => $activeStage])) }}"
-                                   class="w-56 p-3 rounded-xl border transition-colors shrink-0 {{ $isActiveSum ? 'border-orange-400 bg-orange-50/60 dark:border-orange-600 dark:bg-orange-950/30 ring-2 ring-orange-500/15' : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-orange-300 dark:hover:border-orange-700' }}">
-                                    <p class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">{{ $sum['team_name'] }}</p>
-                                    <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">{{ $sum['title'] }}</p>
+                                   title="{{ $sum['title'] }}"
+                                   class="h-8 px-3 rounded-full border text-xs font-semibold inline-flex items-center transition-colors shrink-0 {{ $isActiveSum ? 'border-orange-500 bg-orange-50 text-orange-700 dark:border-orange-500 dark:bg-orange-950/40 dark:text-orange-300' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-orange-300 dark:hover:border-orange-700' }}">
+                                    {{ $sum['team_name'] }}
                                 </a>
                             @endforeach
                         </div>
@@ -210,82 +214,85 @@
             @else
                 @php $showAllCourses = count($visibleCourses) > 1; @endphp
 
-                {{-- Course Selector Cards (3 cols for Kaprodi/Mahasiswa, single wide card for plotted Dosen) --}}
-                <section class="{{ $showAllCourses ? 'grid grid-cols-1 md:grid-cols-3 gap-3.5' : 'block' }}">
-                    @foreach($visibleCourses as $cKey => $cLabel)
-                        @php
-                            $isSelectedCourse = $activeStage !== 'recap' && $activeCourse === $cKey;
-                            $lecturers = $courseLecturerMap[$cKey] ?? [];
-                            $comp = $courseCompletion[$cKey] ?? ['uts' => 0, 'uas' => 0, 'total_members' => 0];
-                            $isMyCourse = $isDosen && $assignedCourseKey === $cKey;
-                        @endphp
-                        <a href="{{ route('capstone.evaluations.index', array_filter(['period_id' => $periodFilter, 'search' => $search, 'project_id' => $selectedProject->id, 'course' => $cKey, 'stage' => $activeStage === 'recap' ? 'uts' : $activeStage])) }}"
-                           class="p-4 rounded-2xl border transition-all flex {{ $showAllCourses ? 'flex-col justify-between gap-3' : 'flex-col sm:flex-row sm:items-center justify-between gap-3' }} {{ $isSelectedCourse ? 'bg-orange-50/70 dark:bg-orange-950/30 border-orange-400 dark:border-orange-600 ring-2 ring-orange-500/15 shadow-sm' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-orange-300 dark:hover:border-orange-700 shadow-sm' }}">
-                            <div class="space-y-1">
-                                <div class="flex items-center {{ $showAllCourses ? 'justify-between' : '' }} gap-2">
-                                    <span class="text-sm font-bold text-slate-800 dark:text-slate-100">{{ $cLabel }}</span>
-                                    @if($isMyCourse)
-                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-600 text-white shrink-0">MK Anda</span>
-                                    @elseif($isManager)
-                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60 shrink-0">Kelola</span>
-                                    @else
-                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700 shrink-0">Lihat</span>
-                                    @endif
+                {{-- Unified Course Header + Stage Tabs + Quick Deliverable Links --}}
+                <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+                    <div class="{{ $showAllCourses ? 'grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-100 dark:divide-slate-800' : 'block' }}">
+                        @foreach($visibleCourses as $cKey => $cLabel)
+                            @php
+                                $isSelectedCourse = $activeStage !== 'recap' && $activeCourse === $cKey;
+                                $lecturers = $courseLecturerMap[$cKey] ?? [];
+                                $comp = $courseCompletion[$cKey] ?? ['uts' => 0, 'uas' => 0, 'total_members' => 0];
+                                $isMyCourse = $isDosen && $assignedCourseKey === $cKey;
+                            @endphp
+                            <a href="{{ route('capstone.evaluations.index', array_filter(['period_id' => $periodFilter, 'search' => $search, 'project_id' => $selectedProject->id, 'course' => $cKey, 'stage' => $activeStage === 'recap' ? 'uts' : $activeStage])) }}"
+                               class="px-4 py-3.5 sm:px-5 sm:py-4 transition-colors flex {{ $showAllCourses ? 'flex-col justify-between gap-2.5' : 'flex-col sm:flex-row sm:items-center justify-between gap-2.5' }} {{ $isSelectedCourse ? 'bg-orange-50/60 dark:bg-orange-950/25' : 'hover:bg-slate-50/70 dark:hover:bg-slate-800/40' }}">
+                                <div class="space-y-1 min-w-0">
+                                    <div class="flex flex-wrap items-center {{ $showAllCourses ? 'justify-between' : '' }} gap-2">
+                                        <span class="text-sm font-bold text-slate-800 dark:text-slate-100">{{ $cLabel }}</span>
+                                        @if($isMyCourse)
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-600 text-white shrink-0">MK Anda</span>
+                                        @elseif($isManager)
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60 shrink-0">Kelola</span>
+                                        @else
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700 shrink-0">Lihat</span>
+                                        @endif
+                                    </div>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                        Pengampu: <strong class="text-slate-700 dark:text-slate-200">{{ ! empty($lecturers) ? implode(', ', $lecturers) : 'Belum ditetapkan' }}</strong>
+                                    </p>
                                 </div>
-                                <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                                    Pengampu: <strong class="text-slate-700 dark:text-slate-200">{{ ! empty($lecturers) ? implode(', ', $lecturers) : 'Belum ditetapkan' }}</strong>
-                                </p>
-                            </div>
-                            <div class="flex items-center gap-2 text-[11px] tabular-nums shrink-0">
-                                <span class="px-2 py-0.5 rounded-lg border font-semibold {{ $comp['total_members'] > 0 && $comp['uts'] >= $comp['total_members'] ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : 'bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700' }}">
-                                    UTS {{ $comp['uts'] }}/{{ $comp['total_members'] }}
-                                </span>
-                                <span class="px-2 py-0.5 rounded-lg border font-semibold {{ $comp['total_members'] > 0 && $comp['uas'] >= $comp['total_members'] ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : 'bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700' }}">
-                                    UAS {{ $comp['uas'] }}/{{ $comp['total_members'] }}
-                                </span>
-                            </div>
-                        </a>
-                    @endforeach
-                </section>
-
-            {{-- Stage Sub-Tabs + Quick Deliverable Links --}}
-            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                <div class="inline-flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 w-fit">
-                    @foreach([
-                        'uts' => 'UTS (40%)',
-                        'uas' => 'UAS (55%)',
-                        'recap' => 'Nilai per CPMK',
-                        'peer_review' => $isMahasiswa ? 'Peer Review Tim' : 'Peer Review (Rahasia)',
-                    ] as $stKey => $stLabel)
-                        <a href="{{ route('capstone.evaluations.index', array_filter(['period_id' => $periodFilter, 'search' => $search, 'project_id' => $selectedProject->id, 'course' => $activeCourse, 'stage' => $stKey])) }}"
-                           class="h-9 px-3.5 rounded-xl text-xs font-semibold inline-flex items-center transition-colors {{ $activeStage === $stKey ? 'bg-white dark:bg-slate-900 text-orange-600 dark:text-orange-400 shadow-sm border border-slate-200/80 dark:border-slate-700' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white' }}">
-                            {{ $stLabel }}
-                        </a>
-                    @endforeach
-                </div>
-
-                <div class="flex flex-wrap items-center gap-2 text-xs">
-                    <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Luaran Tim:</span>
-                    @foreach([
-                        'Proposal' => $selectedProject->proposal_url,
-                        'Repo' => $selectedProject->repo_url,
-                        'Demo' => $selectedProject->prototype_url,
-                        'Laporan' => $selectedProject->final_report_url,
-                    ] as $lbl => $url)
-                        @if($url)
-                            <a href="{{ $url }}" target="_blank" rel="noopener noreferrer"
-                               class="h-8 px-2.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:hover:bg-blue-900/50 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 text-[11px] font-semibold inline-flex items-center gap-1 transition-colors">
-                                <span>{{ $lbl }}</span>
-                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 3h7v7m0-7L10 14" /></svg>
+                                <div class="flex flex-wrap items-center gap-2 text-[11px] tabular-nums shrink-0">
+                                    <span class="px-2.5 py-0.5 rounded-lg border font-semibold {{ $comp['total_members'] > 0 && $comp['uts'] >= $comp['total_members'] ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700' }}">
+                                        UTS {{ $comp['uts'] }}/{{ $comp['total_members'] }}
+                                    </span>
+                                    <span class="px-2.5 py-0.5 rounded-lg border font-semibold {{ $comp['total_members'] > 0 && $comp['uas'] >= $comp['total_members'] ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700' }}">
+                                        UAS {{ $comp['uas'] }}/{{ $comp['total_members'] }}
+                                    </span>
+                                </div>
                             </a>
-                        @else
-                            <span class="h-8 px-2.5 rounded-lg bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500 border border-slate-200 dark:border-slate-700 text-[11px] font-medium inline-flex items-center">
-                                {{ $lbl }}
-                            </span>
-                        @endif
-                    @endforeach
-                </div>
-            </div>
+                        @endforeach
+                    </div>
+
+                    <div class="px-4 py-3 sm:px-5 bg-slate-50/70 dark:bg-slate-800/40 border-t border-slate-100 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                        <div class="overflow-x-auto max-w-full">
+                            <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-200/60 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 min-w-max">
+                                @foreach([
+                                    'uts' => 'UTS (40%)',
+                                    'uas' => 'UAS (55%)',
+                                    'recap' => 'Nilai per CPMK',
+                                    'peer_review' => $isMahasiswa ? 'Peer Review Tim' : 'Peer Review (Rahasia)',
+                                ] as $stKey => $stLabel)
+                                    <a href="{{ route('capstone.evaluations.index', array_filter(['period_id' => $periodFilter, 'search' => $search, 'project_id' => $selectedProject->id, 'course' => $activeCourse, 'stage' => $stKey])) }}"
+                                       class="h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center whitespace-nowrap shrink-0 transition-colors {{ $activeStage === $stKey ? 'bg-white dark:bg-slate-900 text-orange-600 dark:text-orange-400 shadow-sm border border-slate-200/80 dark:border-slate-700' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white' }}">
+                                        {{ $stLabel }}
+                                    </a>
+                                @endforeach
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                            <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mr-0.5">Luaran Tim:</span>
+                            @foreach([
+                                'Proposal' => $selectedProject->proposal_url,
+                                'Repo' => $selectedProject->repo_url,
+                                'Demo' => $selectedProject->prototype_url,
+                                'Laporan' => $selectedProject->final_report_url,
+                            ] as $lbl => $url)
+                                @if($url)
+                                    <a href="{{ $url }}" target="_blank" rel="noopener noreferrer"
+                                       class="h-7 px-2.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:hover:bg-blue-900/50 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 text-[11px] font-semibold inline-flex items-center gap-1 transition-colors">
+                                        <span>{{ $lbl }}</span>
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 3h7v7m0-7L10 14" /></svg>
+                                    </a>
+                                @else
+                                    <span class="h-7 px-2.5 rounded-lg bg-white dark:bg-slate-900 text-slate-400 dark:text-slate-500 border border-slate-200 dark:border-slate-700 text-[11px] font-medium inline-flex items-center">
+                                        {{ $lbl }}
+                                    </span>
+                                @endif
+                            @endforeach
+                        </div>
+                    </div>
+                </section>
 
             {{-- Main Content Area --}}
             @if($activeStage === 'peer_review')
@@ -612,7 +619,7 @@
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
                         </span>
                     </summary>
-                    <div class="overflow-x-auto border-t border-slate-100 dark:border-slate-800">
+                    <div class="hidden md:block overflow-x-auto border-t border-slate-100 dark:border-slate-800">
                         <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-xs">
                             <thead class="bg-slate-50/70 dark:bg-slate-800/50">
                                 <tr>
@@ -652,6 +659,53 @@
                                 @endforeach
                             </tbody>
                         </table>
+                    </div>
+
+                    {{-- Mobile Card Layout for Pedoman Rubrik --}}
+                    <div class="md:hidden border-t border-slate-100 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
+                        @foreach($aspects as $asp)
+                            @php
+                                $mCpmkBadgeClass = match ($asp['cpmk'] ?? null) {
+                                    'CPMK-14' => 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60',
+                                    'CPMK-15' => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
+                                    'CPMK-16' => 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
+                                    default => 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+                                };
+                            @endphp
+                            <div class="p-4 space-y-2.5">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="space-y-1 min-w-0">
+                                        @if(! empty($asp['cpmk']))
+                                            <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold border {{ $mCpmkBadgeClass }}">
+                                                {{ $asp['cpl'] ?? 'CPL-2' }} &middot; {{ $asp['cpmk'] }}
+                                            </span>
+                                        @endif
+                                        <p class="text-xs font-bold text-slate-800 dark:text-slate-100 leading-snug">{{ $asp['label'] }}</p>
+                                    </div>
+                                    <span class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[10px] font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap shrink-0 tabular-nums">
+                                        {{ $hasWeights ? 'Bobot ' . ($asp['weight'] ?? '-') : $asp['indicator'] }}
+                                    </span>
+                                </div>
+                                <div class="grid grid-cols-2 gap-2 text-[11px]">
+                                    <div class="p-2.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/25 border border-emerald-200/70 dark:border-emerald-800/50">
+                                        <p class="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 mb-0.5">4 · Sangat Baik</p>
+                                        <p class="text-slate-700 dark:text-slate-300 leading-snug">{{ $asp['levels'][4] }}</p>
+                                    </div>
+                                    <div class="p-2.5 rounded-xl bg-blue-50/60 dark:bg-blue-950/25 border border-blue-200/70 dark:border-blue-800/50">
+                                        <p class="text-[10px] font-bold text-blue-700 dark:text-blue-300 mb-0.5">3 · Baik</p>
+                                        <p class="text-slate-700 dark:text-slate-300 leading-snug">{{ $asp['levels'][3] }}</p>
+                                    </div>
+                                    <div class="p-2.5 rounded-xl bg-amber-50/60 dark:bg-amber-950/25 border border-amber-200/70 dark:border-amber-800/50">
+                                        <p class="text-[10px] font-bold text-amber-700 dark:text-amber-300 mb-0.5">2 · Cukup</p>
+                                        <p class="text-slate-700 dark:text-slate-300 leading-snug">{{ $asp['levels'][2] }}</p>
+                                    </div>
+                                    <div class="p-2.5 rounded-xl bg-rose-50/60 dark:bg-rose-950/25 border border-rose-200/70 dark:border-rose-800/50">
+                                        <p class="text-[10px] font-bold text-rose-700 dark:text-rose-300 mb-0.5">1 · Kurang</p>
+                                        <p class="text-slate-700 dark:text-slate-300 leading-snug">{{ $asp['levels'][1] }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        @endforeach
                     </div>
                 </details>
 
