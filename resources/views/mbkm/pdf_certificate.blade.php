@@ -351,9 +351,9 @@
                         <div class="sign-name">{{ $kaprodiName }}</div>
                     </td>
                     <td class="sign-box" style="width: 50%;">
-                        <div>Dekan Fakultas Ilmu Komputer</div>
+                        <div>Mitra MBKM</div>
                         <div class="sign-space" style="height: 100px;"></div>
-                        <div class="sign-name">{{ $dekanName }}</div>
+                        <div class="sign-name">{{ $mitraSignatoryName }}</div>
                     </td>
                 </tr>
             </table>

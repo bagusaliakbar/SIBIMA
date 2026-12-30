@@ -1415,7 +1415,11 @@ class MbkmController extends Controller
 
         $kopAssets = $this->resolveKopAssets();
         $kaprodi = User::where('role', 'kaprodi')->where('is_active', true)->first();
-        $dekan = User::where('name', 'like', '%Tepi%')->first();
+        $mitraSignatoryName = $registration->mitraUser?->name
+            ?: ($registration->supervisor2?->role === 'mitra' ? $registration->supervisor2->name : null)
+            ?: (filled($registration->partner_mentor_name) ? trim((string) $registration->partner_mentor_name) : null)
+            ?: $registration->supervisor2?->name
+            ?: ($registration->partner?->name ?? $registration->partner_name ?? 'Mitra MBKM');
 
         $score = (float) ($registration->final_score ?? 0);
         $predicate = $score >= 85 ? 'Sangat Baik' : ($score >= 70 ? 'Baik' : ($score > 0 ? 'Cukup' : 'Baik'));
@@ -1433,8 +1437,7 @@ class MbkmController extends Controller
             'logoBase64' => $kopAssets['logoBase64'],
             'kaprodiName' => $kaprodi?->name ?? 'Ketua Program Studi Sistem Informasi',
             'kaprodiIdentifier' => $kaprodi?->identifier,
-            'dekanName' => $dekan?->name ?? 'Dekan Fakultas Ilmu Komputer',
-            'dekanIdentifier' => $dekan?->identifier,
+            'mitraSignatoryName' => $mitraSignatoryName,
         ])->setPaper('a4', 'landscape');
 
         $npm = preg_replace('/[^a-zA-Z0-9_-]/', '', (string) ($registration->student?->identifier ?? 'mahasiswa'));
