@@ -103,10 +103,17 @@
     </style>
 </head>
 <body>
+    @php
+        $isCapstoneObe = ! $isCombined && array_key_exists(\App\Models\CapstoneEvaluation::COURSE_CAPSTONE, $selectedCourses);
+    @endphp
     <div class="header">
         <h1>REKAP NILAI CAPSTONE PROJECT</h1>
         <h2>Fakultas Ilmu Komputer — Universitas Subang</h2>
-        <p>Program Studi Sistem Informasi · Bobot Nilai Akhir: 40% UTS + 55% UAS + 5% Absensi</p>
+        @if($isCapstoneObe)
+            <p>Program Studi Sistem Informasi · Format OBE (CPL-2: CPMK-14, CPMK-15, CPMK-16 · Total Bobot SIBIMA 95)</p>
+        @else
+            <p>Program Studi Sistem Informasi · Bobot Nilai Akhir: 40% UTS + 55% UAS + 5% Absensi</p>
+        @endif
     </div>
 
     <table class="meta">
@@ -128,73 +135,195 @@
         </tr>
     </table>
 
-    <table class="data">
-        <thead>
-            @if($isCombined)
-                <tr class="main">
-                    <th rowspan="2" style="width: 26px;">No</th>
-                    <th rowspan="2" style="width: 72px;">NPM</th>
-                    <th rowspan="2">Nama Mahasiswa</th>
-                    <th rowspan="2" style="width: 82px;">Kelompok</th>
-                    <th rowspan="2" style="width: 48px;">Absensi (5%)</th>
-                    @foreach($selectedCourses as $cLabel)
-                        <th colspan="4">{{ $cLabel }}</th>
-                    @endforeach
-                    <th colspan="2">Rata-rata 3 MK</th>
+    @if($isCapstoneObe)
+        <table class="data" style="font-size: 6.4pt; table-layout: fixed;">
+            <thead>
+                <tr>
+                    <th rowspan="5" style="width: 18px; background: #f8fafc;">No</th>
+                    <th rowspan="5" style="width: 48px; background: #f8fafc;">Kelompok</th>
+                    <th rowspan="5" style="width: 48px; background: #f8fafc;">NPM</th>
+                    <th rowspan="5" style="width: 96px; background: #f8fafc;">Nama Mahasiswa</th>
+                    <th style="background: #fff2cc;">CPL-2</th>
+                    <th style="background: #fff2cc;">CPL-2</th>
+                    <th style="background: #e2efda;">CPL-2</th>
+                    <th style="background: #e2efda;">CPL-2</th>
+                    <th style="background: #fff2cc;">CPL-2</th>
+                    <th style="background: #fff2cc;">CPL-2</th>
+                    <th style="background: #e2efda;">CPL-2</th>
+                    <th style="background: #fce4d6;">CPL-2</th>
+                    <th style="background: #e2efda;">CPL-2</th>
+                    <th style="background: #e2efda;">CPL-2</th>
+                    <th colspan="3" style="background: #f1f5f9;">Nilai per CPMK</th>
                 </tr>
-                <tr class="sub">
-                    @foreach($selectedCourses as $cLabel)
-                        <th style="width: 34px;">UTS (40%)</th>
-                        <th style="width: 34px;">UAS (55%)</th>
-                        <th style="width: 38px;">Akhir</th>
+                <tr>
+                    <th style="background: #fff2cc;">CPMK-15</th>
+                    <th style="background: #fff2cc;">CPMK-15</th>
+                    <th style="background: #e2efda;">CPMK-16</th>
+                    <th style="background: #e2efda;">CPMK-16</th>
+                    <th style="background: #fff2cc;">CPMK-15</th>
+                    <th style="background: #fff2cc;">CPMK-15</th>
+                    <th style="background: #e2efda;">CPMK-16</th>
+                    <th style="background: #fce4d6;">CPMK-14</th>
+                    <th style="background: #e2efda;">CPMK-16</th>
+                    <th style="background: #e2efda;">CPMK-16</th>
+                    <th style="background: #f1f5f9;">CPMK-14</th>
+                    <th style="background: #f1f5f9;">CPMK-15</th>
+                    <th style="background: #f1f5f9;">CPMK-16</th>
+                </tr>
+                <tr>
+                    <th style="background: #fff2cc;">UTS</th>
+                    <th style="background: #fff2cc;">UTS</th>
+                    <th style="background: #e2efda;">UTS</th>
+                    <th style="background: #e2efda;">UTS</th>
+                    <th style="background: #fff2cc;">UAS</th>
+                    <th style="background: #fff2cc;">UAS</th>
+                    <th style="background: #e2efda;">UAS</th>
+                    <th style="background: #fce4d6;">UAS</th>
+                    <th style="background: #e2efda;">UAS</th>
+                    <th style="background: #e2efda;">UAS</th>
+                    <th style="background: #f1f5f9;"></th>
+                    <th style="background: #f1f5f9;"></th>
+                    <th style="background: #f1f5f9;"></th>
+                </tr>
+                <tr>
+                    <th style="background: #fff2cc; font-size: 5.8pt;">Rencana dan capaian milestone</th>
+                    <th style="background: #fff2cc; font-size: 5.8pt;">Pengendalian dan integrasi awal</th>
+                    <th style="background: #e2efda; font-size: 5.8pt;">Etika dan kerja tim</th>
+                    <th style="background: #e2efda; font-size: 5.8pt;">Presentasi progres</th>
+                    <th style="background: #fff2cc; font-size: 5.8pt;">Integrasi dan kesiapan produk</th>
+                    <th style="background: #fff2cc; font-size: 5.8pt;">Evaluasi dan nilai solusi</th>
+                    <th style="background: #e2efda; font-size: 5.8pt;">Laporan dan presentasi akhir</th>
+                    <th style="background: #fce4d6; font-size: 5.8pt;">Artikel ilmiah</th>
+                    <th style="background: #e2efda; font-size: 5.8pt;">Kehadiran Bimbingan</th>
+                    <th style="background: #e2efda; font-size: 5.8pt;">Orisinalitas dan kontribusi individu</th>
+                    <th style="background: #f1f5f9;">15</th>
+                    <th style="background: #f1f5f9;">50</th>
+                    <th style="background: #f1f5f9;">30</th>
+                </tr>
+                <tr>
+                    <th style="background: #fff2cc;">15</th>
+                    <th style="background: #fff2cc;">10</th>
+                    <th style="background: #e2efda;">8</th>
+                    <th style="background: #e2efda;">7</th>
+                    <th style="background: #fff2cc;">18</th>
+                    <th style="background: #fff2cc;">7</th>
+                    <th style="background: #e2efda;">5</th>
+                    <th style="background: #fce4d6;">15</th>
+                    <th style="background: #e2efda;">5</th>
+                    <th style="background: #e2efda;">5</th>
+                    <th style="background: #a6a6a6;"></th>
+                    <th style="background: #a6a6a6;"></th>
+                    <th style="background: #a6a6a6;"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($rows as $row)
+                    @php
+                        $raw = $row['capstone_raw_scores'] ?? [];
+                        $cpmkMap = $row['capstone_cpmk']['cpmk'] ?? [];
+                    @endphp
+                    <tr>
+                        <td class="center" style="padding: 3px 2px;">{{ $row['no'] }}</td>
+                        <td style="padding: 3px 3px;">{{ $row['group_label'] }}</td>
+                        <td class="center mono" style="font-size: 6pt; padding: 3px 2px;">{{ $row['npm'] }}</td>
+                        <td class="bold" style="padding: 3px 3px;">{{ $row['name'] }}</td>
+                        @foreach([
+                            'rencana_capaian_milestone',
+                            'pengendalian_integrasi_awal',
+                            'etika_kerja_tim',
+                            'presentasi_progres',
+                            'integrasi_kesiapan_produk',
+                            'evaluasi_nilai_solusi',
+                            'laporan_presentasi_akhir',
+                            'artikel_ilmiah',
+                            'kehadiran_bimbingan',
+                            'orisinalitas_kontribusi_individu',
+                        ] as $rk)
+                            <td class="center" style="padding: 3px 2px;">{{ $raw[$rk] !== null ? $raw[$rk] : '-' }}</td>
+                        @endforeach
+                        @foreach(['CPMK-14', 'CPMK-15', 'CPMK-16'] as $cCode)
+                            @php $cEntry = $cpmkMap[$cCode] ?? null; @endphp
+                            <td class="center bold" style="padding: 3px 2px;">
+                                {{ ($cEntry && $cEntry['is_complete']) ? number_format((float) $cEntry['score_100'], 2) : '-' }}
+                            </td>
+                        @endforeach
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="17" class="empty">Belum ada data mahasiswa pada filter periode ini.</td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    @else
+        <table class="data">
+            <thead>
+                @if($isCombined)
+                    <tr class="main">
+                        <th rowspan="2" style="width: 26px;">No</th>
+                        <th rowspan="2" style="width: 72px;">NPM</th>
+                        <th rowspan="2">Nama Mahasiswa</th>
+                        <th rowspan="2" style="width: 82px;">Kelompok</th>
+                        <th rowspan="2" style="width: 48px;">Absensi (5%)</th>
+                        @foreach($selectedCourses as $cLabel)
+                            <th colspan="4">{{ $cLabel }}</th>
+                        @endforeach
+                        <th colspan="2">Rata-rata 3 MK</th>
+                    </tr>
+                    <tr class="sub">
+                        @foreach($selectedCourses as $cLabel)
+                            <th style="width: 34px;">UTS (40%)</th>
+                            <th style="width: 34px;">UAS (55%)</th>
+                            <th style="width: 38px;">Akhir</th>
+                            <th style="width: 28px;">HM</th>
+                        @endforeach
+                        <th style="width: 40px;">Nilai</th>
                         <th style="width: 28px;">HM</th>
-                    @endforeach
-                    <th style="width: 40px;">Nilai</th>
-                    <th style="width: 28px;">HM</th>
-                </tr>
-            @else
-                <tr class="main">
-                    <th style="width: 32px;">No</th>
-                    <th style="width: 95px;">NPM</th>
-                    <th>Nama Mahasiswa</th>
-                    <th style="width: 120px;">Kelompok</th>
-                    <th style="width: 68px;">Absensi (5%)</th>
-                    <th style="width: 68px;">UTS (40%)</th>
-                    <th style="width: 68px;">UAS (55%)</th>
-                    <th style="width: 82px;">Nilai Akhir</th>
-                    <th style="width: 56px;">Huruf Mutu</th>
-                </tr>
-            @endif
-        </thead>
-        <tbody>
-            @forelse($rows as $row)
-                <tr>
-                    <td class="center">{{ $row['no'] }}</td>
-                    <td class="center mono">{{ $row['npm'] }}</td>
-                    <td class="bold">{{ $row['name'] }}</td>
-                    <td>{{ $row['group_label'] }}</td>
-                    <td class="center">{{ number_format((float) ($row['attendance_score'] ?? 0), 0) }} <span class="muted">({{ $row['attendance_ratio'] ?? '0/0' }})</span></td>
-                    @foreach(array_keys($selectedCourses) as $cKey)
-                        @php $cData = $row['courses'][$cKey]; @endphp
-                        <td class="center">{{ $cData['uts'] !== null ? number_format($cData['uts'], 1) : '-' }}</td>
-                        <td class="center">{{ $cData['uas'] !== null ? number_format($cData['uas'], 1) : '-' }}</td>
-                        <td class="center bold">{{ $cData['is_complete'] && $cData['score'] !== null ? number_format($cData['score'], 2) : '-' }}</td>
-                        <td class="center bold">{{ $cData['grade'] ?? '-' }}</td>
-                    @endforeach
-                    @if($isCombined)
-                        <td class="center bold">{{ $row['overall_score'] !== null ? number_format($row['overall_score'], 2) : '-' }}</td>
-                        <td class="center bold">{{ $row['overall_grade'] ?? '-' }}</td>
-                    @endif
-                </tr>
-            @empty
-                <tr>
-                    <td colspan="{{ 5 + (count($selectedCourses) * 4) + ($isCombined ? 2 : 0) }}" class="empty">
-                        Belum ada data mahasiswa pada filter periode ini.
-                    </td>
-                </tr>
-            @endforelse
-        </tbody>
-    </table>
+                    </tr>
+                @else
+                    <tr class="main">
+                        <th style="width: 32px;">No</th>
+                        <th style="width: 95px;">NPM</th>
+                        <th>Nama Mahasiswa</th>
+                        <th style="width: 120px;">Kelompok</th>
+                        <th style="width: 68px;">Absensi (5%)</th>
+                        <th style="width: 68px;">UTS (40%)</th>
+                        <th style="width: 68px;">UAS (55%)</th>
+                        <th style="width: 82px;">Nilai Akhir</th>
+                        <th style="width: 56px;">Huruf Mutu</th>
+                    </tr>
+                @endif
+            </thead>
+            <tbody>
+                @forelse($rows as $row)
+                    <tr>
+                        <td class="center">{{ $row['no'] }}</td>
+                        <td class="center mono">{{ $row['npm'] }}</td>
+                        <td class="bold">{{ $row['name'] }}</td>
+                        <td>{{ $row['group_label'] }}</td>
+                        <td class="center">{{ number_format((float) ($row['attendance_score'] ?? 0), 0) }} <span class="muted">({{ $row['attendance_ratio'] ?? '0/0' }})</span></td>
+                        @foreach(array_keys($selectedCourses) as $cKey)
+                            @php $cData = $row['courses'][$cKey]; @endphp
+                            <td class="center">{{ $cData['uts'] !== null ? number_format($cData['uts'], 1) : '-' }}</td>
+                            <td class="center">{{ $cData['uas'] !== null ? number_format($cData['uas'], 1) : '-' }}</td>
+                            <td class="center bold">{{ $cData['is_complete'] && $cData['score'] !== null ? number_format($cData['score'], 2) : '-' }}</td>
+                            <td class="center bold">{{ $cData['grade'] ?? '-' }}</td>
+                        @endforeach
+                        @if($isCombined)
+                            <td class="center bold">{{ $row['overall_score'] !== null ? number_format($row['overall_score'], 2) : '-' }}</td>
+                            <td class="center bold">{{ $row['overall_grade'] ?? '-' }}</td>
+                        @endif
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="{{ 5 + (count($selectedCourses) * 4) + ($isCombined ? 2 : 0) }}" class="empty">
+                            Belum ada data mahasiswa pada filter periode ini.
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    @endif
 
     <div class="sig-wrap">
         <div class="sig-box">

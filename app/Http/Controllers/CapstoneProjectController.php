@@ -1763,6 +1763,8 @@ class CapstoneProjectController extends Controller
                 $capEvals = $memberEvals->where('course_key', CapstoneEvaluation::COURSE_CAPSTONE);
                 $capUtsEval = $capEvals->firstWhere('stage', CapstoneEvaluation::STAGE_UTS);
                 $capUasEval = $capEvals->firstWhere('stage', CapstoneEvaluation::STAGE_UAS);
+                $capUtsScores = is_array($capUtsEval?->scores) ? $capUtsEval->scores : [];
+                $capUasScores = is_array($capUasEval?->scores) ? $capUasEval->scores : [];
 
                 $rows[] = [
                     'no' => $no++,
@@ -1781,6 +1783,18 @@ class CapstoneProjectController extends Controller
                         $capUasEval,
                         (int) ($attData['present'] ?? 0)
                     ),
+                    'capstone_raw_scores' => [
+                        'rencana_capaian_milestone' => isset($capUtsScores['rencana_capaian_milestone']) ? (int) $capUtsScores['rencana_capaian_milestone'] : null,
+                        'pengendalian_integrasi_awal' => isset($capUtsScores['pengendalian_integrasi_awal']) ? (int) $capUtsScores['pengendalian_integrasi_awal'] : null,
+                        'etika_kerja_tim' => isset($capUtsScores['etika_kerja_tim']) ? (int) $capUtsScores['etika_kerja_tim'] : null,
+                        'presentasi_progres' => isset($capUtsScores['presentasi_progres']) ? (int) $capUtsScores['presentasi_progres'] : null,
+                        'integrasi_kesiapan_produk' => isset($capUasScores['integrasi_kesiapan_produk']) ? (int) $capUasScores['integrasi_kesiapan_produk'] : null,
+                        'evaluasi_nilai_solusi' => isset($capUasScores['evaluasi_nilai_solusi']) ? (int) $capUasScores['evaluasi_nilai_solusi'] : null,
+                        'laporan_presentasi_akhir' => isset($capUasScores['laporan_presentasi_akhir']) ? (int) $capUasScores['laporan_presentasi_akhir'] : null,
+                        'artikel_ilmiah' => isset($capUasScores['artikel_ilmiah']) ? (int) $capUasScores['artikel_ilmiah'] : null,
+                        'kehadiran_bimbingan' => min(CapstoneEvaluation::TARGET_GUIDANCE_SESSIONS, max(0, (int) ($attData['present'] ?? 0))),
+                        'orisinalitas_kontribusi_individu' => isset($capUasScores['orisinalitas_kontribusi_individu']) ? (int) $capUasScores['orisinalitas_kontribusi_individu'] : null,
+                    ],
                 ];
             }
         }
@@ -1810,10 +1824,14 @@ class CapstoneProjectController extends Controller
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle('Rekap Nilai Capstone');
 
+        $isCapstoneObe = ! $isCombined && isset($selectedCourses[CapstoneEvaluation::COURSE_CAPSTONE]);
+        if ($isCapstoneObe) {
+            return $this->streamCapstoneObeExcel($spreadsheet, $sheet, $dataset);
+        }
+
         $fixedCols = 5; // No, NPM, Nama Mahasiswa, Kelompok, Absensi (5%)
         $courseColSpan = 4; // UTS, UAS, Akhir, Huruf
-        $includeCapstoneCpmk = ! $isCombined && isset($selectedCourses[CapstoneEvaluation::COURSE_CAPSTONE]);
-        $totalCols = $fixedCols + (count($selectedCourses) * $courseColSpan) + ($isCombined ? 2 : 0) + ($includeCapstoneCpmk ? 3 : 0);
+        $totalCols = $fixedCols + (count($selectedCourses) * $courseColSpan) + ($isCombined ? 2 : 0);
         $lastColLetter = Coordinate::stringFromColumnIndex($totalCols);
 
         // Title block
@@ -1883,9 +1901,6 @@ class CapstoneProjectController extends Controller
             $dataStartRow = 7;
         } else {
             $headers = ['No', 'NPM', 'Nama Mahasiswa', 'Kelompok', 'Absensi (5%)', 'UTS (40%)', 'UAS (55%)', 'Nilai Akhir (40/55/5)', 'Huruf Mutu'];
-            if ($includeCapstoneCpmk) {
-                $headers = array_merge($headers, ['CPMK-14 (15)', 'CPMK-15 (50)', 'CPMK-16 (30)']);
-            }
             foreach ($headers as $idx => $label) {
                 $sheet->setCellValue(Coordinate::stringFromColumnIndex($idx + 1) . '5', $label);
             }
@@ -1915,12 +1930,6 @@ class CapstoneProjectController extends Controller
             if ($isCombined) {
                 $sheet->setCellValue(Coordinate::stringFromColumnIndex($colCursor) . $rowNum, $row['overall_score'] !== null ? round($row['overall_score'], 2) : '-');
                 $sheet->setCellValue(Coordinate::stringFromColumnIndex($colCursor + 1) . $rowNum, $row['overall_grade'] ?? '-');
-            } elseif ($includeCapstoneCpmk) {
-                $cpmkMap = $row['capstone_cpmk']['cpmk'] ?? [];
-                foreach (['CPMK-14', 'CPMK-15', 'CPMK-16'] as $offset => $code) {
-                    $s100 = $cpmkMap[$code]['score_100'] ?? null;
-                    $sheet->setCellValue(Coordinate::stringFromColumnIndex($colCursor + $offset) . $rowNum, $s100 !== null ? round((float) $s100, 2) : '-');
-                }
             }
 
             $rowNum++;
@@ -1937,6 +1946,128 @@ class CapstoneProjectController extends Controller
         for ($c = 1; $c <= $totalCols; $c++) {
             $colL = Coordinate::stringFromColumnIndex($c);
             $sheet->getColumnDimension($colL)->setAutoSize(true);
+        }
+
+        $filename = 'rekap-nilai-capstone-' . $dataset['scopeSlug'] . '-' . now()->format('Ymd') . '.xlsx';
+
+        return response()->streamDownload(function () use ($spreadsheet) {
+            $writer = new Xlsx($spreadsheet);
+            $writer->save('php://output');
+        }, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
+    }
+
+    private function streamCapstoneObeExcel(Spreadsheet $spreadsheet, $sheet, array $dataset)
+    {
+        $selectedCourses = $dataset['selectedCourses'];
+        $rows = $dataset['rows'];
+
+        // Title rows (1–3)
+        $sheet->mergeCells('A1:Q1');
+        $sheet->setCellValue('A1', 'REKAP NILAI CAPSTONE PROJECT — FAKULTAS ILMU KOMPUTER UNIVERSITAS SUBANG');
+        $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(13);
+        $sheet->getStyle('A1')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
+        $sheet->mergeCells('A2:Q2');
+        $sheet->setCellValue('A2', 'Mata Kuliah: ' . $dataset['courseTitle'] . '  |  Periode: ' . $dataset['periodName'] . '  |  Format OBE (CPL-2 · Total Bobot SIBIMA 95)');
+        $sheet->getStyle('A2')->getFont()->setSize(10)->setBold(true);
+        $sheet->getStyle('A2')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
+        $lecturerInfo = collect($selectedCourses)
+            ->map(fn ($label, $key) => "{$label}: {$dataset['lecturerMap'][$key]}")
+            ->implode('  |  ');
+        $sheet->mergeCells('A3:Q3');
+        $sheet->setCellValue('A3', 'Dosen Pengampu: ' . $lecturerInfo . '  |  Dicetak: ' . $dataset['generatedAt']->locale('id')->translatedFormat('d M Y H:i') . ' WIB');
+        $sheet->getStyle('A3')->getFont()->setSize(9)->getColor()->setARGB('FF475569');
+        $sheet->getStyle('A3')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
+        // 5-row OBE Header (Rows 5–9) matching Excel template
+        $sheet->mergeCells('A5:A9')->setCellValue('A5', 'No');
+        $sheet->mergeCells('B5:B9')->setCellValue('B5', 'Kelompok');
+        $sheet->mergeCells('C5:C9')->setCellValue('C5', 'NPM');
+        $sheet->mergeCells('D5:D9')->setCellValue('D5', 'Nama Mahasiswa');
+
+        $colsMeta = [
+            'E' => ['cpl' => 'CPL-2', 'cpmk' => 'CPMK-15', 'stage' => 'UTS', 'label' => 'Rencana dan capaian milestone', 'weight' => 15, 'fill' => 'FFFFF2CC', 'key' => 'rencana_capaian_milestone'],
+            'F' => ['cpl' => 'CPL-2', 'cpmk' => 'CPMK-15', 'stage' => 'UTS', 'label' => 'Pengendalian dan integrasi awal', 'weight' => 10, 'fill' => 'FFFFF2CC', 'key' => 'pengendalian_integrasi_awal'],
+            'G' => ['cpl' => 'CPL-2', 'cpmk' => 'CPMK-16', 'stage' => 'UTS', 'label' => 'Etika dan kerja tim', 'weight' => 8, 'fill' => 'FFE2EFDA', 'key' => 'etika_kerja_tim'],
+            'H' => ['cpl' => 'CPL-2', 'cpmk' => 'CPMK-16', 'stage' => 'UTS', 'label' => 'Presentasi progres', 'weight' => 7, 'fill' => 'FFE2EFDA', 'key' => 'presentasi_progres'],
+            'I' => ['cpl' => 'CPL-2', 'cpmk' => 'CPMK-15', 'stage' => 'UAS', 'label' => 'Integrasi dan kesiapan produk', 'weight' => 18, 'fill' => 'FFFFF2CC', 'key' => 'integrasi_kesiapan_produk'],
+            'J' => ['cpl' => 'CPL-2', 'cpmk' => 'CPMK-15', 'stage' => 'UAS', 'label' => 'Evaluasi dan nilai solusi', 'weight' => 7, 'fill' => 'FFFFF2CC', 'key' => 'evaluasi_nilai_solusi'],
+            'K' => ['cpl' => 'CPL-2', 'cpmk' => 'CPMK-16', 'stage' => 'UAS', 'label' => 'Laporan dan presentasi akhir', 'weight' => 5, 'fill' => 'FFE2EFDA', 'key' => 'laporan_presentasi_akhir'],
+            'L' => ['cpl' => 'CPL-2', 'cpmk' => 'CPMK-14', 'stage' => 'UAS', 'label' => 'Artikel ilmiah', 'weight' => 15, 'fill' => 'FFFCE4D6', 'key' => 'artikel_ilmiah'],
+            'M' => ['cpl' => 'CPL-2', 'cpmk' => 'CPMK-16', 'stage' => 'UAS', 'label' => 'Kehadiran Bimbingan', 'weight' => 5, 'fill' => 'FFE2EFDA', 'key' => 'kehadiran_bimbingan'],
+            'N' => ['cpl' => 'CPL-2', 'cpmk' => 'CPMK-16', 'stage' => 'UAS', 'label' => 'Orisinalitas dan kontribusi individu', 'weight' => 5, 'fill' => 'FFE2EFDA', 'key' => 'orisinalitas_kontribusi_individu'],
+        ];
+
+        foreach ($colsMeta as $col => $meta) {
+            $sheet->setCellValue("{$col}5", $meta['cpl']);
+            $sheet->setCellValue("{$col}6", $meta['cpmk']);
+            $sheet->setCellValue("{$col}7", $meta['stage']);
+            $sheet->setCellValue("{$col}8", $meta['label']);
+            $sheet->setCellValue("{$col}9", $meta['weight']);
+            $sheet->getStyle("{$col}5:{$col}9")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB($meta['fill']);
+        }
+
+        $sheet->mergeCells('O5:Q5')->setCellValue('O5', 'Nilai per CPMK');
+        $sheet->setCellValue('O6', 'CPMK-14')->setCellValue('P6', 'CPMK-15')->setCellValue('Q6', 'CPMK-16');
+        $sheet->setCellValue('O8', 15)->setCellValue('P8', 50)->setCellValue('Q8', 30);
+        $sheet->getStyle('O9:Q9')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FFA6A6A6');
+
+        $sheet->getStyle('A5:Q9')->applyFromArray([
+            'font' => ['bold' => true, 'size' => 9, 'color' => ['argb' => 'FF0F172A']],
+            'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER, 'wrapText' => true],
+            'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['argb' => 'FF334155']]],
+        ]);
+        $sheet->getStyle('A5:D9')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FFF8FAFC');
+        $sheet->getRowDimension(5)->setRowHeight(18);
+        $sheet->getRowDimension(6)->setRowHeight(18);
+        $sheet->getRowDimension(7)->setRowHeight(18);
+        $sheet->getRowDimension(8)->setRowHeight(42);
+        $sheet->getRowDimension(9)->setRowHeight(20);
+
+        $dataStartRow = 10;
+        $r = $dataStartRow;
+        foreach ($rows as $row) {
+            $raw = $row['capstone_raw_scores'] ?? [];
+            $sheet->setCellValue("A{$r}", $row['no']);
+            $sheet->setCellValue("B{$r}", $row['group_label']);
+            $sheet->setCellValueExplicit("C{$r}", (string) $row['npm'], DataType::TYPE_STRING);
+            $sheet->setCellValue("D{$r}", $row['name']);
+
+            foreach ($colsMeta as $col => $meta) {
+                $val = $raw[$meta['key']] ?? null;
+                if ($val !== null) {
+                    $sheet->setCellValue("{$col}{$r}", (int) $val);
+                }
+            }
+
+            // Live Excel formulas matching user's OBE template
+            $sheet->setCellValue("O{$r}", '=IF(L' . $r . '="","",((L' . $r . '*100/4)*$L$9)/$O$8)');
+            $sheet->setCellValue("P{$r}", '=IF(COUNT(E' . $r . ',F' . $r . ',I' . $r . ',J' . $r . ')<4,"",(((E' . $r . '*100/4)*$E$9)+((F' . $r . '*100/4)*$F$9)+((I' . $r . '*100/4)*$I$9)+((J' . $r . '*100/4)*$J$9))/$P$8)');
+            $sheet->setCellValue("Q{$r}", '=IF(COUNT(G' . $r . ',H' . $r . ',K' . $r . ',M' . $r . ',N' . $r . ')<5,"",(((G' . $r . '*100/4)*$G$9)+((H' . $r . '*100/4)*$H$9)+((K' . $r . '*100/4)*$K$9)+((M' . $r . '*100/8)*$M$9)+((N' . $r . '*100/4)*$N$9))/$Q$8)');
+            $r++;
+        }
+
+        $lastDataRow = max($dataStartRow, $r - 1);
+        $sheet->getStyle("A{$dataStartRow}:Q{$lastDataRow}")->applyFromArray([
+            'font' => ['size' => 9],
+            'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['argb' => 'FF94A3B8']]],
+            'alignment' => ['vertical' => Alignment::VERTICAL_CENTER],
+        ]);
+        $sheet->getStyle("A{$dataStartRow}:C{$lastDataRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        $sheet->getStyle("E{$dataStartRow}:Q{$lastDataRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        $sheet->getStyle("O{$dataStartRow}:Q{$lastDataRow}")->getNumberFormat()->setFormatCode('0.00');
+
+        $widths = [
+            'A' => 5, 'B' => 14, 'C' => 13, 'D' => 28,
+            'E' => 12, 'F' => 12, 'G' => 11, 'H' => 11, 'I' => 12,
+            'J' => 11, 'K' => 12, 'L' => 11, 'M' => 11, 'N' => 13,
+            'O' => 10, 'P' => 10, 'Q' => 10,
+        ];
+        foreach ($widths as $colL => $w) {
+            $sheet->getColumnDimension($colL)->setWidth($w);
         }
 
         $filename = 'rekap-nilai-capstone-' . $dataset['scopeSlug'] . '-' . now()->format('Ymd') . '.xlsx';
