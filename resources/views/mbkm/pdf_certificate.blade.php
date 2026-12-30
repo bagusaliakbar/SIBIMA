@@ -162,6 +162,35 @@
             height: 44px;
         }
 
+        .sign-space-kaprodi {
+            display: inline-block;
+            position: relative;
+            width: 220px;
+            height: 100px;
+            margin: 0 auto;
+            text-align: center;
+        }
+
+        .stamp-img {
+            position: absolute;
+            left: 6px;
+            top: 4px;
+            width: 92px;
+            height: auto;
+            opacity: 0.85;
+            z-index: 10;
+        }
+
+        .signer-img {
+            position: absolute;
+            left: 44px;
+            top: 14px;
+            width: 140px;
+            max-height: 76px;
+            height: auto;
+            z-index: 5;
+        }
+
         .sign-name {
             font-weight: 700;
             color: #0f172a;
@@ -358,7 +387,14 @@
                     @if($showMitraSignatory ?? true)
                         <td class="sign-box" style="width: 50%;">
                             <div>Ketua Program Studi Sistem Informasi</div>
-                            <div class="sign-space" style="height: 100px;"></div>
+                            <div class="sign-space-kaprodi">
+                                @if(!empty($stampBase64))
+                                    <img src="data:image/png;base64,{{ $stampBase64 }}" class="stamp-img" alt="Cap Fakultas">
+                                @endif
+                                @if(!empty($kaprodiSignature))
+                                    <img src="{{ $kaprodiSignature }}" class="signer-img" alt="Tanda Tangan Kaprodi">
+                                @endif
+                            </div>
                             <div class="sign-name">{{ $kaprodiName }}</div>
                         </td>
                         <td class="sign-box" style="width: 50%;">
@@ -369,7 +405,14 @@
                     @else
                         <td class="sign-box" style="width: 100%;">
                             <div>Ketua Program Studi Sistem Informasi</div>
-                            <div class="sign-space" style="height: 100px;"></div>
+                            <div class="sign-space-kaprodi">
+                                @if(!empty($stampBase64))
+                                    <img src="data:image/png;base64,{{ $stampBase64 }}" class="stamp-img" alt="Cap Fakultas">
+                                @endif
+                                @if(!empty($kaprodiSignature))
+                                    <img src="{{ $kaprodiSignature }}" class="signer-img" alt="Tanda Tangan Kaprodi">
+                                @endif
+                            </div>
                             <div class="sign-name">{{ $kaprodiName }}</div>
                         </td>
                     @endif

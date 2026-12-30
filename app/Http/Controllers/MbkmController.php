@@ -1415,6 +1415,24 @@ class MbkmController extends Controller
 
         $kopAssets = $this->resolveKopAssets();
         $kaprodi = User::where('role', 'kaprodi')->where('is_active', true)->first();
+        $kaprodiSignature = null;
+        $stampBase64 = null;
+        if (extension_loaded('gd')) {
+            $kaprodiSignature = $kaprodi?->decrypted_signature;
+            $stampCandidates = [
+                public_path('images/stempel_fasilkom.png'),
+                public_path('stempel_fasilkom.png'),
+                base_path('public/images/stempel_fasilkom.png'),
+                base_path('public/stempel_fasilkom.png'),
+                resource_path('images/stempel_fasilkom.png'),
+            ];
+            foreach ($stampCandidates as $cand) {
+                if (is_file($cand)) {
+                    $stampBase64 = base64_encode(file_get_contents($cand));
+                    break;
+                }
+            }
+        }
         $showMitraSignatory = ! in_array((string) $registration->program_type, [
             'studi_independen',
             'proyek_independen',
@@ -1445,6 +1463,8 @@ class MbkmController extends Controller
             'verifyUrl' => $verifyUrl,
             'qrBase64' => $qrBase64,
             'logoBase64' => $kopAssets['logoBase64'],
+            'stampBase64' => $stampBase64,
+            'kaprodiSignature' => $kaprodiSignature,
             'kaprodiName' => $kaprodi?->name ?? 'Ketua Program Studi Sistem Informasi',
             'kaprodiIdentifier' => $kaprodi?->identifier,
             'showMitraSignatory' => $showMitraSignatory,
