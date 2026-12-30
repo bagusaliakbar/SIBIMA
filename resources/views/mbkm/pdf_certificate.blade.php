@@ -402,7 +402,7 @@
         <table class="p2-header">
             <tr>
                 <td>
-                    <div class="p2-title">Lampiran Transkrip Capaian &amp; Konversi SKS MBKM</div>
+                    <div class="p2-title">Lampiran Konversi SKS MBKM</div>
                     <div class="p2-sub">Fakultas Ilmu Komputer &middot; Program Studi S1 Sistem Informasi &middot;
                         Universitas Subang</div>
                 </td>
