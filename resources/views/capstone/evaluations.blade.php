@@ -468,10 +468,9 @@
                             <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-xs">
                                 <thead class="bg-slate-50/70 dark:bg-slate-800/50 text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                                     <tr>
-                                        <th class="px-5 py-3 text-left min-w-[180px]">Mahasiswa</th>
-                                        <th class="px-4 py-3 text-center min-w-[120px]">Rata-rata UTS</th>
-                                        <th class="px-4 py-3 text-center min-w-[120px]">Rata-rata UAS</th>
-                                        <th class="px-5 py-3 text-left min-w-[280px]">Catatan Rahasia dari Rekan Tim</th>
+                                        <th class="px-5 py-3 text-left w-[220px]">Mahasiswa</th>
+                                        <th class="px-4 py-3 text-left min-w-[280px]">Peer Review UTS</th>
+                                        <th class="px-4 py-3 text-left min-w-[280px]">Peer Review UAS</th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -479,45 +478,61 @@
                                         @php
                                             $utsPr = $peerReviewSummary['uts'][$member->id] ?? null;
                                             $uasPr = $peerReviewSummary['uas'][$member->id] ?? null;
-                                            $allNotes = collect($utsPr['reviews'] ?? [])->concat($uasPr['reviews'] ?? []);
                                         @endphp
                                         <tr class="align-top hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
-                                            <td class="px-5 py-3.5 whitespace-nowrap">
-                                                <p class="font-bold text-slate-800 dark:text-slate-100">{{ $member->student?->name ?? '-' }}</p>
-                                                <p class="text-[11px] font-mono text-slate-500 dark:text-slate-400">{{ $member->student?->identifier ?? '-' }}</p>
+                                            <td class="px-5 py-4 whitespace-nowrap">
+                                                <div class="flex flex-wrap items-center gap-1.5">
+                                                    <span class="font-bold text-slate-800 dark:text-slate-100">{{ $member->student?->name ?? '-' }}</span>
+                                                    <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                                                        {{ $member->member_role === 'leader' ? 'PM' : 'Anggota' }}
+                                                    </span>
+                                                </div>
+                                                <p class="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">{{ $member->student?->identifier ?? '-' }}</p>
                                             </td>
                                             @foreach([$utsPr, $uasPr] as $pr)
-                                                <td class="px-4 py-3.5 text-center whitespace-nowrap tabular-nums">
+                                                <td class="px-4 py-4">
                                                     @if($pr)
-                                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border {{ $pr['is_flagged'] ? 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60' : ($pr['avg'] >= 4 ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60') }}">
-                                                            {{ number_format($pr['avg'], 2) }} / 5
-                                                        </span>
-                                                        <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                                                            {{ $pr['count'] }} penilai{{ $pr['is_flagged'] ? ' · Perlu Perhatian' : '' }}
-                                                        </p>
+                                                        <div class="flex flex-wrap items-center gap-2 mb-2.5 tabular-nums">
+                                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border {{ $pr['is_flagged'] ? 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60' : ($pr['avg'] >= 4 ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60') }}">
+                                                                Rata-rata {{ number_format($pr['avg'], 2) }} / 5
+                                                            </span>
+                                                            <span class="text-[11px] text-slate-500 dark:text-slate-400">
+                                                                {{ $pr['count'] }} penilai{{ $pr['is_flagged'] ? ' · Perlu Perhatian' : '' }}
+                                                            </span>
+                                                        </div>
+                                                        <div class="rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-700/70 divide-y divide-slate-200/60 dark:divide-slate-700/60">
+                                                            @foreach($pr['reviews'] ?? [] as $rev)
+                                                                @php
+                                                                    $revBadgeClass = $rev->score < 3
+                                                                        ? 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60'
+                                                                        : ($rev->score === 3
+                                                                            ? 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60'
+                                                                            : 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60');
+                                                                @endphp
+                                                                <div class="px-3 py-2">
+                                                                    <div class="flex items-center justify-between gap-2">
+                                                                        <span class="text-[11px] font-semibold text-slate-700 dark:text-slate-200 truncate">
+                                                                            {{ $rev->reviewer?->student?->name ?? 'Rekan' }}
+                                                                        </span>
+                                                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border tabular-nums shrink-0 {{ $revBadgeClass }}">
+                                                                            Skor {{ $rev->score }}/5
+                                                                        </span>
+                                                                    </div>
+                                                                    @if($rev->comment)
+                                                                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">{{ $rev->comment }}</p>
+                                                                    @endif
+                                                                </div>
+                                                            @endforeach
+                                                        </div>
                                                     @else
-                                                        <span class="text-slate-400">-</span>
+                                                        <span class="text-[11px] text-slate-400 dark:text-slate-500">Belum ada penilaian sejawat.</span>
                                                     @endif
                                                 </td>
                                             @endforeach
-                                            <td class="px-5 py-3.5 space-y-1.5">
-                                                @forelse($allNotes as $rev)
-                                                    <div class="p-2 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700/70 text-[11px]">
-                                                        <span class="font-bold text-slate-700 dark:text-slate-200">[{{ strtoupper($rev->stage) }}]</span>
-                                                        <span class="text-slate-500 dark:text-slate-400">{{ $rev->reviewer?->student?->name ?? 'Rekan' }}:</span>
-                                                        <span class="font-bold {{ $rev->score < 3 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400' }}">Skor {{ $rev->score }}/5</span>
-                                                        @if($rev->comment)
-                                                            <p class="text-slate-600 dark:text-slate-300 mt-0.5">{{ $rev->comment }}</p>
-                                                        @endif
-                                                    </div>
-                                                @empty
-                                                    <span class="text-slate-400">Belum ada penilaian sejawat.</span>
-                                                @endforelse
-                                            </td>
                                         </tr>
                                     @empty
                                         <tr>
-                                            <td colspan="4" class="px-6 py-8 text-center text-slate-500 dark:text-slate-400">Belum ada anggota terdaftar pada proyek ini.</td>
+                                            <td colspan="3" class="px-6 py-8 text-center text-slate-500 dark:text-slate-400">Belum ada anggota terdaftar pada proyek ini.</td>
                                         </tr>
                                     @endforelse
                                 </tbody>
