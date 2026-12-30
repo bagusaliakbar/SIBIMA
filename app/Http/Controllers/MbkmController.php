@@ -1378,13 +1378,16 @@ class MbkmController extends Controller
     {
         $user = Auth::user();
         $isManager = $user && in_array($user->role, ['admin', 'kaprodi'], true);
-        $isCompletedOwner = $user
+        $isEligibleOwner = $user
             && $user->role === 'mahasiswa'
             && (int) $registration->student_id === (int) $user->id
-            && $registration->status === MbkmRegistration::STATUS_COMPLETED;
+            && in_array($registration->status, [
+                MbkmRegistration::STATUS_APPROVED,
+                MbkmRegistration::STATUS_COMPLETED,
+            ], true);
 
-        if (! $isManager && ! $isCompletedOwner) {
-            abort(403, 'Sertifikat MBKM hanya dapat diunduh setelah status kegiatan Selesai.');
+        if (! $isManager && ! $isEligibleOwner) {
+            abort(403, 'Sertifikat MBKM hanya dapat diunduh setelah pendaftaran disetujui.');
         }
 
         $registration->load([

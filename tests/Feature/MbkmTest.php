@@ -2368,9 +2368,9 @@ test('kaprodi and admin can generate mbkm certificate pdf with qr verification w
         'letter_grade' => 'A',
     ]);
 
-    // Non-completed mahasiswa & dosen are forbidden; other mahasiswa is also forbidden
+    // Pending mahasiswa, dosen & other mahasiswa are forbidden
     $otherStudent = User::factory()->create(['role' => 'mahasiswa']);
-    $reg->update(['status' => MbkmRegistration::STATUS_APPROVED]);
+    $reg->update(['status' => MbkmRegistration::STATUS_PENDING]);
 
     $this->actingAs($student)
         ->get(route('mbkm.registrations.certificate-pdf', $reg))
@@ -2379,12 +2379,20 @@ test('kaprodi and admin can generate mbkm certificate pdf with qr verification w
         ->get(route('mbkm.registrations.certificate-pdf', $reg))
         ->assertForbidden();
 
-    // Once status is completed, owner mahasiswa can download certificate PDF while other student cannot
-    $reg->update(['status' => MbkmRegistration::STATUS_COMPLETED]);
+    // Approved owner mahasiswa can download certificate PDF while other student cannot
+    $reg->update(['status' => MbkmRegistration::STATUS_APPROVED]);
 
     $this->actingAs($otherStudent)
         ->get(route('mbkm.registrations.certificate-pdf', $reg))
         ->assertForbidden();
+
+    $approvedStudentPdfRes = $this->actingAs($student)
+        ->get(route('mbkm.registrations.certificate-pdf', $reg))
+        ->assertOk();
+    expect($approvedStudentPdfRes->headers->get('Content-Type'))->toContain('application/pdf');
+
+    // Completed owner mahasiswa can also download certificate PDF
+    $reg->update(['status' => MbkmRegistration::STATUS_COMPLETED]);
 
     $studentPdfRes = $this->actingAs($student)
         ->get(route('mbkm.registrations.certificate-pdf', $reg))
