@@ -1681,7 +1681,7 @@ class CapstoneProjectController extends Controller
             ->with([
                 'academicPeriod:id,name',
                 'members.student:id,name,identifier',
-                'evaluations:id,capstone_project_id,capstone_member_id,course_key,stage,score_100,grade',
+                'evaluations:id,capstone_project_id,capstone_member_id,course_key,stage,scores,score_100,grade',
             ]);
 
         $selectedPeriod = null;

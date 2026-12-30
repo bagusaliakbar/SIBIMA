@@ -1912,6 +1912,18 @@ class CapstoneProjectTest extends TestCase
         $this->assertStringContainsString('capstone-project', (string) $dosenXlsx->headers->get('Content-Disposition'));
         $this->assertStringStartsWith("PK\x03\x04", $dosenXlsx->streamedContent());
 
+        // Verify export dataset eager-loads evaluation scores and computes CPMK values
+        $this->actingAs($this->dosen);
+        $exportReq = \Illuminate\Http\Request::create(route('capstone.evaluations.export-excel'), 'GET');
+        $refMethod = new \ReflectionMethod(\App\Http\Controllers\CapstoneProjectController::class, 'buildEvaluationsExportDataset');
+        $refMethod->setAccessible(true);
+        $exportDataset = $refMethod->invoke(app(\App\Http\Controllers\CapstoneProjectController::class), $exportReq);
+        $firstRow = $exportDataset['rows'][0];
+        $this->assertSame(4, $firstRow['capstone_raw_scores']['rencana_capaian_milestone']);
+        $this->assertSame(4, $firstRow['capstone_raw_scores']['artikel_ilmiah']);
+        $this->assertTrue($firstRow['capstone_cpmk']['is_complete']);
+        $this->assertEquals(100.0, $firstRow['capstone_cpmk']['cpmk']['CPMK-14']['score_100']);
+
         $dosenPdf = $this->actingAs($this->dosen)->get(route('capstone.evaluations.export-pdf', ['course' => 'apsi_lanjut']));
         $dosenPdf->assertOk();
         $this->assertStringContainsString('application/pdf', (string) $dosenPdf->headers->get('Content-Type'));
