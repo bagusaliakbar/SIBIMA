@@ -163,7 +163,7 @@
         }
 
         .sign-space-kaprodi {
-            display: inline-block;
+            display: block;
             position: relative;
             width: 220px;
             height: 100px;
@@ -395,7 +395,7 @@
                                     <img src="{{ $kaprodiSignature }}" class="signer-img" alt="Tanda Tangan Kaprodi">
                                 @endif
                             </div>
-                            <div class="sign-name">{{ $kaprodiName }}</div>
+                            <div><div class="sign-name">{{ $kaprodiName }}</div></div>
                         </td>
                         <td class="sign-box" style="width: 50%;">
                             <div>Mitra MBKM</div>
@@ -413,7 +413,7 @@
                                     <img src="{{ $kaprodiSignature }}" class="signer-img" alt="Tanda Tangan Kaprodi">
                                 @endif
                             </div>
-                            <div class="sign-name">{{ $kaprodiName }}</div>
+                            <div><div class="sign-name">{{ $kaprodiName }}</div></div>
                         </td>
                     @endif
                 </tr>
