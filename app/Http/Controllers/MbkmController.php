@@ -1421,11 +1421,15 @@ class MbkmController extends Controller
             'wirausaha',
             'kewirausahaan',
         ], true);
-        $mitraSignatoryName = $registration->mitraUser?->name
+        $dplMitraName = $registration->mitraUser?->name
             ?: ($registration->supervisor2?->role === 'mitra' ? $registration->supervisor2->name : null)
-            ?: (filled($registration->partner_mentor_name) ? trim((string) $registration->partner_mentor_name) : null)
-            ?: $registration->supervisor2?->name
-            ?: ($registration->partner?->name ?? $registration->partner_name ?? 'Mitra MBKM');
+            ?: (filled($registration->partner_mentor_name) ? trim((string) $registration->partner_mentor_name) : null);
+
+        $mitraSignatoryName = (string) $registration->program_type === 'magang'
+            ? ($dplMitraName ?: 'DPL Mitra belum ditetapkan')
+            : ($dplMitraName
+                ?: $registration->supervisor2?->name
+                ?: ($registration->partner?->name ?? $registration->partner_name ?? 'Mitra MBKM'));
 
         $score = (float) ($registration->final_score ?? 0);
         $predicate = $score >= 85 ? 'Sangat Baik' : ($score >= 70 ? 'Baik' : ($score > 0 ? 'Cukup' : 'Baik'));
