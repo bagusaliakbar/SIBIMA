@@ -1990,7 +1990,6 @@ class CapstoneProjectTest extends TestCase
         $this->actingAs($this->kaprodi)
             ->get(route('capstone.evaluations.index', ['project_id' => $project->id, 'stage' => 'uas']))
             ->assertOk()
-            ->assertSee('Kurang 2 Bimbingan UTS')
             ->assertSee('Peringatan Syarat UAS');
 
         // 2. Add 2 approved attendance sessions (total = 4) -> Layak UTS · Kurang 4 UAS
@@ -2031,7 +2030,6 @@ class CapstoneProjectTest extends TestCase
         $this->actingAs($this->kaprodi)
             ->get(route('capstone.evaluations.index', ['project_id' => $project->id, 'stage' => 'uas']))
             ->assertOk()
-            ->assertSee('Layak UTS')
             ->assertSee('Peringatan Syarat UAS');
 
         // 3. Complete remaining 2 pre-UTS logs + 4 post-UTS logs -> Layak UAS & UAS warning disappears
@@ -2066,7 +2064,6 @@ class CapstoneProjectTest extends TestCase
         $this->actingAs($this->kaprodi)
             ->get(route('capstone.evaluations.index', ['project_id' => $project->id, 'stage' => 'uas']))
             ->assertOk()
-            ->assertSee('Layak UAS')
             ->assertDontSee('Peringatan Syarat UAS');
     }
 

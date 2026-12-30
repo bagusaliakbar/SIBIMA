@@ -154,37 +154,8 @@
                                 @php $isActiveSum = $selectedProject && $selectedProject->id === $sum['id']; @endphp
                                 <a href="{{ route('capstone.evaluations.index', array_filter(['period_id' => $periodFilter, 'search' => $search, 'project_id' => $sum['id'], 'course' => $activeCourse, 'stage' => $activeStage])) }}"
                                    class="w-56 p-3 rounded-xl border transition-colors shrink-0 {{ $isActiveSum ? 'border-orange-400 bg-orange-50/60 dark:border-orange-600 dark:bg-orange-950/30 ring-2 ring-orange-500/15' : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-orange-300 dark:hover:border-orange-700' }}">
-                                    <div class="flex items-center justify-between gap-2">
-                                        <p class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">{{ $sum['team_name'] }}</p>
-                                        @if($sum['final_grade'])
-                                            <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/60 shrink-0">
-                                                {{ $sum['final_grade'] }}
-                                            </span>
-                                        @else
-                                            <span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60 shrink-0">
-                                                Menunggu
-                                            </span>
-                                        @endif
-                                    </div>
+                                    <p class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">{{ $sum['team_name'] }}</p>
                                     <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">{{ $sum['title'] }}</p>
-                                    <div class="mt-2 flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
-                                        <span>{{ $sum['final_score'] !== null ? number_format($sum['final_score'], 1) : 'Belum dinilai' }}</span>
-                                        <span>{{ $sum['filled_count'] }}/4 Luaran</span>
-                                    </div>
-                                    @if(! empty($sum['eligibility']))
-                                        @php
-                                            $sElig = $sum['eligibility'];
-                                            $sEligCls = match ($sElig['badge']['type']) {
-                                                'emerald' => 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
-                                                'blue' => 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60',
-                                                'amber' => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
-                                                default => 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
-                                            };
-                                        @endphp
-                                        <span class="mt-1.5 inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold border {{ $sEligCls }}">
-                                            {{ $sElig['badge']['label'] }}
-                                        </span>
-                                    @endif
                                 </a>
                             @endforeach
                         </div>
