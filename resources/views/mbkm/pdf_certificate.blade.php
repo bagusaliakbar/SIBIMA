@@ -7,7 +7,7 @@
     <style>
         @page {
             size: A4 landscape;
-            margin: 11mm 16mm;
+            margin: 12mm 14mm;
         }
 
         * {
@@ -25,16 +25,15 @@
         }
 
         .cert-outer {
-            height: 174mm;
             background: #fffdf8;
             border: 4px solid #1e3a5f;
-            padding: 5px;
+            padding: 6px;
         }
 
         .cert-inner {
-            height: 164mm;
+            height: 165mm;
             border: 1.5px solid #c59b27;
-            padding: 14px 28px 12px;
+            padding: 14px 28px 14px;
             position: relative;
         }
 
@@ -131,7 +130,10 @@
         }
 
         .verify-bar {
-            margin-top: 10px;
+            position: absolute;
+            left: 28px;
+            right: 28px;
+            bottom: 12px;
             padding-top: 8px;
             border-top: 1px solid #e5dcc5;
             text-align: left;
@@ -417,7 +419,6 @@
                     @endif
                 </tr>
             </table>
-            <br><br>
             <div class="verify-bar">
                 <table style="border-collapse: collapse;">
                     <tr>
