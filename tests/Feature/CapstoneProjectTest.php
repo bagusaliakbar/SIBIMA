@@ -1575,9 +1575,9 @@ class CapstoneProjectTest extends TestCase
                     $member1->id => [
                         'scores' => [
                             'identifikasi_kebutuhan' => 4,
-                            'analisis_proses' => 4,
-                            'pemodelan_sistem' => 4,
-                            'dokumen_awal' => 4,
+                            'analisis_proses_bisnis' => 4,
+                            'pemodelan_awal_uml_bpmn' => 4,
+                            'draf_srs' => 4,
                         ],
                     ],
                 ],
@@ -1827,6 +1827,38 @@ class CapstoneProjectTest extends TestCase
         $this->assertEquals(100.0, $wsCpmk['cpmk']['CPMK-09']['score_100']);
         $this->assertEquals(100.0, $wsCpmk['cpmk']['CPMK-10']['score_100']);
         $this->assertEquals(100.0, $wsCpmk['cpmk']['CPMK-11']['score_100']);
+
+        // Verify APSI Lanjut OBE per-CPMK breakdown (CPMK-07: 60, CPMK-08: 25, CPMK-16: 10, total 95)
+        $apsiAllFourUts = new \App\Models\CapstoneEvaluation(['scores' => [
+            'identifikasi_kebutuhan' => 4,
+            'analisis_proses_bisnis' => 4,
+            'pemodelan_awal_uml_bpmn' => 4,
+            'draf_srs' => 4,
+        ]]);
+        $apsiAllFourUas = new \App\Models\CapstoneEvaluation(['scores' => [
+            'konsistensi_model_sistem' => 4,
+            'arsitektur_basis_data_ui' => 4,
+            'kelengkapan_srs_sdd' => 4,
+            'ketertelusuran_kesesuaian_implementasi' => 4,
+            'argumentasi_kolaborasi' => 4,
+        ]]);
+        $apsiCpmk = \App\Models\CapstoneEvaluation::computeCourseCpmkBreakdown(
+            \App\Models\CapstoneEvaluation::COURSE_APSI,
+            $apsiAllFourUts,
+            $apsiAllFourUas,
+            0
+        );
+        $this->assertNotNull($apsiCpmk);
+        $this->assertFalse($apsiCpmk['has_attendance']);
+        $this->assertTrue($apsiCpmk['is_complete']);
+        $this->assertEquals(95.0, $apsiCpmk['total_weight']);
+        $this->assertEquals(95.0, $apsiCpmk['total_points']);
+        $this->assertEquals(60.0, $apsiCpmk['cpmk']['CPMK-07']['weight']);
+        $this->assertEquals(25.0, $apsiCpmk['cpmk']['CPMK-08']['weight']);
+        $this->assertEquals(10.0, $apsiCpmk['cpmk']['CPMK-16']['weight']);
+        $this->assertEquals(100.0, $apsiCpmk['cpmk']['CPMK-07']['score_100']);
+        $this->assertEquals(100.0, $apsiCpmk['cpmk']['CPMK-08']['score_100']);
+        $this->assertEquals(100.0, $apsiCpmk['cpmk']['CPMK-16']['score_100']);
 
         // Student sees Nilai per CPMK tab (without legacy Rekap Nilai Akhir Individu per Mata Kuliah card)
         $this->actingAs($this->sem6a)

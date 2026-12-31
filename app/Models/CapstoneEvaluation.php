@@ -123,31 +123,63 @@ class CapstoneEvaluation extends Model
                     ],
                 ],
                 self::COURSE_APSI => [
-                    'focus' => 'Kualitas analisis dan perancangan sistem',
+                    'focus' => 'Identifikasi kebutuhan, analisis proses bisnis, pemodelan awal UML/BPMN, dan draf SRS',
                     'aspects' => [
                         [
                             'key' => 'identifikasi_kebutuhan',
-                            'label' => 'Identifikasi Kebutuhan',
+                            'label' => 'Identifikasi kebutuhan (07.1)',
                             'indicator' => 'Stakeholder & kebutuhan',
-                            'levels' => [4 => 'Lengkap & tepat', 3 => 'Cukup lengkap', 2 => 'Kurang', 1 => 'Tidak jelas'],
+                            'cpl' => '',
+                            'cpmk' => 'CPMK-07',
+                            'weight' => 8,
+                            'levels' => [
+                                4 => 'Stakeholder dan kebutuhan lengkap, tervalidasi, terprioritas',
+                                3 => 'Lengkap, validasi sebagian',
+                                2 => 'Banyak kebutuhan terlewat',
+                                1 => 'Tidak jelas',
+                            ],
                         ],
                         [
-                            'key' => 'analisis_proses',
-                            'label' => 'Analisis Proses',
+                            'key' => 'analisis_proses_bisnis',
+                            'label' => 'Analisis proses bisnis (07.2)',
                             'indicator' => 'Alur bisnis',
-                            'levels' => [4 => 'Jelas & logis', 3 => 'Cukup logis', 2 => 'Kurang logis', 1 => 'Tidak ada'],
+                            'cpl' => '',
+                            'cpmk' => 'CPMK-07',
+                            'weight' => 10,
+                            'levels' => [
+                                4 => 'Proses berjalan dan usulan akurat, akar masalah jelas',
+                                3 => 'Alur logis, analisis cukup',
+                                2 => 'Alur kurang logis',
+                                1 => 'Tidak ada analisis',
+                            ],
                         ],
                         [
-                            'key' => 'pemodelan_sistem',
-                            'label' => 'Pemodelan Sistem',
+                            'key' => 'pemodelan_awal_uml_bpmn',
+                            'label' => 'Pemodelan awal UML/BPMN (07.3)',
                             'indicator' => 'UML/BPMN',
-                            'levels' => [4 => 'Lengkap & konsisten', 3 => 'Cukup konsisten', 2 => 'Banyak kesalahan', 1 => 'Tidak sesuai'],
+                            'cpl' => '',
+                            'cpmk' => 'CPMK-07',
+                            'weight' => 12,
+                            'levels' => [
+                                4 => 'Lengkap, konsisten, notasi benar',
+                                3 => 'Kesalahan kecil',
+                                2 => 'Banyak kesalahan',
+                                1 => 'Tidak sesuai',
+                            ],
                         ],
                         [
-                            'key' => 'dokumen_awal',
-                            'label' => 'Dokumen Awal',
+                            'key' => 'draf_srs',
+                            'label' => 'Draf SRS (08.1)',
                             'indicator' => 'Draft SRS',
-                            'levels' => [4 => 'Sistematis', 3 => 'Cukup sistematis', 2 => 'Kurang', 1 => 'Tidak ada'],
+                            'cpl' => '',
+                            'cpmk' => 'CPMK-08',
+                            'weight' => 10,
+                            'levels' => [
+                                4 => 'Sistematis, kebutuhan dapat diuji',
+                                3 => 'Cukup sistematis',
+                                2 => 'Tidak runtut',
+                                1 => 'Tidak ada',
+                            ],
                         ],
                     ],
                 ],
@@ -276,31 +308,77 @@ class CapstoneEvaluation extends Model
                     ],
                 ],
                 self::COURSE_APSI => [
-                    'focus' => 'Konsistensi analisis dengan sistem yang dibangun',
+                    'focus' => 'Konsistensi model sistem, arsitektur, basis data & UI, kelengkapan SRS & SDD, ketertelusuran & kesesuaian implementasi, serta argumentasi & kolaborasi',
                     'aspects' => [
                         [
-                            'key' => 'dokumen_srs',
-                            'label' => 'Dokumen SRS',
-                            'indicator' => 'Kelengkapan & kualitas',
-                            'levels' => [4 => 'Sangat lengkap', 3 => 'Lengkap', 2 => 'Kurang lengkap', 1 => 'Tidak lengkap'],
+                            'key' => 'konsistensi_model_sistem',
+                            'label' => 'Konsistensi model sistem (07.3)',
+                            'indicator' => 'Konsistensi model',
+                            'cpl' => '',
+                            'cpmk' => 'CPMK-07',
+                            'weight' => 15,
+                            'levels' => [
+                                4 => 'Semua model valid dan saling merujuk',
+                                3 => 'Cukup konsisten',
+                                2 => 'Banyak kesalahan',
+                                1 => 'Tidak sesuai',
+                            ],
                         ],
                         [
-                            'key' => 'model_sistem',
-                            'label' => 'Model Sistem',
-                            'indicator' => 'UML/BPMN/ERD',
-                            'levels' => [4 => 'Konsisten & valid', 3 => 'Cukup konsisten', 2 => 'Banyak error', 1 => 'Tidak sesuai'],
+                            'key' => 'arsitektur_basis_data_ui',
+                            'label' => 'Arsitektur, basis data, UI (07.4)',
+                            'indicator' => 'Arsitektur, DB & UI',
+                            'cpl' => '',
+                            'cpmk' => 'CPMK-07',
+                            'weight' => 15,
+                            'levels' => [
+                                4 => 'Tepat kebutuhan, data ternormalisasi, UI teruji pengguna',
+                                3 => 'Sesuai, ada kekurangan kecil',
+                                2 => 'Desain lemah',
+                                1 => 'Tidak ada desain yang layak',
+                            ],
                         ],
                         [
-                            'key' => 'kesesuaian_implementasi',
-                            'label' => 'Kesesuaian Implementasi',
-                            'indicator' => 'Desain vs sistem',
-                            'levels' => [4 => 'Sangat sesuai', 3 => 'Sesuai', 2 => 'Kurang sesuai', 1 => 'Tidak sesuai'],
+                            'key' => 'kelengkapan_srs_sdd',
+                            'label' => 'Kelengkapan SRS dan SDD (08.1)',
+                            'indicator' => 'Dokumen SRS & SDD',
+                            'cpl' => '',
+                            'cpmk' => 'CPMK-08',
+                            'weight' => 5,
+                            'levels' => [
+                                4 => 'Sangat lengkap dan konsisten',
+                                3 => 'Lengkap',
+                                2 => 'Kurang lengkap',
+                                1 => 'Sangat tidak lengkap',
+                            ],
                         ],
                         [
-                            'key' => 'argumentasi_analisis',
-                            'label' => 'Argumentasi Analisis',
-                            'indicator' => 'Penjelasan solusi',
-                            'levels' => [4 => 'Sangat kuat', 3 => 'Cukup kuat', 2 => 'Lemah', 1 => 'Tidak ada'],
+                            'key' => 'ketertelusuran_kesesuaian_implementasi',
+                            'label' => 'Ketertelusuran dan kesesuaian implementasi (08.2)',
+                            'indicator' => 'Matriks & kesesuaian',
+                            'cpl' => '',
+                            'cpmk' => 'CPMK-08',
+                            'weight' => 10,
+                            'levels' => [
+                                4 => 'Matriks lengkap, desain sesuai sistem',
+                                3 => 'Sebagian besar tertelusur',
+                                2 => 'Banyak yang tidak sesuai',
+                                1 => 'Tidak dapat ditelusuri',
+                            ],
+                        ],
+                        [
+                            'key' => 'argumentasi_kolaborasi',
+                            'label' => 'Argumentasi dan kolaborasi (16.1)',
+                            'indicator' => 'Argumen & etika tim',
+                            'cpl' => '',
+                            'cpmk' => 'CPMK-16',
+                            'weight' => 10,
+                            'levels' => [
+                                4 => 'Argumen kuat, etis, aktif dalam tim',
+                                3 => 'Argumen cukup kuat',
+                                2 => 'Argumen lemah',
+                                1 => 'Tidak mampu menjelaskan',
+                            ],
                         ],
                     ],
                 ],
@@ -420,9 +498,10 @@ class CapstoneEvaluation extends Model
     }
 
     /**
-     * Hitung capaian OBE per CPMK untuk mata kuliah Capstone Project maupun Workshop Pemrograman.
+     * Hitung capaian OBE per CPMK untuk mata kuliah Capstone Project, Workshop Pemrograman, maupun APSI Lanjut.
      * - Capstone Project: CPL-2 (CPMK-14: 15, CPMK-15: 50, CPMK-16: 30; total bobot SIBIMA 95 termasuk Kehadiran /8 sesi bobot 5).
-     * - Workshop Pemrograman: CPMK-09: 25, CPMK-10: 60, CPMK-11: 10 (total bobot SIBIMA 95: UTS 25 + UAS 70, tanpa kehadiran).
+     * - Workshop Pemrograman: CPL-3/CPL-2 (CPMK-09: 25, CPMK-10: 60, CPMK-11: 10; total bobot SIBIMA 95: UTS 25 + UAS 70, tanpa kehadiran).
+     * - APSI Lanjut: CPMK-07: 60, CPMK-08: 25, CPMK-16: 10 (total bobot SIBIMA 95: UTS 40 + UAS 55, tanpa kehadiran).
      */
     public static function computeCourseCpmkBreakdown(string $courseKey, ?self $utsEval, ?self $uasEval, int $presentCount = 0): ?array
     {
@@ -438,6 +517,13 @@ class CapstoneEvaluation extends Model
                 'CPMK-09' => ['code' => 'CPMK-09', 'cpl' => 'CPL-3 / CPL-2', 'weight' => 0.0, 'points' => 0.0, 'has_all' => true],
                 'CPMK-10' => ['code' => 'CPMK-10', 'cpl' => 'CPL-3 / CPL-2', 'weight' => 0.0, 'points' => 0.0, 'has_all' => true],
                 'CPMK-11' => ['code' => 'CPMK-11', 'cpl' => 'CPL-2', 'weight' => 0.0, 'points' => 0.0, 'has_all' => true],
+            ];
+            $hasAttendance = false;
+        } elseif ($courseKey === self::COURSE_APSI) {
+            $buckets = [
+                'CPMK-07' => ['code' => 'CPMK-07', 'cpl' => '', 'weight' => 0.0, 'points' => 0.0, 'has_all' => true],
+                'CPMK-08' => ['code' => 'CPMK-08', 'cpl' => '', 'weight' => 0.0, 'points' => 0.0, 'has_all' => true],
+                'CPMK-16' => ['code' => 'CPMK-16', 'cpl' => '', 'weight' => 0.0, 'points' => 0.0, 'has_all' => true],
             ];
             $hasAttendance = false;
         } else {

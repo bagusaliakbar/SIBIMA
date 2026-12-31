@@ -1337,6 +1337,8 @@ class CapstoneProjectController extends Controller
                 $uasCapstoneEval = $evaluationsMap[$member->id][CapstoneEvaluation::COURSE_CAPSTONE][CapstoneEvaluation::STAGE_UAS] ?? null;
                 $utsWorkshopEval = $evaluationsMap[$member->id][CapstoneEvaluation::COURSE_WORKSHOP][CapstoneEvaluation::STAGE_UTS] ?? null;
                 $uasWorkshopEval = $evaluationsMap[$member->id][CapstoneEvaluation::COURSE_WORKSHOP][CapstoneEvaluation::STAGE_UAS] ?? null;
+                $utsApsiEval = $evaluationsMap[$member->id][CapstoneEvaluation::COURSE_APSI][CapstoneEvaluation::STAGE_UTS] ?? null;
+                $uasApsiEval = $evaluationsMap[$member->id][CapstoneEvaluation::COURSE_APSI][CapstoneEvaluation::STAGE_UAS] ?? null;
                 $capstoneCpmk = CapstoneEvaluation::computeCourseCpmkBreakdown(
                     CapstoneEvaluation::COURSE_CAPSTONE,
                     $utsCapstoneEval,
@@ -1349,6 +1351,12 @@ class CapstoneProjectController extends Controller
                     $uasWorkshopEval,
                     0
                 );
+                $apsiCpmk = CapstoneEvaluation::computeCourseCpmkBreakdown(
+                    CapstoneEvaluation::COURSE_APSI,
+                    $utsApsiEval,
+                    $uasApsiEval,
+                    0
+                );
                 $memberRecaps[$member->id] = [
                     'attendance' => $attData,
                     'courses' => $perCourse,
@@ -1359,7 +1367,7 @@ class CapstoneProjectController extends Controller
                     'course_cpmk' => [
                         CapstoneEvaluation::COURSE_CAPSTONE => $capstoneCpmk,
                         CapstoneEvaluation::COURSE_WORKSHOP => $workshopCpmk,
-                        CapstoneEvaluation::COURSE_APSI => null,
+                        CapstoneEvaluation::COURSE_APSI => $apsiCpmk,
                     ],
                 ];
             }
@@ -1787,6 +1795,12 @@ class CapstoneProjectController extends Controller
                 $wsUtsScores = is_array($wsUtsEval?->scores) ? $wsUtsEval->scores : [];
                 $wsUasScores = is_array($wsUasEval?->scores) ? $wsUasEval->scores : [];
 
+                $apsiEvals = $memberEvals->where('course_key', CapstoneEvaluation::COURSE_APSI);
+                $apsiUtsEval = $apsiEvals->firstWhere('stage', CapstoneEvaluation::STAGE_UTS);
+                $apsiUasEval = $apsiEvals->firstWhere('stage', CapstoneEvaluation::STAGE_UAS);
+                $apsiUtsScores = is_array($apsiUtsEval?->scores) ? $apsiUtsEval->scores : [];
+                $apsiUasScores = is_array($apsiUasEval?->scores) ? $apsiUasEval->scores : [];
+
                 $rows[] = [
                     'no' => $no++,
                     'npm' => $member->student?->identifier ?? '-',
@@ -1832,6 +1846,23 @@ class CapstoneProjectController extends Controller
                         'deployment_dokumentasi_teknis' => isset($wsUasScores['deployment_dokumentasi_teknis']) ? (int) $wsUasScores['deployment_dokumentasi_teknis'] : null,
                         'fitur_pendukung_ai_iot' => isset($wsUasScores['fitur_pendukung_ai_iot']) ? (int) $wsUasScores['fitur_pendukung_ai_iot'] : null,
                     ],
+                    'apsi_cpmk' => CapstoneEvaluation::computeCourseCpmkBreakdown(
+                        CapstoneEvaluation::COURSE_APSI,
+                        $apsiUtsEval,
+                        $apsiUasEval,
+                        0
+                    ),
+                    'apsi_raw_scores' => [
+                        'identifikasi_kebutuhan' => isset($apsiUtsScores['identifikasi_kebutuhan']) ? (int) $apsiUtsScores['identifikasi_kebutuhan'] : null,
+                        'analisis_proses_bisnis' => isset($apsiUtsScores['analisis_proses_bisnis']) ? (int) $apsiUtsScores['analisis_proses_bisnis'] : null,
+                        'pemodelan_awal_uml_bpmn' => isset($apsiUtsScores['pemodelan_awal_uml_bpmn']) ? (int) $apsiUtsScores['pemodelan_awal_uml_bpmn'] : null,
+                        'draf_srs' => isset($apsiUtsScores['draf_srs']) ? (int) $apsiUtsScores['draf_srs'] : null,
+                        'konsistensi_model_sistem' => isset($apsiUasScores['konsistensi_model_sistem']) ? (int) $apsiUasScores['konsistensi_model_sistem'] : null,
+                        'arsitektur_basis_data_ui' => isset($apsiUasScores['arsitektur_basis_data_ui']) ? (int) $apsiUasScores['arsitektur_basis_data_ui'] : null,
+                        'kelengkapan_srs_sdd' => isset($apsiUasScores['kelengkapan_srs_sdd']) ? (int) $apsiUasScores['kelengkapan_srs_sdd'] : null,
+                        'ketertelusuran_kesesuaian_implementasi' => isset($apsiUasScores['ketertelusuran_kesesuaian_implementasi']) ? (int) $apsiUasScores['ketertelusuran_kesesuaian_implementasi'] : null,
+                        'argumentasi_kolaborasi' => isset($apsiUasScores['argumentasi_kolaborasi']) ? (int) $apsiUasScores['argumentasi_kolaborasi'] : null,
+                    ],
                 ];
             }
         }
@@ -1869,6 +1900,11 @@ class CapstoneProjectController extends Controller
         $isWorkshopObe = ! $isCombined && isset($selectedCourses[CapstoneEvaluation::COURSE_WORKSHOP]);
         if ($isWorkshopObe) {
             return $this->streamWorkshopObeExcel($spreadsheet, $sheet, $dataset);
+        }
+
+        $isApsiObe = ! $isCombined && isset($selectedCourses[CapstoneEvaluation::COURSE_APSI]);
+        if ($isApsiObe) {
+            return $this->streamApsiObeExcel($spreadsheet, $sheet, $dataset);
         }
 
         $fixedCols = 5; // No, NPM, Nama Mahasiswa, Kelompok, Absensi (5%)
@@ -2224,6 +2260,124 @@ class CapstoneProjectController extends Controller
             'E' => 13, 'F' => 13, 'G' => 12, 'H' => 13,
             'I' => 13, 'J' => 13, 'K' => 13, 'L' => 12,
             'M' => 10, 'N' => 10, 'O' => 10,
+        ];
+        foreach ($widths as $colL => $w) {
+            $sheet->getColumnDimension($colL)->setWidth($w);
+        }
+
+        $filename = 'rekap-nilai-capstone-' . $dataset['scopeSlug'] . '-' . now()->format('Ymd') . '.xlsx';
+
+        return response()->streamDownload(function () use ($spreadsheet) {
+            $writer = new Xlsx($spreadsheet);
+            $writer->save('php://output');
+        }, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
+    }
+
+    private function streamApsiObeExcel(Spreadsheet $spreadsheet, $sheet, array $dataset)
+    {
+        $selectedCourses = $dataset['selectedCourses'];
+        $rows = $dataset['rows'];
+
+        $sheet->mergeCells('A1:P1');
+        $sheet->setCellValue('A1', 'REKAP NILAI APSI LANJUT — FAKULTAS ILMU KOMPUTER UNIVERSITAS SUBANG');
+        $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(13);
+        $sheet->getStyle('A1')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
+        $sheet->mergeCells('A2:P2');
+        $sheet->setCellValue('A2', 'Mata Kuliah: ' . $dataset['courseTitle'] . '  |  Periode: ' . $dataset['periodName'] . '  |  Format OBE (Total Bobot SIBIMA 95: UTS 40 + UAS 55)');
+        $sheet->getStyle('A2')->getFont()->setSize(10)->setBold(true);
+        $sheet->getStyle('A2')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
+        $lecturerInfo = collect($selectedCourses)
+            ->map(fn ($label, $key) => "{$label}: {$dataset['lecturerMap'][$key]}")
+            ->implode('  |  ');
+        $sheet->mergeCells('A3:P3');
+        $sheet->setCellValue('A3', 'Dosen Pengampu: ' . $lecturerInfo . '  |  Dicetak: ' . $dataset['generatedAt']->locale('id')->translatedFormat('d M Y H:i') . ' WIB');
+        $sheet->getStyle('A3')->getFont()->setSize(9)->getColor()->setARGB('FF475569');
+        $sheet->getStyle('A3')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
+        $sheet->mergeCells('A5:A9')->setCellValue('A5', 'No');
+        $sheet->mergeCells('B5:B9')->setCellValue('B5', 'Kelompok');
+        $sheet->mergeCells('C5:C9')->setCellValue('C5', 'NPM');
+        $sheet->mergeCells('D5:D9')->setCellValue('D5', 'Nama Mahasiswa');
+
+        $colsMeta = [
+            'E' => ['cpmk' => 'CPMK-07', 'stage' => 'UTS', 'label' => 'Identifikasi kebutuhan', 'weight' => 8, 'fill' => 'FFFFF2CC', 'key' => 'identifikasi_kebutuhan'],
+            'F' => ['cpmk' => 'CPMK-07', 'stage' => 'UTS', 'label' => 'Analisis proses bisnis', 'weight' => 10, 'fill' => 'FFFFF2CC', 'key' => 'analisis_proses_bisnis'],
+            'G' => ['cpmk' => 'CPMK-07', 'stage' => 'UTS', 'label' => 'Pemodelan awal UML/BPMN', 'weight' => 12, 'fill' => 'FFFFF2CC', 'key' => 'pemodelan_awal_uml_bpmn'],
+            'H' => ['cpmk' => 'CPMK-08', 'stage' => 'UTS', 'label' => 'Draf SRS', 'weight' => 10, 'fill' => 'FFDDEBF7', 'key' => 'draf_srs'],
+            'I' => ['cpmk' => 'CPMK-07', 'stage' => 'UAS', 'label' => 'Konsistensi model sistem', 'weight' => 15, 'fill' => 'FFFFF2CC', 'key' => 'konsistensi_model_sistem'],
+            'J' => ['cpmk' => 'CPMK-07', 'stage' => 'UAS', 'label' => 'Arsitektur, basis data, UI', 'weight' => 15, 'fill' => 'FFFFF2CC', 'key' => 'arsitektur_basis_data_ui'],
+            'K' => ['cpmk' => 'CPMK-08', 'stage' => 'UAS', 'label' => 'Kelengkapan SRS dan SDD', 'weight' => 5, 'fill' => 'FFDDEBF7', 'key' => 'kelengkapan_srs_sdd'],
+            'L' => ['cpmk' => 'CPMK-08', 'stage' => 'UAS', 'label' => 'Ketertelusuran dan kesesuaian implementasi', 'weight' => 10, 'fill' => 'FFDDEBF7', 'key' => 'ketertelusuran_kesesuaian_implementasi'],
+            'M' => ['cpmk' => 'CPMK-16', 'stage' => 'UAS', 'label' => 'Argumentasi dan kolaborasi', 'weight' => 10, 'fill' => 'FFE2EFDA', 'key' => 'argumentasi_kolaborasi'],
+        ];
+
+        foreach ($colsMeta as $col => $meta) {
+            $sheet->setCellValue("{$col}5", 'OBE');
+            $sheet->setCellValue("{$col}6", $meta['cpmk']);
+            $sheet->setCellValue("{$col}7", $meta['stage']);
+            $sheet->setCellValue("{$col}8", $meta['label']);
+            $sheet->setCellValue("{$col}9", $meta['weight']);
+            $sheet->getStyle("{$col}5:{$col}9")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB($meta['fill']);
+        }
+
+        $sheet->mergeCells('N5:P5')->setCellValue('N5', 'Nilai per CPMK');
+        $sheet->setCellValue('N6', 'CPMK-07')->setCellValue('O6', 'CPMK-08')->setCellValue('P6', 'CPMK-16');
+        $sheet->setCellValue('N8', 60)->setCellValue('O8', 25)->setCellValue('P8', 10);
+        $sheet->getStyle('N9:P9')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FFA6A6A6');
+
+        $sheet->getStyle('A5:P9')->applyFromArray([
+            'font' => ['bold' => true, 'size' => 9, 'color' => ['argb' => 'FF0F172A']],
+            'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER, 'wrapText' => true],
+            'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['argb' => 'FF334155']]],
+        ]);
+        $sheet->getStyle('A5:D9')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FFF8FAFC');
+        $sheet->getRowDimension(5)->setRowHeight(18);
+        $sheet->getRowDimension(6)->setRowHeight(18);
+        $sheet->getRowDimension(7)->setRowHeight(18);
+        $sheet->getRowDimension(8)->setRowHeight(46);
+        $sheet->getRowDimension(9)->setRowHeight(20);
+
+        $dataStartRow = 10;
+        $r = $dataStartRow;
+        foreach ($rows as $row) {
+            $raw = $row['apsi_raw_scores'] ?? [];
+            $sheet->setCellValue("A{$r}", $row['no']);
+            $sheet->setCellValue("B{$r}", $row['group_label']);
+            $sheet->setCellValueExplicit("C{$r}", (string) $row['npm'], DataType::TYPE_STRING);
+            $sheet->setCellValue("D{$r}", $row['name']);
+
+            foreach ($colsMeta as $col => $meta) {
+                $val = $raw[$meta['key']] ?? null;
+                if ($val !== null) {
+                    $sheet->setCellValue("{$col}{$r}", (int) $val);
+                }
+            }
+
+            $sheet->setCellValue("N{$r}", '=IF(COUNT(E' . $r . ',F' . $r . ',G' . $r . ',I' . $r . ',J' . $r . ')<5,"",(((E' . $r . '*100/4)*$E$9)+((F' . $r . '*100/4)*$F$9)+((G' . $r . '*100/4)*$G$9)+((I' . $r . '*100/4)*$I$9)+((J' . $r . '*100/4)*$J$9))/$N$8)');
+            $sheet->setCellValue("O{$r}", '=IF(COUNT(H' . $r . ',K' . $r . ',L' . $r . ')<3,"",(((H' . $r . '*100/4)*$H$9)+((K' . $r . '*100/4)*$K$9)+((L' . $r . '*100/4)*$L$9))/$O$8)');
+            $sheet->setCellValue("P{$r}", '=IF(M' . $r . '="","",((M' . $r . '*100/4)*$M$9)/$P$8)');
+            $r++;
+        }
+
+        $lastDataRow = max($dataStartRow, $r - 1);
+        $sheet->getStyle("A{$dataStartRow}:P{$lastDataRow}")->applyFromArray([
+            'font' => ['size' => 9],
+            'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['argb' => 'FF94A3B8']]],
+            'alignment' => ['vertical' => Alignment::VERTICAL_CENTER],
+        ]);
+        $sheet->getStyle("A{$dataStartRow}:C{$lastDataRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        $sheet->getStyle("E{$dataStartRow}:P{$lastDataRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        $sheet->getStyle("N{$dataStartRow}:P{$lastDataRow}")->getNumberFormat()->setFormatCode('0.00');
+
+        $widths = [
+            'A' => 5, 'B' => 14, 'C' => 13, 'D' => 28,
+            'E' => 12, 'F' => 12, 'G' => 13, 'H' => 11,
+            'I' => 12, 'J' => 13, 'K' => 12, 'L' => 14, 'M' => 12,
+            'N' => 10, 'O' => 10, 'P' => 10,
         ];
         foreach ($widths as $colL => $w) {
             $sheet->getColumnDimension($colL)->setWidth($w);
