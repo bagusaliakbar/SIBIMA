@@ -62,7 +62,7 @@ class CapstoneEvaluation extends Model
         $rubrics = [
             self::STAGE_UTS => [
                 self::COURSE_CAPSTONE => [
-                    'focus' => 'Perencanaan milestone, pengendalian & integrasi awal, etika tim, dan presentasi progres',
+                    'focus' => 'Rencana dan capaian milestone, pengendalian dan integrasi awal, etika dan kerja tim, serta presentasi progres',
                     'aspects' => [
                         [
                             'key' => 'rencana_capaian_milestone',
@@ -183,7 +183,7 @@ class CapstoneEvaluation extends Model
             ],
             self::STAGE_UAS => [
                 self::COURSE_CAPSTONE => [
-                    'focus' => 'Integrasi & kesiapan produk, evaluasi solusi, laporan & presentasi akhir, artikel ilmiah, dan kontribusi individu',
+                    'focus' => 'Integrasi dan kesiapan produk, evaluasi dan nilai solusi, laporan dan presentasi akhir, artikel ilmiah, serta orisinalitas dan kontribusi individu',
                     'aspects' => [
                         [
                             'key' => 'integrasi_kesiapan_produk',

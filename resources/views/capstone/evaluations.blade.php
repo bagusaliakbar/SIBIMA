@@ -612,7 +612,7 @@
                                 Pedoman Rubrik {{ strtoupper($activeStage) }} — {{ $activeCourseLabel }}
                             </p>
                             <p class="text-xs text-slate-500 dark:text-slate-400">
-                                Fokus: {{ $activeRubric['focus'] ?? '-' }} · Skor 1–4 per aspek (Total maks {{ count($aspects) * 4 }} = 100{{ $hasWeights ? ' · Berbobot' : '' }})
+                                Fokus: {{ $activeRubric['focus'] ?? '-' }}
                             </p>
                         </div>
                         <span class="text-xs font-semibold text-orange-600 dark:text-orange-400 shrink-0 group-open:rotate-180 transition-transform">
