@@ -2286,7 +2286,7 @@ class CapstoneProjectController extends Controller
         $sheet->getStyle('A1')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
         $sheet->mergeCells('A2:P2');
-        $sheet->setCellValue('A2', 'Mata Kuliah: ' . $dataset['courseTitle'] . '  |  Periode: ' . $dataset['periodName'] . '  |  Format OBE (Total Bobot SIBIMA 95: UTS 40 + UAS 55)');
+        $sheet->setCellValue('A2', 'Mata Kuliah: ' . $dataset['courseTitle'] . '  |  Periode: ' . $dataset['periodName'] . '  |  Format OBE (CPL-3 & CPL-2 · Total Bobot SIBIMA 95: UTS 40 + UAS 55)');
         $sheet->getStyle('A2')->getFont()->setSize(10)->setBold(true);
         $sheet->getStyle('A2')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
@@ -2304,19 +2304,19 @@ class CapstoneProjectController extends Controller
         $sheet->mergeCells('D5:D9')->setCellValue('D5', 'Nama Mahasiswa');
 
         $colsMeta = [
-            'E' => ['cpmk' => 'CPMK-07', 'stage' => 'UTS', 'label' => 'Identifikasi kebutuhan', 'weight' => 8, 'fill' => 'FFFFF2CC', 'key' => 'identifikasi_kebutuhan'],
-            'F' => ['cpmk' => 'CPMK-07', 'stage' => 'UTS', 'label' => 'Analisis proses bisnis', 'weight' => 10, 'fill' => 'FFFFF2CC', 'key' => 'analisis_proses_bisnis'],
-            'G' => ['cpmk' => 'CPMK-07', 'stage' => 'UTS', 'label' => 'Pemodelan awal UML/BPMN', 'weight' => 12, 'fill' => 'FFFFF2CC', 'key' => 'pemodelan_awal_uml_bpmn'],
-            'H' => ['cpmk' => 'CPMK-08', 'stage' => 'UTS', 'label' => 'Draf SRS', 'weight' => 10, 'fill' => 'FFDDEBF7', 'key' => 'draf_srs'],
-            'I' => ['cpmk' => 'CPMK-07', 'stage' => 'UAS', 'label' => 'Konsistensi model sistem', 'weight' => 15, 'fill' => 'FFFFF2CC', 'key' => 'konsistensi_model_sistem'],
-            'J' => ['cpmk' => 'CPMK-07', 'stage' => 'UAS', 'label' => 'Arsitektur, basis data, UI', 'weight' => 15, 'fill' => 'FFFFF2CC', 'key' => 'arsitektur_basis_data_ui'],
-            'K' => ['cpmk' => 'CPMK-08', 'stage' => 'UAS', 'label' => 'Kelengkapan SRS dan SDD', 'weight' => 5, 'fill' => 'FFDDEBF7', 'key' => 'kelengkapan_srs_sdd'],
-            'L' => ['cpmk' => 'CPMK-08', 'stage' => 'UAS', 'label' => 'Ketertelusuran dan kesesuaian implementasi', 'weight' => 10, 'fill' => 'FFDDEBF7', 'key' => 'ketertelusuran_kesesuaian_implementasi'],
-            'M' => ['cpmk' => 'CPMK-16', 'stage' => 'UAS', 'label' => 'Argumentasi dan kolaborasi', 'weight' => 10, 'fill' => 'FFE2EFDA', 'key' => 'argumentasi_kolaborasi'],
+            'E' => ['cpl' => 'CPL-3', 'cpmk' => 'CPMK-07', 'stage' => 'UTS', 'label' => 'Identifikasi kebutuhan', 'weight' => 8, 'fill' => 'FFFFF2CC', 'key' => 'identifikasi_kebutuhan'],
+            'F' => ['cpl' => 'CPL-3', 'cpmk' => 'CPMK-07', 'stage' => 'UTS', 'label' => 'Analisis proses bisnis', 'weight' => 10, 'fill' => 'FFFFF2CC', 'key' => 'analisis_proses_bisnis'],
+            'G' => ['cpl' => 'CPL-3', 'cpmk' => 'CPMK-07', 'stage' => 'UTS', 'label' => 'Pemodelan awal UML/BPMN', 'weight' => 12, 'fill' => 'FFFFF2CC', 'key' => 'pemodelan_awal_uml_bpmn'],
+            'H' => ['cpl' => 'CPL-3', 'cpmk' => 'CPMK-08', 'stage' => 'UTS', 'label' => 'Draf SRS', 'weight' => 10, 'fill' => 'FFE2EFDA', 'key' => 'draf_srs'],
+            'I' => ['cpl' => 'CPL-2', 'cpmk' => 'CPMK-07', 'stage' => 'UAS', 'label' => 'Konsistensi model sistem', 'weight' => 15, 'fill' => 'FFFFF2CC', 'key' => 'konsistensi_model_sistem'],
+            'J' => ['cpl' => 'CPL-2', 'cpmk' => 'CPMK-07', 'stage' => 'UAS', 'label' => 'Arsitektur, basis data, UI', 'weight' => 15, 'fill' => 'FFFFF2CC', 'key' => 'arsitektur_basis_data_ui'],
+            'K' => ['cpl' => 'CPL-2', 'cpmk' => 'CPMK-08', 'stage' => 'UAS', 'label' => 'Kelengkapan SRS dan SDD', 'weight' => 5, 'fill' => 'FFE2EFDA', 'key' => 'kelengkapan_srs_sdd'],
+            'L' => ['cpl' => 'CPL-2', 'cpmk' => 'CPMK-08', 'stage' => 'UAS', 'label' => 'Ketertelusuran dan kesesuaian implementasi', 'weight' => 10, 'fill' => 'FFE2EFDA', 'key' => 'ketertelusuran_kesesuaian_implementasi'],
+            'M' => ['cpl' => 'CPL-2', 'cpmk' => 'CPMK-16', 'stage' => 'UAS', 'label' => 'Argumentasi dan kolaborasi', 'weight' => 10, 'fill' => 'FFFCE4D6', 'key' => 'argumentasi_kolaborasi'],
         ];
 
         foreach ($colsMeta as $col => $meta) {
-            $sheet->setCellValue("{$col}5", 'OBE');
+            $sheet->setCellValue("{$col}5", $meta['cpl']);
             $sheet->setCellValue("{$col}6", $meta['cpmk']);
             $sheet->setCellValue("{$col}7", $meta['stage']);
             $sheet->setCellValue("{$col}8", $meta['label']);

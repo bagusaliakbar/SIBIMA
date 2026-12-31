@@ -116,7 +116,7 @@
         @elseif($isWorkshopObe)
             <p>Program Studi Sistem Informasi · Format OBE (CPL-3 &amp; CPL-2: CPMK-09, CPMK-10, CPMK-11 · Total Bobot SIBIMA 95: UTS 25 + UAS 70)</p>
         @elseif($isApsiObe)
-            <p>Program Studi Sistem Informasi · Format OBE (CPMK-07, CPMK-08, CPMK-16 · Total Bobot SIBIMA 95: UTS 40 + UAS 55)</p>
+            <p>Program Studi Sistem Informasi · Format OBE (CPL-3 &amp; CPL-2: CPMK-07, CPMK-08, CPMK-16 · Total Bobot SIBIMA 95: UTS 40 + UAS 55)</p>
         @else
             <p>Program Studi Sistem Informasi · Bobot Nilai Akhir: 40% UTS + 55% UAS + 5% Absensi</p>
         @endif
@@ -377,27 +377,27 @@
                     <th rowspan="5" style="width: 48px; background: #f8fafc;">Kelompok</th>
                     <th rowspan="5" style="width: 48px; background: #f8fafc;">NPM</th>
                     <th rowspan="5" style="width: 98px; background: #f8fafc;">Nama Mahasiswa</th>
-                    <th style="background: #fff2cc;">OBE</th>
-                    <th style="background: #fff2cc;">OBE</th>
-                    <th style="background: #fff2cc;">OBE</th>
-                    <th style="background: #ddebf7;">OBE</th>
-                    <th style="background: #fff2cc;">OBE</th>
-                    <th style="background: #fff2cc;">OBE</th>
-                    <th style="background: #ddebf7;">OBE</th>
-                    <th style="background: #ddebf7;">OBE</th>
-                    <th style="background: #e2efda;">OBE</th>
+                    <th style="background: #fff2cc;">CPL-3</th>
+                    <th style="background: #fff2cc;">CPL-3</th>
+                    <th style="background: #fff2cc;">CPL-3</th>
+                    <th style="background: #e2efda;">CPL-3</th>
+                    <th style="background: #fff2cc;">CPL-2</th>
+                    <th style="background: #fff2cc;">CPL-2</th>
+                    <th style="background: #e2efda;">CPL-2</th>
+                    <th style="background: #e2efda;">CPL-2</th>
+                    <th style="background: #fce4d6;">CPL-2</th>
                     <th colspan="3" style="background: #f1f5f9;">Nilai per CPMK</th>
                 </tr>
                 <tr>
                     <th style="background: #fff2cc;">CPMK-07</th>
                     <th style="background: #fff2cc;">CPMK-07</th>
                     <th style="background: #fff2cc;">CPMK-07</th>
-                    <th style="background: #ddebf7;">CPMK-08</th>
+                    <th style="background: #e2efda;">CPMK-08</th>
                     <th style="background: #fff2cc;">CPMK-07</th>
                     <th style="background: #fff2cc;">CPMK-07</th>
-                    <th style="background: #ddebf7;">CPMK-08</th>
-                    <th style="background: #ddebf7;">CPMK-08</th>
-                    <th style="background: #e2efda;">CPMK-16</th>
+                    <th style="background: #e2efda;">CPMK-08</th>
+                    <th style="background: #e2efda;">CPMK-08</th>
+                    <th style="background: #fce4d6;">CPMK-16</th>
                     <th style="background: #f1f5f9;">CPMK-07</th>
                     <th style="background: #f1f5f9;">CPMK-08</th>
                     <th style="background: #f1f5f9;">CPMK-16</th>
@@ -406,12 +406,12 @@
                     <th style="background: #fff2cc;">UTS</th>
                     <th style="background: #fff2cc;">UTS</th>
                     <th style="background: #fff2cc;">UTS</th>
-                    <th style="background: #ddebf7;">UTS</th>
+                    <th style="background: #e2efda;">UTS</th>
                     <th style="background: #fff2cc;">UAS</th>
                     <th style="background: #fff2cc;">UAS</th>
-                    <th style="background: #ddebf7;">UAS</th>
-                    <th style="background: #ddebf7;">UAS</th>
                     <th style="background: #e2efda;">UAS</th>
+                    <th style="background: #e2efda;">UAS</th>
+                    <th style="background: #fce4d6;">UAS</th>
                     <th style="background: #f1f5f9;"></th>
                     <th style="background: #f1f5f9;"></th>
                     <th style="background: #f1f5f9;"></th>
@@ -420,12 +420,12 @@
                     <th style="background: #fff2cc; font-size: 5.8pt;">Identifikasi kebutuhan</th>
                     <th style="background: #fff2cc; font-size: 5.8pt;">Analisis proses bisnis</th>
                     <th style="background: #fff2cc; font-size: 5.8pt;">Pemodelan awal UML/BPMN</th>
-                    <th style="background: #ddebf7; font-size: 5.8pt;">Draf SRS</th>
+                    <th style="background: #e2efda; font-size: 5.8pt;">Draf SRS</th>
                     <th style="background: #fff2cc; font-size: 5.8pt;">Konsistensi model sistem</th>
                     <th style="background: #fff2cc; font-size: 5.8pt;">Arsitektur, basis data, UI</th>
-                    <th style="background: #ddebf7; font-size: 5.8pt;">Kelengkapan SRS dan SDD</th>
-                    <th style="background: #ddebf7; font-size: 5.8pt;">Ketertelusuran dan kesesuaian implementasi</th>
-                    <th style="background: #e2efda; font-size: 5.8pt;">Argumentasi dan kolaborasi</th>
+                    <th style="background: #e2efda; font-size: 5.8pt;">Kelengkapan SRS dan SDD</th>
+                    <th style="background: #e2efda; font-size: 5.8pt;">Ketertelusuran dan kesesuaian implementasi</th>
+                    <th style="background: #fce4d6; font-size: 5.8pt;">Argumentasi dan kolaborasi</th>
                     <th style="background: #f1f5f9;">60</th>
                     <th style="background: #f1f5f9;">25</th>
                     <th style="background: #f1f5f9;">10</th>
@@ -434,12 +434,12 @@
                     <th style="background: #fff2cc;">8</th>
                     <th style="background: #fff2cc;">10</th>
                     <th style="background: #fff2cc;">12</th>
-                    <th style="background: #ddebf7;">10</th>
-                    <th style="background: #fff2cc;">15</th>
-                    <th style="background: #fff2cc;">15</th>
-                    <th style="background: #ddebf7;">5</th>
-                    <th style="background: #ddebf7;">10</th>
                     <th style="background: #e2efda;">10</th>
+                    <th style="background: #fff2cc;">15</th>
+                    <th style="background: #fff2cc;">15</th>
+                    <th style="background: #e2efda;">5</th>
+                    <th style="background: #e2efda;">10</th>
+                    <th style="background: #fce4d6;">10</th>
                     <th style="background: #a6a6a6;"></th>
                     <th style="background: #a6a6a6;"></th>
                     <th style="background: #a6a6a6;"></th>

@@ -129,7 +129,7 @@ class CapstoneEvaluation extends Model
                             'key' => 'identifikasi_kebutuhan',
                             'label' => 'Identifikasi kebutuhan (07.1)',
                             'indicator' => 'Stakeholder & kebutuhan',
-                            'cpl' => '',
+                            'cpl' => 'CPL-3',
                             'cpmk' => 'CPMK-07',
                             'weight' => 8,
                             'levels' => [
@@ -143,7 +143,7 @@ class CapstoneEvaluation extends Model
                             'key' => 'analisis_proses_bisnis',
                             'label' => 'Analisis proses bisnis (07.2)',
                             'indicator' => 'Alur bisnis',
-                            'cpl' => '',
+                            'cpl' => 'CPL-3',
                             'cpmk' => 'CPMK-07',
                             'weight' => 10,
                             'levels' => [
@@ -157,7 +157,7 @@ class CapstoneEvaluation extends Model
                             'key' => 'pemodelan_awal_uml_bpmn',
                             'label' => 'Pemodelan awal UML/BPMN (07.3)',
                             'indicator' => 'UML/BPMN',
-                            'cpl' => '',
+                            'cpl' => 'CPL-3',
                             'cpmk' => 'CPMK-07',
                             'weight' => 12,
                             'levels' => [
@@ -171,7 +171,7 @@ class CapstoneEvaluation extends Model
                             'key' => 'draf_srs',
                             'label' => 'Draf SRS (08.1)',
                             'indicator' => 'Draft SRS',
-                            'cpl' => '',
+                            'cpl' => 'CPL-3',
                             'cpmk' => 'CPMK-08',
                             'weight' => 10,
                             'levels' => [
@@ -314,7 +314,7 @@ class CapstoneEvaluation extends Model
                             'key' => 'konsistensi_model_sistem',
                             'label' => 'Konsistensi model sistem (07.3)',
                             'indicator' => 'Konsistensi model',
-                            'cpl' => '',
+                            'cpl' => 'CPL-2',
                             'cpmk' => 'CPMK-07',
                             'weight' => 15,
                             'levels' => [
@@ -328,7 +328,7 @@ class CapstoneEvaluation extends Model
                             'key' => 'arsitektur_basis_data_ui',
                             'label' => 'Arsitektur, basis data, UI (07.4)',
                             'indicator' => 'Arsitektur, DB & UI',
-                            'cpl' => '',
+                            'cpl' => 'CPL-2',
                             'cpmk' => 'CPMK-07',
                             'weight' => 15,
                             'levels' => [
@@ -342,7 +342,7 @@ class CapstoneEvaluation extends Model
                             'key' => 'kelengkapan_srs_sdd',
                             'label' => 'Kelengkapan SRS dan SDD (08.1)',
                             'indicator' => 'Dokumen SRS & SDD',
-                            'cpl' => '',
+                            'cpl' => 'CPL-2',
                             'cpmk' => 'CPMK-08',
                             'weight' => 5,
                             'levels' => [
@@ -356,7 +356,7 @@ class CapstoneEvaluation extends Model
                             'key' => 'ketertelusuran_kesesuaian_implementasi',
                             'label' => 'Ketertelusuran dan kesesuaian implementasi (08.2)',
                             'indicator' => 'Matriks & kesesuaian',
-                            'cpl' => '',
+                            'cpl' => 'CPL-2',
                             'cpmk' => 'CPMK-08',
                             'weight' => 10,
                             'levels' => [
@@ -370,7 +370,7 @@ class CapstoneEvaluation extends Model
                             'key' => 'argumentasi_kolaborasi',
                             'label' => 'Argumentasi dan kolaborasi (16.1)',
                             'indicator' => 'Argumen & etika tim',
-                            'cpl' => '',
+                            'cpl' => 'CPL-2',
                             'cpmk' => 'CPMK-16',
                             'weight' => 10,
                             'levels' => [
@@ -521,9 +521,9 @@ class CapstoneEvaluation extends Model
             $hasAttendance = false;
         } elseif ($courseKey === self::COURSE_APSI) {
             $buckets = [
-                'CPMK-07' => ['code' => 'CPMK-07', 'cpl' => '', 'weight' => 0.0, 'points' => 0.0, 'has_all' => true],
-                'CPMK-08' => ['code' => 'CPMK-08', 'cpl' => '', 'weight' => 0.0, 'points' => 0.0, 'has_all' => true],
-                'CPMK-16' => ['code' => 'CPMK-16', 'cpl' => '', 'weight' => 0.0, 'points' => 0.0, 'has_all' => true],
+                'CPMK-07' => ['code' => 'CPMK-07', 'cpl' => 'CPL-3 / CPL-2', 'weight' => 0.0, 'points' => 0.0, 'has_all' => true],
+                'CPMK-08' => ['code' => 'CPMK-08', 'cpl' => 'CPL-3 / CPL-2', 'weight' => 0.0, 'points' => 0.0, 'has_all' => true],
+                'CPMK-16' => ['code' => 'CPMK-16', 'cpl' => 'CPL-2', 'weight' => 0.0, 'points' => 0.0, 'has_all' => true],
             ];
             $hasAttendance = false;
         } else {

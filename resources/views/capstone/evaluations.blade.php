@@ -513,11 +513,11 @@
                         \App\Models\CapstoneEvaluation::COURSE_APSI => [
                             'has_attendance' => false,
                             'total_weight' => 95,
-                            'desc' => 'Pemetaan OBE Sub-CPMK — skala <strong>0–100</strong> per CPMK sesuai rumus Excel (total bobot SIBIMA <strong>95</strong>: UTS 40 + UAS 55).',
+                            'desc' => 'Pemetaan OBE <strong>CPL-3 &amp; CPL-2</strong> — skala <strong>0–100</strong> per CPMK sesuai rumus Excel (total bobot SIBIMA <strong>95</strong>: UTS 40 + UAS 55).',
                             'columns' => [
                                 ['code' => 'CPMK-07', 'weight' => 60, 'class' => 'text-amber-700 dark:text-amber-300'],
-                                ['code' => 'CPMK-08', 'weight' => 25, 'class' => 'text-blue-700 dark:text-blue-300'],
-                                ['code' => 'CPMK-16', 'weight' => 10, 'class' => 'text-emerald-700 dark:text-emerald-300'],
+                                ['code' => 'CPMK-08', 'weight' => 25, 'class' => 'text-emerald-700 dark:text-emerald-300'],
+                                ['code' => 'CPMK-16', 'weight' => 10, 'class' => 'text-rose-700 dark:text-rose-300'],
                             ],
                         ],
                         default => null,
@@ -687,13 +687,14 @@
                             <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                                 @foreach($aspects as $asp)
                                     @php
-                                        $cpmkBadgeClass = match ($asp['cpmk'] ?? null) {
-                                            'CPMK-11', 'CPMK-14' => 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60',
-                                            'CPMK-07', 'CPMK-09', 'CPMK-15' => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
-                                            'CPMK-08' => 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60',
-                                            'CPMK-10', 'CPMK-16' => 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
-                                            default => 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
-                                        };
+                                        $cpmkBadgeClass = ($activeCourse === \App\Models\CapstoneEvaluation::COURSE_APSI && ($asp['cpmk'] ?? null) === 'CPMK-16')
+                                            ? 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60'
+                                            : match ($asp['cpmk'] ?? null) {
+                                                'CPMK-11', 'CPMK-14' => 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60',
+                                                'CPMK-07', 'CPMK-09', 'CPMK-15' => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
+                                                'CPMK-08', 'CPMK-10', 'CPMK-16' => 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
+                                                default => 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+                                            };
                                     @endphp
                                     <tr>
                                         <td class="px-4 py-2.5 font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap">
@@ -719,13 +720,14 @@
                     <div class="md:hidden border-t border-slate-100 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
                         @foreach($aspects as $asp)
                             @php
-                                $mCpmkBadgeClass = match ($asp['cpmk'] ?? null) {
-                                    'CPMK-11', 'CPMK-14' => 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60',
-                                    'CPMK-07', 'CPMK-09', 'CPMK-15' => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
-                                    'CPMK-08' => 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60',
-                                    'CPMK-10', 'CPMK-16' => 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
-                                    default => 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
-                                };
+                                $mCpmkBadgeClass = ($activeCourse === \App\Models\CapstoneEvaluation::COURSE_APSI && ($asp['cpmk'] ?? null) === 'CPMK-16')
+                                    ? 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60'
+                                    : match ($asp['cpmk'] ?? null) {
+                                        'CPMK-11', 'CPMK-14' => 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60',
+                                        'CPMK-07', 'CPMK-09', 'CPMK-15' => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
+                                        'CPMK-08', 'CPMK-10', 'CPMK-16' => 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
+                                        default => 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+                                    };
                             @endphp
                             <div class="p-4 space-y-2.5">
                                 <div class="flex items-start justify-between gap-2">
@@ -840,13 +842,14 @@
                                         <th class="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 min-w-[190px]">Mahasiswa</th>
                                         @foreach($aspects as $asp)
                                             @php
-                                                $hdrCpmkClass = match ($asp['cpmk'] ?? null) {
-                                                    'CPMK-11', 'CPMK-14' => 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60',
-                                                    'CPMK-07', 'CPMK-09', 'CPMK-15' => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
-                                                    'CPMK-08' => 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60',
-                                                    'CPMK-10', 'CPMK-16' => 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
-                                                    default => 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
-                                                };
+                                                $hdrCpmkClass = ($activeCourse === \App\Models\CapstoneEvaluation::COURSE_APSI && ($asp['cpmk'] ?? null) === 'CPMK-16')
+                                                    ? 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60'
+                                                    : match ($asp['cpmk'] ?? null) {
+                                                        'CPMK-11', 'CPMK-14' => 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60',
+                                                        'CPMK-07', 'CPMK-09', 'CPMK-15' => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
+                                                        'CPMK-08', 'CPMK-10', 'CPMK-16' => 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
+                                                        default => 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+                                                    };
                                             @endphp
                                             <th class="px-3 py-3 text-center align-top min-w-[148px]">
                                                 @if(! empty($asp['cpmk']))
@@ -957,13 +960,14 @@
                                         <th class="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 min-w-[180px]">Mahasiswa</th>
                                         @foreach($aspects as $asp)
                                             @php
-                                                $roCpmkClass = match ($asp['cpmk'] ?? null) {
-                                                    'CPMK-11', 'CPMK-14' => 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60',
-                                                    'CPMK-07', 'CPMK-09', 'CPMK-15' => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
-                                                    'CPMK-08' => 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60',
-                                                    'CPMK-10', 'CPMK-16' => 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
-                                                    default => 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
-                                                };
+                                                $roCpmkClass = ($activeCourse === \App\Models\CapstoneEvaluation::COURSE_APSI && ($asp['cpmk'] ?? null) === 'CPMK-16')
+                                                    ? 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60'
+                                                    : match ($asp['cpmk'] ?? null) {
+                                                        'CPMK-11', 'CPMK-14' => 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60',
+                                                        'CPMK-07', 'CPMK-09', 'CPMK-15' => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
+                                                        'CPMK-08', 'CPMK-10', 'CPMK-16' => 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
+                                                        default => 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+                                                    };
                                             @endphp
                                             <th class="px-3 py-3 text-center align-top min-w-[120px]">
                                                 @if(! empty($asp['cpmk']))
