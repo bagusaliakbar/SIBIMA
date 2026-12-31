@@ -503,11 +503,11 @@
                         \App\Models\CapstoneEvaluation::COURSE_WORKSHOP => [
                             'has_attendance' => false,
                             'total_weight' => 95,
-                            'desc' => 'Pemetaan OBE Sub-CPMK — skala <strong>0–100</strong> per CPMK sesuai rumus Excel (total bobot SIBIMA <strong>95</strong>: UTS 25 + UAS 70).',
+                            'desc' => 'Pemetaan OBE <strong>CPL-3 &amp; CPL-2</strong> — skala <strong>0–100</strong> per CPMK sesuai rumus Excel (total bobot SIBIMA <strong>95</strong>: UTS 25 + UAS 70).',
                             'columns' => [
                                 ['code' => 'CPMK-09', 'weight' => 25, 'class' => 'text-amber-700 dark:text-amber-300'],
                                 ['code' => 'CPMK-10', 'weight' => 60, 'class' => 'text-emerald-700 dark:text-emerald-300'],
-                                ['code' => 'CPMK-11', 'weight' => 10, 'class' => 'text-blue-700 dark:text-blue-300'],
+                                ['code' => 'CPMK-11', 'weight' => 10, 'class' => 'text-rose-700 dark:text-rose-300'],
                             ],
                         ],
                         default => null,
@@ -678,10 +678,9 @@
                                 @foreach($aspects as $asp)
                                     @php
                                         $cpmkBadgeClass = match ($asp['cpmk'] ?? null) {
-                                            'CPMK-14' => 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60',
+                                            'CPMK-11', 'CPMK-14' => 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60',
                                             'CPMK-09', 'CPMK-15' => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
                                             'CPMK-10', 'CPMK-16' => 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
-                                            'CPMK-11' => 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60',
                                             default => 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
                                         };
                                     @endphp
@@ -710,10 +709,9 @@
                         @foreach($aspects as $asp)
                             @php
                                 $mCpmkBadgeClass = match ($asp['cpmk'] ?? null) {
-                                    'CPMK-14' => 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60',
+                                    'CPMK-11', 'CPMK-14' => 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60',
                                     'CPMK-09', 'CPMK-15' => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
                                     'CPMK-10', 'CPMK-16' => 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
-                                    'CPMK-11' => 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60',
                                     default => 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
                                 };
                             @endphp
@@ -831,10 +829,9 @@
                                         @foreach($aspects as $asp)
                                             @php
                                                 $hdrCpmkClass = match ($asp['cpmk'] ?? null) {
-                                                    'CPMK-14' => 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60',
+                                                    'CPMK-11', 'CPMK-14' => 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60',
                                                     'CPMK-09', 'CPMK-15' => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
                                                     'CPMK-10', 'CPMK-16' => 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
-                                                    'CPMK-11' => 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60',
                                                     default => 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
                                                 };
                                             @endphp
@@ -948,10 +945,9 @@
                                         @foreach($aspects as $asp)
                                             @php
                                                 $roCpmkClass = match ($asp['cpmk'] ?? null) {
-                                                    'CPMK-14' => 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60',
+                                                    'CPMK-11', 'CPMK-14' => 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60',
                                                     'CPMK-09', 'CPMK-15' => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
                                                     'CPMK-10', 'CPMK-16' => 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
-                                                    'CPMK-11' => 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60',
                                                     default => 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
                                                 };
                                             @endphp

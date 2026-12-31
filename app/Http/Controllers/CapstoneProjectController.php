@@ -2133,7 +2133,7 @@ class CapstoneProjectController extends Controller
         $sheet->getStyle('A1')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
         $sheet->mergeCells('A2:O2');
-        $sheet->setCellValue('A2', 'Mata Kuliah: ' . $dataset['courseTitle'] . '  |  Periode: ' . $dataset['periodName'] . '  |  Format OBE (Total Bobot SIBIMA 95: UTS 25 + UAS 70)');
+        $sheet->setCellValue('A2', 'Mata Kuliah: ' . $dataset['courseTitle'] . '  |  Periode: ' . $dataset['periodName'] . '  |  Format OBE (CPL-3 & CPL-2 · Total Bobot SIBIMA 95: UTS 25 + UAS 70)');
         $sheet->getStyle('A2')->getFont()->setSize(10)->setBold(true);
         $sheet->getStyle('A2')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
@@ -2151,18 +2151,18 @@ class CapstoneProjectController extends Controller
         $sheet->mergeCells('D5:D9')->setCellValue('D5', 'Nama Mahasiswa');
 
         $colsMeta = [
-            'E' => ['cpmk' => 'CPMK-09', 'stage' => 'UTS', 'label' => 'Logika, struktur & penguasaan kode (09.1)', 'weight' => 10, 'fill' => 'FFFFF2CC', 'key' => 'logika_struktur_penguasaan_kode'],
-            'F' => ['cpmk' => 'CPMK-10', 'stage' => 'UTS', 'label' => 'Lingkungan, arsitektur & Git (10.1)', 'weight' => 5, 'fill' => 'FFE2EFDA', 'key' => 'lingkungan_arsitektur_git'],
-            'G' => ['cpmk' => 'CPMK-10', 'stage' => 'UTS', 'label' => 'Prototype & modul dasar (10.2)', 'weight' => 10, 'fill' => 'FFE2EFDA', 'key' => 'prototype_modul_dasar'],
-            'H' => ['cpmk' => 'CPMK-09', 'stage' => 'UAS', 'label' => 'Kualitas & keamanan kode (09.1)', 'weight' => 15, 'fill' => 'FFFFF2CC', 'key' => 'kualitas_keamanan_kode'],
-            'I' => ['cpmk' => 'CPMK-10', 'stage' => 'UAS', 'label' => 'Fungsionalitas sistem & API (10.2)', 'weight' => 20, 'fill' => 'FFE2EFDA', 'key' => 'fungsionalitas_sistem_api'],
-            'J' => ['cpmk' => 'CPMK-10', 'stage' => 'UAS', 'label' => 'Pengujian STD/STR & perbaikan bug (10.3)', 'weight' => 10, 'fill' => 'FFE2EFDA', 'key' => 'pengujian_std_str_bug'],
-            'K' => ['cpmk' => 'CPMK-10', 'stage' => 'UAS', 'label' => 'Deployment & dokumentasi teknis (10.3)', 'weight' => 15, 'fill' => 'FFE2EFDA', 'key' => 'deployment_dokumentasi_teknis'],
-            'L' => ['cpmk' => 'CPMK-11', 'stage' => 'UAS', 'label' => 'Fitur pendukung AI/IoT (11.1)', 'weight' => 10, 'fill' => 'FFDDEBF7', 'key' => 'fitur_pendukung_ai_iot'],
+            'E' => ['cpl' => 'CPL-3', 'cpmk' => 'CPMK-09', 'stage' => 'UTS', 'label' => 'Logika, struktur & penguasaan kode', 'weight' => 10, 'fill' => 'FFFFF2CC', 'key' => 'logika_struktur_penguasaan_kode'],
+            'F' => ['cpl' => 'CPL-3', 'cpmk' => 'CPMK-10', 'stage' => 'UTS', 'label' => 'Lingkungan, arsitektur & Git', 'weight' => 5, 'fill' => 'FFE2EFDA', 'key' => 'lingkungan_arsitektur_git'],
+            'G' => ['cpl' => 'CPL-3', 'cpmk' => 'CPMK-10', 'stage' => 'UTS', 'label' => 'Prototype & modul dasar', 'weight' => 10, 'fill' => 'FFE2EFDA', 'key' => 'prototype_modul_dasar'],
+            'H' => ['cpl' => 'CPL-2', 'cpmk' => 'CPMK-09', 'stage' => 'UAS', 'label' => 'Kualitas & keamanan kode', 'weight' => 15, 'fill' => 'FFFFF2CC', 'key' => 'kualitas_keamanan_kode'],
+            'I' => ['cpl' => 'CPL-2', 'cpmk' => 'CPMK-10', 'stage' => 'UAS', 'label' => 'Fungsionalitas sistem & API', 'weight' => 20, 'fill' => 'FFE2EFDA', 'key' => 'fungsionalitas_sistem_api'],
+            'J' => ['cpl' => 'CPL-2', 'cpmk' => 'CPMK-10', 'stage' => 'UAS', 'label' => 'Pengujian STD/STR & perbaikan bug', 'weight' => 10, 'fill' => 'FFE2EFDA', 'key' => 'pengujian_std_str_bug'],
+            'K' => ['cpl' => 'CPL-2', 'cpmk' => 'CPMK-10', 'stage' => 'UAS', 'label' => 'Deployment & dokumentasi teknis', 'weight' => 15, 'fill' => 'FFE2EFDA', 'key' => 'deployment_dokumentasi_teknis'],
+            'L' => ['cpl' => 'CPL-2', 'cpmk' => 'CPMK-11', 'stage' => 'UAS', 'label' => 'Fitur pendukung AI/IoT', 'weight' => 10, 'fill' => 'FFFCE4D6', 'key' => 'fitur_pendukung_ai_iot'],
         ];
 
         foreach ($colsMeta as $col => $meta) {
-            $sheet->setCellValue("{$col}5", 'OBE');
+            $sheet->setCellValue("{$col}5", $meta['cpl']);
             $sheet->setCellValue("{$col}6", $meta['cpmk']);
             $sheet->setCellValue("{$col}7", $meta['stage']);
             $sheet->setCellValue("{$col}8", $meta['label']);

@@ -113,7 +113,7 @@
         @if($isCapstoneObe)
             <p>Program Studi Sistem Informasi · Format OBE (CPL-2: CPMK-14, CPMK-15, CPMK-16 · Total Bobot SIBIMA 95)</p>
         @elseif($isWorkshopObe)
-            <p>Program Studi Sistem Informasi · Format OBE (CPMK-09, CPMK-10, CPMK-11 · Total Bobot SIBIMA 95: UTS 25 + UAS 70)</p>
+            <p>Program Studi Sistem Informasi · Format OBE (CPL-3 &amp; CPL-2: CPMK-09, CPMK-10, CPMK-11 · Total Bobot SIBIMA 95: UTS 25 + UAS 70)</p>
         @else
             <p>Program Studi Sistem Informasi · Bobot Nilai Akhir: 40% UTS + 55% UAS + 5% Absensi</p>
         @endif
@@ -266,14 +266,14 @@
                     <th rowspan="5" style="width: 50px; background: #f8fafc;">Kelompok</th>
                     <th rowspan="5" style="width: 50px; background: #f8fafc;">NPM</th>
                     <th rowspan="5" style="width: 100px; background: #f8fafc;">Nama Mahasiswa</th>
-                    <th style="background: #fff2cc;">OBE</th>
-                    <th style="background: #e2efda;">OBE</th>
-                    <th style="background: #e2efda;">OBE</th>
-                    <th style="background: #fff2cc;">OBE</th>
-                    <th style="background: #e2efda;">OBE</th>
-                    <th style="background: #e2efda;">OBE</th>
-                    <th style="background: #e2efda;">OBE</th>
-                    <th style="background: #ddebf7;">OBE</th>
+                    <th style="background: #fff2cc;">CPL-3</th>
+                    <th style="background: #e2efda;">CPL-3</th>
+                    <th style="background: #e2efda;">CPL-3</th>
+                    <th style="background: #fff2cc;">CPL-2</th>
+                    <th style="background: #e2efda;">CPL-2</th>
+                    <th style="background: #e2efda;">CPL-2</th>
+                    <th style="background: #e2efda;">CPL-2</th>
+                    <th style="background: #fce4d6;">CPL-2</th>
                     <th colspan="3" style="background: #f1f5f9;">Nilai per CPMK</th>
                 </tr>
                 <tr>
@@ -284,7 +284,7 @@
                     <th style="background: #e2efda;">CPMK-10</th>
                     <th style="background: #e2efda;">CPMK-10</th>
                     <th style="background: #e2efda;">CPMK-10</th>
-                    <th style="background: #ddebf7;">CPMK-11</th>
+                    <th style="background: #fce4d6;">CPMK-11</th>
                     <th style="background: #f1f5f9;">CPMK-09</th>
                     <th style="background: #f1f5f9;">CPMK-10</th>
                     <th style="background: #f1f5f9;">CPMK-11</th>
@@ -297,20 +297,20 @@
                     <th style="background: #e2efda;">UAS</th>
                     <th style="background: #e2efda;">UAS</th>
                     <th style="background: #e2efda;">UAS</th>
-                    <th style="background: #ddebf7;">UAS</th>
+                    <th style="background: #fce4d6;">UAS</th>
                     <th style="background: #f1f5f9;"></th>
                     <th style="background: #f1f5f9;"></th>
                     <th style="background: #f1f5f9;"></th>
                 </tr>
                 <tr>
-                    <th style="background: #fff2cc; font-size: 5.9pt;">Logika, struktur &amp; penguasaan kode (09.1)</th>
-                    <th style="background: #e2efda; font-size: 5.9pt;">Lingkungan, arsitektur &amp; Git (10.1)</th>
-                    <th style="background: #e2efda; font-size: 5.9pt;">Prototype &amp; modul dasar (10.2)</th>
-                    <th style="background: #fff2cc; font-size: 5.9pt;">Kualitas &amp; keamanan kode (09.1)</th>
-                    <th style="background: #e2efda; font-size: 5.9pt;">Fungsionalitas sistem &amp; API (10.2)</th>
-                    <th style="background: #e2efda; font-size: 5.9pt;">Pengujian STD/STR &amp; perbaikan bug (10.3)</th>
-                    <th style="background: #e2efda; font-size: 5.9pt;">Deployment &amp; dokumentasi teknis (10.3)</th>
-                    <th style="background: #ddebf7; font-size: 5.9pt;">Fitur pendukung AI/IoT (11.1)</th>
+                    <th style="background: #fff2cc; font-size: 5.9pt;">Logika, struktur &amp; penguasaan kode</th>
+                    <th style="background: #e2efda; font-size: 5.9pt;">Lingkungan, arsitektur &amp; Git</th>
+                    <th style="background: #e2efda; font-size: 5.9pt;">Prototype &amp; modul dasar</th>
+                    <th style="background: #fff2cc; font-size: 5.9pt;">Kualitas &amp; keamanan kode</th>
+                    <th style="background: #e2efda; font-size: 5.9pt;">Fungsionalitas sistem &amp; API</th>
+                    <th style="background: #e2efda; font-size: 5.9pt;">Pengujian STD/STR &amp; perbaikan bug</th>
+                    <th style="background: #e2efda; font-size: 5.9pt;">Deployment &amp; dokumentasi teknis</th>
+                    <th style="background: #fce4d6; font-size: 5.9pt;">Fitur pendukung AI/IoT</th>
                     <th style="background: #f1f5f9;">25</th>
                     <th style="background: #f1f5f9;">60</th>
                     <th style="background: #f1f5f9;">10</th>
@@ -323,7 +323,7 @@
                     <th style="background: #e2efda;">20</th>
                     <th style="background: #e2efda;">10</th>
                     <th style="background: #e2efda;">15</th>
-                    <th style="background: #ddebf7;">10</th>
+                    <th style="background: #fce4d6;">10</th>
                     <th style="background: #a6a6a6;"></th>
                     <th style="background: #a6a6a6;"></th>
                     <th style="background: #a6a6a6;"></th>

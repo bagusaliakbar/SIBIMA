@@ -158,7 +158,7 @@ class CapstoneEvaluation extends Model
                             'key' => 'logika_struktur_penguasaan_kode',
                             'label' => 'Logika, struktur & penguasaan kode (09.1)',
                             'indicator' => 'Logika & struktur kode',
-                            'cpl' => '',
+                            'cpl' => 'CPL-3',
                             'cpmk' => 'CPMK-09',
                             'weight' => 10,
                             'levels' => [
@@ -172,7 +172,7 @@ class CapstoneEvaluation extends Model
                             'key' => 'lingkungan_arsitektur_git',
                             'label' => 'Lingkungan, arsitektur & Git (10.1)',
                             'indicator' => 'Environment & Git',
-                            'cpl' => '',
+                            'cpl' => 'CPL-3',
                             'cpmk' => 'CPMK-10',
                             'weight' => 5,
                             'levels' => [
@@ -186,7 +186,7 @@ class CapstoneEvaluation extends Model
                             'key' => 'prototype_modul_dasar',
                             'label' => 'Prototype & modul dasar (10.2)',
                             'indicator' => 'OOP, CRUD & autentikasi',
-                            'cpl' => '',
+                            'cpl' => 'CPL-3',
                             'cpmk' => 'CPMK-10',
                             'weight' => 10,
                             'levels' => [
@@ -311,7 +311,7 @@ class CapstoneEvaluation extends Model
                             'key' => 'kualitas_keamanan_kode',
                             'label' => 'Kualitas & keamanan kode (09.1)',
                             'indicator' => 'Kualitas & keamanan',
-                            'cpl' => '',
+                            'cpl' => 'CPL-2',
                             'cpmk' => 'CPMK-09',
                             'weight' => 15,
                             'levels' => [
@@ -325,7 +325,7 @@ class CapstoneEvaluation extends Model
                             'key' => 'fungsionalitas_sistem_api',
                             'label' => 'Fungsionalitas sistem & API (10.2)',
                             'indicator' => 'Fitur & integrasi API',
-                            'cpl' => '',
+                            'cpl' => 'CPL-2',
                             'cpmk' => 'CPMK-10',
                             'weight' => 20,
                             'levels' => [
@@ -339,7 +339,7 @@ class CapstoneEvaluation extends Model
                             'key' => 'pengujian_std_str_bug',
                             'label' => 'Pengujian STD/STR & perbaikan bug (10.3)',
                             'indicator' => 'STD/STR & perbaikan bug',
-                            'cpl' => '',
+                            'cpl' => 'CPL-2',
                             'cpmk' => 'CPMK-10',
                             'weight' => 10,
                             'levels' => [
@@ -353,7 +353,7 @@ class CapstoneEvaluation extends Model
                             'key' => 'deployment_dokumentasi_teknis',
                             'label' => 'Deployment & dokumentasi teknis (10.3)',
                             'indicator' => 'Deployment & manual',
-                            'cpl' => '',
+                            'cpl' => 'CPL-2',
                             'cpmk' => 'CPMK-10',
                             'weight' => 15,
                             'levels' => [
@@ -367,7 +367,7 @@ class CapstoneEvaluation extends Model
                             'key' => 'fitur_pendukung_ai_iot',
                             'label' => 'Fitur pendukung AI/IoT (11.1)',
                             'indicator' => 'AI/IoT pendukung',
-                            'cpl' => '',
+                            'cpl' => 'CPL-2',
                             'cpmk' => 'CPMK-11',
                             'weight' => 10,
                             'levels' => [
@@ -435,9 +435,9 @@ class CapstoneEvaluation extends Model
             $hasAttendance = true;
         } elseif ($courseKey === self::COURSE_WORKSHOP) {
             $buckets = [
-                'CPMK-09' => ['code' => 'CPMK-09', 'cpl' => '', 'weight' => 0.0, 'points' => 0.0, 'has_all' => true],
-                'CPMK-10' => ['code' => 'CPMK-10', 'cpl' => '', 'weight' => 0.0, 'points' => 0.0, 'has_all' => true],
-                'CPMK-11' => ['code' => 'CPMK-11', 'cpl' => '', 'weight' => 0.0, 'points' => 0.0, 'has_all' => true],
+                'CPMK-09' => ['code' => 'CPMK-09', 'cpl' => 'CPL-3 / CPL-2', 'weight' => 0.0, 'points' => 0.0, 'has_all' => true],
+                'CPMK-10' => ['code' => 'CPMK-10', 'cpl' => 'CPL-3 / CPL-2', 'weight' => 0.0, 'points' => 0.0, 'has_all' => true],
+                'CPMK-11' => ['code' => 'CPMK-11', 'cpl' => 'CPL-2', 'weight' => 0.0, 'points' => 0.0, 'has_all' => true],
             ];
             $hasAttendance = false;
         } else {
