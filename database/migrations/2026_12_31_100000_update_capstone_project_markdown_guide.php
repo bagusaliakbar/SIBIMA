@@ -31,8 +31,11 @@ return new class extends Migration
         $now = now();
 
         $existing = DB::table('guidance_documents')
-            ->where('title', $title)
             ->where('category', $category)
+            ->where('content_type', 'markdown')
+            ->whereNull('file_path')
+            ->orderByDesc('view_count')
+            ->orderBy('id')
             ->first();
 
         if ($existing) {
