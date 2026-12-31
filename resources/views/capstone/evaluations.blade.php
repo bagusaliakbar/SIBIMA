@@ -268,7 +268,7 @@
                                     'uts' => $isWorkshopActive ? 'UTS (25%)' : 'UTS (40%)',
                                     'uas' => $isWorkshopActive ? 'UAS (70%)' : 'UAS (55%)',
                                     'recap' => 'Nilai per CPMK',
-                                    'peer_review' => $isMahasiswa ? 'Peer Review Tim' : 'Peer Review (Rahasia)',
+                                    'peer_review' => $isMahasiswa ? 'Peer Review Tim' : 'Peer Review',
                                 ];
                             @endphp
                             <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-200/60 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 min-w-max">
@@ -404,7 +404,7 @@
                     {{-- Lecturer & Kaprodi Confidential Peer Review Summary --}}
                     <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
                         <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800">
-                            <h3 class="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100">Rekap Peer Review Tim (Rahasia)</h3>
+                            <h3 class="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100">Rekap Peer Review Tim</h3>
                             <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Hanya terlihat oleh Dosen Pengampu &amp; Kaprodi/Admin untuk memantau kontribusi dan mendeteksi <em>free-rider</em> (rata-rata &lt; 3,0 ditandai merah).</p>
                         </div>
 
