@@ -515,68 +515,74 @@ Logbook ini digunakan untuk mencatat seluruh kegiatan monitoring dan bimbingan p
 
 ---
 
-### C. Rubrik Penilaian Capstone Project
+### C. Rubrik Penilaian Berbasis CPMK
 
-#### 1. Rubrik UTS (Presentasi Progres ± 50%)
+**Skala:** `4 = Sangat Baik`, `3 = Baik`, `2 = Cukup`, `1 = Kurang`. Komponen yang tidak dikerjakan diberi skor `0`.
 
-**Mata Kuliah: Capstone Project**
-*Fokus: progres proyek, integrasi awal, kelayakan solusi*
+**Nilai komponen:** `(skor ÷ 4) × bobot aspek`.
 
-| Aspek | Indikator | 4 (Sangat Baik) | 3 (Baik) | 2 (Cukup) | 1 (Kurang) |
-| --- | --- | --- | --- | --- | --- |
-| Progres Proyek | Capaian milestone | ≥50% tercapai jelas | ±50% tercapai | <50% | Tidak jelas |
-| Kesesuaian Studi Kasus | Masalah & solusi | Sangat relevan | Relevan | Kurang relevan | Tidak relevan |
-| Integrasi Awal | APSI & implementasi | Terlihat jelas | Mulai terlihat | Minim | Tidak ada |
-| Presentasi | Kejelasan penyampaian | Sistematis & meyakinkan | Jelas | Kurang jelas | Tidak jelas |
+**Nilai akhir:**
+- **Capstone Project & APSI Lanjut:** `Absen Siakad (5) + UTS (40) + UAS (55)`.
+- **Workshop Pemrograman:** `Absen Siakad (5) + UTS (25) + UAS (70)`.
 
-**Mata Kuliah: APSI Lanjut**
-*Fokus: kualitas analisis dan perancangan sistem*
+Setiap mata kuliah dinilai terpisah oleh dosen pengampunya.
 
-| Aspek | Indikator | 4 (Sangat Baik) | 3 (Baik) | 2 (Cukup) | 1 (Kurang) |
-| --- | --- | --- | --- | --- | --- |
-| Identifikasi Kebutuhan | Stakeholder & kebutuhan | Lengkap & tepat | Cukup lengkap | Kurang | Tidak jelas |
-| Analisis Proses | Alur bisnis | Jelas & logis | Cukup logis | Kurang logis | Tidak ada |
-| Pemodelan Sistem | UML/BPMN | Lengkap & konsisten | Cukup konsisten | Banyak kesalahan | Tidak sesuai |
-| Dokumen Awal | Draft SRS | Sistematis | Cukup sistematis | Kurang | Tidak ada |
+**Prasyarat UAS:** bimbingan minimal terpenuhi, kemiripan laporan maksimal 25%, dan pernyataan orisinalitas dilampirkan.
 
-**Mata Kuliah: Workshop Pemrograman**
-*Fokus: implementasi awal dan kesiapan teknis*
+#### C.1 Capstone Project: UTS (40)
 
-| Aspek | Indikator | 4 (Sangat Baik) | 3 (Baik) | 2 (Cukup) | 1 (Kurang) |
-| --- | --- | --- | --- | --- | --- |
-| Setup Teknologi | Tools & environment | Siap & optimal | Siap | Kurang siap | Tidak siap |
-| Prototype | Fitur awal | Berfungsi baik | Berfungsi sebagian | Banyak error | Tidak jalan |
-| Struktur Kode | Kerapihan | Rapi & modular | Rapi | Kurang rapi | Tidak terstruktur |
-| Pemahaman Teknis | Penjelasan sistem | Sangat paham | Paham | Kurang paham | Tidak paham |
+| Aspek (Sub-CPMK) | Bobot | 4 | 3 | 2 | 1 |
+| --- | :---: | --- | --- | --- | --- |
+| Rencana dan capaian milestone (15.1) | 15 | Rencana lengkap, progres di atas 50% terbukti | Rencana lengkap, progres sekitar 50% | Rencana kurang lengkap, progres di bawah 50% | Rencana dan progres tidak jelas |
+| Pengendalian dan integrasi awal (15.2) | 10 | Risiko dan perubahan terkendali, analisis dan prototype selaras | Terpantau, sebagian besar selaras | Pemantauan tidak rutin, integrasi minim | Tidak ada pengendalian dan integrasi |
+| Etika dan kerja tim (16.1) | 8 | Peran jelas, kontribusi merata, izin data lengkap | Peran jelas, kontribusi cukup merata | Kontribusi timpang, izin belum lengkap | Tidak ada pembagian peran atau izin |
+| Presentasi progres (16.2) | 7 | Sistematis dan meyakinkan | Jelas | Kurang jelas | Tidak jelas |
 
-#### 2. Rubrik UAS (Presentasi & Demo Final 100%)
+#### C.2 Capstone Project: UAS (55)
 
-**Mata Kuliah: Capstone Project**
-*Fokus: integrasi solusi dan hasil akhir*
+| Aspek (Sub-CPMK) | Bobot | 4 | 3 | 2 | 1 |
+| --- | :---: | --- | --- | --- | --- |
+| Integrasi dan kesiapan produk (15.2) | 18 | Terintegrasi penuh, stabil, siap pakai | Terintegrasi, ada kendala kecil | Sebagian belum terintegrasi | Tidak terintegrasi |
+| Evaluasi dan nilai solusi (15.3) | 7 | Manfaat terukur dan divalidasi pengguna | Manfaat jelas, ada umpan balik pengguna | Evaluasi terbatas | Tidak ada evaluasi |
+| Laporan dan presentasi akhir (16.2) | 5 | Lengkap sesuai format, presentasi profesional | Lengkap dengan kekurangan kecil | Banyak bagian kurang | Tidak sesuai format |
+| Artikel ilmiah (14) | 15 | Sesuai template, sudah submit ke jurnal SINTA, bukti lengkap | Sudah submit, perlu perbaikan isi | Draf lengkap, belum submit | Draf tidak lengkap |
+| Orisinalitas dan kontribusi individu (16.1) | 10 | Sumber lengkap, kontribusi nyata dan terbukti | Sumber cukup, kontribusi baik | Sumber atau kontribusi lemah | Tidak dapat menjelaskan kontribusi |
 
-| Aspek | Indikator | 4 (Sangat Baik) | 3 (Baik) | 2 (Cukup) | 1 (Kurang) |
-| --- | --- | --- | --- | --- | --- |
-| Produk Akhir | Kesiapan sistem dan LoA Jurnal | Siap pakai & stabil | Siap | Kurang siap | Tidak siap |
-| Integrasi Proyek | APSI–Implementasi | Sangat terintegrasi | Terintegrasi | Kurang | Tidak terintegrasi |
-| Nilai Solusi | Manfaat & dampak | Sangat solutif | Solutif | Kurang solutif | Tidak solutif |
-| Presentasi Akhir | Penyajian & demo | Profesional | Jelas | Kurang jelas | Tidak jelas |
+> **Catatan Implementasi SIBIMA:** Pada perhitungan OBE mata kuliah Capstone Project di SIBIMA, bobot aspek *Orisinalitas dan kontribusi individu (16.1)* sebesar **10** dibagi menjadi **Kehadiran Bimbingan** (bobot **5**, dihitung otomatis dari absensi bimbingan di SIBIMA dengan pembagi tetap 8 sesi) dan **Orisinalitas dan kontribusi individu** (bobot **5**).
 
-**Mata Kuliah: APSI Lanjut**
-*Fokus: konsistensi analisis dengan sistem yang dibangun*
+#### C.3 APSI Lanjut: UTS (40)
 
-| Aspek | Indikator | 4 (Sangat Baik) | 3 (Baik) | 2 (Cukup) | 1 (Kurang) |
-| --- | --- | --- | --- | --- | --- |
-| Dokumen SRS | Kelengkapan & kualitas | Sangat lengkap | Lengkap | Kurang lengkap | Tidak lengkap |
-| Model Sistem | UML/BPMN/ERD | Konsisten & valid | Cukup konsisten | Banyak error | Tidak sesuai |
-| Kesesuaian Implementasi | Desain vs sistem | Sangat sesuai | Sesuai | Kurang sesuai | Tidak sesuai |
-| Argumentasi Analisis | Penjelasan solusi | Sangat kuat | Cukup kuat | Lemah | Tidak ada |
+| Aspek (Sub-CPMK) | Bobot | 4 | 3 | 2 | 1 |
+| --- | :---: | --- | --- | --- | --- |
+| Identifikasi kebutuhan (07.1) | 8 | Stakeholder dan kebutuhan lengkap, tervalidasi, terprioritas | Lengkap, validasi sebagian | Banyak kebutuhan terlewat | Tidak jelas |
+| Analisis proses bisnis (07.2) | 10 | Proses berjalan dan usulan akurat, akar masalah jelas | Alur logis, analisis cukup | Alur kurang logis | Tidak ada analisis |
+| Pemodelan awal UML/BPMN (07.3) | 12 | Lengkap, konsisten, notasi benar | Kesalahan kecil | Banyak kesalahan | Tidak sesuai |
+| Draf SRS (08.1) | 10 | Sistematis, kebutuhan dapat diuji | Cukup sistematis | Tidak runtut | Tidak ada |
 
-**Mata Kuliah: Workshop Pemrograman**
-*Fokus: kualitas implementasi dan performa sistem*
+#### C.4 APSI Lanjut: UAS (55)
 
-| Aspek | Indikator | 4 (Sangat Baik) | 3 (Baik) | 2 (Cukup) | 1 (Kurang) |
-| --- | --- | --- | --- | --- | --- |
-| Fungsionalitas | Fitur berjalan | Semua berjalan | Hampir semua | Banyak gagal | Tidak berjalan |
-| Kualitas Kode | Struktur & standar | Sangat baik | Baik | Kurang | Buruk |
-| Pengujian Sistem | Testing | Lengkap & valid | Ada testing | Minim | Tidak ada |
-| Demonstrasi | Demo aplikasi | Lancar & meyakinkan | Lancar | Kurang lancar | Gagal |
+| Aspek (Sub-CPMK) | Bobot | 4 | 3 | 2 | 1 |
+| --- | :---: | --- | --- | --- | --- |
+| Konsistensi model sistem (07.3) | 15 | Semua model valid dan saling merujuk | Cukup konsisten | Banyak kesalahan | Tidak sesuai |
+| Arsitektur, basis data, UI (07.4) | 15 | Tepat kebutuhan, data ternormalisasi, UI teruji pengguna | Sesuai, ada kekurangan kecil | Desain lemah | Tidak ada desain yang layak |
+| Kelengkapan SRS dan SDD (08.1) | 5 | Sangat lengkap dan konsisten | Lengkap | Kurang lengkap | Sangat tidak lengkap |
+| Ketertelusuran dan kesesuaian implementasi (08.2) | 10 | Matriks lengkap, desain sesuai sistem | Sebagian besar tertelusur | Banyak yang tidak sesuai | Tidak dapat ditelusuri |
+| Argumentasi dan kolaborasi (16.1) | 10 | Argumen kuat, etis, aktif dalam tim | Argumen cukup kuat | Argumen lemah | Tidak mampu menjelaskan |
+
+#### C.5 Workshop Pemrograman: UTS (25)
+
+| Aspek (Sub-CPMK) | Bobot | 4 | 3 | 2 | 1 |
+| --- | :---: | --- | --- | --- | --- |
+| Logika, struktur & penguasaan kode (09.1) | 10 | Kode rapi, modular, sesuai standar *clean code*, serta logika program dapat dijelaskan dengan tepat. | Kode cukup rapi dan logika utama dapat dipahami serta dijelaskan. | Kode sulit dipelihara atau penjelasan logika program terbatas. | Kode tidak terstruktur dan tidak dapat dijelaskan. |
+| Lingkungan, arsitektur & Git (10.1) | 5 | Environment siap, arsitektur MVC terdokumentasi rapi, README jelas, dan riwayat commit/branch Git tertib. | Siap digunakan, struktur arsitektur jelas, Git berjalan meski dokumentasi minim. | Kurang siap, beberapa konfigurasi belum stabil atau Git tidak tertib. | Tidak siap / tidak dapat dijalankan di lingkungan pengembangan. |
+| Prototype & modul dasar (10.2) | 10 | Seluruh modul dasar (OOP, CRUD, autentikasi) berfungsi baik dan sesuai rancangan. | Sebagian besar modul dasar berfungsi dengan sedikit kekurangan minor. | Banyak error atau hanya sebagian kecil modul yang berjalan. | Tidak berjalan. |
+
+#### C.6 Workshop Pemrograman: UAS (70)
+
+| Aspek (Sub-CPMK) | Bobot | 4 | 3 | 2 | 1 |
+| --- | :---: | --- | --- | --- | --- |
+| Kualitas & keamanan kode (09.1) | 15 | Bersih, modular, minim duplikasi, dan menerapkan praktik penulisan kode yang aman. | Baik dan cukup modular, masih ada kekurangan kecil. | Banyak duplikasi kode atau struktur kurang rapi. | Buruk / tidak terstruktur. |
+| Fungsionalitas sistem & API (10.2) | 20 | Semua fitur utama dan integrasi API berjalan penuh tanpa galat kritis. | Hampir semua fitur utama berjalan dengan kendala minor. | Banyak fitur gagal atau belum terintegrasi dengan baik. | Sistem tidak berjalan. |
+| Pengujian STD/STR & perbaikan bug (10.3) | 10 | STD/STR lengkap dan valid; seluruh *bug* serta celah keamanan utama telah diperbaiki. | Ada pengujian STD/STR dan hasil uji, sebagian temuan telah diperbaiki. | Pengujian minim atau dokumentasi hasil uji belum lengkap. | Tidak ada pengujian. |
+| Deployment & dokumentasi teknis (10.3) | 15 | Aplikasi ter-*deploy* lancar, manual teknis dan penggunaan lengkap, serta demo berjalan mulus. | Aplikasi ter-*deploy*, demo lancar, namun dokumentasi cukup/kurang rinci. | *Deployment* bermasalah atau demo tersendat; manual minim. | Gagal *deploy* / demo gagal tanpa penjelasan teknis. |
+| Fitur pendukung AI/IoT (11.1) | 10 | Berfungsi stabil, relevan dengan masalah proyek, dan memiliki evaluasi dasar. | Berfungsi dan relevan meski belum dievaluasi mendalam. | Sekadar tempelan / kurang relevan dengan kebutuhan sistem. | Tidak ada. |
