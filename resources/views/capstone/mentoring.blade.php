@@ -5,27 +5,24 @@
                 <x-breadcrumb :items="[
                     ['label' => 'Portal Modul', 'route' => route('portal.index')],
                     ['label' => 'Bimbingan Capstone Project', 'route' => route('capstone.index')],
-                    ['label' => 'Log Bimbingan', 'route' => null],
+                    ['label' => 'Kehadiran & Log Bimbingan', 'route' => null],
                 ]" />
                 <h1 class="text-xl sm:text-2xl font-bold text-slate-800 dark:text-slate-100 tracking-tight mt-1">
-                    Log Bimbingan Capstone Project
+                    Kehadiran &amp; Log Bimbingan
                 </h1>
                 <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
                     @if($user->role === 'mahasiswa')
-                        Catat hasil bimbingan kelompok dan pantau seluruh riwayat bimbingan Capstone Project.
+                        Isi kehadiran mandiri pada setiap pertemuan bimbingan serta catat dan pantau riwayat log bimbingan kelompok Anda.
                     @else
-                        Riwayat catatan hasil bimbingan milestone lintas tim Capstone Project.
+                        Kelola sesi pertemuan manual, validasi absensi mandiri mahasiswa, ekspor rekap matriks kehadiran, dan pantau log bimbingan lintas tim.
                     @endif
                 </p>
             </div>
-            <a href="{{ route('capstone.index') }}"
-               class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center shrink-0">
-                &larr; Daftar Tim
-            </a>
         </div>
     </x-slot>
 
     <div class="space-y-6 pb-12">
+        @include('capstone.partials.attendance_mentoring_tabs')
         @if(session('success'))
             <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-xs sm:text-sm font-semibold text-emerald-800 dark:text-emerald-200">
                 {{ session('success') }}

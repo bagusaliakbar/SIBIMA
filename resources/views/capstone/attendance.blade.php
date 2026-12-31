@@ -5,16 +5,16 @@
                 <x-breadcrumb :items="[
                     ['label' => 'Portal Modul', 'route' => route('portal.index')],
                     ['label' => 'Bimbingan Capstone Project', 'route' => route('capstone.index')],
-                    ['label' => 'Kehadiran Bimbingan', 'route' => null],
+                    ['label' => 'Kehadiran & Log Bimbingan', 'route' => null],
                 ]" />
                 <h1 class="text-xl sm:text-2xl font-bold text-slate-800 dark:text-slate-100 tracking-tight mt-1">
-                    Kehadiran Bimbingan Capstone
+                    Kehadiran &amp; Log Bimbingan
                 </h1>
                 <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
                     @if($isMahasiswa)
-                        Isi kehadiran mandiri Anda pada setiap pertemuan bimbingan. Kehadiran akan divalidasi oleh salah satu dosen Capstone.
+                        Isi kehadiran mandiri pada setiap pertemuan bimbingan serta catat dan pantau riwayat log bimbingan kelompok Anda.
                     @else
-                        Kelola sesi pertemuan manual, validasi absensi mandiri mahasiswa (cukup oleh salah satu dosen), dan ekspor rekap matriks kehadiran.
+                        Kelola sesi pertemuan manual, validasi absensi mandiri mahasiswa, ekspor rekap matriks kehadiran, dan pantau log bimbingan lintas tim.
                     @endif
                 </p>
             </div>
@@ -22,6 +22,7 @@
     </x-slot>
 
     <div x-data="capstoneAttendancePage()" class="w-full pb-12 space-y-6">
+        @include('capstone.partials.attendance_mentoring_tabs')
         @if(session('success'))
             <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 flex items-center gap-3">
                 <span class="w-8 h-8 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
