@@ -1325,7 +1325,8 @@ class CapstoneProjectController extends Controller
                     $combined = CapstoneEvaluation::combineCourseScore(
                         $utsScore !== null ? (float) $utsScore : null,
                         $uasScore !== null ? (float) $uasScore : null,
-                        (float) $attData['score_100']
+                        (float) $attData['score_100'],
+                        $cKey
                     );
                     $perCourse[$cKey] = $combined;
                     if ($combined['is_complete'] && $combined['score'] !== null) {
@@ -1569,7 +1570,7 @@ class CapstoneProjectController extends Controller
 
             if ($savedCount === 0 && ! $request->boolean('has_project_meta')) {
                 throw \Illuminate\Validation\ValidationException::withMessages([
-                    'members' => 'Isi seluruh 4 aspek rubrik untuk minimal satu anggota mahasiswa sebelum menyimpan.',
+                    'members' => 'Isi seluruh ' . count($expectedAspectKeys) . ' aspek rubrik untuk minimal satu anggota mahasiswa sebelum menyimpan.',
                 ]);
             }
 
@@ -1600,7 +1601,8 @@ class CapstoneProjectController extends Controller
                     $combined = CapstoneEvaluation::combineCourseScore(
                         $uts !== null ? (float) $uts : null,
                         $uas !== null ? (float) $uas : null,
-                        $attScore
+                        $attScore,
+                        $cKey
                     );
                     if ($combined['is_complete'] && $combined['score'] !== null) {
                         $courseScores[] = $combined['score'];
@@ -1771,7 +1773,8 @@ class CapstoneProjectController extends Controller
                     $combined = CapstoneEvaluation::combineCourseScore(
                         $uts !== null ? (float) $uts : null,
                         $uas !== null ? (float) $uas : null,
-                        (float) $attData['score_100']
+                        (float) $attData['score_100'],
+                        $cKey
                     );
                     $courseData[$cKey] = $combined;
                     if ($combined['is_complete'] && $combined['score'] !== null) {
@@ -1953,13 +1956,16 @@ class CapstoneProjectController extends Controller
                 $sheet->setCellValue("{$colL}5", $label);
             }
             $colCursor = $fixedCols + 1;
-            foreach ($selectedCourses as $cLabel) {
+            foreach ($selectedCourses as $cKey => $cLabel) {
+                $w = CapstoneEvaluation::stageWeightsFor($cKey);
+                $utsPct = (int) round($w['uts'] * 100);
+                $uasPct = (int) round($w['uas'] * 100);
                 $startL = Coordinate::stringFromColumnIndex($colCursor);
                 $endL = Coordinate::stringFromColumnIndex($colCursor + 3);
                 $sheet->mergeCells("{$startL}5:{$endL}5");
                 $sheet->setCellValue("{$startL}5", $cLabel);
-                $sheet->setCellValue(Coordinate::stringFromColumnIndex($colCursor) . '6', 'UTS (40%)');
-                $sheet->setCellValue(Coordinate::stringFromColumnIndex($colCursor + 1) . '6', 'UAS (55%)');
+                $sheet->setCellValue(Coordinate::stringFromColumnIndex($colCursor) . '6', "UTS ({$utsPct}%)");
+                $sheet->setCellValue(Coordinate::stringFromColumnIndex($colCursor + 1) . '6', "UAS ({$uasPct}%)");
                 $sheet->setCellValue(Coordinate::stringFromColumnIndex($colCursor + 2) . '6', 'Nilai Akhir');
                 $sheet->setCellValue(Coordinate::stringFromColumnIndex($colCursor + 3) . '6', 'Huruf');
                 $colCursor += 4;

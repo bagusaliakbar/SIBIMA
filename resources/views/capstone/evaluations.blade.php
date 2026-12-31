@@ -321,7 +321,7 @@
                                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Nilai kontribusi rekan satu tim Anda pada tahap UTS atau UAS (skala 1–5).</p>
                             </div>
                             <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
-                                @foreach(['uts' => 'UTS (40%)', 'uas' => 'UAS (55%)'] as $psKey => $psLbl)
+                                @foreach(['uts' => 'Tahap UTS', 'uas' => 'Tahap UAS'] as $psKey => $psLbl)
                                     <a href="{{ route('capstone.evaluations.index', ['stage' => 'peer_review', 'peer_stage' => $psKey]) }}"
                                        class="h-8 px-3 rounded-lg inline-flex items-center font-semibold transition-colors {{ $peerStage === $psKey ? 'bg-white dark:bg-slate-900 text-orange-600 dark:text-orange-400 shadow-sm' : 'text-slate-600 dark:text-slate-300' }}">
                                         {{ $psLbl }}

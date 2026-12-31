@@ -1772,6 +1772,17 @@ class CapstoneProjectTest extends TestCase
         $this->assertFalse($empty['is_complete']);
         $this->assertNull($empty['grade']);
 
+        // Workshop Pemrograman uses 25% UTS + 70% UAS + 5% Absensi
+        $wsCombined = \App\Models\CapstoneEvaluation::combineCourseScore(
+            80.0,
+            100.0,
+            100.0,
+            \App\Models\CapstoneEvaluation::COURSE_WORKSHOP
+        );
+        $this->assertTrue($wsCombined['is_complete']);
+        $this->assertEquals(95.0, $wsCombined['score']);
+        $this->assertSame('A', $wsCombined['grade']);
+
         // Kaprodi can override / grade ANY course (e.g. Workshop Pemrograman)
         $this->actingAs($this->kaprodi)
             ->post(route('capstone.projects.rubric-evaluate', $project), [

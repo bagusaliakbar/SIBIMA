@@ -675,15 +675,33 @@ class CapstoneEvaluation extends Model
         return $result;
     }
 
-    public static function combineCourseScore(?float $uts, ?float $uas, float $attendanceScore = 0.0): array
+    public static function stageWeightsFor(?string $courseKey = null): array
+    {
+        if ($courseKey === self::COURSE_WORKSHOP) {
+            return [
+                'uts' => 0.25,
+                'uas' => 0.70,
+                'attendance' => self::WEIGHT_ATTENDANCE,
+            ];
+        }
+
+        return [
+            'uts' => self::WEIGHT_UTS,
+            'uas' => self::WEIGHT_UAS,
+            'attendance' => self::WEIGHT_ATTENDANCE,
+        ];
+    }
+
+    public static function combineCourseScore(?float $uts, ?float $uas, float $attendanceScore = 0.0, ?string $courseKey = null): array
     {
         $att = max(0.0, min(100.0, $attendanceScore));
+        $weights = self::stageWeightsFor($courseKey);
 
         if ($uts !== null && $uas !== null) {
             $final = round(
-                ($uts * self::WEIGHT_UTS)
-                + ($uas * self::WEIGHT_UAS)
-                + ($att * self::WEIGHT_ATTENDANCE),
+                ($uts * $weights['uts'])
+                + ($uas * $weights['uas'])
+                + ($att * $weights['attendance']),
                 2
             );
 

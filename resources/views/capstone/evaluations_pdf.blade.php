@@ -118,7 +118,7 @@
         @elseif($isApsiObe)
             <p>Program Studi Sistem Informasi · Format OBE (CPL-3 &amp; CPL-2: CPMK-07, CPMK-08, CPMK-16 · Total Bobot SIBIMA 95: UTS 40 + UAS 55)</p>
         @else
-            <p>Program Studi Sistem Informasi · Bobot Nilai Akhir: 40% UTS + 55% UAS + 5% Absensi</p>
+            <p>Program Studi Sistem Informasi · Rekap Gabungan 3 Mata Kuliah (Capstone Project, APSI Lanjut, Workshop Pemrograman)</p>
         @endif
     </div>
 
@@ -499,9 +499,14 @@
                         <th colspan="2">Rata-rata 3 MK</th>
                     </tr>
                     <tr class="sub">
-                        @foreach($selectedCourses as $cLabel)
-                            <th style="width: 34px;">UTS (40%)</th>
-                            <th style="width: 34px;">UAS (55%)</th>
+                        @foreach($selectedCourses as $cKey => $cLabel)
+                            @php
+                                $w = \App\Models\CapstoneEvaluation::stageWeightsFor($cKey);
+                                $utsPct = (int) round($w['uts'] * 100);
+                                $uasPct = (int) round($w['uas'] * 100);
+                            @endphp
+                            <th style="width: 34px;">UTS ({{ $utsPct }}%)</th>
+                            <th style="width: 34px;">UAS ({{ $uasPct }}%)</th>
                             <th style="width: 38px;">Akhir</th>
                             <th style="width: 28px;">HM</th>
                         @endforeach
