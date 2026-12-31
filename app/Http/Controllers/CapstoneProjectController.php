@@ -1335,17 +1335,32 @@ class CapstoneProjectController extends Controller
                 $overallAvg = ! empty($completedScores) ? round(array_sum($completedScores) / count($completedScores), 2) : null;
                 $utsCapstoneEval = $evaluationsMap[$member->id][CapstoneEvaluation::COURSE_CAPSTONE][CapstoneEvaluation::STAGE_UTS] ?? null;
                 $uasCapstoneEval = $evaluationsMap[$member->id][CapstoneEvaluation::COURSE_CAPSTONE][CapstoneEvaluation::STAGE_UAS] ?? null;
+                $utsWorkshopEval = $evaluationsMap[$member->id][CapstoneEvaluation::COURSE_WORKSHOP][CapstoneEvaluation::STAGE_UTS] ?? null;
+                $uasWorkshopEval = $evaluationsMap[$member->id][CapstoneEvaluation::COURSE_WORKSHOP][CapstoneEvaluation::STAGE_UAS] ?? null;
+                $capstoneCpmk = CapstoneEvaluation::computeCourseCpmkBreakdown(
+                    CapstoneEvaluation::COURSE_CAPSTONE,
+                    $utsCapstoneEval,
+                    $uasCapstoneEval,
+                    (int) ($attData['present'] ?? 0)
+                );
+                $workshopCpmk = CapstoneEvaluation::computeCourseCpmkBreakdown(
+                    CapstoneEvaluation::COURSE_WORKSHOP,
+                    $utsWorkshopEval,
+                    $uasWorkshopEval,
+                    0
+                );
                 $memberRecaps[$member->id] = [
                     'attendance' => $attData,
                     'courses' => $perCourse,
                     'completed_course_count' => count($completedScores),
                     'overall_score' => $overallAvg,
                     'overall_grade' => CapstoneProject::scoreToGrade($overallAvg),
-                    'capstone_cpmk' => CapstoneEvaluation::computeCapstoneCpmkBreakdown(
-                        $utsCapstoneEval,
-                        $uasCapstoneEval,
-                        (int) ($attData['present'] ?? 0)
-                    ),
+                    'capstone_cpmk' => $capstoneCpmk,
+                    'course_cpmk' => [
+                        CapstoneEvaluation::COURSE_CAPSTONE => $capstoneCpmk,
+                        CapstoneEvaluation::COURSE_WORKSHOP => $workshopCpmk,
+                        CapstoneEvaluation::COURSE_APSI => null,
+                    ],
                 ];
             }
         }
@@ -1766,6 +1781,12 @@ class CapstoneProjectController extends Controller
                 $capUtsScores = is_array($capUtsEval?->scores) ? $capUtsEval->scores : [];
                 $capUasScores = is_array($capUasEval?->scores) ? $capUasEval->scores : [];
 
+                $wsEvals = $memberEvals->where('course_key', CapstoneEvaluation::COURSE_WORKSHOP);
+                $wsUtsEval = $wsEvals->firstWhere('stage', CapstoneEvaluation::STAGE_UTS);
+                $wsUasEval = $wsEvals->firstWhere('stage', CapstoneEvaluation::STAGE_UAS);
+                $wsUtsScores = is_array($wsUtsEval?->scores) ? $wsUtsEval->scores : [];
+                $wsUasScores = is_array($wsUasEval?->scores) ? $wsUasEval->scores : [];
+
                 $rows[] = [
                     'no' => $no++,
                     'npm' => $member->student?->identifier ?? '-',
@@ -1794,6 +1815,22 @@ class CapstoneProjectController extends Controller
                         'artikel_ilmiah' => isset($capUasScores['artikel_ilmiah']) ? (int) $capUasScores['artikel_ilmiah'] : null,
                         'kehadiran_bimbingan' => min(CapstoneEvaluation::TARGET_GUIDANCE_SESSIONS, max(0, (int) ($attData['present'] ?? 0))),
                         'orisinalitas_kontribusi_individu' => isset($capUasScores['orisinalitas_kontribusi_individu']) ? (int) $capUasScores['orisinalitas_kontribusi_individu'] : null,
+                    ],
+                    'workshop_cpmk' => CapstoneEvaluation::computeCourseCpmkBreakdown(
+                        CapstoneEvaluation::COURSE_WORKSHOP,
+                        $wsUtsEval,
+                        $wsUasEval,
+                        0
+                    ),
+                    'workshop_raw_scores' => [
+                        'logika_struktur_penguasaan_kode' => isset($wsUtsScores['logika_struktur_penguasaan_kode']) ? (int) $wsUtsScores['logika_struktur_penguasaan_kode'] : null,
+                        'lingkungan_arsitektur_git' => isset($wsUtsScores['lingkungan_arsitektur_git']) ? (int) $wsUtsScores['lingkungan_arsitektur_git'] : null,
+                        'prototype_modul_dasar' => isset($wsUtsScores['prototype_modul_dasar']) ? (int) $wsUtsScores['prototype_modul_dasar'] : null,
+                        'kualitas_keamanan_kode' => isset($wsUasScores['kualitas_keamanan_kode']) ? (int) $wsUasScores['kualitas_keamanan_kode'] : null,
+                        'fungsionalitas_sistem_api' => isset($wsUasScores['fungsionalitas_sistem_api']) ? (int) $wsUasScores['fungsionalitas_sistem_api'] : null,
+                        'pengujian_std_str_bug' => isset($wsUasScores['pengujian_std_str_bug']) ? (int) $wsUasScores['pengujian_std_str_bug'] : null,
+                        'deployment_dokumentasi_teknis' => isset($wsUasScores['deployment_dokumentasi_teknis']) ? (int) $wsUasScores['deployment_dokumentasi_teknis'] : null,
+                        'fitur_pendukung_ai_iot' => isset($wsUasScores['fitur_pendukung_ai_iot']) ? (int) $wsUasScores['fitur_pendukung_ai_iot'] : null,
                     ],
                 ];
             }
@@ -1827,6 +1864,11 @@ class CapstoneProjectController extends Controller
         $isCapstoneObe = ! $isCombined && isset($selectedCourses[CapstoneEvaluation::COURSE_CAPSTONE]);
         if ($isCapstoneObe) {
             return $this->streamCapstoneObeExcel($spreadsheet, $sheet, $dataset);
+        }
+
+        $isWorkshopObe = ! $isCombined && isset($selectedCourses[CapstoneEvaluation::COURSE_WORKSHOP]);
+        if ($isWorkshopObe) {
+            return $this->streamWorkshopObeExcel($spreadsheet, $sheet, $dataset);
         }
 
         $fixedCols = 5; // No, NPM, Nama Mahasiswa, Kelompok, Absensi (5%)
@@ -2065,6 +2107,123 @@ class CapstoneProjectController extends Controller
             'E' => 12, 'F' => 12, 'G' => 11, 'H' => 11, 'I' => 12,
             'J' => 11, 'K' => 12, 'L' => 11, 'M' => 11, 'N' => 13,
             'O' => 10, 'P' => 10, 'Q' => 10,
+        ];
+        foreach ($widths as $colL => $w) {
+            $sheet->getColumnDimension($colL)->setWidth($w);
+        }
+
+        $filename = 'rekap-nilai-capstone-' . $dataset['scopeSlug'] . '-' . now()->format('Ymd') . '.xlsx';
+
+        return response()->streamDownload(function () use ($spreadsheet) {
+            $writer = new Xlsx($spreadsheet);
+            $writer->save('php://output');
+        }, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
+    }
+
+    private function streamWorkshopObeExcel(Spreadsheet $spreadsheet, $sheet, array $dataset)
+    {
+        $selectedCourses = $dataset['selectedCourses'];
+        $rows = $dataset['rows'];
+
+        $sheet->mergeCells('A1:O1');
+        $sheet->setCellValue('A1', 'REKAP NILAI WORKSHOP PEMROGRAMAN — FAKULTAS ILMU KOMPUTER UNIVERSITAS SUBANG');
+        $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(13);
+        $sheet->getStyle('A1')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
+        $sheet->mergeCells('A2:O2');
+        $sheet->setCellValue('A2', 'Mata Kuliah: ' . $dataset['courseTitle'] . '  |  Periode: ' . $dataset['periodName'] . '  |  Format OBE (Total Bobot SIBIMA 95: UTS 25 + UAS 70)');
+        $sheet->getStyle('A2')->getFont()->setSize(10)->setBold(true);
+        $sheet->getStyle('A2')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
+        $lecturerInfo = collect($selectedCourses)
+            ->map(fn ($label, $key) => "{$label}: {$dataset['lecturerMap'][$key]}")
+            ->implode('  |  ');
+        $sheet->mergeCells('A3:O3');
+        $sheet->setCellValue('A3', 'Dosen Pengampu: ' . $lecturerInfo . '  |  Dicetak: ' . $dataset['generatedAt']->locale('id')->translatedFormat('d M Y H:i') . ' WIB');
+        $sheet->getStyle('A3')->getFont()->setSize(9)->getColor()->setARGB('FF475569');
+        $sheet->getStyle('A3')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
+        $sheet->mergeCells('A5:A9')->setCellValue('A5', 'No');
+        $sheet->mergeCells('B5:B9')->setCellValue('B5', 'Kelompok');
+        $sheet->mergeCells('C5:C9')->setCellValue('C5', 'NPM');
+        $sheet->mergeCells('D5:D9')->setCellValue('D5', 'Nama Mahasiswa');
+
+        $colsMeta = [
+            'E' => ['cpmk' => 'CPMK-09', 'stage' => 'UTS', 'label' => 'Logika, struktur & penguasaan kode (09.1)', 'weight' => 10, 'fill' => 'FFFFF2CC', 'key' => 'logika_struktur_penguasaan_kode'],
+            'F' => ['cpmk' => 'CPMK-10', 'stage' => 'UTS', 'label' => 'Lingkungan, arsitektur & Git (10.1)', 'weight' => 5, 'fill' => 'FFE2EFDA', 'key' => 'lingkungan_arsitektur_git'],
+            'G' => ['cpmk' => 'CPMK-10', 'stage' => 'UTS', 'label' => 'Prototype & modul dasar (10.2)', 'weight' => 10, 'fill' => 'FFE2EFDA', 'key' => 'prototype_modul_dasar'],
+            'H' => ['cpmk' => 'CPMK-09', 'stage' => 'UAS', 'label' => 'Kualitas & keamanan kode (09.1)', 'weight' => 15, 'fill' => 'FFFFF2CC', 'key' => 'kualitas_keamanan_kode'],
+            'I' => ['cpmk' => 'CPMK-10', 'stage' => 'UAS', 'label' => 'Fungsionalitas sistem & API (10.2)', 'weight' => 20, 'fill' => 'FFE2EFDA', 'key' => 'fungsionalitas_sistem_api'],
+            'J' => ['cpmk' => 'CPMK-10', 'stage' => 'UAS', 'label' => 'Pengujian STD/STR & perbaikan bug (10.3)', 'weight' => 10, 'fill' => 'FFE2EFDA', 'key' => 'pengujian_std_str_bug'],
+            'K' => ['cpmk' => 'CPMK-10', 'stage' => 'UAS', 'label' => 'Deployment & dokumentasi teknis (10.3)', 'weight' => 15, 'fill' => 'FFE2EFDA', 'key' => 'deployment_dokumentasi_teknis'],
+            'L' => ['cpmk' => 'CPMK-11', 'stage' => 'UAS', 'label' => 'Fitur pendukung AI/IoT (11.1)', 'weight' => 10, 'fill' => 'FFDDEBF7', 'key' => 'fitur_pendukung_ai_iot'],
+        ];
+
+        foreach ($colsMeta as $col => $meta) {
+            $sheet->setCellValue("{$col}5", 'OBE');
+            $sheet->setCellValue("{$col}6", $meta['cpmk']);
+            $sheet->setCellValue("{$col}7", $meta['stage']);
+            $sheet->setCellValue("{$col}8", $meta['label']);
+            $sheet->setCellValue("{$col}9", $meta['weight']);
+            $sheet->getStyle("{$col}5:{$col}9")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB($meta['fill']);
+        }
+
+        $sheet->mergeCells('M5:O5')->setCellValue('M5', 'Nilai per CPMK');
+        $sheet->setCellValue('M6', 'CPMK-09')->setCellValue('N6', 'CPMK-10')->setCellValue('O6', 'CPMK-11');
+        $sheet->setCellValue('M8', 25)->setCellValue('N8', 60)->setCellValue('O8', 10);
+        $sheet->getStyle('M9:O9')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FFA6A6A6');
+
+        $sheet->getStyle('A5:O9')->applyFromArray([
+            'font' => ['bold' => true, 'size' => 9, 'color' => ['argb' => 'FF0F172A']],
+            'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER, 'wrapText' => true],
+            'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['argb' => 'FF334155']]],
+        ]);
+        $sheet->getStyle('A5:D9')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FFF8FAFC');
+        $sheet->getRowDimension(5)->setRowHeight(18);
+        $sheet->getRowDimension(6)->setRowHeight(18);
+        $sheet->getRowDimension(7)->setRowHeight(18);
+        $sheet->getRowDimension(8)->setRowHeight(46);
+        $sheet->getRowDimension(9)->setRowHeight(20);
+
+        $dataStartRow = 10;
+        $r = $dataStartRow;
+        foreach ($rows as $row) {
+            $raw = $row['workshop_raw_scores'] ?? [];
+            $sheet->setCellValue("A{$r}", $row['no']);
+            $sheet->setCellValue("B{$r}", $row['group_label']);
+            $sheet->setCellValueExplicit("C{$r}", (string) $row['npm'], DataType::TYPE_STRING);
+            $sheet->setCellValue("D{$r}", $row['name']);
+
+            foreach ($colsMeta as $col => $meta) {
+                $val = $raw[$meta['key']] ?? null;
+                if ($val !== null) {
+                    $sheet->setCellValue("{$col}{$r}", (int) $val);
+                }
+            }
+
+            $sheet->setCellValue("M{$r}", '=IF(COUNT(E' . $r . ',H' . $r . ')<2,"",(((E' . $r . '*100/4)*$E$9)+((H' . $r . '*100/4)*$H$9))/$M$8)');
+            $sheet->setCellValue("N{$r}", '=IF(COUNT(F' . $r . ',G' . $r . ',I' . $r . ',J' . $r . ',K' . $r . ')<5,"",(((F' . $r . '*100/4)*$F$9)+((G' . $r . '*100/4)*$G$9)+((I' . $r . '*100/4)*$I$9)+((J' . $r . '*100/4)*$J$9)+((K' . $r . '*100/4)*$K$9))/$N$8)');
+            $sheet->setCellValue("O{$r}", '=IF(L' . $r . '="","",((L' . $r . '*100/4)*$L$9)/$O$8)');
+            $r++;
+        }
+
+        $lastDataRow = max($dataStartRow, $r - 1);
+        $sheet->getStyle("A{$dataStartRow}:O{$lastDataRow}")->applyFromArray([
+            'font' => ['size' => 9],
+            'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['argb' => 'FF94A3B8']]],
+            'alignment' => ['vertical' => Alignment::VERTICAL_CENTER],
+        ]);
+        $sheet->getStyle("A{$dataStartRow}:C{$lastDataRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        $sheet->getStyle("E{$dataStartRow}:O{$lastDataRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        $sheet->getStyle("M{$dataStartRow}:O{$lastDataRow}")->getNumberFormat()->setFormatCode('0.00');
+
+        $widths = [
+            'A' => 5, 'B' => 14, 'C' => 13, 'D' => 28,
+            'E' => 13, 'F' => 13, 'G' => 12, 'H' => 13,
+            'I' => 13, 'J' => 13, 'K' => 13, 'L' => 12,
+            'M' => 10, 'N' => 10, 'O' => 10,
         ];
         foreach ($widths as $colL => $w) {
             $sheet->getColumnDimension($colL)->setWidth($w);

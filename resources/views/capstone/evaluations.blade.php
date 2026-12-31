@@ -11,14 +11,21 @@
                     Penilaian Capstone
                 </h1>
                 <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                    @php
+                        $isWorkshopSingleView = $activeCourse === \App\Models\CapstoneEvaluation::COURSE_WORKSHOP && (count($visibleCourses) === 1 || $isDosen);
+                    @endphp
                     @if($isMahasiswa)
-                        Pantau hasil penilaian rubrik UTS (40%), UAS (55%), dan Absensi (5%) per mata kuliah secara individu beserta catatan dosen pengampu.
+                        Pantau hasil penilaian rubrik UTS, UAS, dan rekap Nilai per CPMK secara individu beserta catatan dosen pengampu.
                     @elseif($isDosen && ! empty($visibleCourses))
-                        Penilaian rubrik mata kuliah <strong>{{ reset($visibleCourses) }}</strong> untuk UTS (40%), UAS (55%), dan Absensi (5%) secara individu per anggota.
+                        @if($isWorkshopSingleView)
+                            Penilaian rubrik mata kuliah <strong>{{ reset($visibleCourses) }}</strong> untuk UTS (25%) dan UAS (70%) secara individu per anggota.
+                        @else
+                            Penilaian rubrik mata kuliah <strong>{{ reset($visibleCourses) }}</strong> untuk UTS (40%), UAS (55%), dan Absensi (5%) secara individu per anggota.
+                        @endif
                     @elseif($isDosen)
-                        Halaman penilaian rubrik UTS (40%), UAS (55%), dan Absensi (5%) berdasarkan mata kuliah pengampu Anda.
+                        Halaman penilaian rubrik UTS dan UAS berdasarkan mata kuliah pengampu Anda.
                     @else
-                        Penilaian rubrik per mata kuliah (Capstone Project, APSI Lanjut, Workshop Pemrograman) untuk UTS (40%), UAS (55%), dan Absensi (5%) secara individu per anggota.
+                        Penilaian rubrik per mata kuliah (Capstone Project, APSI Lanjut, Workshop Pemrograman) secara individu per anggota.
                     @endif
                 </p>
             </div>
@@ -255,13 +262,17 @@
 
                     <div class="px-4 py-3 sm:px-5 bg-slate-50/70 dark:bg-slate-800/40 border-t border-slate-100 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                         <div class="overflow-x-auto max-w-full">
-                            <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-200/60 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 min-w-max">
-                                @foreach([
-                                    'uts' => 'UTS (40%)',
-                                    'uas' => 'UAS (55%)',
+                            @php
+                                $isWorkshopActive = $activeCourse === \App\Models\CapstoneEvaluation::COURSE_WORKSHOP;
+                                $stageTabs = [
+                                    'uts' => $isWorkshopActive ? 'UTS (25%)' : 'UTS (40%)',
+                                    'uas' => $isWorkshopActive ? 'UAS (70%)' : 'UAS (55%)',
                                     'recap' => 'Nilai per CPMK',
                                     'peer_review' => $isMahasiswa ? 'Peer Review Tim' : 'Peer Review (Rahasia)',
-                                ] as $stKey => $stLabel)
+                                ];
+                            @endphp
+                            <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-200/60 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 min-w-max">
+                                @foreach($stageTabs as $stKey => $stLabel)
                                     <a href="{{ route('capstone.evaluations.index', array_filter(['period_id' => $periodFilter, 'search' => $search, 'project_id' => $selectedProject->id, 'course' => $activeCourse, 'stage' => $stKey])) }}"
                                        class="h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center whitespace-nowrap shrink-0 transition-colors {{ $activeStage === $stKey ? 'bg-white dark:bg-slate-900 text-orange-600 dark:text-orange-400 shadow-sm border border-slate-200/80 dark:border-slate-700' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white' }}">
                                         {{ $stLabel }}
@@ -474,34 +485,64 @@
                     </section>
                 @endif
             @elseif($activeStage === 'recap')
-                {{-- NILAI PER CPMK (OBE - TOTAL BOBOT SIBIMA 95) --}}
+                {{-- NILAI PER CPMK (OBE - DINAMIS PER MATA KULIAH) --}}
+                @php
+                    $recapCourseKey = $activeCourse ?? \App\Models\CapstoneEvaluation::COURSE_CAPSTONE;
+                    $recapCourseLabel = $courses[$recapCourseKey] ?? $recapCourseKey;
+                    $recapMeta = match ($recapCourseKey) {
+                        \App\Models\CapstoneEvaluation::COURSE_CAPSTONE => [
+                            'has_attendance' => true,
+                            'total_weight' => 95,
+                            'desc' => 'Pemetaan OBE <strong>CPL-2</strong> — skala <strong>0–100</strong> per CPMK sesuai rumus Excel (total bobot SIBIMA <strong>95</strong>: UTS 40 + UAS rubrik 50 + Kehadiran Bimbingan <strong>/ 8 sesi</strong> bobot 5).',
+                            'columns' => [
+                                ['code' => 'CPMK-14', 'weight' => 15, 'class' => 'text-rose-700 dark:text-rose-300'],
+                                ['code' => 'CPMK-15', 'weight' => 50, 'class' => 'text-amber-700 dark:text-amber-300'],
+                                ['code' => 'CPMK-16', 'weight' => 30, 'class' => 'text-emerald-700 dark:text-emerald-300'],
+                            ],
+                        ],
+                        \App\Models\CapstoneEvaluation::COURSE_WORKSHOP => [
+                            'has_attendance' => false,
+                            'total_weight' => 95,
+                            'desc' => 'Pemetaan OBE Sub-CPMK — skala <strong>0–100</strong> per CPMK sesuai rumus Excel (total bobot SIBIMA <strong>95</strong>: UTS 25 + UAS 70).',
+                            'columns' => [
+                                ['code' => 'CPMK-09', 'weight' => 25, 'class' => 'text-amber-700 dark:text-amber-300'],
+                                ['code' => 'CPMK-10', 'weight' => 60, 'class' => 'text-emerald-700 dark:text-emerald-300'],
+                                ['code' => 'CPMK-11', 'weight' => 10, 'class' => 'text-blue-700 dark:text-blue-300'],
+                            ],
+                        ],
+                        default => null,
+                    };
+                @endphp
                 <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
                     <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
-                            <h3 class="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100">Nilai per CPMK — Capstone Project</h3>
-                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                                Pemetaan OBE <strong>CPL-2</strong> — skala <strong>0–100</strong> per CPMK sesuai rumus Excel (total bobot SIBIMA <strong>95</strong>: UTS 40 + UAS rubrik 50 + Kehadiran Bimbingan <strong>/ 8 sesi</strong> bobot 5).
-                            </p>
+                            <h3 class="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100">Nilai per CPMK — {{ $recapCourseLabel }}</h3>
+                            @if($recapMeta)
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{!! $recapMeta['desc'] !!}</p>
+                            @endif
                         </div>
                     </div>
 
-                    @if(array_key_exists(\App\Models\CapstoneEvaluation::COURSE_CAPSTONE, $visibleCourses))
+                    @if($recapMeta && array_key_exists($recapCourseKey, $visibleCourses))
                         <div class="overflow-x-auto">
                             <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-left text-xs">
                                 <thead class="bg-slate-50/70 dark:bg-slate-800/50">
                                     <tr>
                                         <th class="px-5 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Mahasiswa</th>
-                                        <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-center">Kehadiran (/8)</th>
-                                        <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300 text-center">CPMK-14 (15)</th>
-                                        <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300 text-center">CPMK-15 (50)</th>
-                                        <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300 text-center">CPMK-16 (30)</th>
-                                        <th class="px-5 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 text-center">Total Poin SIBIMA (/95)</th>
+                                        @if($recapMeta['has_attendance'])
+                                            <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-center">Kehadiran (/8)</th>
+                                        @endif
+                                        @foreach($recapMeta['columns'] as $colMeta)
+                                            <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider {{ $colMeta['class'] }} text-center">{{ $colMeta['code'] }} ({{ $colMeta['weight'] }})</th>
+                                        @endforeach
+                                        <th class="px-5 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 text-center">Total Poin SIBIMA (/{{ $recapMeta['total_weight'] }})</th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                                     @forelse($selectedProject->members as $member)
                                         @php
-                                            $cpmkBundle = $memberRecaps[$member->id]['capstone_cpmk'] ?? ['cpmk' => [], 'attendance_present' => 0, 'attendance_target' => 8, 'total_points' => null, 'total_weight' => 95, 'is_complete' => false];
+                                            $cpmkBundle = $memberRecaps[$member->id]['course_cpmk'][$recapCourseKey]
+                                                ?? ['cpmk' => [], 'attendance_present' => 0, 'attendance_target' => 8, 'total_points' => null, 'total_weight' => $recapMeta['total_weight'], 'is_complete' => false];
                                             $isSelf = (int) $member->student_id === (int) $user->id;
                                         @endphp
                                         <tr class="{{ $isSelf ? 'bg-orange-50/40 dark:bg-orange-950/20' : 'hover:bg-slate-50/60 dark:hover:bg-slate-800/30' }}">
@@ -514,14 +555,16 @@
                                                 </p>
                                                 <p class="text-[11px] font-mono text-slate-500 dark:text-slate-400">{{ $member->student?->identifier ?? '-' }}</p>
                                             </td>
-                                            <td class="px-4 py-3.5 text-center whitespace-nowrap tabular-nums">
-                                                <p class="text-xs font-bold text-slate-800 dark:text-slate-100">
-                                                    {{ (int) ($cpmkBundle['attendance_present'] ?? 0) }}/{{ (int) ($cpmkBundle['attendance_target'] ?? 8) }}
-                                                </p>
-                                                <p class="text-[10px] text-slate-500 dark:text-slate-400">sesi</p>
-                                            </td>
-                                            @foreach(['CPMK-14', 'CPMK-15', 'CPMK-16'] as $cCode)
-                                                @php $cEntry = $cpmkBundle['cpmk'][$cCode] ?? null; @endphp
+                                            @if($recapMeta['has_attendance'])
+                                                <td class="px-4 py-3.5 text-center whitespace-nowrap tabular-nums">
+                                                    <p class="text-xs font-bold text-slate-800 dark:text-slate-100">
+                                                        {{ (int) ($cpmkBundle['attendance_present'] ?? 0) }}/{{ (int) ($cpmkBundle['attendance_target'] ?? 8) }}
+                                                    </p>
+                                                    <p class="text-[10px] text-slate-500 dark:text-slate-400">sesi</p>
+                                                </td>
+                                            @endif
+                                            @foreach($recapMeta['columns'] as $colMeta)
+                                                @php $cEntry = $cpmkBundle['cpmk'][$colMeta['code']] ?? null; @endphp
                                                 <td class="px-4 py-3.5 text-center whitespace-nowrap tabular-nums">
                                                     @if($cEntry && $cEntry['is_complete'])
                                                         <p class="text-sm font-bold text-slate-800 dark:text-slate-100">{{ number_format($cEntry['score_100'], 2) }}</p>
@@ -534,7 +577,7 @@
                                             <td class="px-5 py-3.5 text-center whitespace-nowrap tabular-nums">
                                                 @if($cpmkBundle['is_complete'] && $cpmkBundle['total_points'] !== null)
                                                     <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-800 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60">
-                                                        {{ number_format($cpmkBundle['total_points'], 2) }} / {{ (int) ($cpmkBundle['total_weight'] ?? 95) }}
+                                                        {{ number_format($cpmkBundle['total_points'], 2) }} / {{ (int) ($cpmkBundle['total_weight'] ?? $recapMeta['total_weight']) }}
                                                     </span>
                                                 @else
                                                     <span class="text-xs text-slate-400">-</span>
@@ -543,7 +586,7 @@
                                         </tr>
                                     @empty
                                         <tr>
-                                            <td colspan="6" class="px-6 py-8 text-center text-slate-500 dark:text-slate-400">Belum ada anggota terdaftar pada proyek ini.</td>
+                                            <td colspan="{{ count($recapMeta['columns']) + ($recapMeta['has_attendance'] ? 3 : 2) }}" class="px-6 py-8 text-center text-slate-500 dark:text-slate-400">Belum ada anggota terdaftar pada proyek ini.</td>
                                         </tr>
                                     @endforelse
                                 </tbody>
@@ -551,7 +594,7 @@
                         </div>
                     @else
                         <div class="px-6 py-10 text-center text-xs text-slate-500 dark:text-slate-400">
-                            Pemetaan Nilai per CPMK untuk mata kuliah ini belum ditetapkan.
+                            Pemetaan Nilai per CPMK untuk mata kuliah <strong>{{ $recapCourseLabel }}</strong> belum ditetapkan.
                         </div>
                     @endif
 
@@ -636,8 +679,9 @@
                                     @php
                                         $cpmkBadgeClass = match ($asp['cpmk'] ?? null) {
                                             'CPMK-14' => 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60',
-                                            'CPMK-15' => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
-                                            'CPMK-16' => 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
+                                            'CPMK-09', 'CPMK-15' => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
+                                            'CPMK-10', 'CPMK-16' => 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
+                                            'CPMK-11' => 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60',
                                             default => 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
                                         };
                                     @endphp
@@ -645,7 +689,7 @@
                                         <td class="px-4 py-2.5 font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap">
                                             @if(! empty($asp['cpmk']))
                                                 <span class="inline-flex items-center px-1.5 py-0.5 mr-1.5 rounded text-[9px] font-bold border {{ $cpmkBadgeClass }}">
-                                                    {{ $asp['cpl'] ?? 'CPL-2' }} &middot; {{ $asp['cpmk'] }}
+                                                    @if(! empty($asp['cpl'])){{ $asp['cpl'] }} &middot; @endif{{ $asp['cpmk'] }}
                                                 </span>
                                             @endif
                                             {{ $asp['label'] }}
@@ -667,8 +711,9 @@
                             @php
                                 $mCpmkBadgeClass = match ($asp['cpmk'] ?? null) {
                                     'CPMK-14' => 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60',
-                                    'CPMK-15' => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
-                                    'CPMK-16' => 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
+                                    'CPMK-09', 'CPMK-15' => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
+                                    'CPMK-10', 'CPMK-16' => 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
+                                    'CPMK-11' => 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60',
                                     default => 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
                                 };
                             @endphp
@@ -677,7 +722,7 @@
                                     <div class="space-y-1 min-w-0">
                                         @if(! empty($asp['cpmk']))
                                             <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold border {{ $mCpmkBadgeClass }}">
-                                                {{ $asp['cpl'] ?? 'CPL-2' }} &middot; {{ $asp['cpmk'] }}
+                                                @if(! empty($asp['cpl'])){{ $asp['cpl'] }} &middot; @endif{{ $asp['cpmk'] }}
                                             </span>
                                         @endif
                                         <p class="text-xs font-bold text-slate-800 dark:text-slate-100 leading-snug">{{ $asp['label'] }}</p>
@@ -787,15 +832,16 @@
                                             @php
                                                 $hdrCpmkClass = match ($asp['cpmk'] ?? null) {
                                                     'CPMK-14' => 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60',
-                                                    'CPMK-15' => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
-                                                    'CPMK-16' => 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
+                                                    'CPMK-09', 'CPMK-15' => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
+                                                    'CPMK-10', 'CPMK-16' => 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
+                                                    'CPMK-11' => 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60',
                                                     default => 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
                                                 };
                                             @endphp
                                             <th class="px-3 py-3 text-center align-top min-w-[148px]">
                                                 @if(! empty($asp['cpmk']))
                                                     <span class="inline-flex items-center px-1.5 py-0.5 mb-1 rounded text-[9px] font-bold border {{ $hdrCpmkClass }}">
-                                                        {{ $asp['cpl'] ?? 'CPL-2' }} &middot; {{ $asp['cpmk'] }}
+                                                        @if(! empty($asp['cpl'])){{ $asp['cpl'] }} &middot; @endif{{ $asp['cpmk'] }}
                                                     </span>
                                                 @endif
                                                 <p class="text-[11px] font-bold text-slate-700 dark:text-slate-200 leading-tight">{{ $asp['label'] }}</p>
@@ -903,15 +949,16 @@
                                             @php
                                                 $roCpmkClass = match ($asp['cpmk'] ?? null) {
                                                     'CPMK-14' => 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60',
-                                                    'CPMK-15' => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
-                                                    'CPMK-16' => 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
+                                                    'CPMK-09', 'CPMK-15' => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
+                                                    'CPMK-10', 'CPMK-16' => 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
+                                                    'CPMK-11' => 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60',
                                                     default => 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
                                                 };
                                             @endphp
                                             <th class="px-3 py-3 text-center align-top min-w-[120px]">
                                                 @if(! empty($asp['cpmk']))
                                                     <span class="inline-flex items-center px-1.5 py-0.5 mb-1 rounded text-[9px] font-bold border {{ $roCpmkClass }}">
-                                                        {{ $asp['cpl'] ?? 'CPL-2' }} &middot; {{ $asp['cpmk'] }}
+                                                        @if(! empty($asp['cpl'])){{ $asp['cpl'] }} &middot; @endif{{ $asp['cpmk'] }}
                                                     </span>
                                                 @endif
                                                 <p class="text-[11px] font-bold text-slate-700 dark:text-slate-200 leading-tight">{{ $asp['label'] }}</p>

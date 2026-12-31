@@ -105,12 +105,15 @@
 <body>
     @php
         $isCapstoneObe = ! $isCombined && array_key_exists(\App\Models\CapstoneEvaluation::COURSE_CAPSTONE, $selectedCourses);
+        $isWorkshopObe = ! $isCombined && array_key_exists(\App\Models\CapstoneEvaluation::COURSE_WORKSHOP, $selectedCourses);
     @endphp
     <div class="header">
-        <h1>REKAP NILAI CAPSTONE PROJECT</h1>
+        <h1>{{ $isWorkshopObe ? 'REKAP NILAI WORKSHOP PEMROGRAMAN' : 'REKAP NILAI CAPSTONE PROJECT' }}</h1>
         <h2>Fakultas Ilmu Komputer — Universitas Subang</h2>
         @if($isCapstoneObe)
             <p>Program Studi Sistem Informasi · Format OBE (CPL-2: CPMK-14, CPMK-15, CPMK-16 · Total Bobot SIBIMA 95)</p>
+        @elseif($isWorkshopObe)
+            <p>Program Studi Sistem Informasi · Format OBE (CPMK-09, CPMK-10, CPMK-11 · Total Bobot SIBIMA 95: UTS 25 + UAS 70)</p>
         @else
             <p>Program Studi Sistem Informasi · Bobot Nilai Akhir: 40% UTS + 55% UAS + 5% Absensi</p>
         @endif
@@ -251,6 +254,114 @@
                 @empty
                     <tr>
                         <td colspan="17" class="empty">Belum ada data mahasiswa pada filter periode ini.</td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    @elseif($isWorkshopObe)
+        <table class="data" style="font-size: 6.6pt; table-layout: fixed;">
+            <thead>
+                <tr>
+                    <th rowspan="5" style="width: 18px; background: #f8fafc;">No</th>
+                    <th rowspan="5" style="width: 50px; background: #f8fafc;">Kelompok</th>
+                    <th rowspan="5" style="width: 50px; background: #f8fafc;">NPM</th>
+                    <th rowspan="5" style="width: 100px; background: #f8fafc;">Nama Mahasiswa</th>
+                    <th style="background: #fff2cc;">OBE</th>
+                    <th style="background: #e2efda;">OBE</th>
+                    <th style="background: #e2efda;">OBE</th>
+                    <th style="background: #fff2cc;">OBE</th>
+                    <th style="background: #e2efda;">OBE</th>
+                    <th style="background: #e2efda;">OBE</th>
+                    <th style="background: #e2efda;">OBE</th>
+                    <th style="background: #ddebf7;">OBE</th>
+                    <th colspan="3" style="background: #f1f5f9;">Nilai per CPMK</th>
+                </tr>
+                <tr>
+                    <th style="background: #fff2cc;">CPMK-09</th>
+                    <th style="background: #e2efda;">CPMK-10</th>
+                    <th style="background: #e2efda;">CPMK-10</th>
+                    <th style="background: #fff2cc;">CPMK-09</th>
+                    <th style="background: #e2efda;">CPMK-10</th>
+                    <th style="background: #e2efda;">CPMK-10</th>
+                    <th style="background: #e2efda;">CPMK-10</th>
+                    <th style="background: #ddebf7;">CPMK-11</th>
+                    <th style="background: #f1f5f9;">CPMK-09</th>
+                    <th style="background: #f1f5f9;">CPMK-10</th>
+                    <th style="background: #f1f5f9;">CPMK-11</th>
+                </tr>
+                <tr>
+                    <th style="background: #fff2cc;">UTS</th>
+                    <th style="background: #e2efda;">UTS</th>
+                    <th style="background: #e2efda;">UTS</th>
+                    <th style="background: #fff2cc;">UAS</th>
+                    <th style="background: #e2efda;">UAS</th>
+                    <th style="background: #e2efda;">UAS</th>
+                    <th style="background: #e2efda;">UAS</th>
+                    <th style="background: #ddebf7;">UAS</th>
+                    <th style="background: #f1f5f9;"></th>
+                    <th style="background: #f1f5f9;"></th>
+                    <th style="background: #f1f5f9;"></th>
+                </tr>
+                <tr>
+                    <th style="background: #fff2cc; font-size: 5.9pt;">Logika, struktur &amp; penguasaan kode (09.1)</th>
+                    <th style="background: #e2efda; font-size: 5.9pt;">Lingkungan, arsitektur &amp; Git (10.1)</th>
+                    <th style="background: #e2efda; font-size: 5.9pt;">Prototype &amp; modul dasar (10.2)</th>
+                    <th style="background: #fff2cc; font-size: 5.9pt;">Kualitas &amp; keamanan kode (09.1)</th>
+                    <th style="background: #e2efda; font-size: 5.9pt;">Fungsionalitas sistem &amp; API (10.2)</th>
+                    <th style="background: #e2efda; font-size: 5.9pt;">Pengujian STD/STR &amp; perbaikan bug (10.3)</th>
+                    <th style="background: #e2efda; font-size: 5.9pt;">Deployment &amp; dokumentasi teknis (10.3)</th>
+                    <th style="background: #ddebf7; font-size: 5.9pt;">Fitur pendukung AI/IoT (11.1)</th>
+                    <th style="background: #f1f5f9;">25</th>
+                    <th style="background: #f1f5f9;">60</th>
+                    <th style="background: #f1f5f9;">10</th>
+                </tr>
+                <tr>
+                    <th style="background: #fff2cc;">10</th>
+                    <th style="background: #e2efda;">5</th>
+                    <th style="background: #e2efda;">10</th>
+                    <th style="background: #fff2cc;">15</th>
+                    <th style="background: #e2efda;">20</th>
+                    <th style="background: #e2efda;">10</th>
+                    <th style="background: #e2efda;">15</th>
+                    <th style="background: #ddebf7;">10</th>
+                    <th style="background: #a6a6a6;"></th>
+                    <th style="background: #a6a6a6;"></th>
+                    <th style="background: #a6a6a6;"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($rows as $row)
+                    @php
+                        $raw = $row['workshop_raw_scores'] ?? [];
+                        $cpmkMap = $row['workshop_cpmk']['cpmk'] ?? [];
+                    @endphp
+                    <tr>
+                        <td class="center" style="padding: 3px 2px;">{{ $row['no'] }}</td>
+                        <td style="padding: 3px 3px;">{{ $row['group_label'] }}</td>
+                        <td class="center mono" style="font-size: 6pt; padding: 3px 2px;">{{ $row['npm'] }}</td>
+                        <td class="bold" style="padding: 3px 3px;">{{ $row['name'] }}</td>
+                        @foreach([
+                            'logika_struktur_penguasaan_kode',
+                            'lingkungan_arsitektur_git',
+                            'prototype_modul_dasar',
+                            'kualitas_keamanan_kode',
+                            'fungsionalitas_sistem_api',
+                            'pengujian_std_str_bug',
+                            'deployment_dokumentasi_teknis',
+                            'fitur_pendukung_ai_iot',
+                        ] as $rk)
+                            <td class="center" style="padding: 3px 2px;">{{ $raw[$rk] !== null ? $raw[$rk] : '-' }}</td>
+                        @endforeach
+                        @foreach(['CPMK-09', 'CPMK-10', 'CPMK-11'] as $cCode)
+                            @php $cEntry = $cpmkMap[$cCode] ?? null; @endphp
+                            <td class="center bold" style="padding: 3px 2px;">
+                                {{ ($cEntry && $cEntry['is_complete']) ? number_format((float) $cEntry['score_100'], 2) : '-' }}
+                            </td>
+                        @endforeach
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="15" class="empty">Belum ada data mahasiswa pada filter periode ini.</td>
                     </tr>
                 @endforelse
             </tbody>

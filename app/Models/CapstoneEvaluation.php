@@ -152,31 +152,49 @@ class CapstoneEvaluation extends Model
                     ],
                 ],
                 self::COURSE_WORKSHOP => [
-                    'focus' => 'Implementasi awal dan kesiapan teknis',
+                    'focus' => 'Logika, struktur & penguasaan kode, lingkungan, arsitektur & Git, serta prototype & modul dasar',
                     'aspects' => [
                         [
-                            'key' => 'setup_teknologi',
-                            'label' => 'Setup Teknologi',
-                            'indicator' => 'Tools & environment',
-                            'levels' => [4 => 'Siap & optimal', 3 => 'Siap', 2 => 'Kurang siap', 1 => 'Tidak siap'],
+                            'key' => 'logika_struktur_penguasaan_kode',
+                            'label' => 'Logika, struktur & penguasaan kode (09.1)',
+                            'indicator' => 'Logika & struktur kode',
+                            'cpl' => '',
+                            'cpmk' => 'CPMK-09',
+                            'weight' => 10,
+                            'levels' => [
+                                4 => 'Kode rapi, modular, sesuai standar clean code, serta logika program dapat dijelaskan dengan tepat.',
+                                3 => 'Kode cukup rapi dan logika utama dapat dipahami serta dijelaskan.',
+                                2 => 'Kode sulit dipelihara atau penjelasan logika program terbatas.',
+                                1 => 'Kode tidak terstruktur dan tidak dapat dijelaskan.',
+                            ],
                         ],
                         [
-                            'key' => 'prototype',
-                            'label' => 'Prototype',
-                            'indicator' => 'Fitur awal',
-                            'levels' => [4 => 'Berfungsi baik', 3 => 'Berfungsi sebagian', 2 => 'Banyak error', 1 => 'Tidak jalan'],
+                            'key' => 'lingkungan_arsitektur_git',
+                            'label' => 'Lingkungan, arsitektur & Git (10.1)',
+                            'indicator' => 'Environment & Git',
+                            'cpl' => '',
+                            'cpmk' => 'CPMK-10',
+                            'weight' => 5,
+                            'levels' => [
+                                4 => 'Environment siap, arsitektur MVC terdokumentasi rapi, README jelas, dan riwayat commit/branch Git tertib.',
+                                3 => 'Siap digunakan, struktur arsitektur jelas, Git berjalan meski dokumentasi minim.',
+                                2 => 'Kurang siap, beberapa konfigurasi belum stabil atau Git tidak tertib.',
+                                1 => 'Tidak siap / tidak dapat dijalankan di lingkungan pengembangan.',
+                            ],
                         ],
                         [
-                            'key' => 'struktur_kode',
-                            'label' => 'Struktur Kode',
-                            'indicator' => 'Kerapihan',
-                            'levels' => [4 => 'Rapi & modular', 3 => 'Rapi', 2 => 'Kurang rapi', 1 => 'Tidak terstruktur'],
-                        ],
-                        [
-                            'key' => 'pemahaman_teknis',
-                            'label' => 'Pemahaman Teknis',
-                            'indicator' => 'Penjelasan sistem',
-                            'levels' => [4 => 'Sangat paham', 3 => 'Paham', 2 => 'Kurang paham', 1 => 'Tidak paham'],
+                            'key' => 'prototype_modul_dasar',
+                            'label' => 'Prototype & modul dasar (10.2)',
+                            'indicator' => 'OOP, CRUD & autentikasi',
+                            'cpl' => '',
+                            'cpmk' => 'CPMK-10',
+                            'weight' => 10,
+                            'levels' => [
+                                4 => 'Seluruh modul dasar (OOP, CRUD, autentikasi) berfungsi baik dan sesuai rancangan.',
+                                3 => 'Sebagian besar modul dasar berfungsi dengan sedikit kekurangan minor.',
+                                2 => 'Banyak error atau hanya sebagian kecil modul yang berjalan.',
+                                1 => 'Tidak berjalan.',
+                            ],
                         ],
                     ],
                 ],
@@ -287,31 +305,77 @@ class CapstoneEvaluation extends Model
                     ],
                 ],
                 self::COURSE_WORKSHOP => [
-                    'focus' => 'Kualitas implementasi dan performa sistem',
+                    'focus' => 'Kualitas & keamanan kode, fungsionalitas sistem & API, pengujian STD/STR & perbaikan bug, deployment & dokumentasi teknis, serta fitur pendukung AI/IoT',
                     'aspects' => [
                         [
-                            'key' => 'fungsionalitas',
-                            'label' => 'Fungsionalitas',
-                            'indicator' => 'Fitur berjalan',
-                            'levels' => [4 => 'Semua berjalan', 3 => 'Hampir semua', 2 => 'Banyak gagal', 1 => 'Tidak berjalan'],
+                            'key' => 'kualitas_keamanan_kode',
+                            'label' => 'Kualitas & keamanan kode (09.1)',
+                            'indicator' => 'Kualitas & keamanan',
+                            'cpl' => '',
+                            'cpmk' => 'CPMK-09',
+                            'weight' => 15,
+                            'levels' => [
+                                4 => 'Bersih, modular, minim duplikasi, dan menerapkan praktik penulisan kode yang aman.',
+                                3 => 'Baik dan cukup modular, masih ada kekurangan kecil.',
+                                2 => 'Banyak duplikasi kode atau struktur kurang rapi.',
+                                1 => 'Buruk / tidak terstruktur.',
+                            ],
                         ],
                         [
-                            'key' => 'kualitas_kode',
-                            'label' => 'Kualitas Kode',
-                            'indicator' => 'Struktur & standar',
-                            'levels' => [4 => 'Sangat baik', 3 => 'Baik', 2 => 'Kurang', 1 => 'Buruk'],
+                            'key' => 'fungsionalitas_sistem_api',
+                            'label' => 'Fungsionalitas sistem & API (10.2)',
+                            'indicator' => 'Fitur & integrasi API',
+                            'cpl' => '',
+                            'cpmk' => 'CPMK-10',
+                            'weight' => 20,
+                            'levels' => [
+                                4 => 'Semua fitur utama dan integrasi API berjalan penuh tanpa galat kritis.',
+                                3 => 'Hampir semua fitur utama berjalan dengan kendala minor.',
+                                2 => 'Banyak fitur gagal atau belum terintegrasi dengan baik.',
+                                1 => 'Sistem tidak berjalan.',
+                            ],
                         ],
                         [
-                            'key' => 'pengujian_sistem',
-                            'label' => 'Pengujian Sistem',
-                            'indicator' => 'Testing',
-                            'levels' => [4 => 'Lengkap & valid', 3 => 'Ada testing', 2 => 'Minim', 1 => 'Tidak ada'],
+                            'key' => 'pengujian_std_str_bug',
+                            'label' => 'Pengujian STD/STR & perbaikan bug (10.3)',
+                            'indicator' => 'STD/STR & perbaikan bug',
+                            'cpl' => '',
+                            'cpmk' => 'CPMK-10',
+                            'weight' => 10,
+                            'levels' => [
+                                4 => 'STD/STR lengkap dan valid; seluruh bug serta celah keamanan utama telah diperbaiki.',
+                                3 => 'Ada pengujian STD/STR dan hasil uji, sebagian temuan telah diperbaiki.',
+                                2 => 'Pengujian minim atau dokumentasi hasil uji belum lengkap.',
+                                1 => 'Tidak ada pengujian.',
+                            ],
                         ],
                         [
-                            'key' => 'demonstrasi',
-                            'label' => 'Demonstrasi',
-                            'indicator' => 'Demo aplikasi',
-                            'levels' => [4 => 'Lancar & meyakinkan', 3 => 'Lancar', 2 => 'Kurang lancar', 1 => 'Gagal'],
+                            'key' => 'deployment_dokumentasi_teknis',
+                            'label' => 'Deployment & dokumentasi teknis (10.3)',
+                            'indicator' => 'Deployment & manual',
+                            'cpl' => '',
+                            'cpmk' => 'CPMK-10',
+                            'weight' => 15,
+                            'levels' => [
+                                4 => 'Aplikasi ter-deploy lancar, manual teknis dan penggunaan lengkap, serta demo berjalan mulus.',
+                                3 => 'Aplikasi ter-deploy, demo lancar, namun dokumentasi cukup/kurang rinci.',
+                                2 => 'Deployment bermasalah atau demo tersendat; manual minim.',
+                                1 => 'Gagal deploy / demo gagal tanpa penjelasan teknis.',
+                            ],
+                        ],
+                        [
+                            'key' => 'fitur_pendukung_ai_iot',
+                            'label' => 'Fitur pendukung AI/IoT (11.1)',
+                            'indicator' => 'AI/IoT pendukung',
+                            'cpl' => '',
+                            'cpmk' => 'CPMK-11',
+                            'weight' => 10,
+                            'levels' => [
+                                4 => 'Berfungsi stabil, relevan dengan masalah proyek, dan memiliki evaluasi dasar.',
+                                3 => 'Berfungsi dan relevan meski belum dievaluasi mendalam.',
+                                2 => 'Sekadar tempelan / kurang relevan dengan kebutuhan sistem.',
+                                1 => 'Tidak ada.',
+                            ],
                         ],
                     ],
                 ],
@@ -356,26 +420,39 @@ class CapstoneEvaluation extends Model
     }
 
     /**
-     * Hitung capaian OBE per CPMK untuk mata kuliah Capstone Project (total bobot SIBIMA 95:
-     * UTS 40 + UAS rubrik 50 + Kehadiran Bimbingan 5 dengan pembagi tetap 8 sesi sesuai rumus Excel).
+     * Hitung capaian OBE per CPMK untuk mata kuliah Capstone Project maupun Workshop Pemrograman.
+     * - Capstone Project: CPL-2 (CPMK-14: 15, CPMK-15: 50, CPMK-16: 30; total bobot SIBIMA 95 termasuk Kehadiran /8 sesi bobot 5).
+     * - Workshop Pemrograman: CPMK-09: 25, CPMK-10: 60, CPMK-11: 10 (total bobot SIBIMA 95: UTS 25 + UAS 70, tanpa kehadiran).
      */
-    public static function computeCapstoneCpmkBreakdown(?self $utsEval, ?self $uasEval, int $presentCount = 0): array
+    public static function computeCourseCpmkBreakdown(string $courseKey, ?self $utsEval, ?self $uasEval, int $presentCount = 0): ?array
     {
+        if ($courseKey === self::COURSE_CAPSTONE) {
+            $buckets = [
+                'CPMK-14' => ['code' => 'CPMK-14', 'cpl' => 'CPL-2', 'weight' => 0.0, 'points' => 0.0, 'has_all' => true],
+                'CPMK-15' => ['code' => 'CPMK-15', 'cpl' => 'CPL-2', 'weight' => 0.0, 'points' => 0.0, 'has_all' => true],
+                'CPMK-16' => ['code' => 'CPMK-16', 'cpl' => 'CPL-2', 'weight' => 0.0, 'points' => 0.0, 'has_all' => true],
+            ];
+            $hasAttendance = true;
+        } elseif ($courseKey === self::COURSE_WORKSHOP) {
+            $buckets = [
+                'CPMK-09' => ['code' => 'CPMK-09', 'cpl' => '', 'weight' => 0.0, 'points' => 0.0, 'has_all' => true],
+                'CPMK-10' => ['code' => 'CPMK-10', 'cpl' => '', 'weight' => 0.0, 'points' => 0.0, 'has_all' => true],
+                'CPMK-11' => ['code' => 'CPMK-11', 'cpl' => '', 'weight' => 0.0, 'points' => 0.0, 'has_all' => true],
+            ];
+            $hasAttendance = false;
+        } else {
+            return null;
+        }
+
         $present = max(0, $presentCount);
         $attPct = (min(self::TARGET_GUIDANCE_SESSIONS, $present) * 100.0) / self::TARGET_GUIDANCE_SESSIONS;
         $utsScores = is_array($utsEval?->scores) ? $utsEval->scores : [];
         $uasScores = is_array($uasEval?->scores) ? $uasEval->scores : [];
         $isComplete = $utsEval !== null && $uasEval !== null;
 
-        $buckets = [
-            'CPMK-14' => ['code' => 'CPMK-14', 'cpl' => 'CPL-2', 'weight' => 0.0, 'points' => 0.0, 'has_all' => true],
-            'CPMK-15' => ['code' => 'CPMK-15', 'cpl' => 'CPL-2', 'weight' => 0.0, 'points' => 0.0, 'has_all' => true],
-            'CPMK-16' => ['code' => 'CPMK-16', 'cpl' => 'CPL-2', 'weight' => 0.0, 'points' => 0.0, 'has_all' => true],
-        ];
-
         $stagePairs = [
-            [self::rubricFor(self::COURSE_CAPSTONE, self::STAGE_UTS)['aspects'] ?? [], $utsScores, $utsEval !== null],
-            [self::rubricFor(self::COURSE_CAPSTONE, self::STAGE_UAS)['aspects'] ?? [], $uasScores, $uasEval !== null],
+            [self::rubricFor($courseKey, self::STAGE_UTS)['aspects'] ?? [], $utsScores, $utsEval !== null],
+            [self::rubricFor($courseKey, self::STAGE_UAS)['aspects'] ?? [], $uasScores, $uasEval !== null],
         ];
 
         foreach ($stagePairs as [$aspects, $scores, $stagePresent]) {
@@ -394,12 +471,14 @@ class CapstoneEvaluation extends Model
             }
         }
 
-        // Kehadiran Bimbingan (CPL-2 · CPMK-16, bobot 5) dihitung dari (min(hadir, 8) * 100 / 8) * 5%
-        $buckets['CPMK-16']['weight'] += 5.0;
-        if ($isComplete) {
-            $buckets['CPMK-16']['points'] += ($attPct / 100.0) * 5.0;
-        } else {
-            $buckets['CPMK-16']['has_all'] = false;
+        if ($hasAttendance) {
+            // Kehadiran Bimbingan (CPL-2 · CPMK-16, bobot 5) dihitung dari (min(hadir, 8) * 100 / 8) * 5%
+            $buckets['CPMK-16']['weight'] += 5.0;
+            if ($isComplete) {
+                $buckets['CPMK-16']['points'] += ($attPct / 100.0) * 5.0;
+            } else {
+                $buckets['CPMK-16']['has_all'] = false;
+            }
         }
 
         $cpmk = [];
@@ -435,6 +514,8 @@ class CapstoneEvaluation extends Model
         }
 
         return [
+            'course_key' => $courseKey,
+            'has_attendance' => $hasAttendance,
             'cpmk' => $cpmk,
             'attendance_present' => $present,
             'attendance_target' => self::TARGET_GUIDANCE_SESSIONS,
@@ -442,6 +523,15 @@ class CapstoneEvaluation extends Model
             'total_points' => $allComplete ? round($totalPoints, 2) : null,
             'is_complete' => $allComplete,
         ];
+    }
+
+    /**
+     * Hitung capaian OBE per CPMK untuk mata kuliah Capstone Project (total bobot SIBIMA 95:
+     * UTS 40 + UAS rubrik 50 + Kehadiran Bimbingan 5 dengan pembagi tetap 8 sesi sesuai rumus Excel).
+     */
+    public static function computeCapstoneCpmkBreakdown(?self $utsEval, ?self $uasEval, int $presentCount = 0): array
+    {
+        return self::computeCourseCpmkBreakdown(self::COURSE_CAPSTONE, $utsEval, $uasEval, $presentCount) ?? [];
     }
 
     /**

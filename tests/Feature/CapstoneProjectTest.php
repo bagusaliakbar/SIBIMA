@@ -1780,11 +1780,10 @@ class CapstoneProjectTest extends TestCase
                 'members' => [
                     $member1->id => [
                         'scores' => [
-                            'setup_teknologi' => 4,
-                            'prototype' => 3,
-                            'struktur_kode' => 3,
-                            'pemahaman_teknis' => 4,
-                        ], // 14/16 = 87.5
+                            'logika_struktur_penguasaan_kode' => 4,
+                            'lingkungan_arsitektur_git' => 3,
+                            'prototype_modul_dasar' => 3,
+                        ], // total_points = 10; weighted: ((4/4*10)+(3/4*5)+(3/4*10))/25*100 = 85.0
                     ],
                 ],
             ])
@@ -1794,9 +1793,40 @@ class CapstoneProjectTest extends TestCase
             'capstone_member_id' => $member1->id,
             'course_key' => \App\Models\CapstoneEvaluation::COURSE_WORKSHOP,
             'stage' => \App\Models\CapstoneEvaluation::STAGE_UTS,
-            'total_points' => 14,
+            'total_points' => 10,
             'evaluator_id' => $this->kaprodi->id,
         ]);
+
+        // Verify Workshop Pemrograman OBE per-CPMK breakdown (CPMK-09: 25, CPMK-10: 60, CPMK-11: 10, total 95)
+        $wsAllFourUts = new \App\Models\CapstoneEvaluation(['scores' => [
+            'logika_struktur_penguasaan_kode' => 4,
+            'lingkungan_arsitektur_git' => 4,
+            'prototype_modul_dasar' => 4,
+        ]]);
+        $wsAllFourUas = new \App\Models\CapstoneEvaluation(['scores' => [
+            'kualitas_keamanan_kode' => 4,
+            'fungsionalitas_sistem_api' => 4,
+            'pengujian_std_str_bug' => 4,
+            'deployment_dokumentasi_teknis' => 4,
+            'fitur_pendukung_ai_iot' => 4,
+        ]]);
+        $wsCpmk = \App\Models\CapstoneEvaluation::computeCourseCpmkBreakdown(
+            \App\Models\CapstoneEvaluation::COURSE_WORKSHOP,
+            $wsAllFourUts,
+            $wsAllFourUas,
+            0
+        );
+        $this->assertNotNull($wsCpmk);
+        $this->assertFalse($wsCpmk['has_attendance']);
+        $this->assertTrue($wsCpmk['is_complete']);
+        $this->assertEquals(95.0, $wsCpmk['total_weight']);
+        $this->assertEquals(95.0, $wsCpmk['total_points']);
+        $this->assertEquals(25.0, $wsCpmk['cpmk']['CPMK-09']['weight']);
+        $this->assertEquals(60.0, $wsCpmk['cpmk']['CPMK-10']['weight']);
+        $this->assertEquals(10.0, $wsCpmk['cpmk']['CPMK-11']['weight']);
+        $this->assertEquals(100.0, $wsCpmk['cpmk']['CPMK-09']['score_100']);
+        $this->assertEquals(100.0, $wsCpmk['cpmk']['CPMK-10']['score_100']);
+        $this->assertEquals(100.0, $wsCpmk['cpmk']['CPMK-11']['score_100']);
 
         // Student sees Nilai per CPMK tab (without legacy Rekap Nilai Akhir Individu per Mata Kuliah card)
         $this->actingAs($this->sem6a)
