@@ -32,7 +32,19 @@
         .capstone-prose th, .capstone-prose td { border: 1px solid #cbd5e1; padding: 0.5rem 0.65rem; text-align: left; }
         .dark .capstone-prose th, .dark .capstone-prose td { border-color: #334155; }
         .capstone-prose th { background: rgba(148, 163, 184, 0.14); font-weight: 700; }
-        .capstone-prose img { max-width: 100%; height: auto; border-radius: 0.75rem; margin: 0.75rem 0; border: 1px solid rgba(148, 163, 184, 0.3); }
+        .capstone-prose img { max-width: 100%; height: auto; border-radius: 0.75rem; margin: 0.75rem 0; border: 1px solid rgba(148, 163, 184, 0.3); cursor: pointer; }
+        .capstone-prose figure.capstone-figure { display: block; margin: 1rem auto; text-align: center; transition: outline-color 0.15s ease; }
+        .capstone-prose figure.capstone-figure.w-25 { width: 25%; }
+        .capstone-prose figure.capstone-figure.w-50 { width: 50%; }
+        .capstone-prose figure.capstone-figure.w-75 { width: 75%; }
+        .capstone-prose figure.capstone-figure.w-100 { width: 100%; }
+        .capstone-prose figure.capstone-figure.align-left { margin-left: 0; margin-right: auto; text-align: left; }
+        .capstone-prose figure.capstone-figure.align-center { margin-left: auto; margin-right: auto; text-align: center; }
+        .capstone-prose figure.capstone-figure.align-right { margin-left: auto; margin-right: 0; text-align: right; }
+        .capstone-prose figure.capstone-figure img { width: 100%; max-width: 100%; height: auto; margin: 0; display: block; cursor: pointer; }
+        .capstone-prose figure.capstone-figure figcaption { font-size: 0.8rem; font-style: italic; color: #64748b; margin-top: 0.4rem; line-height: 1.4; }
+        .dark .capstone-prose figure.capstone-figure figcaption { color: #94a3b8; }
+        .capstone-prose figure.capstone-figure.is-selected-figure { outline: 2px solid #ea580c; outline-offset: 4px; border-radius: 0.75rem; }
         .capstone-prose a { color: #ea580c; text-decoration: underline; }
     </style>
 
@@ -274,6 +286,12 @@
                                  debounceTimer: null,
                                  uploading: false,
                                  showHints: true,
+                                 savedRange: null,
+                                 isDraggingFile: false,
+                                 selectedFigure: null,
+                                 selectedWidth: 'w-75',
+                                 selectedAlign: 'align-center',
+                                 selectedCaption: '',
                                  init() {
                                      this.recount();
                                  },
@@ -282,6 +300,27 @@
                                      if (!ed) return;
                                      const text = (ed.innerText || '').trim();
                                      this.wordCount = text === '' ? 0 : text.split(/\s+/).length;
+                                 },
+                                 saveSelection() {
+                                     const ed = this.$refs.editor;
+                                     const sel = window.getSelection();
+                                     if (!ed || !sel || sel.rangeCount === 0) return;
+                                     const range = sel.getRangeAt(0);
+                                     if (ed.contains(range.commonAncestorContainer)) {
+                                         this.savedRange = range.cloneRange();
+                                     }
+                                 },
+                                 restoreSelection() {
+                                     const ed = this.$refs.editor;
+                                     if (!ed) return;
+                                     ed.focus();
+                                     if (this.savedRange && ed.contains(this.savedRange.commonAncestorContainer)) {
+                                         const sel = window.getSelection();
+                                         if (sel) {
+                                             sel.removeAllRanges();
+                                             sel.addRange(this.savedRange);
+                                         }
+                                     }
                                  },
                                  markDirty() {
                                      this.recount();
@@ -294,13 +333,15 @@
                                      }, 3000);
                                  },
                                  exec(cmd, value = null) {
-                                     this.$refs.editor.focus();
+                                     this.restoreSelection();
                                      document.execCommand(cmd, false, value);
+                                     this.saveSelection();
                                      this.markDirty();
                                  },
                                  insertHtml(html) {
-                                     this.$refs.editor.focus();
+                                     this.restoreSelection();
                                      document.execCommand('insertHTML', false, html);
+                                     this.saveSelection();
                                      this.markDirty();
                                  },
                                  insertTable() {
@@ -318,9 +359,62 @@
                                      }
                                      this.markDirty();
                                  },
-                                 async handleImageUpload(event) {
-                                     const file = event.target.files?.[0];
+                                 insertFigureBlock(url, altText = '') {
+                                     const ed = this.$refs.editor;
+                                     if (!ed) return;
+                                     const figure = document.createElement('figure');
+                                     figure.className = 'capstone-figure align-center w-75';
+
+                                     const img = document.createElement('img');
+                                     img.setAttribute('src', url);
+                                     const cleanAlt = (altText || '').trim();
+                                     img.setAttribute('alt', cleanAlt || 'Gambar dokumentasi');
+                                     figure.appendChild(img);
+
+                                     const figcaption = document.createElement('figcaption');
+                                     figcaption.textContent = cleanAlt || 'Keterangan gambar';
+                                     figure.appendChild(figcaption);
+
+                                     const trailingP = document.createElement('p');
+                                     trailingP.appendChild(document.createElement('br'));
+
+                                     let anchorBlock = null;
+                                     if (this.savedRange && ed.contains(this.savedRange.commonAncestorContainer)) {
+                                         let node = this.savedRange.commonAncestorContainer;
+                                         while (node && node.parentNode !== ed) {
+                                             node = node.parentNode;
+                                         }
+                                         if (node && node.parentNode === ed) {
+                                             anchorBlock = node;
+                                         }
+                                     }
+
+                                     if (anchorBlock && anchorBlock.nextSibling) {
+                                         ed.insertBefore(figure, anchorBlock.nextSibling);
+                                         ed.insertBefore(trailingP, figure.nextSibling);
+                                     } else {
+                                         ed.appendChild(figure);
+                                         ed.appendChild(trailingP);
+                                     }
+
+                                     this.selectFigure(figure);
+                                     figure.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                                     this.markDirty();
+                                 },
+                                 async uploadImageFile(file) {
                                      if (!file) return;
+                                     const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+                                     if (!allowedTypes.includes(file.type)) {
+                                         this.saveState = 'error';
+                                         this.saveMessage = 'Format gambar harus JPG, PNG, atau WebP.';
+                                         return;
+                                     }
+                                     if (file.size > 3 * 1024 * 1024) {
+                                         this.saveState = 'error';
+                                         this.saveMessage = 'Ukuran gambar maksimal 3 MB.';
+                                         return;
+                                     }
+
                                      this.uploading = true;
                                      this.saveMessage = 'Mengunggah gambar...';
                                      const fd = new FormData();
@@ -339,17 +433,166 @@
                                              this.saveState = 'error';
                                              this.saveMessage = data.message || 'Gagal mengunggah gambar.';
                                          } else {
-                                             const safeAlt = file.name.replace(/\.[^/.]+$/, '').replace(/[\x22\x27<>]/g, '');
-                                             this.insertHtml('<p><img src=\x22' + data.url + '\x22 alt=\x22' + safeAlt + '\x22 /></p><p></p>');
-                                             this.saveMessage = 'Gambar berhasil disisipkan.';
+                                             const safeAlt = (file.name || '').replace(/\.[^/.]+$/, '').replace(/[-_]+/g, ' ').trim();
+                                             this.insertFigureBlock(data.url, safeAlt);
+                                             this.saveMessage = 'Gambar disisipkan. Klik gambar untuk mengatur.';
                                          }
                                      } catch (e) {
                                          this.saveState = 'error';
                                          this.saveMessage = 'Gagal menghubungi server saat unggah gambar.';
                                      } finally {
                                          this.uploading = false;
-                                         event.target.value = '';
                                      }
+                                 },
+                                 async handleImageUpload(event) {
+                                     const file = event.target.files?.[0];
+                                     if (!file) return;
+                                     await this.uploadImageFile(file);
+                                     event.target.value = '';
+                                 },
+                                 async handlePaste(event) {
+                                     const items = event.clipboardData?.items;
+                                     if (!items) return;
+                                     const imageFiles = [];
+                                     for (const item of items) {
+                                         if (item.kind === 'file' && item.type.startsWith('image/')) {
+                                             const f = item.getAsFile();
+                                             if (f) imageFiles.push(f);
+                                         }
+                                     }
+                                     if (imageFiles.length === 0) return;
+                                     event.preventDefault();
+                                     this.saveSelection();
+                                     for (const f of imageFiles) {
+                                         await this.uploadImageFile(f);
+                                     }
+                                 },
+                                 async handleDrop(event) {
+                                     this.isDraggingFile = false;
+                                     const files = Array.from(event.dataTransfer?.files || []).filter(f => f.type.startsWith('image/'));
+                                     if (files.length === 0) return;
+                                     event.preventDefault();
+                                     this.saveSelection();
+                                     for (const f of files) {
+                                         await this.uploadImageFile(f);
+                                     }
+                                 },
+                                 handleEditorClick(event) {
+                                     const ed = this.$refs.editor;
+                                     if (!ed) return;
+                                     const target = event.target;
+                                     if (!(target instanceof Element)) return;
+
+                                     const fig = target.closest('figure.capstone-figure');
+                                     if (fig && ed.contains(fig)) {
+                                         this.selectFigure(fig);
+                                         return;
+                                     }
+
+                                     if (target.tagName === 'IMG' && ed.contains(target)) {
+                                         const wrapper = document.createElement('figure');
+                                         wrapper.className = 'capstone-figure align-center w-75';
+                                         const alt = (target.getAttribute('alt') || '').trim();
+                                         const parent = target.parentNode;
+                                         if (parent && parent.tagName === 'P' && parent.parentNode === ed && parent.childNodes.length === 1) {
+                                             ed.insertBefore(wrapper, parent);
+                                             wrapper.appendChild(target);
+                                             parent.remove();
+                                         } else if (parent) {
+                                             parent.insertBefore(wrapper, target);
+                                             wrapper.appendChild(target);
+                                         }
+                                         const caption = document.createElement('figcaption');
+                                         caption.textContent = alt || 'Keterangan gambar';
+                                         wrapper.appendChild(caption);
+                                         this.selectFigure(wrapper);
+                                         this.markDirty();
+                                         return;
+                                     }
+
+                                     this.clearSelectedFigure();
+                                 },
+                                 selectFigure(fig) {
+                                     if (this.selectedFigure && this.selectedFigure !== fig) {
+                                         this.selectedFigure.classList.remove('is-selected-figure');
+                                     }
+                                     this.selectedFigure = fig;
+                                     fig.classList.add('is-selected-figure');
+
+                                     const widthClasses = ['w-25', 'w-50', 'w-75', 'w-100'];
+                                     this.selectedWidth = widthClasses.find(c => fig.classList.contains(c)) || 'w-75';
+
+                                     const alignClasses = ['align-left', 'align-center', 'align-right'];
+                                     this.selectedAlign = alignClasses.find(c => fig.classList.contains(c)) || 'align-center';
+
+                                     const cap = fig.querySelector('figcaption');
+                                     const img = fig.querySelector('img');
+                                     this.selectedCaption = cap ? (cap.textContent || '').trim() : ((img?.getAttribute('alt') || '').trim());
+                                 },
+                                 clearSelectedFigure() {
+                                     if (this.selectedFigure) {
+                                         this.selectedFigure.classList.remove('is-selected-figure');
+                                         this.selectedFigure = null;
+                                     }
+                                 },
+                                 setFigureWidth(wClass) {
+                                     if (!this.selectedFigure) return;
+                                     this.selectedFigure.classList.remove('w-25', 'w-50', 'w-75', 'w-100');
+                                     this.selectedFigure.classList.add(wClass);
+                                     this.selectedWidth = wClass;
+                                     this.markDirty();
+                                 },
+                                 setFigureAlign(aClass) {
+                                     if (!this.selectedFigure) return;
+                                     this.selectedFigure.classList.remove('align-left', 'align-center', 'align-right');
+                                     this.selectedFigure.classList.add(aClass);
+                                     this.selectedAlign = aClass;
+                                     this.markDirty();
+                                 },
+                                 updateFigureCaption(val) {
+                                     if (!this.selectedFigure) return;
+                                     const text = val ?? '';
+                                     let cap = this.selectedFigure.querySelector('figcaption');
+                                     if (!cap) {
+                                         cap = document.createElement('figcaption');
+                                         this.selectedFigure.appendChild(cap);
+                                     }
+                                     cap.textContent = text;
+                                     const img = this.selectedFigure.querySelector('img');
+                                     if (img) {
+                                         img.setAttribute('alt', text.trim() || 'Gambar dokumentasi');
+                                     }
+                                     this.markDirty();
+                                 },
+                                 moveFigure(direction) {
+                                     const fig = this.selectedFigure;
+                                     const ed = this.$refs.editor;
+                                     if (!fig || !ed || fig.parentNode !== ed) return;
+                                     if (direction === 'up' && fig.previousElementSibling) {
+                                         ed.insertBefore(fig, fig.previousElementSibling);
+                                         fig.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                                         this.markDirty();
+                                     } else if (direction === 'down' && fig.nextElementSibling) {
+                                         ed.insertBefore(fig.nextElementSibling, fig);
+                                         fig.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                                         this.markDirty();
+                                     }
+                                 },
+                                 removeSelectedFigure() {
+                                     const fig = this.selectedFigure;
+                                     if (!fig) return;
+                                     this.clearSelectedFigure();
+                                     fig.remove();
+                                     this.markDirty();
+                                 },
+                                 getCleanEditorHtml() {
+                                     const ed = this.$refs.editor;
+                                     if (!ed) return '';
+                                     const clone = ed.cloneNode(true);
+                                     clone.querySelectorAll('.is-selected-figure').forEach(el => {
+                                         el.classList.remove('is-selected-figure');
+                                     });
+                                     return clone.innerHTML;
                                  },
                                  async persist(statusOverride = null) {
                                      clearTimeout(this.debounceTimer);
@@ -359,7 +602,7 @@
                                      this.saveMessage = 'Menyimpan perubahan...';
                                      try {
                                          const payload = {
-                                             content: ed.innerHTML,
+                                             content: this.getCleanEditorHtml(),
                                              keywords: this.keywords,
                                              expected_updated_at: this.expectedUpdatedAt,
                                          };
@@ -541,23 +784,107 @@
                                     </button>
                                     <button type="button" @click="insertTable()" title="Sisipkan Tabel" class="h-8 px-2 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 cursor-pointer">Tabel</button>
                                     <button type="button" @click="insertCodeBlock()" title="Sisipkan Blok Kode" class="h-8 px-2 rounded-lg text-xs font-mono font-semibold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 cursor-pointer">&lt;/&gt;</button>
-                                    <label class="h-8 px-2.5 rounded-lg text-xs font-semibold text-orange-700 dark:text-orange-300 bg-orange-50 hover:bg-orange-100 dark:bg-orange-950/40 dark:hover:bg-orange-900/50 border border-orange-200 dark:border-orange-800/60 cursor-pointer inline-flex items-center gap-1 ml-auto">
+                                    <label @mousedown="saveSelection()" class="h-8 px-2.5 rounded-lg text-xs font-semibold text-orange-700 dark:text-orange-300 bg-orange-50 hover:bg-orange-100 dark:bg-orange-950/40 dark:hover:bg-orange-900/50 border border-orange-200 dark:border-orange-800/60 cursor-pointer inline-flex items-center gap-1 ml-auto">
                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
                                         <span x-text="uploading ? 'Mengunggah...' : 'Gambar'"></span>
                                         <input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" @change="handleImageUpload($event)">
                                     </label>
                                 </div>
 
+                                {{-- Contextual Image Inspector Bar --}}
+                                <div x-show="selectedFigure" x-cloak
+                                     class="rounded-xl bg-orange-50/70 dark:bg-orange-950/30 border border-orange-200 dark:border-orange-800/60 px-3.5 py-2.5 space-y-2.5">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <span class="text-[11px] font-bold uppercase tracking-wider text-orange-800 dark:text-orange-300">Atur Gambar</span>
+                                            {{-- Width --}}
+                                            <div class="inline-flex rounded-lg border border-orange-200 dark:border-orange-800/70 bg-white dark:bg-slate-900 p-0.5">
+                                                <button type="button" @click="setFigureWidth('w-25')"
+                                                        :class="selectedWidth === 'w-25' ? 'bg-orange-600 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'"
+                                                        class="h-7 px-2 rounded-md text-[11px] font-semibold cursor-pointer transition-colors">25%</button>
+                                                <button type="button" @click="setFigureWidth('w-50')"
+                                                        :class="selectedWidth === 'w-50' ? 'bg-orange-600 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'"
+                                                        class="h-7 px-2 rounded-md text-[11px] font-semibold cursor-pointer transition-colors">50%</button>
+                                                <button type="button" @click="setFigureWidth('w-75')"
+                                                        :class="selectedWidth === 'w-75' ? 'bg-orange-600 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'"
+                                                        class="h-7 px-2 rounded-md text-[11px] font-semibold cursor-pointer transition-colors">75%</button>
+                                                <button type="button" @click="setFigureWidth('w-100')"
+                                                        :class="selectedWidth === 'w-100' ? 'bg-orange-600 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'"
+                                                        class="h-7 px-2 rounded-md text-[11px] font-semibold cursor-pointer transition-colors">100%</button>
+                                            </div>
+                                            {{-- Alignment --}}
+                                            <div class="inline-flex rounded-lg border border-orange-200 dark:border-orange-800/70 bg-white dark:bg-slate-900 p-0.5">
+                                                <button type="button" @click="setFigureAlign('align-left')" title="Rata Kiri"
+                                                        :class="selectedAlign === 'align-left' ? 'bg-orange-600 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'"
+                                                        class="h-7 px-2 rounded-md text-[11px] font-semibold cursor-pointer inline-flex items-center gap-1 transition-colors">
+                                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h10M4 18h14" /></svg>
+                                                    <span class="hidden sm:inline">Kiri</span>
+                                                </button>
+                                                <button type="button" @click="setFigureAlign('align-center')" title="Rata Tengah"
+                                                        :class="selectedAlign === 'align-center' ? 'bg-orange-600 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'"
+                                                        class="h-7 px-2 rounded-md text-[11px] font-semibold cursor-pointer inline-flex items-center gap-1 transition-colors">
+                                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M7 12h10M5 18h14" /></svg>
+                                                    <span class="hidden sm:inline">Tengah</span>
+                                                </button>
+                                                <button type="button" @click="setFigureAlign('align-right')" title="Rata Kanan"
+                                                        :class="selectedAlign === 'align-right' ? 'bg-orange-600 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'"
+                                                        class="h-7 px-2 rounded-md text-[11px] font-semibold cursor-pointer inline-flex items-center gap-1 transition-colors">
+                                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M10 12h10M6 18h14" /></svg>
+                                                    <span class="hidden sm:inline">Kanan</span>
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <div class="flex items-center gap-1.5">
+                                            <button type="button" @click="moveFigure('up')" title="Pindah ke Atas"
+                                                    class="h-7 px-2 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold cursor-pointer inline-flex items-center gap-1">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" /></svg>
+                                                <span class="hidden sm:inline">Naik</span>
+                                            </button>
+                                            <button type="button" @click="moveFigure('down')" title="Pindah ke Bawah"
+                                                    class="h-7 px-2 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold cursor-pointer inline-flex items-center gap-1">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+                                                <span class="hidden sm:inline">Turun</span>
+                                            </button>
+                                            <button type="button" @click="removeSelectedFigure()" title="Hapus Gambar"
+                                                    class="h-7 px-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60 text-[11px] font-semibold cursor-pointer inline-flex items-center gap-1">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                                                <span class="hidden sm:inline">Hapus</span>
+                                            </button>
+                                            <button type="button" @click="clearSelectedFigure()" title="Tutup Pengaturan Gambar"
+                                                    class="h-7 w-7 rounded-lg bg-white hover:bg-slate-50 text-slate-500 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-400 border border-slate-200 dark:border-slate-700 cursor-pointer inline-flex items-center justify-center">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <label class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 shrink-0">Keterangan:</label>
+                                        <input type="text"
+                                               x-model="selectedCaption"
+                                               @input="updateFigureCaption($event.target.value)"
+                                               placeholder="Keterangan gambar (muncul di Daftar Gambar)..."
+                                               class="flex-1 min-w-0 h-8 px-2.5 rounded-lg border border-orange-200 dark:border-orange-800/60 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500/30">
+                                    </div>
+                                </div>
+
                                 {{-- Editable Area --}}
                                 <div x-ref="editor"
                                      contenteditable="true"
                                      @input="markDirty()"
-                                     class="capstone-prose min-h-[380px] p-4 sm:p-5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20">{!! $initialHtml !!}</div>
+                                     @keyup="saveSelection()"
+                                     @mouseup="saveSelection()"
+                                     @click="handleEditorClick($event)"
+                                     @paste="handlePaste($event)"
+                                     @dragover.prevent="isDraggingFile = true"
+                                     @dragleave.prevent="isDraggingFile = false"
+                                     @drop.prevent="handleDrop($event)"
+                                     :class="isDraggingFile ? 'ring-2 ring-inset ring-orange-500 bg-orange-50/40 dark:bg-orange-950/20' : ''"
+                                     class="capstone-prose min-h-[380px] p-4 sm:p-5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 transition-colors">{!! $initialHtml !!}</div>
 
                                 {{-- Action Buttons --}}
                                 <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
                                     <p class="text-[11px] text-slate-500 dark:text-slate-400">
-                                        Perubahan disimpan otomatis 3 detik setelah Anda berhenti mengetik.
+                                        Simpan otomatis 3 detik setelah mengetik. Tip: Paste (Ctrl+V) screenshot atau Drag &amp; Drop gambar langsung ke editor, lalu klik gambar untuk mengatur ukuran, posisi, dan keterangan.
                                     </p>
                                     <div class="flex flex-wrap items-center gap-2">
                                         <button type="button" @click="persist('draft')"

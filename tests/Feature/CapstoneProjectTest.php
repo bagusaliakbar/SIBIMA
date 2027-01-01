@@ -1458,13 +1458,21 @@ class CapstoneProjectTest extends TestCase
             ])
             ->assertStatus(409);
 
-        // Teammate saves another chapter cleanly
+        // Teammate saves another chapter cleanly (including figure layout + caption sanitization)
         $this->actingAs($this->sem6b)
             ->putJson(route('capstone.report.save', ['project' => $project->id, 'sectionKey' => 'bab_3']), [
-                'content' => '<h3>3.1 Analisis</h3><p>Analisis proses bisnis APSI Lanjut.</p><table><thead><tr><th>Kode</th><th>Kebutuhan</th></tr></thead><tbody><tr><td>SRS-01</td><td>Login</td></tr></tbody></table>',
+                'content' => '<h3>3.1 Analisis</h3><p>Analisis proses bisnis APSI Lanjut.</p><figure class="capstone-figure align-center w-50 malicious-class" style="color:red"><img src="/capstone/laporan/' . $project->id . '/image/test.png" alt="Old Alt" /><figcaption>Diagram Arsitektur Sistem</figcaption></figure><table><thead><tr><th>Kode</th><th>Kebutuhan</th></tr></thead><tbody><tr><td>SRS-01</td><td>Login</td></tr></tbody></table>',
                 'status' => 'draft',
             ])
             ->assertOk();
+
+        $savedBab3 = \App\Models\CapstoneReportSection::where('capstone_project_id', $project->id)
+            ->where('section_key', 'bab_3')
+            ->firstOrFail();
+        $this->assertStringContainsString('class="capstone-figure align-center w-50"', (string) $savedBab3->content);
+        $this->assertStringContainsString('<figcaption>Diagram Arsitektur Sistem</figcaption>', (string) $savedBab3->content);
+        $this->assertStringNotContainsString('malicious-class', (string) $savedBab3->content);
+        $this->assertStringNotContainsString('style=', (string) $savedBab3->content);
 
         // Non-member student cannot edit or preview other group's report
         $this->actingAs($nonMember)
@@ -1507,6 +1515,7 @@ class CapstoneProjectTest extends TestCase
             ->assertSee('LEMBAR PENGESAHAN')
             ->assertSee('ABSTRACT')
             ->assertSee('DAFTAR GAMBAR')
+            ->assertSee('Diagram Arsitektur Sistem')
             ->assertSee('DAFTAR TABEL (JIKA ADA)')
             ->assertSee('BAB III Analisis Sistem')
             ->assertSee('BAB V Implementasi Sistem')

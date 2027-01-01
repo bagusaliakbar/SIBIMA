@@ -65,6 +65,16 @@
         table.sig-table, table.sig-table td { border: none; text-align: center; }
         pre { background: #f8fafc; border: 1px solid #cbd5e1; padding: 8px 10px; font-family: "Courier New", monospace; font-size: 8.5pt; white-space: pre-wrap; word-break: break-word; }
         img { max-width: 100%; height: auto; display: block; margin: 10px auto; }
+        figure.capstone-figure { display: block; margin: 12px auto; text-align: center; page-break-inside: avoid; }
+        figure.capstone-figure.w-25 { width: 25%; }
+        figure.capstone-figure.w-50 { width: 50%; }
+        figure.capstone-figure.w-75 { width: 75%; }
+        figure.capstone-figure.w-100 { width: 100%; }
+        figure.capstone-figure.align-left { margin-left: 0; margin-right: auto; text-align: left; }
+        figure.capstone-figure.align-center { margin-left: auto; margin-right: auto; text-align: center; }
+        figure.capstone-figure.align-right { margin-left: auto; margin-right: 0; text-align: right; }
+        figure.capstone-figure img { width: 100%; max-width: 100%; height: auto; display: block; margin: 0 auto 4px; }
+        figure.capstone-figure figcaption { font-size: 9.5pt; font-style: italic; color: #334155; margin-top: 4px; }
         .muted { color: #64748b; font-style: italic; }
         .toc-item { display: flex; justify-content: space-between; border-bottom: 1px dotted #cbd5e1; padding: 4px 0; font-size: 10.5pt; }
         @media print {

@@ -84,8 +84,9 @@ class CapstoneReportController extends Controller
         $allowedTags = [
             'h1', 'h2', 'h3', 'h4', 'p', 'br', 'strong', 'b', 'em', 'i', 'u',
             'ul', 'ol', 'li', 'table', 'thead', 'tbody', 'tr', 'th', 'td',
-            'pre', 'code', 'blockquote', 'img', 'a', 'hr', 'div', 'span',
+            'pre', 'code', 'blockquote', 'img', 'figure', 'figcaption', 'a', 'hr', 'div', 'span',
         ];
+        $allowedFigureClasses = ['capstone-figure', 'align-left', 'align-center', 'align-right', 'w-25', 'w-50', 'w-75', 'w-100'];
         $dropWithContent = ['script', 'iframe', 'object', 'embed', 'style', 'link', 'meta', 'form', 'input', 'button', 'textarea', 'select', 'svg'];
 
         $previous = libxml_use_internal_errors(true);
@@ -100,7 +101,7 @@ class CapstoneReportController extends Controller
             return strip_tags($raw, '<p><br><strong><em><u><ul><ol><li><h3><h4><table><thead><tbody><tr><th><td><pre><code><img><a>');
         }
 
-        $cleanNode = function (\DOMNode $node) use (&$cleanNode, $allowedTags, $dropWithContent, $dom): void {
+        $cleanNode = function (\DOMNode $node) use (&$cleanNode, $allowedTags, $allowedFigureClasses, $dropWithContent, $dom): void {
             if (! $node->hasChildNodes()) {
                 return;
             }
@@ -130,6 +131,7 @@ class CapstoneReportController extends Controller
                     }
 
                     $attrsToRemove = [];
+                    $filteredFigureClasses = null;
                     foreach ($child->attributes as $attr) {
                         $name = strtolower($attr->name);
                         $value = trim($attr->value);
@@ -151,6 +153,21 @@ class CapstoneReportController extends Controller
                             } elseif ($name === 'src' && ! preg_match('/^(https?:\/\/|\/)/i', $value)) {
                                 $attrsToRemove[] = $attr->name;
                             }
+                        } elseif ($tag === 'figure') {
+                            if ($name !== 'class') {
+                                $attrsToRemove[] = $attr->name;
+                            } else {
+                                $tokens = preg_split('/\s+/', $value, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+                                $safeTokens = array_values(array_unique(array_intersect($tokens, $allowedFigureClasses)));
+                                if (! empty($safeTokens)) {
+                                    if (! in_array('capstone-figure', $safeTokens, true)) {
+                                        array_unshift($safeTokens, 'capstone-figure');
+                                    }
+                                    $filteredFigureClasses = implode(' ', $safeTokens);
+                                } else {
+                                    $attrsToRemove[] = $attr->name;
+                                }
+                            }
                         } elseif ($tag === 'th' || $tag === 'td') {
                             if (! in_array($name, ['colspan', 'rowspan'], true)) {
                                 $attrsToRemove[] = $attr->name;
@@ -162,6 +179,10 @@ class CapstoneReportController extends Controller
 
                     foreach ($attrsToRemove as $attrName) {
                         $child->removeAttribute($attrName);
+                    }
+
+                    if ($tag === 'figure' && $filteredFigureClasses !== null) {
+                        $child->setAttribute('class', $filteredFigureClasses);
                     }
 
                     if ($tag === 'a' && $child->hasAttribute('href')) {
@@ -569,13 +590,39 @@ class CapstoneReportController extends Controller
             $html = (string) ($record?->content ?? '');
 
             if ($html !== '') {
-                if (preg_match_all('/<img[^>]*alt=["\']([^"\']*)["\']/i', $html, $imgMatches)) {
-                    foreach ($imgMatches[1] as $alt) {
-                        $label = trim($alt) !== '' ? trim($alt) : 'Gambar dokumentasi';
-                        $figureItems[] = ['section' => $meta['code'], 'label' => $label];
+                if (str_contains(strtolower($html), '<img')) {
+                    $previous = libxml_use_internal_errors(true);
+                    $dom = new \DOMDocument('1.0', 'UTF-8');
+                    $dom->loadHTML('<?xml encoding="UTF-8"><div id="__figs__">' . $html . '</div>', LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+                    libxml_clear_errors();
+                    libxml_use_internal_errors($previous);
+
+                    $root = $dom->getElementById('__figs__');
+                    if ($root) {
+                        foreach ($root->getElementsByTagName('img') as $img) {
+                            $label = '';
+                            $parent = $img->parentNode;
+                            while ($parent instanceof \DOMElement && strtolower($parent->tagName) !== 'body' && $parent->getAttribute('id') !== '__figs__') {
+                                if (strtolower($parent->tagName) === 'figure') {
+                                    $captions = $parent->getElementsByTagName('figcaption');
+                                    if ($captions->length > 0) {
+                                        $label = trim($captions->item(0)->textContent ?? '');
+                                    }
+                                    break;
+                                }
+                                $parent = $parent->parentNode;
+                            }
+                            if ($label === '') {
+                                $label = trim($img->getAttribute('alt'));
+                            }
+                            if ($label === '') {
+                                $label = 'Gambar dokumentasi';
+                            }
+                            $figureItems[] = ['section' => $meta['code'], 'label' => $label];
+                        }
+                    } else {
+                        $figureItems[] = ['section' => $meta['code'], 'label' => 'Gambar pada ' . $meta['title']];
                     }
-                } elseif (str_contains($html, '<img')) {
-                    $figureItems[] = ['section' => $meta['code'], 'label' => 'Gambar pada ' . $meta['title']];
                 }
 
                 if (substr_count(strtolower($html), '<table') > 0) {
@@ -930,6 +977,39 @@ class CapstoneReportController extends Controller
                         }
                         $section->addTextBreak(1);
                     }
+                } elseif ($tag === 'figure') {
+                    $classAttr = ' ' . $node->getAttribute('class') . ' ';
+                    $width = 360;
+                    if (str_contains($classAttr, ' w-25 ')) {
+                        $width = 120;
+                    } elseif (str_contains($classAttr, ' w-50 ')) {
+                        $width = 225;
+                    } elseif (str_contains($classAttr, ' w-75 ')) {
+                        $width = 335;
+                    } elseif (str_contains($classAttr, ' w-100 ')) {
+                        $width = 440;
+                    }
+
+                    $alignment = Jc::CENTER;
+                    if (str_contains($classAttr, ' align-left ')) {
+                        $alignment = Jc::LEFT;
+                    } elseif (str_contains($classAttr, ' align-right ')) {
+                        $alignment = Jc::RIGHT;
+                    }
+
+                    $imgNodes = $node->getElementsByTagName('img');
+                    $captionNodes = $node->getElementsByTagName('figcaption');
+                    $caption = $captionNodes->length > 0 ? trim($captionNodes->item(0)->textContent ?? '') : '';
+
+                    if ($imgNodes->length > 0) {
+                        $img = $imgNodes->item(0);
+                        if ($caption === '') {
+                            $caption = trim($img->getAttribute('alt'));
+                        }
+                        $this->appendImageToWordSection($section, $img->getAttribute('src'), $caption, $project, $width, $alignment);
+                    } elseif ($caption !== '') {
+                        $section->addText($caption, ['italic' => true, 'size' => 9], ['alignment' => $alignment, 'spaceAfter' => 120]);
+                    }
                 } elseif ($tag === 'img') {
                     $this->appendImageToWordSection($section, $node->getAttribute('src'), $node->getAttribute('alt'), $project);
                 } elseif (in_array($tag, ['div', 'section'], true)) {
@@ -941,16 +1021,19 @@ class CapstoneReportController extends Controller
         $walk($root);
     }
 
-    private function appendImageToWordSection($section, string $src, string $alt, CapstoneProject $project): void
+    private function appendImageToWordSection($section, string $src, string $alt, CapstoneProject $project, int $width = 360, string $alignment = Jc::CENTER): void
     {
         if (preg_match('/\/capstone\/laporan\/' . $project->id . '\/image\/([^"\'?#]+)/i', $src, $m)) {
             $safeName = basename($m[1]);
             $relativePath = "capstone-reports/{$project->id}/{$safeName}";
             if (Storage::disk('public')->exists($relativePath)) {
                 try {
-                    $section->addImage(Storage::disk('public')->path($relativePath), ['width' => 420]);
+                    $section->addImage(Storage::disk('public')->path($relativePath), [
+                        'width' => $width,
+                        'alignment' => $alignment,
+                    ]);
                     if (trim($alt) !== '') {
-                        $section->addText(trim($alt), ['italic' => true, 'size' => 9], ['alignment' => Jc::CENTER, 'spaceAfter' => 120]);
+                        $section->addText(trim($alt), ['italic' => true, 'size' => 9], ['alignment' => $alignment, 'spaceAfter' => 120]);
                     }
                 } catch (\Throwable) {
                     $section->addText('[Gambar: ' . ($alt ?: $safeName) . ']', ['italic' => true, 'size' => 10]);
