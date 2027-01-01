@@ -108,9 +108,19 @@
                     open: false,
                     storageKey: 'sibima_ny_dismissed_' + year,
                     particles: [],
+                    rockets: [],
+                    sparks: [],
                     rafId: null,
                     timers: [],
                     palette: ['#ea580c', '#f59e0b', '#fbbf24', '#10b981', '#3b82f6', '#f43f5e'],
+                    fwPalette: ['#ff6b35', '#f97316', '#fbbf24', '#fde047', '#34d399', '#38bdf8', '#fb7185', '#a78bfa', '#ffffff'],
+                    fwPairs: [
+                        ['#fbbf24', '#f97316'],
+                        ['#38bdf8', '#34d399'],
+                        ['#fb7185', '#fde047'],
+                        ['#a78bfa', '#38bdf8'],
+                        ['#ff6b35', '#fde047'],
+                    ],
                     init() {
                         if (!isPreview && sessionStorage.getItem(this.storageKey) === '1') {
                             return;
@@ -119,7 +129,7 @@
                         const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
                         if (!reduced) {
                             this.$nextTick(() => {
-                                this.timers.push(setTimeout(() => this.launch(), 180));
+                                this.timers.push(setTimeout(() => this.launch(), 150));
                             });
                         }
                         window.addEventListener('resize', () => this.resizeCanvas(), { passive: true });
@@ -158,6 +168,132 @@
                             });
                         }
                     },
+                    spawnRocket(xRatio, targetYRatio, style) {
+                        const w = window.innerWidth;
+                        const h = window.innerHeight;
+                        const x = w * xRatio;
+                        const targetY = h * targetYRatio;
+                        const distance = Math.max(120, h + 16 - targetY);
+                        const speed = Math.sqrt(2 * 0.24 * distance) * (0.94 + Math.random() * 0.06);
+                        const styles = ['chrysanthemum', 'double_ring', 'willow'];
+                        const chosenStyle = style || styles[Math.floor(Math.random() * styles.length)];
+                        const color = chosenStyle === 'willow'
+                            ? '#fbbf24'
+                            : this.fwPalette[Math.floor(Math.random() * this.fwPalette.length)];
+                        this.rockets.push({
+                            x,
+                            y: h + 16,
+                            targetY,
+                            vx: (Math.random() - 0.5) * 1.4,
+                            vy: -speed,
+                            color,
+                            style: chosenStyle,
+                            trail: [],
+                        });
+                        if (!this.rafId) this.animate();
+                    },
+                    explodeFirework(x, y, style, primaryColor) {
+                        // Flash halo ring on burst
+                        this.sparks.push({
+                            kind: 'flash',
+                            x,
+                            y,
+                            radius: 10,
+                            maxRadius: 68 + Math.random() * 34,
+                            color: primaryColor,
+                            life: 0,
+                            maxLife: 18,
+                        });
+
+                        if (style === 'double_ring') {
+                            const pair = this.fwPairs[Math.floor(Math.random() * this.fwPairs.length)];
+                            const outerCount = 46;
+                            const innerCount = 26;
+                            for (let i = 0; i < outerCount; i++) {
+                                const angle = (Math.PI * 2 * i) / outerCount + (Math.random() - 0.5) * 0.08;
+                                const speed = 4.6 + Math.random() * 1.1;
+                                this.sparks.push({
+                                    kind: 'spark',
+                                    x, y,
+                                    vx: Math.cos(angle) * speed,
+                                    vy: Math.sin(angle) * speed,
+                                    color: pair[0],
+                                    size: 2.3 + Math.random() * 1.1,
+                                    gravity: 0.065,
+                                    drag: 0.962,
+                                    twinkle: Math.random() < 0.35,
+                                    life: 0,
+                                    maxLife: 62 + Math.floor(Math.random() * 22),
+                                    trail: [],
+                                });
+                            }
+                            for (let i = 0; i < innerCount; i++) {
+                                const angle = (Math.PI * 2 * i) / innerCount + (Math.random() - 0.5) * 0.1;
+                                const speed = 2.4 + Math.random() * 0.8;
+                                this.sparks.push({
+                                    kind: 'spark',
+                                    x, y,
+                                    vx: Math.cos(angle) * speed,
+                                    vy: Math.sin(angle) * speed,
+                                    color: pair[1],
+                                    size: 2.0 + Math.random() * 0.9,
+                                    gravity: 0.055,
+                                    drag: 0.96,
+                                    twinkle: Math.random() < 0.4,
+                                    life: 0,
+                                    maxLife: 54 + Math.floor(Math.random() * 18),
+                                    trail: [],
+                                });
+                            }
+                            return;
+                        }
+
+                        if (style === 'willow') {
+                            const count = 64;
+                            const willowColors = ['#fde047', '#fbbf24', '#f59e0b', '#ffffff'];
+                            for (let i = 0; i < count; i++) {
+                                const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.22;
+                                const speed = 1.8 + Math.random() * 4.0;
+                                this.sparks.push({
+                                    kind: 'spark',
+                                    x, y,
+                                    vx: Math.cos(angle) * speed,
+                                    vy: Math.sin(angle) * speed - 0.5,
+                                    color: willowColors[Math.floor(Math.random() * willowColors.length)],
+                                    size: 1.9 + Math.random() * 1.0,
+                                    gravity: 0.085,
+                                    drag: 0.968,
+                                    twinkle: true,
+                                    life: 0,
+                                    maxLife: 92 + Math.floor(Math.random() * 34),
+                                    trail: [],
+                                });
+                            }
+                            return;
+                        }
+
+                        // Default: chrysanthemum
+                        const count = 72 + Math.floor(Math.random() * 14);
+                        const accent = Math.random() < 0.5 ? '#fde047' : '#ffffff';
+                        for (let i = 0; i < count; i++) {
+                            const angle = Math.random() * Math.PI * 2;
+                            const speed = 1.8 + Math.pow(Math.random(), 0.7) * 5.2;
+                            this.sparks.push({
+                                kind: 'spark',
+                                x, y,
+                                vx: Math.cos(angle) * speed,
+                                vy: Math.sin(angle) * speed,
+                                color: Math.random() < 0.78 ? primaryColor : accent,
+                                size: 2.0 + Math.random() * 1.2,
+                                gravity: 0.072,
+                                drag: 0.964,
+                                twinkle: Math.random() < 0.4,
+                                life: 0,
+                                maxLife: 62 + Math.floor(Math.random() * 28),
+                                trail: [],
+                            });
+                        }
+                    },
                     launch() {
                         const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
                         if (reduced) return;
@@ -166,19 +302,41 @@
                         const w = window.innerWidth;
                         const h = window.innerHeight;
 
-                        // Wave 1: side cannons from bottom-left & bottom-right
-                        this.spawnBurst(w * 0.06, h * 0.86, 48, -Math.PI * 0.34, 0.55, 11, 19);
-                        this.spawnBurst(w * 0.94, h * 0.86, 48, -Math.PI * 0.66, 0.55, 11, 19);
+                        // Wave 1: side confetti cannons + opening fireworks volley (3 rockets)
+                        this.spawnBurst(w * 0.06, h * 0.86, 52, -Math.PI * 0.34, 0.58, 11, 19);
+                        this.spawnBurst(w * 0.94, h * 0.86, 52, -Math.PI * 0.66, 0.58, 11, 19);
+                        this.spawnRocket(0.22, 0.28, 'chrysanthemum');
+                        this.spawnRocket(0.50, 0.20, 'double_ring');
+                        this.spawnRocket(0.78, 0.27, 'willow');
 
-                        // Wave 2: soft top shower after short delay
-                        this.timers.push(setTimeout(() => {
-                            if (!this.open) return;
-                            const curW = window.innerWidth;
-                            for (let i = 0; i < 42; i++) {
-                                this.spawnBurst(curW * (0.1 + Math.random() * 0.8), -12, 1, Math.PI * 0.5, 0.7, 2.5, 6);
-                            }
-                            if (!this.rafId) this.animate();
-                        }, 480));
+                        // Multi-wave fireworks show (16 rockets total including opening & finale)
+                        const schedule = [
+                            [420,  [[0.36, 0.24, 'double_ring'], [0.64, 0.30, 'chrysanthemum']]],
+                            [920,  [[0.15, 0.32, 'willow'], [0.85, 0.22, 'chrysanthemum']]],
+                            [1450, [[0.52, 0.26, 'willow'], [0.30, 0.18, 'chrysanthemum']]],
+                            [2050, [[0.72, 0.20, 'double_ring'], [0.20, 0.34, 'chrysanthemum']]],
+                            [2650, [[0.44, 0.30, 'chrysanthemum']]],
+                            [3600, [[0.18, 0.22, 'double_ring'], [0.39, 0.16, 'willow'], [0.61, 0.18, 'chrysanthemum'], [0.82, 0.24, 'double_ring']]],
+                        ];
+
+                        schedule.forEach(([delay, volley]) => {
+                            this.timers.push(setTimeout(() => {
+                                if (!this.open) return;
+                                volley.forEach(([xr, yr, st]) => this.spawnRocket(xr, yr, st));
+                            }, delay));
+                        });
+
+                        // Confetti showers (2 waves)
+                        [500, 1900].forEach((delay) => {
+                            this.timers.push(setTimeout(() => {
+                                if (!this.open) return;
+                                const curW = window.innerWidth;
+                                for (let i = 0; i < 40; i++) {
+                                    this.spawnBurst(curW * (0.06 + Math.random() * 0.88), -12, 1, Math.PI * 0.5, 0.72, 2.5, 6.2);
+                                }
+                                if (!this.rafId) this.animate();
+                            }, delay));
+                        });
 
                         if (!this.rafId) {
                             this.animate();
@@ -199,6 +357,125 @@
                         const h = window.innerHeight;
                         ctx.clearRect(0, 0, w, h);
 
+                        // 1. Update & render rockets
+                        const aliveRockets = [];
+                        for (let i = 0; i < this.rockets.length; i++) {
+                            const r = this.rockets[i];
+                            r.trail.push({ x: r.x, y: r.y });
+                            if (r.trail.length > 8) r.trail.shift();
+
+                            r.vy += 0.24;
+                            r.x += r.vx;
+                            r.y += r.vy;
+
+                            // Draw fading light tail
+                            if (r.trail.length > 1) {
+                                for (let t = 1; t < r.trail.length; t++) {
+                                    const frac = t / r.trail.length;
+                                    ctx.save();
+                                    ctx.globalAlpha = frac * 0.75;
+                                    ctx.strokeStyle = r.color;
+                                    ctx.lineWidth = 1.2 + frac * 2.0;
+                                    ctx.lineCap = 'round';
+                                    ctx.beginPath();
+                                    ctx.moveTo(r.trail[t - 1].x, r.trail[t - 1].y);
+                                    ctx.lineTo(r.trail[t].x, r.trail[t].y);
+                                    ctx.stroke();
+                                    ctx.restore();
+                                }
+                            }
+
+                            // Glowing rocket head
+                            ctx.save();
+                            ctx.globalAlpha = 0.35;
+                            ctx.fillStyle = r.color;
+                            ctx.beginPath();
+                            ctx.arc(r.x, r.y, 6, 0, Math.PI * 2);
+                            ctx.fill();
+                            ctx.globalAlpha = 1;
+                            ctx.fillStyle = '#ffffff';
+                            ctx.beginPath();
+                            ctx.arc(r.x, r.y, 2.2, 0, Math.PI * 2);
+                            ctx.fill();
+                            ctx.restore();
+
+                            if (r.y <= r.targetY || r.vy >= -1.2) {
+                                this.explodeFirework(r.x, r.y, r.style, r.color);
+                            } else {
+                                aliveRockets.push(r);
+                            }
+                        }
+                        this.rockets = aliveRockets;
+
+                        // 2. Update & render firework sparks & flash halos
+                        const aliveSparks = [];
+                        for (let i = 0; i < this.sparks.length; i++) {
+                            const s = this.sparks[i];
+                            s.life++;
+                            if (s.life >= s.maxLife) continue;
+
+                            if (s.kind === 'flash') {
+                                const prog = s.life / s.maxLife;
+                                const r = s.radius + (s.maxRadius - s.radius) * prog;
+                                ctx.save();
+                                ctx.globalAlpha = (1 - prog) * 0.32;
+                                ctx.fillStyle = s.color;
+                                ctx.beginPath();
+                                ctx.arc(s.x, s.y, r, 0, Math.PI * 2);
+                                ctx.fill();
+                                ctx.restore();
+                                aliveSparks.push(s);
+                                continue;
+                            }
+
+                            s.trail.push({ x: s.x, y: s.y });
+                            if (s.trail.length > 6) s.trail.shift();
+
+                            s.vx *= s.drag;
+                            s.vy = s.vy * s.drag + s.gravity;
+                            s.x += s.vx;
+                            s.y += s.vy;
+
+                            const baseAlpha = Math.max(0, 1 - s.life / s.maxLife);
+                            const flicker = s.twinkle && s.life > s.maxLife * 0.55
+                                ? (0.45 + 0.55 * Math.abs(Math.sin(s.life * 0.9)))
+                                : 1;
+                            const alpha = baseAlpha * flicker;
+                            if (alpha <= 0.02 || s.y > h + 24) continue;
+
+                            // Tail line
+                            if (s.trail.length > 1) {
+                                ctx.save();
+                                ctx.globalAlpha = alpha * 0.55;
+                                ctx.strokeStyle = s.color;
+                                ctx.lineWidth = Math.max(1, s.size * 0.72);
+                                ctx.lineCap = 'round';
+                                ctx.beginPath();
+                                ctx.moveTo(s.trail[0].x, s.trail[0].y);
+                                ctx.lineTo(s.x, s.y);
+                                ctx.stroke();
+                                ctx.restore();
+                            }
+
+                            // Soft halo + spark core (lightweight alternative to shadowBlur)
+                            ctx.save();
+                            ctx.globalAlpha = alpha * 0.28;
+                            ctx.fillStyle = s.color;
+                            ctx.beginPath();
+                            ctx.arc(s.x, s.y, s.size * 2.1, 0, Math.PI * 2);
+                            ctx.fill();
+                            ctx.globalAlpha = alpha;
+                            ctx.fillStyle = s.color;
+                            ctx.beginPath();
+                            ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+                            ctx.fill();
+                            ctx.restore();
+
+                            aliveSparks.push(s);
+                        }
+                        this.sparks = aliveSparks;
+
+                        // 3. Update & render confetti
                         const alive = [];
                         for (let i = 0; i < this.particles.length; i++) {
                             const p = this.particles[i];
@@ -233,7 +510,7 @@
                         }
 
                         this.particles = alive;
-                        if (this.particles.length > 0 && this.open) {
+                        if ((this.particles.length > 0 || this.rockets.length > 0 || this.sparks.length > 0) && this.open) {
                             this.rafId = requestAnimationFrame(() => this.animate());
                         } else {
                             ctx.clearRect(0, 0, w, h);
@@ -249,6 +526,8 @@
                             this.rafId = null;
                         }
                         this.particles = [];
+                        this.rockets = [];
+                        this.sparks = [];
                         const canvas = this.$refs.canvas;
                         if (canvas) {
                             const ctx = canvas.getContext('2d');
