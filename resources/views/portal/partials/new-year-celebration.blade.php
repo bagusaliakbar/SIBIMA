@@ -7,6 +7,38 @@
 @endphp
 
 @if($showNewYear)
+    <style>
+        @keyframes nyGoldShimmer {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        @keyframes nyFloatSlow {
+            0%, 100% { transform: translateY(0px) rotate(0deg); opacity: 0.85; }
+            50% { transform: translateY(-4px) rotate(8deg); opacity: 1; }
+        }
+        .ny-year-shimmer {
+            background: linear-gradient(120deg, #fde68a 0%, #fbbf24 25%, #fff7ed 48%, #f59e0b 70%, #ea580c 100%);
+            background-size: 240% 240%;
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            animation: nyGoldShimmer 4.5s ease-in-out infinite;
+            filter: drop-shadow(0 6px 22px rgba(251, 191, 36, 0.28));
+        }
+        .ny-sparkle-float {
+            animation: nyFloatSlow 3.6s ease-in-out infinite;
+        }
+        .ny-sparkle-float-delay {
+            animation: nyFloatSlow 4.4s ease-in-out 0.9s infinite;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .ny-year-shimmer, .ny-sparkle-float, .ny-sparkle-float-delay {
+                animation: none;
+            }
+        }
+    </style>
+
     <div
         x-data="sibimaNewYearCelebration({
             year: {{ $newYear }},
@@ -15,86 +47,108 @@
         x-show="open"
         x-cloak
         x-transition:enter="transition ease-out duration-500"
-        x-transition:enter-start="opacity-0 -translate-y-2 scale-[0.99]"
+        x-transition:enter-start="opacity-0 -translate-y-3 scale-[0.985]"
         x-transition:enter-end="opacity-100 translate-y-0 scale-100"
         x-transition:leave="transition ease-in duration-250"
         x-transition:leave-start="opacity-100 translate-y-0 scale-100"
         x-transition:leave-end="opacity-0 -translate-y-2 scale-[0.99]"
         class="relative"
     >
-        {{-- Full-viewport confetti canvas overlay --}}
+        {{-- Full-viewport vivid fireworks & confetti canvas --}}
         <canvas
             x-ref="canvas"
             aria-hidden="true"
             class="fixed inset-0 w-full h-full pointer-events-none z-50"
         ></canvas>
 
-        {{-- Greeting Banner (Clean Enterprise SaaS, Light & Dark WCAG AA) --}}
+        {{-- Midnight Gold Gala Hero Banner --}}
         <section
             aria-label="Ucapan Selamat Tahun Baru {{ $newYear }}"
-            class="relative overflow-hidden rounded-2xl bg-white dark:bg-slate-900 border border-orange-200/80 dark:border-orange-800/50 shadow-sm"
+            @click="onBannerClick($event)"
+            class="relative overflow-hidden rounded-3xl bg-slate-950 border border-amber-400/35 shadow-xl shadow-slate-900/20 dark:shadow-black/40 cursor-pointer select-none"
+            style="background-image:
+                radial-gradient(ellipse 65% 85% at 12% 15%, rgba(234, 88, 12, 0.28), transparent 60%),
+                radial-gradient(ellipse 55% 75% at 88% 85%, rgba(251, 191, 36, 0.20), transparent 58%),
+                radial-gradient(ellipse 40% 55% at 55% 0%, rgba(244, 63, 94, 0.14), transparent 60%);"
         >
-            {{-- Subtle top accent bar --}}
-            <div aria-hidden="true" class="h-1 w-full bg-gradient-to-r from-orange-500 via-amber-400 to-orange-600"></div>
+            {{-- Top luminous gold hairline --}}
+            <div aria-hidden="true" class="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-300/90 to-transparent"></div>
+            {{-- Bottom subtle accent hairline --}}
+            <div aria-hidden="true" class="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-orange-500/60 to-transparent"></div>
 
-            {{-- Decorative low-opacity geometric sparkles (SVG only) --}}
-            <svg aria-hidden="true" class="absolute -right-6 -bottom-6 w-36 h-36 text-orange-500/5 dark:text-orange-400/10 pointer-events-none" viewBox="0 0 120 120" fill="currentColor">
-                <path d="M60 4l6.5 29.5L96 40l-29.5 6.5L60 76l-6.5-29.5L24 40l29.5-6.5L60 4z" />
-                <path d="M98 70l3 13 13 3-13 3-3 13-3-13-13-3 13-3 3-13z" />
-                <path d="M22 76l2.2 9.8L34 88l-9.8 2.2L22 100l-2.2-9.8L10 88l9.8-2.2L22 76z" />
-            </svg>
+            {{-- Live twinkling starlight & golden ember canvas inside banner --}}
+            <canvas
+                x-ref="bannerCanvas"
+                aria-hidden="true"
+                class="absolute inset-0 w-full h-full pointer-events-none"
+            ></canvas>
 
-            <div class="relative p-4 sm:px-6 sm:py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div class="flex items-start gap-3.5 min-w-0">
-                    <span class="w-11 h-11 rounded-2xl bg-orange-50 dark:bg-orange-950/50 border border-orange-200/80 dark:border-orange-800/60 text-orange-600 dark:text-orange-400 flex items-center justify-center shrink-0">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+            {{-- Close Button --}}
+            <button
+                type="button"
+                @click.stop="dismiss()"
+                aria-label="Tutup ucapan tahun baru"
+                title="Tutup"
+                class="absolute top-3.5 right-3.5 z-20 h-9 w-9 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 hover:text-white border border-white/15 backdrop-blur-sm inline-flex items-center justify-center cursor-pointer transition-colors"
+            >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+
+            <div class="relative z-10 px-6 py-7 sm:px-9 sm:py-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                {{-- Centerpiece Year Typography + Greeting --}}
+                <div class="flex flex-col sm:flex-row sm:items-center gap-5 sm:gap-7 min-w-0 pr-8 lg:pr-0">
+                    {{-- Luminous Year Emblem --}}
+                    <div class="relative shrink-0 inline-flex items-center justify-center sm:pr-7 sm:border-r sm:border-amber-400/20">
+                        <svg aria-hidden="true" class="ny-sparkle-float w-5 h-5 text-amber-300 absolute -top-2 -left-1.5" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 1.5l1.9 6.6L20.5 10l-6.6 1.9L12 18.5l-1.9-6.6L3.5 10l6.6-1.9L12 1.5z" />
                         </svg>
-                    </span>
+                        <svg aria-hidden="true" class="ny-sparkle-float-delay w-3.5 h-3.5 text-orange-300 absolute -bottom-1 right-2 sm:right-5" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 1.5l1.9 6.6L20.5 10l-6.6 1.9L12 18.5l-1.9-6.6L3.5 10l6.6-1.9L12 1.5z" />
+                        </svg>
+                        <span class="ny-year-shimmer text-5xl sm:text-6xl font-black tracking-tighter leading-none tabular-nums">
+                            {{ $newYear }}
+                        </span>
+                    </div>
 
-                    <div class="space-y-1 min-w-0">
+                    {{-- Copy --}}
+                    <div class="space-y-2 min-w-0">
                         <div class="flex flex-wrap items-center gap-2">
-                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/60">
-                                <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
-                                Selamat Tahun Baru {{ $newYear }}
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-amber-400/15 text-amber-200 border border-amber-300/35 backdrop-blur-sm">
+                                <span class="w-1.5 h-1.5 rounded-full bg-amber-300 animate-pulse"></span>
+                                Selamat Tahun Baru &middot; Fasilkom UNSUB
                             </span>
                             @if($isNewYearPreview && ! $isNewYearWindow)
-                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-sky-400/15 text-sky-200 border border-sky-300/30">
                                     Mode Pratinjau
                                 </span>
                             @endif
                         </div>
-                        <h2 class="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100 leading-snug">
+                        <h2 class="text-lg sm:text-2xl font-extrabold text-white tracking-tight leading-snug">
                             Selamat Memasuki Tahun {{ $newYear }}, {{ $user->name }}!
                         </h2>
-                        <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed max-w-2xl">
-                            Semoga tahun baru membawa kesehatan, keberkahan, dan pencapaian akademik terbaik bagi seluruh civitas akademika Fakultas Ilmu Komputer Universitas Subang.
+                        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-2xl">
+                            Semoga tahun baru membawa kesehatan, keberkahan, inovasi, dan pencapaian akademik terbaik bagi seluruh civitas akademika Fakultas Ilmu Komputer Universitas Subang.
                         </p>
                     </div>
                 </div>
 
-                <div class="flex items-center gap-2 shrink-0 sm:self-center">
+                {{-- Action CTA --}}
+                <div class="flex flex-wrap items-center gap-3 shrink-0 lg:self-center">
                     <button
                         type="button"
-                        @click="launch()"
-                        class="h-9 px-3.5 rounded-xl bg-orange-600 hover:bg-orange-700 dark:bg-orange-600 dark:hover:bg-orange-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm cursor-pointer transition-colors whitespace-nowrap"
+                        @click.stop="launch()"
+                        class="h-11 px-5 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-orange-600 hover:from-amber-400 hover:via-orange-500 hover:to-orange-500 text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 shadow-lg shadow-orange-600/30 border border-amber-300/40 cursor-pointer transition-all hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap"
                     >
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
                         </svg>
-                        <span>Rayakan Lagi</span>
+                        <span>Luncurkan Kembang Api</span>
                     </button>
-                    <button
-                        type="button"
-                        @click="dismiss()"
-                        aria-label="Tutup ucapan tahun baru"
-                        title="Tutup"
-                        class="h-9 w-9 rounded-xl bg-white hover:bg-slate-50 text-slate-500 hover:text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-400 dark:hover:text-slate-200 border border-slate-200 dark:border-slate-700 inline-flex items-center justify-center cursor-pointer transition-colors"
-                    >
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                    </button>
+                    <span class="hidden sm:inline-block text-[11px] text-amber-200/70 font-medium lg:hidden">
+                        Ketuk area kartu untuk kembang api tambahan
+                    </span>
                 </div>
             </div>
         </section>
@@ -110,29 +164,39 @@
                     particles: [],
                     rockets: [],
                     sparks: [],
+                    stars: [],
+                    embers: [],
                     rafId: null,
+                    bannerRafId: null,
                     timers: [],
-                    palette: ['#ea580c', '#f59e0b', '#fbbf24', '#10b981', '#3b82f6', '#f43f5e'],
-                    fwPalette: ['#ff6b35', '#f97316', '#fbbf24', '#fde047', '#34d399', '#38bdf8', '#fb7185', '#a78bfa', '#ffffff'],
+                    reducedMotion: false,
+                    // Rich high-contrast palettes so fireworks pop vividly on both Light & Dark Mode
+                    palette: ['#ea580c', '#f59e0b', '#e11d48', '#2563eb', '#10b981', '#9333ea', '#fbbf24'],
+                    fwPalette: ['#ea580c', '#f59e0b', '#e11d48', '#2563eb', '#10b981', '#9333ea', '#db2777', '#d97706'],
                     fwPairs: [
-                        ['#fbbf24', '#f97316'],
-                        ['#38bdf8', '#34d399'],
-                        ['#fb7185', '#fde047'],
-                        ['#a78bfa', '#38bdf8'],
-                        ['#ff6b35', '#fde047'],
+                        ['#ea580c', '#facc15'],
+                        ['#2563eb', '#10b981'],
+                        ['#e11d48', '#fbbf24'],
+                        ['#9333ea', '#06b6d4'],
+                        ['#d97706', '#f43f5e'],
                     ],
                     init() {
                         if (!isPreview && sessionStorage.getItem(this.storageKey) === '1') {
                             return;
                         }
                         this.open = true;
-                        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                        if (!reduced) {
-                            this.$nextTick(() => {
-                                this.timers.push(setTimeout(() => this.launch(), 150));
-                            });
-                        }
-                        window.addEventListener('resize', () => this.resizeCanvas(), { passive: true });
+                        this.reducedMotion = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+                        this.$nextTick(() => {
+                            this.initBannerSky();
+                            if (!this.reducedMotion) {
+                                this.timers.push(setTimeout(() => this.launch(), 160));
+                            }
+                        });
+                        this._onResize = () => {
+                            this.resizeCanvas();
+                            this.resizeBannerCanvas();
+                        };
+                        window.addEventListener('resize', this._onResize, { passive: true });
                     },
                     resizeCanvas() {
                         const canvas = this.$refs.canvas;
@@ -141,9 +205,110 @@
                         canvas.width = window.innerWidth * dpr;
                         canvas.height = window.innerHeight * dpr;
                         const ctx = canvas.getContext('2d');
-                        if (ctx) {
-                            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                        if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                    },
+                    resizeBannerCanvas() {
+                        const bc = this.$refs.bannerCanvas;
+                        if (!bc) return;
+                        const rect = bc.getBoundingClientRect();
+                        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                        bc.width = Math.max(1, rect.width) * dpr;
+                        bc.height = Math.max(1, rect.height) * dpr;
+                        const ctx = bc.getContext('2d');
+                        if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                        this._bw = rect.width;
+                        this._bh = rect.height;
+                    },
+                    initBannerSky() {
+                        this.resizeBannerCanvas();
+                        const w = this._bw || 900;
+                        const h = this._bh || 140;
+                        this.stars = [];
+                        for (let i = 0; i < 42; i++) {
+                            this.stars.push({
+                                x: Math.random() * w,
+                                y: Math.random() * h,
+                                r: 0.7 + Math.random() * 1.5,
+                                phase: Math.random() * Math.PI * 2,
+                                speed: 0.02 + Math.random() * 0.04,
+                                gold: Math.random() < 0.55,
+                            });
                         }
+                        this.embers = [];
+                        for (let i = 0; i < 18; i++) {
+                            this.embers.push({
+                                x: Math.random() * w,
+                                y: Math.random() * h,
+                                vy: -(0.22 + Math.random() * 0.45),
+                                vx: (Math.random() - 0.5) * 0.25,
+                                r: 1.0 + Math.random() * 1.6,
+                                alpha: 0.25 + Math.random() * 0.5,
+                            });
+                        }
+                        this.renderBannerSky();
+                    },
+                    renderBannerSky() {
+                        const bc = this.$refs.bannerCanvas;
+                        if (!bc || !this.open) {
+                            this.bannerRafId = null;
+                            return;
+                        }
+                        const ctx = bc.getContext('2d');
+                        if (!ctx) {
+                            this.bannerRafId = null;
+                            return;
+                        }
+                        const w = this._bw || bc.getBoundingClientRect().width;
+                        const h = this._bh || bc.getBoundingClientRect().height;
+                        ctx.clearRect(0, 0, w, h);
+
+                        // Twinkling stars
+                        for (let i = 0; i < this.stars.length; i++) {
+                            const s = this.stars[i];
+                            if (!this.reducedMotion) s.phase += s.speed;
+                            const a = 0.2 + 0.75 * Math.abs(Math.sin(s.phase));
+                            ctx.save();
+                            ctx.globalAlpha = a;
+                            ctx.fillStyle = s.gold ? '#fde68a' : '#ffffff';
+                            ctx.beginPath();
+                            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                            ctx.fill();
+                            ctx.restore();
+                        }
+
+                        // Rising warm golden embers
+                        if (!this.reducedMotion) {
+                            for (let i = 0; i < this.embers.length; i++) {
+                                const e = this.embers[i];
+                                e.x += e.vx;
+                                e.y += e.vy;
+                                if (e.y < -8) {
+                                    e.y = h + 6;
+                                    e.x = Math.random() * w;
+                                }
+                                if (e.x < -8) e.x = w + 6;
+                                if (e.x > w + 8) e.x = -6;
+                                ctx.save();
+                                ctx.globalAlpha = e.alpha;
+                                ctx.fillStyle = '#fbbf24';
+                                ctx.beginPath();
+                                ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+                                ctx.fill();
+                                ctx.restore();
+                            }
+                            this.bannerRafId = requestAnimationFrame(() => this.renderBannerSky());
+                        } else {
+                            this.bannerRafId = null;
+                        }
+                    },
+                    onBannerClick(event) {
+                        if (this.reducedMotion) return;
+                        this.resizeCanvas();
+                        const styles = ['chrysanthemum', 'double_ring', 'willow', 'starburst'];
+                        const style = styles[Math.floor(Math.random() * styles.length)];
+                        const color = this.fwPalette[Math.floor(Math.random() * this.fwPalette.length)];
+                        this.explodeFirework(event.clientX, event.clientY, style, color);
+                        if (!this.rafId) this.animate();
                     },
                     spawnBurst(originX, originY, count, baseAngle, spread, speedMin, speedMax) {
                         for (let i = 0; i < count; i++) {
@@ -154,17 +319,17 @@
                                 y: originY,
                                 vx: Math.cos(angle) * speed,
                                 vy: Math.sin(angle) * speed,
-                                size: 5 + Math.random() * 6,
+                                size: 6 + Math.random() * 6,
                                 shape: Math.random() < 0.72 ? 'rect' : 'circle',
                                 color: this.palette[Math.floor(Math.random() * this.palette.length)],
                                 rotation: Math.random() * Math.PI * 2,
-                                vr: (Math.random() - 0.5) * 0.25,
+                                vr: (Math.random() - 0.5) * 0.28,
                                 tilt: Math.random() * Math.PI,
                                 vt: 0.08 + Math.random() * 0.14,
                                 gravity: 0.16 + Math.random() * 0.08,
                                 drag: 0.985,
                                 life: 0,
-                                maxLife: 180 + Math.floor(Math.random() * 80),
+                                maxLife: 185 + Math.floor(Math.random() * 85),
                             });
                         }
                     },
@@ -173,12 +338,12 @@
                         const h = window.innerHeight;
                         const x = w * xRatio;
                         const targetY = h * targetYRatio;
-                        const distance = Math.max(120, h + 16 - targetY);
+                        const distance = Math.max(130, h + 16 - targetY);
                         const speed = Math.sqrt(2 * 0.24 * distance) * (0.94 + Math.random() * 0.06);
-                        const styles = ['chrysanthemum', 'double_ring', 'willow'];
+                        const styles = ['chrysanthemum', 'double_ring', 'willow', 'starburst'];
                         const chosenStyle = style || styles[Math.floor(Math.random() * styles.length)];
                         const color = chosenStyle === 'willow'
-                            ? '#fbbf24'
+                            ? '#d97706'
                             : this.fwPalette[Math.floor(Math.random() * this.fwPalette.length)];
                         this.rockets.push({
                             x,
@@ -193,55 +358,80 @@
                         if (!this.rafId) this.animate();
                     },
                     explodeFirework(x, y, style, primaryColor) {
-                        // Flash halo ring on burst
+                        // Crisp burst flash halo
                         this.sparks.push({
                             kind: 'flash',
                             x,
                             y,
-                            radius: 10,
-                            maxRadius: 68 + Math.random() * 34,
+                            radius: 12,
+                            maxRadius: 82 + Math.random() * 40,
                             color: primaryColor,
                             life: 0,
-                            maxLife: 18,
+                            maxLife: 20,
                         });
+
+                        if (style === 'starburst') {
+                            const rays = 12;
+                            for (let r = 0; r < rays; r++) {
+                                const baseAngle = (Math.PI * 2 * r) / rays;
+                                for (let j = 0; j < 6; j++) {
+                                    const speed = 2.0 + j * 1.05;
+                                    this.sparks.push({
+                                        kind: 'spark',
+                                        x, y,
+                                        vx: Math.cos(baseAngle) * speed + (Math.random() - 0.5) * 0.2,
+                                        vy: Math.sin(baseAngle) * speed + (Math.random() - 0.5) * 0.2,
+                                        color: j % 2 === 0 ? primaryColor : '#f59e0b',
+                                        size: 2.8 + (j === 5 ? 1.1 : 0),
+                                        gravity: 0.068,
+                                        drag: 0.962,
+                                        twinkle: true,
+                                        life: 0,
+                                        maxLife: 66 + Math.floor(Math.random() * 20),
+                                        trail: [],
+                                    });
+                                }
+                            }
+                            return;
+                        }
 
                         if (style === 'double_ring') {
                             const pair = this.fwPairs[Math.floor(Math.random() * this.fwPairs.length)];
-                            const outerCount = 46;
-                            const innerCount = 26;
+                            const outerCount = 52;
+                            const innerCount = 28;
                             for (let i = 0; i < outerCount; i++) {
-                                const angle = (Math.PI * 2 * i) / outerCount + (Math.random() - 0.5) * 0.08;
-                                const speed = 4.6 + Math.random() * 1.1;
+                                const angle = (Math.PI * 2 * i) / outerCount + (Math.random() - 0.5) * 0.07;
+                                const speed = 5.0 + Math.random() * 1.2;
                                 this.sparks.push({
                                     kind: 'spark',
                                     x, y,
                                     vx: Math.cos(angle) * speed,
                                     vy: Math.sin(angle) * speed,
                                     color: pair[0],
-                                    size: 2.3 + Math.random() * 1.1,
-                                    gravity: 0.065,
+                                    size: 2.8 + Math.random() * 1.2,
+                                    gravity: 0.068,
                                     drag: 0.962,
                                     twinkle: Math.random() < 0.35,
                                     life: 0,
-                                    maxLife: 62 + Math.floor(Math.random() * 22),
+                                    maxLife: 68 + Math.floor(Math.random() * 22),
                                     trail: [],
                                 });
                             }
                             for (let i = 0; i < innerCount; i++) {
                                 const angle = (Math.PI * 2 * i) / innerCount + (Math.random() - 0.5) * 0.1;
-                                const speed = 2.4 + Math.random() * 0.8;
+                                const speed = 2.6 + Math.random() * 0.9;
                                 this.sparks.push({
                                     kind: 'spark',
                                     x, y,
                                     vx: Math.cos(angle) * speed,
                                     vy: Math.sin(angle) * speed,
                                     color: pair[1],
-                                    size: 2.0 + Math.random() * 0.9,
-                                    gravity: 0.055,
+                                    size: 2.4 + Math.random() * 1.0,
+                                    gravity: 0.058,
                                     drag: 0.96,
                                     twinkle: Math.random() < 0.4,
                                     life: 0,
-                                    maxLife: 54 + Math.floor(Math.random() * 18),
+                                    maxLife: 58 + Math.floor(Math.random() * 20),
                                     trail: [],
                                 });
                             }
@@ -249,23 +439,23 @@
                         }
 
                         if (style === 'willow') {
-                            const count = 64;
-                            const willowColors = ['#fde047', '#fbbf24', '#f59e0b', '#ffffff'];
+                            const count = 72;
+                            const willowColors = ['#d97706', '#f59e0b', '#fbbf24', '#ea580c'];
                             for (let i = 0; i < count; i++) {
                                 const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.22;
-                                const speed = 1.8 + Math.random() * 4.0;
+                                const speed = 2.0 + Math.random() * 4.4;
                                 this.sparks.push({
                                     kind: 'spark',
                                     x, y,
                                     vx: Math.cos(angle) * speed,
-                                    vy: Math.sin(angle) * speed - 0.5,
+                                    vy: Math.sin(angle) * speed - 0.6,
                                     color: willowColors[Math.floor(Math.random() * willowColors.length)],
-                                    size: 1.9 + Math.random() * 1.0,
-                                    gravity: 0.085,
+                                    size: 2.4 + Math.random() * 1.1,
+                                    gravity: 0.09,
                                     drag: 0.968,
                                     twinkle: true,
                                     life: 0,
-                                    maxLife: 92 + Math.floor(Math.random() * 34),
+                                    maxLife: 96 + Math.floor(Math.random() * 34),
                                     trail: [],
                                 });
                             }
@@ -273,50 +463,49 @@
                         }
 
                         // Default: chrysanthemum
-                        const count = 72 + Math.floor(Math.random() * 14);
-                        const accent = Math.random() < 0.5 ? '#fde047' : '#ffffff';
+                        const count = 82 + Math.floor(Math.random() * 16);
+                        const accent = Math.random() < 0.5 ? '#f59e0b' : '#e11d48';
                         for (let i = 0; i < count; i++) {
                             const angle = Math.random() * Math.PI * 2;
-                            const speed = 1.8 + Math.pow(Math.random(), 0.7) * 5.2;
+                            const speed = 2.0 + Math.pow(Math.random(), 0.7) * 5.8;
                             this.sparks.push({
                                 kind: 'spark',
                                 x, y,
                                 vx: Math.cos(angle) * speed,
                                 vy: Math.sin(angle) * speed,
                                 color: Math.random() < 0.78 ? primaryColor : accent,
-                                size: 2.0 + Math.random() * 1.2,
+                                size: 2.5 + Math.random() * 1.3,
                                 gravity: 0.072,
                                 drag: 0.964,
                                 twinkle: Math.random() < 0.4,
                                 life: 0,
-                                maxLife: 62 + Math.floor(Math.random() * 28),
+                                maxLife: 68 + Math.floor(Math.random() * 28),
                                 trail: [],
                             });
                         }
                     },
                     launch() {
-                        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                        if (reduced) return;
+                        if (this.reducedMotion) return;
 
                         this.resizeCanvas();
                         const w = window.innerWidth;
                         const h = window.innerHeight;
 
-                        // Wave 1: side confetti cannons + opening fireworks volley (3 rockets)
-                        this.spawnBurst(w * 0.06, h * 0.86, 52, -Math.PI * 0.34, 0.58, 11, 19);
-                        this.spawnBurst(w * 0.94, h * 0.86, 52, -Math.PI * 0.66, 0.58, 11, 19);
-                        this.spawnRocket(0.22, 0.28, 'chrysanthemum');
-                        this.spawnRocket(0.50, 0.20, 'double_ring');
-                        this.spawnRocket(0.78, 0.27, 'willow');
+                        // Opening volley: dual confetti cannons + 3 rockets
+                        this.spawnBurst(w * 0.06, h * 0.86, 56, -Math.PI * 0.34, 0.58, 11, 20);
+                        this.spawnBurst(w * 0.94, h * 0.86, 56, -Math.PI * 0.66, 0.58, 11, 20);
+                        this.spawnRocket(0.20, 0.27, 'chrysanthemum');
+                        this.spawnRocket(0.50, 0.19, 'starburst');
+                        this.spawnRocket(0.80, 0.26, 'double_ring');
 
-                        // Multi-wave fireworks show (16 rockets total including opening & finale)
+                        // Multi-wave fireworks show (18 rockets total including opening & finale)
                         const schedule = [
-                            [420,  [[0.36, 0.24, 'double_ring'], [0.64, 0.30, 'chrysanthemum']]],
-                            [920,  [[0.15, 0.32, 'willow'], [0.85, 0.22, 'chrysanthemum']]],
-                            [1450, [[0.52, 0.26, 'willow'], [0.30, 0.18, 'chrysanthemum']]],
-                            [2050, [[0.72, 0.20, 'double_ring'], [0.20, 0.34, 'chrysanthemum']]],
-                            [2650, [[0.44, 0.30, 'chrysanthemum']]],
-                            [3600, [[0.18, 0.22, 'double_ring'], [0.39, 0.16, 'willow'], [0.61, 0.18, 'chrysanthemum'], [0.82, 0.24, 'double_ring']]],
+                            [380,  [[0.34, 0.24, 'double_ring'], [0.66, 0.28, 'willow']]],
+                            [860,  [[0.14, 0.30, 'starburst'], [0.86, 0.22, 'chrysanthemum']]],
+                            [1380, [[0.48, 0.24, 'willow'], [0.28, 0.18, 'chrysanthemum']]],
+                            [1940, [[0.72, 0.20, 'starburst'], [0.19, 0.32, 'double_ring']]],
+                            [2520, [[0.42, 0.28, 'chrysanthemum'], [0.60, 0.22, 'willow']]],
+                            [3300, [[0.16, 0.22, 'starburst'], [0.33, 0.16, 'double_ring'], [0.50, 0.20, 'willow'], [0.67, 0.16, 'chrysanthemum'], [0.84, 0.24, 'starburst']]],
                         ];
 
                         schedule.forEach(([delay, volley]) => {
@@ -327,12 +516,12 @@
                         });
 
                         // Confetti showers (2 waves)
-                        [500, 1900].forEach((delay) => {
+                        [460, 1850].forEach((delay) => {
                             this.timers.push(setTimeout(() => {
                                 if (!this.open) return;
                                 const curW = window.innerWidth;
-                                for (let i = 0; i < 40; i++) {
-                                    this.spawnBurst(curW * (0.06 + Math.random() * 0.88), -12, 1, Math.PI * 0.5, 0.72, 2.5, 6.2);
+                                for (let i = 0; i < 44; i++) {
+                                    this.spawnBurst(curW * (0.05 + Math.random() * 0.90), -12, 1, Math.PI * 0.5, 0.72, 2.6, 6.4);
                                 }
                                 if (!this.rafId) this.animate();
                             }, delay));
@@ -357,25 +546,24 @@
                         const h = window.innerHeight;
                         ctx.clearRect(0, 0, w, h);
 
-                        // 1. Update & render rockets
+                        // 1. Rockets
                         const aliveRockets = [];
                         for (let i = 0; i < this.rockets.length; i++) {
                             const r = this.rockets[i];
                             r.trail.push({ x: r.x, y: r.y });
-                            if (r.trail.length > 8) r.trail.shift();
+                            if (r.trail.length > 9) r.trail.shift();
 
                             r.vy += 0.24;
                             r.x += r.vx;
                             r.y += r.vy;
 
-                            // Draw fading light tail
                             if (r.trail.length > 1) {
                                 for (let t = 1; t < r.trail.length; t++) {
                                     const frac = t / r.trail.length;
                                     ctx.save();
-                                    ctx.globalAlpha = frac * 0.75;
+                                    ctx.globalAlpha = frac * 0.85;
                                     ctx.strokeStyle = r.color;
-                                    ctx.lineWidth = 1.2 + frac * 2.0;
+                                    ctx.lineWidth = 1.6 + frac * 2.4;
                                     ctx.lineCap = 'round';
                                     ctx.beginPath();
                                     ctx.moveTo(r.trail[t - 1].x, r.trail[t - 1].y);
@@ -385,17 +573,16 @@
                                 }
                             }
 
-                            // Glowing rocket head
                             ctx.save();
-                            ctx.globalAlpha = 0.35;
+                            ctx.globalAlpha = 0.45;
                             ctx.fillStyle = r.color;
                             ctx.beginPath();
-                            ctx.arc(r.x, r.y, 6, 0, Math.PI * 2);
+                            ctx.arc(r.x, r.y, 7.5, 0, Math.PI * 2);
                             ctx.fill();
                             ctx.globalAlpha = 1;
                             ctx.fillStyle = '#ffffff';
                             ctx.beginPath();
-                            ctx.arc(r.x, r.y, 2.2, 0, Math.PI * 2);
+                            ctx.arc(r.x, r.y, 2.6, 0, Math.PI * 2);
                             ctx.fill();
                             ctx.restore();
 
@@ -407,7 +594,7 @@
                         }
                         this.rockets = aliveRockets;
 
-                        // 2. Update & render firework sparks & flash halos
+                        // 2. Sparks & burst flash halos
                         const aliveSparks = [];
                         for (let i = 0; i < this.sparks.length; i++) {
                             const s = this.sparks[i];
@@ -418,7 +605,7 @@
                                 const prog = s.life / s.maxLife;
                                 const r = s.radius + (s.maxRadius - s.radius) * prog;
                                 ctx.save();
-                                ctx.globalAlpha = (1 - prog) * 0.32;
+                                ctx.globalAlpha = (1 - prog) * 0.30;
                                 ctx.fillStyle = s.color;
                                 ctx.beginPath();
                                 ctx.arc(s.x, s.y, r, 0, Math.PI * 2);
@@ -429,7 +616,7 @@
                             }
 
                             s.trail.push({ x: s.x, y: s.y });
-                            if (s.trail.length > 6) s.trail.shift();
+                            if (s.trail.length > 7) s.trail.shift();
 
                             s.vx *= s.drag;
                             s.vy = s.vy * s.drag + s.gravity;
@@ -441,14 +628,13 @@
                                 ? (0.45 + 0.55 * Math.abs(Math.sin(s.life * 0.9)))
                                 : 1;
                             const alpha = baseAlpha * flicker;
-                            if (alpha <= 0.02 || s.y > h + 24) continue;
+                            if (alpha <= 0.02 || s.y > h + 28) continue;
 
-                            // Tail line
                             if (s.trail.length > 1) {
                                 ctx.save();
-                                ctx.globalAlpha = alpha * 0.55;
+                                ctx.globalAlpha = alpha * 0.72;
                                 ctx.strokeStyle = s.color;
-                                ctx.lineWidth = Math.max(1, s.size * 0.72);
+                                ctx.lineWidth = Math.max(1.4, s.size * 0.85);
                                 ctx.lineCap = 'round';
                                 ctx.beginPath();
                                 ctx.moveTo(s.trail[0].x, s.trail[0].y);
@@ -457,12 +643,11 @@
                                 ctx.restore();
                             }
 
-                            // Soft halo + spark core (lightweight alternative to shadowBlur)
                             ctx.save();
                             ctx.globalAlpha = alpha * 0.28;
                             ctx.fillStyle = s.color;
                             ctx.beginPath();
-                            ctx.arc(s.x, s.y, s.size * 2.1, 0, Math.PI * 2);
+                            ctx.arc(s.x, s.y, s.size * 2.2, 0, Math.PI * 2);
                             ctx.fill();
                             ctx.globalAlpha = alpha;
                             ctx.fillStyle = s.color;
@@ -475,7 +660,7 @@
                         }
                         this.sparks = aliveSparks;
 
-                        // 3. Update & render confetti
+                        // 3. Confetti
                         const alive = [];
                         for (let i = 0; i < this.particles.length; i++) {
                             const p = this.particles[i];
@@ -524,6 +709,13 @@
                         if (this.rafId) {
                             cancelAnimationFrame(this.rafId);
                             this.rafId = null;
+                        }
+                        if (this.bannerRafId) {
+                            cancelAnimationFrame(this.bannerRafId);
+                            this.bannerRafId = null;
+                        }
+                        if (this._onResize) {
+                            window.removeEventListener('resize', this._onResize);
                         }
                         this.particles = [];
                         this.rockets = [];
