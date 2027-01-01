@@ -882,7 +882,7 @@ class CapstoneReportController extends Controller
             $record = $sectionsMap->get($key);
             $html = (string) ($record?->content ?? '');
 
-            if ($html !== '' && ! in_array($key, CapstoneReportSection::AUTO_GENERATED_SECTIONS, true)) {
+            if ($html !== '' && !in_array($key, CapstoneReportSection::AUTO_GENERATED_SECTIONS, true)) {
                 if (str_contains(strtolower($html), '<img')) {
                     $previous = libxml_use_internal_errors(true);
                     $dom = new \DOMDocument('1.0', 'UTF-8');
@@ -1018,9 +1018,6 @@ class CapstoneReportController extends Controller
         $this->ensureProjectAccess($user, $project);
 
         Settings::setOutputEscapingEnabled(true);
-        if (! class_exists(\ZipArchive::class)) {
-            Settings::setZipClass(Settings::PCLZIP);
-        }
 
         $data = $this->buildDocumentData($project, false);
         $phpWord = new PhpWord();
@@ -1049,7 +1046,7 @@ class CapstoneReportController extends Controller
             $cover->addText('LAPORAN CAPSTONE PROJECT', $h1Font, $h1Para);
             $cover->addText(Str::upper($project->title), ['bold' => true, 'size' => 14, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 360, 'lineHeight' => 1.5]);
 
-            if (! empty($data['logoPath'])) {
+            if (!empty($data['logoPath'])) {
                 try {
                     $cover->addImage($data['logoPath'], ['width' => 95, 'alignment' => Jc::CENTER]);
                     $cover->addTextBreak(1);
@@ -1186,7 +1183,7 @@ class CapstoneReportController extends Controller
         $figCustomHtml = (string) ($data['renderedSections']['daftar_gambar']['html'] ?? '');
         if ($figCustomHtml !== '') {
             $this->appendHtmlToWordSection($body, $figCustomHtml, $project);
-        } elseif (! empty($data['figureItems'])) {
+        } elseif (!empty($data['figureItems'])) {
             foreach ($data['figureItems'] as $idx => $fig) {
                 $body->addText('Gambar ' . ($idx + 1) . ' (' . $fig['section'] . '): ' . $fig['label'], ['size' => 12, 'name' => 'Times New Roman'], ['spaceAfter' => 80, 'lineHeight' => 1.5]);
             }
@@ -1199,7 +1196,7 @@ class CapstoneReportController extends Controller
         $tblCustomHtml = (string) ($data['renderedSections']['daftar_tabel']['html'] ?? '');
         if ($tblCustomHtml !== '') {
             $this->appendHtmlToWordSection($body, $tblCustomHtml, $project);
-        } elseif (! empty($data['tableItems'])) {
+        } elseif (!empty($data['tableItems'])) {
             foreach ($data['tableItems'] as $idx => $tbl) {
                 $body->addText('Tabel ' . ($idx + 1) . ' (' . $tbl['section'] . '): ' . $tbl['label'], ['size' => 12, 'name' => 'Times New Roman'], ['spaceAfter' => 80, 'lineHeight' => 1.5]);
             }
@@ -1490,12 +1487,12 @@ class CapstoneReportController extends Controller
                                     ];
                                 }
                             }
-                            if (! empty($cellsData)) {
+                            if (!empty($cellsData)) {
                                 $tableRowsData[] = $cellsData;
                             }
                         }
 
-                        if (! empty($tableRowsData)) {
+                        if (!empty($tableRowsData)) {
                             $tbl = $section->addTable(['borderSize' => 6, 'borderColor' => '64748B', 'cellMargin' => 60]);
                             foreach ($tableRowsData as $cellsData) {
                                 $tbl->addRow();

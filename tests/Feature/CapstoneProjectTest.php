@@ -711,9 +711,11 @@ class CapstoneProjectTest extends TestCase
         $this->actingAs($this->sem6a)
             ->get(route('capstone.index'))
             ->assertOk()
-            ->assertSee('Tahapan Capstone Anda')
+            ->assertDontSee('Tahapan Capstone Anda')
             ->assertSee('Proyek Capstone Anda')
             ->assertSee('Kelompok Capstone Anda')
+            ->assertSee('Progres Milestone')
+            ->assertSee('Output Capstone')
             ->assertDontSee('Ajukan Proyek Tim');
     }
 
