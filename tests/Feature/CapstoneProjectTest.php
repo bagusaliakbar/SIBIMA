@@ -1416,13 +1416,19 @@ class CapstoneProjectTest extends TestCase
             'is_active' => true,
         ]);
 
-        // Both team members can open report editor
-        $this->actingAs($this->sem6a)
+        // Both team members can open report editor without leaked JS from x-data attribute
+        $editorRes = $this->actingAs($this->sem6a)
             ->get(route('capstone.report.index', ['section' => 'bab_1']))
             ->assertOk()
             ->assertSee('BAB I Pendahuluan')
             ->assertSee('1.1 Latar Belakang Permasalahan')
-            ->assertSee('Abstract &amp; Keyword', false);
+            ->assertSee('Abstract &amp; Keyword', false)
+            ->assertSee('x-data="capstoneReportEditor(', false);
+
+        $htmlWithoutScripts = preg_replace('/<script\b[^>]*>.*?<\/script>/is', '', $editorRes->getContent()) ?? '';
+        $this->assertStringNotContainsString('insertTable() {', $htmlWithoutScripts);
+        $this->assertStringNotContainsString('addTableRow() {', $htmlWithoutScripts);
+        $this->assertStringNotContainsString('insertFigureBlock(url', $htmlWithoutScripts);
 
         // Save abstrak via AJAX JSON
         $resA = $this->actingAs($this->sem6a)

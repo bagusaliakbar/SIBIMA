@@ -280,669 +280,677 @@
 
                 {{-- Main Editor / Reader Column --}}
                 <section class="lg:col-span-8 xl:col-span-9 space-y-4">
+                    @if($canEdit)
+                        <script>
+                            window.capstoneReportEditor = function (config) {
+                                return {
+                                    saveUrl: config.saveUrl,
+                                    uploadUrl: config.uploadUrl,
+                                    csrfToken: config.csrfToken,
+                                    keywords: config.keywords,
+                                    expectedUpdatedAt: config.expectedUpdatedAt,
+                                    saveState: 'idle',
+                                    saveMessage: '',
+                                    wordCount: config.wordCount,
+                                    lastEditedBy: config.lastEditedBy,
+                                    lastEditedAt: config.lastEditedAt,
+                                    statusLabel: config.statusLabel,
+                                    debounceTimer: null,
+                                    uploading: false,
+                                    showHints: true,
+                                    savedRange: null,
+                                    isDraggingFile: false,
+                                    isFullscreen: false,
+                                    selectedFigure: null,
+                                    selectedWidth: 'w-75',
+                                    selectedAlign: 'align-center',
+                                    selectedCaption: '',
+                                    selectedCell: null,
+                                    activeBlock: 'P',
+                                    activeAlign: '',
+                                    activeFormats: {
+                                        bold: false,
+                                        italic: false,
+                                        underline: false,
+                                        strike: false,
+                                        sub: false,
+                                        sup: false,
+                                        ul: false,
+                                        ol: false,
+                                    },
+                                    init() {
+                                        this.recount();
+                                    },
+                                    recount() {
+                                        const ed = this.$refs.editor;
+                                        if (!ed) return;
+                                        const text = (ed.innerText || '').trim();
+                                        this.wordCount = text === '' ? 0 : text.split(/\s+/).length;
+                                    },
+                                    saveSelection() {
+                                        const ed = this.$refs.editor;
+                                        const sel = window.getSelection();
+                                        if (!ed || !sel || sel.rangeCount === 0) return;
+                                        const range = sel.getRangeAt(0);
+                                        if (ed.contains(range.commonAncestorContainer)) {
+                                            this.savedRange = range.cloneRange();
+                                        }
+                                    },
+                                    restoreSelection() {
+                                        const ed = this.$refs.editor;
+                                        if (!ed) return;
+                                        ed.focus();
+                                        if (this.savedRange && ed.contains(this.savedRange.commonAncestorContainer)) {
+                                            const sel = window.getSelection();
+                                            if (sel) {
+                                                sel.removeAllRanges();
+                                                sel.addRange(this.savedRange);
+                                            }
+                                        }
+                                    },
+                                    updateActiveFormats() {
+                                        const ed = this.$refs.editor;
+                                        if (!ed) return;
+                                        try {
+                                            this.activeFormats.bold = document.queryCommandState('bold');
+                                            this.activeFormats.italic = document.queryCommandState('italic');
+                                            this.activeFormats.underline = document.queryCommandState('underline');
+                                            this.activeFormats.strike = document.queryCommandState('strikeThrough');
+                                            this.activeFormats.sub = document.queryCommandState('subscript');
+                                            this.activeFormats.sup = document.queryCommandState('superscript');
+                                            this.activeFormats.ul = document.queryCommandState('insertUnorderedList');
+                                            this.activeFormats.ol = document.queryCommandState('insertOrderedList');
+                                        } catch (e) {}
+
+                                        const sel = window.getSelection();
+                                        if (!sel || sel.rangeCount === 0) return;
+                                        let node = sel.anchorNode;
+                                        if (node && node.nodeType === Node.TEXT_NODE) {
+                                            node = node.parentElement;
+                                        }
+                                        if (!node || !ed.contains(node)) return;
+
+                                        // Detect table cell
+                                        const cell = node.closest('td, th');
+                                        this.selectedCell = (cell && ed.contains(cell)) ? cell : null;
+
+                                        // Detect current block tag and alignment class
+                                        const block = node.closest('p, h1, h2, h3, h4, blockquote, li, div');
+                                        if (block && block !== ed && ed.contains(block)) {
+                                            const bt = block.tagName;
+                                            if (['P', 'H2', 'H3', 'H4', 'BLOCKQUOTE'].includes(bt)) {
+                                                this.activeBlock = bt;
+                                            } else if (bt === 'H1') {
+                                                this.activeBlock = 'H2';
+                                            } else {
+                                                this.activeBlock = 'P';
+                                            }
+
+                                            if (block.classList.contains('text-center')) {
+                                                this.activeAlign = 'center';
+                                            } else if (block.classList.contains('text-right')) {
+                                                this.activeAlign = 'right';
+                                            } else if (block.classList.contains('text-justify')) {
+                                                this.activeAlign = 'justify';
+                                            } else if (block.classList.contains('text-left')) {
+                                                this.activeAlign = 'left';
+                                            } else {
+                                                this.activeAlign = '';
+                                            }
+                                        } else {
+                                            this.activeBlock = 'P';
+                                            this.activeAlign = '';
+                                        }
+                                    },
+                                    markDirty() {
+                                        this.recount();
+                                        if (this.saveState === 'conflict') return;
+                                        this.saveState = 'dirty';
+                                        this.saveMessage = 'Menunggu simpan otomatis...';
+                                        clearTimeout(this.debounceTimer);
+                                        this.debounceTimer = setTimeout(() => {
+                                            this.persist(null);
+                                        }, 3000);
+                                    },
+                                    exec(cmd, value = null) {
+                                        this.restoreSelection();
+                                        document.execCommand(cmd, false, value);
+                                        this.saveSelection();
+                                        this.updateActiveFormats();
+                                        this.markDirty();
+                                    },
+                                    applyBlockTag(tag) {
+                                        this.restoreSelection();
+                                        document.execCommand('formatBlock', false, tag);
+                                        this.saveSelection();
+                                        this.updateActiveFormats();
+                                        this.markDirty();
+                                    },
+                                    applyAlign(align) {
+                                        const ed = this.$refs.editor;
+                                        if (!ed) return;
+                                        this.restoreSelection();
+                                        const sel = window.getSelection();
+                                        if (!sel || sel.rangeCount === 0) return;
+
+                                        let node = sel.anchorNode;
+                                        if (node && node.nodeType === Node.TEXT_NODE) {
+                                            node = node.parentElement;
+                                        }
+                                        if (!node || !ed.contains(node)) return;
+
+                                        let block = node.closest('p, h1, h2, h3, h4, blockquote, li, div');
+                                        if (!block || block === ed) {
+                                            document.execCommand('formatBlock', false, 'P');
+                                            node = sel.anchorNode;
+                                            if (node && node.nodeType === Node.TEXT_NODE) {
+                                                node = node.parentElement;
+                                            }
+                                            block = node ? node.closest('p, h1, h2, h3, h4, blockquote, li, div') : null;
+                                        }
+                                        if (!block || block === ed || !ed.contains(block)) return;
+
+                                        block.classList.remove('text-left', 'text-center', 'text-right', 'text-justify');
+                                        block.classList.add('text-' + align);
+                                        this.activeAlign = align;
+                                        this.saveSelection();
+                                        this.markDirty();
+                                    },
+                                    toggleHighlight() {
+                                        const ed = this.$refs.editor;
+                                        if (!ed) return;
+                                        this.restoreSelection();
+                                        const sel = window.getSelection();
+                                        if (!sel || sel.rangeCount === 0) return;
+                                        const range = sel.getRangeAt(0);
+                                        const containerEl = range.commonAncestorContainer.nodeType === Node.TEXT_NODE
+                                            ? range.commonAncestorContainer.parentElement
+                                            : range.commonAncestorContainer;
+                                        const existingMark = containerEl ? containerEl.closest('mark') : null;
+                                        if (existingMark && ed.contains(existingMark)) {
+                                            const parent = existingMark.parentNode;
+                                            while (existingMark.firstChild) {
+                                                parent.insertBefore(existingMark.firstChild, existingMark);
+                                            }
+                                            parent.removeChild(existingMark);
+                                            this.saveSelection();
+                                            this.markDirty();
+                                            return;
+                                        }
+                                        if (range.collapsed) return;
+                                        const selectedText = range.toString();
+                                        const escaped = selectedText
+                                            .replace(/&/g, '&amp;')
+                                            .replace(/</g, '&lt;')
+                                            .replace(/>/g, '&gt;');
+                                        document.execCommand('insertHTML', false, '<mark>' + escaped + '</mark>');
+                                        this.saveSelection();
+                                        this.markDirty();
+                                    },
+                                    clearFormatting() {
+                                        const ed = this.$refs.editor;
+                                        if (!ed) return;
+                                        this.restoreSelection();
+                                        document.execCommand('removeFormat', false, null);
+                                        const sel = window.getSelection();
+                                        if (sel && sel.rangeCount > 0) {
+                                            let node = sel.anchorNode;
+                                            if (node && node.nodeType === Node.TEXT_NODE) {
+                                                node = node.parentElement;
+                                            }
+                                            const block = node ? node.closest('p, h1, h2, h3, h4, blockquote, li, div') : null;
+                                            if (block && block !== ed && ed.contains(block)) {
+                                                block.classList.remove('text-left', 'text-center', 'text-right', 'text-justify');
+                                                this.activeAlign = '';
+                                            }
+                                        }
+                                        this.saveSelection();
+                                        this.updateActiveFormats();
+                                        this.markDirty();
+                                    },
+                                    insertLink() {
+                                        this.saveSelection();
+                                        const rawUrl = window.prompt('Masukkan tautan URL (awalan https://, http://, atau mailto:):', 'https://');
+                                        if (!rawUrl) return;
+                                        const url = rawUrl.trim();
+                                        if (!/^(https?:\/\/|mailto:)/i.test(url)) {
+                                            this.saveState = 'error';
+                                            this.saveMessage = 'URL harus diawali https://, http://, atau mailto:';
+                                            return;
+                                        }
+                                        this.restoreSelection();
+                                        const sel = window.getSelection();
+                                        if (sel && sel.rangeCount > 0 && !sel.getRangeAt(0).collapsed) {
+                                            document.execCommand('createLink', false, url);
+                                            const anchor = sel.anchorNode?.parentElement?.closest('a');
+                                            if (anchor) {
+                                                anchor.setAttribute('target', '_blank');
+                                                anchor.setAttribute('rel', 'noopener noreferrer');
+                                            }
+                                        } else {
+                                            const safeUrl = url.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                                            document.execCommand('insertHTML', false, '<a href="' + safeUrl + '" target="_blank" rel="noopener noreferrer">' + safeUrl + '</a>');
+                                        }
+                                        this.saveSelection();
+                                        this.markDirty();
+                                    },
+                                    insertHr() {
+                                        this.insertHtml('<hr><p><br></p>');
+                                    },
+                                    insertHtml(html) {
+                                        this.restoreSelection();
+                                        document.execCommand('insertHTML', false, html);
+                                        this.saveSelection();
+                                        this.updateActiveFormats();
+                                        this.markDirty();
+                                    },
+                                    insertTable() {
+                                        this.saveSelection();
+                                        const input = window.prompt('Ukuran tabel (Baris x Kolom), contoh 3x3:', '3x3');
+                                        if (input === null) return;
+                                        const match = input.trim().match(/^(\d+)\s*[xX×]\s*(\d+)$/);
+                                        const rows = match ? Math.min(15, Math.max(1, parseInt(match[1], 10))) : 3;
+                                        const cols = match ? Math.min(8, Math.max(1, parseInt(match[2], 10))) : 3;
+                                        let head = '<thead><tr>';
+                                        for (let c = 1; c <= cols; c++) {
+                                            head += '<th>Kolom ' + c + '</th>';
+                                        }
+                                        head += '</tr></thead>';
+                                        let body = '<tbody>';
+                                        for (let r = 1; r <= rows; r++) {
+                                            body += '<tr>';
+                                            for (let c = 1; c <= cols; c++) {
+                                                body += '<td>&nbsp;</td>';
+                                            }
+                                            body += '</tr>';
+                                        }
+                                        body += '</tbody>';
+                                        this.insertHtml('<table>' + head + body + '</table><p><br></p>');
+                                    },
+                                    addTableRow() {
+                                        const cell = this.selectedCell;
+                                        if (!cell || !cell.isConnected) return;
+                                        const row = cell.closest('tr');
+                                        const table = cell.closest('table');
+                                        if (!row || !table) return;
+                                        const count = row.cells.length || 1;
+                                        const newRow = document.createElement('tr');
+                                        for (let i = 0; i < count; i++) {
+                                            const td = document.createElement('td');
+                                            td.innerHTML = '&nbsp;';
+                                            newRow.appendChild(td);
+                                        }
+                                        const tbody = table.querySelector('tbody');
+                                        if (row.parentElement && row.parentElement.tagName === 'THEAD' && tbody) {
+                                            tbody.insertBefore(newRow, tbody.firstChild);
+                                        } else if (row.nextSibling) {
+                                            row.parentNode.insertBefore(newRow, row.nextSibling);
+                                        } else {
+                                            row.parentNode.appendChild(newRow);
+                                        }
+                                        this.markDirty();
+                                    },
+                                    addTableCol() {
+                                        const cell = this.selectedCell;
+                                        if (!cell || !cell.isConnected) return;
+                                        const table = cell.closest('table');
+                                        if (!table) return;
+                                        const idx = cell.cellIndex;
+                                        table.querySelectorAll('tr').forEach(tr => {
+                                            const isHead = tr.parentElement && tr.parentElement.tagName === 'THEAD';
+                                            const el = document.createElement(isHead ? 'th' : 'td');
+                                            el.innerHTML = isHead ? 'Kolom Baru' : '&nbsp;';
+                                            const ref = tr.cells[idx + 1] || null;
+                                            tr.insertBefore(el, ref);
+                                        });
+                                        this.markDirty();
+                                    },
+                                    deleteTableRow() {
+                                        const cell = this.selectedCell;
+                                        if (!cell || !cell.isConnected) return;
+                                        const row = cell.closest('tr');
+                                        const table = cell.closest('table');
+                                        if (!row || !table) return;
+                                        if (table.querySelectorAll('tr').length <= 1) {
+                                            table.remove();
+                                            this.selectedCell = null;
+                                        } else {
+                                            row.remove();
+                                            this.selectedCell = null;
+                                        }
+                                        this.markDirty();
+                                    },
+                                    deleteTableCol() {
+                                        const cell = this.selectedCell;
+                                        if (!cell || !cell.isConnected) return;
+                                        const table = cell.closest('table');
+                                        if (!table) return;
+                                        const idx = cell.cellIndex;
+                                        const firstRow = table.querySelector('tr');
+                                        if (!firstRow || firstRow.cells.length <= 1) {
+                                            table.remove();
+                                            this.selectedCell = null;
+                                        } else {
+                                            table.querySelectorAll('tr').forEach(tr => {
+                                                if (tr.cells[idx]) tr.cells[idx].remove();
+                                            });
+                                            this.selectedCell = null;
+                                        }
+                                        this.markDirty();
+                                    },
+                                    removeSelectedTable() {
+                                        const cell = this.selectedCell;
+                                        if (!cell || !cell.isConnected) return;
+                                        const table = cell.closest('table');
+                                        if (table) table.remove();
+                                        this.selectedCell = null;
+                                        this.markDirty();
+                                    },
+                                    insertCodeBlock() {
+                                        this.insertHtml('<pre><code>// Tuliskan kode program di sini\n</code></pre><p></p>');
+                                    },
+                                    insertStarter(html) {
+                                        const ed = this.$refs.editor;
+                                        if (ed.innerText.trim() === '') {
+                                            ed.innerHTML = html;
+                                        } else {
+                                            ed.innerHTML = ed.innerHTML + html;
+                                        }
+                                        this.markDirty();
+                                    },
+                                    insertFigureBlock(url, altText = '') {
+                                        const ed = this.$refs.editor;
+                                        if (!ed) return;
+                                        const figure = document.createElement('figure');
+                                        figure.className = 'capstone-figure align-center w-75';
+
+                                        const img = document.createElement('img');
+                                        img.setAttribute('src', url);
+                                        const cleanAlt = (altText || '').trim();
+                                        img.setAttribute('alt', cleanAlt || 'Gambar dokumentasi');
+                                        figure.appendChild(img);
+
+                                        const figcaption = document.createElement('figcaption');
+                                        figcaption.textContent = cleanAlt || 'Keterangan gambar';
+                                        figure.appendChild(figcaption);
+
+                                        const trailingP = document.createElement('p');
+                                        trailingP.appendChild(document.createElement('br'));
+
+                                        let anchorBlock = null;
+                                        if (this.savedRange && ed.contains(this.savedRange.commonAncestorContainer)) {
+                                            let node = this.savedRange.commonAncestorContainer;
+                                            while (node && node.parentNode !== ed) {
+                                                node = node.parentNode;
+                                            }
+                                            if (node && node.parentNode === ed) {
+                                                anchorBlock = node;
+                                            }
+                                        }
+
+                                        if (anchorBlock && anchorBlock.nextSibling) {
+                                            ed.insertBefore(figure, anchorBlock.nextSibling);
+                                            ed.insertBefore(trailingP, figure.nextSibling);
+                                        } else {
+                                            ed.appendChild(figure);
+                                            ed.appendChild(trailingP);
+                                        }
+
+                                        this.selectFigure(figure);
+                                        figure.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                                        this.markDirty();
+                                    },
+                                    async uploadImageFile(file) {
+                                        if (!file) return;
+                                        const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+                                        if (!allowedTypes.includes(file.type)) {
+                                            this.saveState = 'error';
+                                            this.saveMessage = 'Format gambar harus JPG, PNG, atau WebP.';
+                                            return;
+                                        }
+                                        if (file.size > 3 * 1024 * 1024) {
+                                            this.saveState = 'error';
+                                            this.saveMessage = 'Ukuran gambar maksimal 3 MB.';
+                                            return;
+                                        }
+
+                                        this.uploading = true;
+                                        this.saveMessage = 'Mengunggah gambar...';
+                                        const fd = new FormData();
+                                        fd.append('image', file);
+                                        try {
+                                            const res = await fetch(this.uploadUrl, {
+                                                method: 'POST',
+                                                headers: {
+                                                    'Accept': 'application/json',
+                                                    'X-CSRF-TOKEN': this.csrfToken,
+                                                },
+                                                body: fd,
+                                            });
+                                            const data = await res.json();
+                                            if (!res.ok || !data.url) {
+                                                this.saveState = 'error';
+                                                this.saveMessage = data.message || 'Gagal mengunggah gambar.';
+                                            } else {
+                                                const safeAlt = (file.name || '').replace(/\.[^/.]+$/, '').replace(/[-_]+/g, ' ').trim();
+                                                this.insertFigureBlock(data.url, safeAlt);
+                                                this.saveMessage = 'Gambar disisipkan. Klik gambar untuk mengatur.';
+                                            }
+                                        } catch (e) {
+                                            this.saveState = 'error';
+                                            this.saveMessage = 'Gagal menghubungi server saat unggah gambar.';
+                                        } finally {
+                                            this.uploading = false;
+                                        }
+                                    },
+                                    async handleImageUpload(event) {
+                                        const file = event.target.files?.[0];
+                                        if (!file) return;
+                                        await this.uploadImageFile(file);
+                                        event.target.value = '';
+                                    },
+                                    async handlePaste(event) {
+                                        const items = event.clipboardData?.items;
+                                        if (!items) return;
+                                        const imageFiles = [];
+                                        for (const item of items) {
+                                            if (item.kind === 'file' && item.type.startsWith('image/')) {
+                                                const f = item.getAsFile();
+                                                if (f) imageFiles.push(f);
+                                            }
+                                        }
+                                        if (imageFiles.length === 0) return;
+                                        event.preventDefault();
+                                        this.saveSelection();
+                                        for (const f of imageFiles) {
+                                            await this.uploadImageFile(f);
+                                        }
+                                    },
+                                    async handleDrop(event) {
+                                        this.isDraggingFile = false;
+                                        const files = Array.from(event.dataTransfer?.files || []).filter(f => f.type.startsWith('image/'));
+                                        if (files.length === 0) return;
+                                        event.preventDefault();
+                                        this.saveSelection();
+                                        for (const f of files) {
+                                            await this.uploadImageFile(f);
+                                        }
+                                    },
+                                    handleEditorClick(event) {
+                                        const ed = this.$refs.editor;
+                                        if (!ed) return;
+                                        const target = event.target;
+                                        if (!(target instanceof Element)) return;
+
+                                        const fig = target.closest('figure.capstone-figure');
+                                        if (fig && ed.contains(fig)) {
+                                            this.selectedCell = null;
+                                            this.selectFigure(fig);
+                                            return;
+                                        }
+
+                                        if (target.tagName === 'IMG' && ed.contains(target)) {
+                                            this.selectedCell = null;
+                                            const wrapper = document.createElement('figure');
+                                            wrapper.className = 'capstone-figure align-center w-75';
+                                            const alt = (target.getAttribute('alt') || '').trim();
+                                            const parent = target.parentNode;
+                                            if (parent && parent.tagName === 'P' && parent.parentNode === ed && parent.childNodes.length === 1) {
+                                                ed.insertBefore(wrapper, parent);
+                                                wrapper.appendChild(target);
+                                                parent.remove();
+                                            } else if (parent) {
+                                                parent.insertBefore(wrapper, target);
+                                                wrapper.appendChild(target);
+                                            }
+                                            const caption = document.createElement('figcaption');
+                                            caption.textContent = alt || 'Keterangan gambar';
+                                            wrapper.appendChild(caption);
+                                            this.selectFigure(wrapper);
+                                            this.markDirty();
+                                            return;
+                                        }
+
+                                        this.clearSelectedFigure();
+                                        this.updateActiveFormats();
+                                    },
+                                    selectFigure(fig) {
+                                        if (this.selectedFigure && this.selectedFigure !== fig) {
+                                            this.selectedFigure.classList.remove('is-selected-figure');
+                                        }
+                                        this.selectedFigure = fig;
+                                        fig.classList.add('is-selected-figure');
+
+                                        const widthClasses = ['w-25', 'w-50', 'w-75', 'w-100'];
+                                        this.selectedWidth = widthClasses.find(c => fig.classList.contains(c)) || 'w-75';
+
+                                        const alignClasses = ['align-left', 'align-center', 'align-right'];
+                                        this.selectedAlign = alignClasses.find(c => fig.classList.contains(c)) || 'align-center';
+
+                                        const cap = fig.querySelector('figcaption');
+                                        const img = fig.querySelector('img');
+                                        this.selectedCaption = cap ? (cap.textContent || '').trim() : ((img?.getAttribute('alt') || '').trim());
+                                    },
+                                    clearSelectedFigure() {
+                                        if (this.selectedFigure) {
+                                            this.selectedFigure.classList.remove('is-selected-figure');
+                                            this.selectedFigure = null;
+                                        }
+                                    },
+                                    setFigureWidth(wClass) {
+                                        if (!this.selectedFigure) return;
+                                        this.selectedFigure.classList.remove('w-25', 'w-50', 'w-75', 'w-100');
+                                        this.selectedFigure.classList.add(wClass);
+                                        this.selectedWidth = wClass;
+                                        this.markDirty();
+                                    },
+                                    setFigureAlign(aClass) {
+                                        if (!this.selectedFigure) return;
+                                        this.selectedFigure.classList.remove('align-left', 'align-center', 'align-right');
+                                        this.selectedFigure.classList.add(aClass);
+                                        this.selectedAlign = aClass;
+                                        this.markDirty();
+                                    },
+                                    updateFigureCaption(val) {
+                                        if (!this.selectedFigure) return;
+                                        const text = val ?? '';
+                                        let cap = this.selectedFigure.querySelector('figcaption');
+                                        if (!cap) {
+                                            cap = document.createElement('figcaption');
+                                            this.selectedFigure.appendChild(cap);
+                                        }
+                                        cap.textContent = text;
+                                        const img = this.selectedFigure.querySelector('img');
+                                        if (img) {
+                                            img.setAttribute('alt', text.trim() || 'Gambar dokumentasi');
+                                        }
+                                        this.markDirty();
+                                    },
+                                    moveFigure(direction) {
+                                        const fig = this.selectedFigure;
+                                        const ed = this.$refs.editor;
+                                        if (!fig || !ed || fig.parentNode !== ed) return;
+                                        if (direction === 'up' && fig.previousElementSibling) {
+                                            ed.insertBefore(fig, fig.previousElementSibling);
+                                            fig.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                                            this.markDirty();
+                                        } else if (direction === 'down' && fig.nextElementSibling) {
+                                            ed.insertBefore(fig.nextElementSibling, fig);
+                                            fig.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                                            this.markDirty();
+                                        }
+                                    },
+                                    removeSelectedFigure() {
+                                        const fig = this.selectedFigure;
+                                        if (!fig) return;
+                                        this.clearSelectedFigure();
+                                        fig.remove();
+                                        this.markDirty();
+                                    },
+                                    getCleanEditorHtml() {
+                                        const ed = this.$refs.editor;
+                                        if (!ed) return '';
+                                        const clone = ed.cloneNode(true);
+                                        clone.querySelectorAll('.is-selected-figure').forEach(el => {
+                                            el.classList.remove('is-selected-figure');
+                                        });
+                                        return clone.innerHTML;
+                                    },
+                                    async persist(statusOverride = null) {
+                                        clearTimeout(this.debounceTimer);
+                                        const ed = this.$refs.editor;
+                                        if (!ed) return;
+                                        this.saveState = 'saving';
+                                        this.saveMessage = 'Menyimpan perubahan...';
+                                        try {
+                                            const payload = {
+                                                content: this.getCleanEditorHtml(),
+                                    keywords: config.keywords,
+                                                expected_updated_at: this.expectedUpdatedAt,
+                                            };
+                                            if (statusOverride) {
+                                                payload.status = statusOverride;
+                                            }
+                                            const res = await fetch(this.saveUrl, {
+                                                method: 'PUT',
+                                                headers: {
+                                                    'Content-Type': 'application/json',
+                                                    'Accept': 'application/json',
+                                                    'X-CSRF-TOKEN': this.csrfToken,
+                                                },
+                                                body: JSON.stringify(payload),
+                                            });
+                                            const data = await res.json();
+                                            if (res.status === 409) {
+                                                this.saveState = 'conflict';
+                                                this.saveMessage = data.message || 'Bab ini baru diperbarui anggota lain. Muat ulang halaman.';
+                                                return;
+                                            }
+                                            if (!res.ok || !data.ok) {
+                                                this.saveState = 'error';
+                                                this.saveMessage = data.message || 'Gagal menyimpan perubahan.';
+                                                return;
+                                            }
+                                            this.expectedUpdatedAt = data.updated_at || '';
+                                            this.lastEditedBy = data.last_edited_by_name || '';
+                                            this.lastEditedAt = data.last_edited_at_human || '';
+                                            this.wordCount = data.word_count ?? this.wordCount;
+                                            this.statusLabel = data.status_label || this.statusLabel;
+                                            this.saveState = 'saved';
+                                            this.saveMessage = statusOverride === 'ready' ? 'Ditandai Siap Review.' : 'Tersimpan otomatis.';
+                                        } catch (e) {
+                                            this.saveState = 'error';
+                                            this.saveMessage = 'Koneksi terputus saat menyimpan.';
+                                        }
+                                    },
+                                };
+                            };
+                        </script>
+                    @endif
+
                     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden"
                          @if($canEdit)
-                             x-data="{
-                                 saveUrl: @js($saveUrl),
-                                 uploadUrl: @js($uploadUrl),
-                                 csrfToken: @js(csrf_token()),
-                                 keywords: @js($initialKeywords),
-                                 expectedUpdatedAt: @js($initialUpdatedAt),
-                                 saveState: 'idle',
-                                 saveMessage: '',
-                                 wordCount: @js((int) ($activeSection?->word_count ?? 0)),
-                                 lastEditedBy: @js((string) ($activeSection?->lastEditor?->name ?? '')),
-                                 lastEditedAt: @js((string) ($activeSection?->last_edited_at ? $activeSection->last_edited_at->locale('id')->translatedFormat('d M Y H:i') . ' WIB' : '')),
-                                 statusLabel: @js((string) ($activeSection?->status_label ?? 'Draft')),
-                                 debounceTimer: null,
-                                 uploading: false,
-                                 showHints: true,
-                                 savedRange: null,
-                                 isDraggingFile: false,
-                                 isFullscreen: false,
-                                 selectedFigure: null,
-                                 selectedWidth: 'w-75',
-                                 selectedAlign: 'align-center',
-                                 selectedCaption: '',
-                                 selectedCell: null,
-                                 activeBlock: 'P',
-                                 activeAlign: '',
-                                 activeFormats: {
-                                     bold: false,
-                                     italic: false,
-                                     underline: false,
-                                     strike: false,
-                                     sub: false,
-                                     sup: false,
-                                     ul: false,
-                                     ol: false,
-                                 },
-                                 init() {
-                                     this.recount();
-                                 },
-                                 recount() {
-                                     const ed = this.$refs.editor;
-                                     if (!ed) return;
-                                     const text = (ed.innerText || '').trim();
-                                     this.wordCount = text === '' ? 0 : text.split(/\s+/).length;
-                                 },
-                                 saveSelection() {
-                                     const ed = this.$refs.editor;
-                                     const sel = window.getSelection();
-                                     if (!ed || !sel || sel.rangeCount === 0) return;
-                                     const range = sel.getRangeAt(0);
-                                     if (ed.contains(range.commonAncestorContainer)) {
-                                         this.savedRange = range.cloneRange();
-                                     }
-                                 },
-                                 restoreSelection() {
-                                     const ed = this.$refs.editor;
-                                     if (!ed) return;
-                                     ed.focus();
-                                     if (this.savedRange && ed.contains(this.savedRange.commonAncestorContainer)) {
-                                         const sel = window.getSelection();
-                                         if (sel) {
-                                             sel.removeAllRanges();
-                                             sel.addRange(this.savedRange);
-                                         }
-                                     }
-                                 },
-                                 updateActiveFormats() {
-                                     const ed = this.$refs.editor;
-                                     if (!ed) return;
-                                     try {
-                                         this.activeFormats.bold = document.queryCommandState('bold');
-                                         this.activeFormats.italic = document.queryCommandState('italic');
-                                         this.activeFormats.underline = document.queryCommandState('underline');
-                                         this.activeFormats.strike = document.queryCommandState('strikeThrough');
-                                         this.activeFormats.sub = document.queryCommandState('subscript');
-                                         this.activeFormats.sup = document.queryCommandState('superscript');
-                                         this.activeFormats.ul = document.queryCommandState('insertUnorderedList');
-                                         this.activeFormats.ol = document.queryCommandState('insertOrderedList');
-                                     } catch (e) {}
-
-                                     const sel = window.getSelection();
-                                     if (!sel || sel.rangeCount === 0) return;
-                                     let node = sel.anchorNode;
-                                     if (node && node.nodeType === Node.TEXT_NODE) {
-                                         node = node.parentElement;
-                                     }
-                                     if (!node || !ed.contains(node)) return;
-
-                                     // Detect table cell
-                                     const cell = node.closest('td, th');
-                                     this.selectedCell = (cell && ed.contains(cell)) ? cell : null;
-
-                                     // Detect current block tag and alignment class
-                                     const block = node.closest('p, h1, h2, h3, h4, blockquote, li, div');
-                                     if (block && block !== ed && ed.contains(block)) {
-                                         const bt = block.tagName;
-                                         if (['P', 'H2', 'H3', 'H4', 'BLOCKQUOTE'].includes(bt)) {
-                                             this.activeBlock = bt;
-                                         } else if (bt === 'H1') {
-                                             this.activeBlock = 'H2';
-                                         } else {
-                                             this.activeBlock = 'P';
-                                         }
-
-                                         if (block.classList.contains('text-center')) {
-                                             this.activeAlign = 'center';
-                                         } else if (block.classList.contains('text-right')) {
-                                             this.activeAlign = 'right';
-                                         } else if (block.classList.contains('text-justify')) {
-                                             this.activeAlign = 'justify';
-                                         } else if (block.classList.contains('text-left')) {
-                                             this.activeAlign = 'left';
-                                         } else {
-                                             this.activeAlign = '';
-                                         }
-                                     } else {
-                                         this.activeBlock = 'P';
-                                         this.activeAlign = '';
-                                     }
-                                 },
-                                 markDirty() {
-                                     this.recount();
-                                     if (this.saveState === 'conflict') return;
-                                     this.saveState = 'dirty';
-                                     this.saveMessage = 'Menunggu simpan otomatis...';
-                                     clearTimeout(this.debounceTimer);
-                                     this.debounceTimer = setTimeout(() => {
-                                         this.persist(null);
-                                     }, 3000);
-                                 },
-                                 exec(cmd, value = null) {
-                                     this.restoreSelection();
-                                     document.execCommand(cmd, false, value);
-                                     this.saveSelection();
-                                     this.updateActiveFormats();
-                                     this.markDirty();
-                                 },
-                                 applyBlockTag(tag) {
-                                     this.restoreSelection();
-                                     document.execCommand('formatBlock', false, tag);
-                                     this.saveSelection();
-                                     this.updateActiveFormats();
-                                     this.markDirty();
-                                 },
-                                 applyAlign(align) {
-                                     const ed = this.$refs.editor;
-                                     if (!ed) return;
-                                     this.restoreSelection();
-                                     const sel = window.getSelection();
-                                     if (!sel || sel.rangeCount === 0) return;
-
-                                     let node = sel.anchorNode;
-                                     if (node && node.nodeType === Node.TEXT_NODE) {
-                                         node = node.parentElement;
-                                     }
-                                     if (!node || !ed.contains(node)) return;
-
-                                     let block = node.closest('p, h1, h2, h3, h4, blockquote, li, div');
-                                     if (!block || block === ed) {
-                                         document.execCommand('formatBlock', false, 'P');
-                                         node = sel.anchorNode;
-                                         if (node && node.nodeType === Node.TEXT_NODE) {
-                                             node = node.parentElement;
-                                         }
-                                         block = node ? node.closest('p, h1, h2, h3, h4, blockquote, li, div') : null;
-                                     }
-                                     if (!block || block === ed || !ed.contains(block)) return;
-
-                                     block.classList.remove('text-left', 'text-center', 'text-right', 'text-justify');
-                                     block.classList.add('text-' + align);
-                                     this.activeAlign = align;
-                                     this.saveSelection();
-                                     this.markDirty();
-                                 },
-                                 toggleHighlight() {
-                                     const ed = this.$refs.editor;
-                                     if (!ed) return;
-                                     this.restoreSelection();
-                                     const sel = window.getSelection();
-                                     if (!sel || sel.rangeCount === 0) return;
-                                     const range = sel.getRangeAt(0);
-                                     const containerEl = range.commonAncestorContainer.nodeType === Node.TEXT_NODE
-                                         ? range.commonAncestorContainer.parentElement
-                                         : range.commonAncestorContainer;
-                                     const existingMark = containerEl ? containerEl.closest('mark') : null;
-                                     if (existingMark && ed.contains(existingMark)) {
-                                         const parent = existingMark.parentNode;
-                                         while (existingMark.firstChild) {
-                                             parent.insertBefore(existingMark.firstChild, existingMark);
-                                         }
-                                         parent.removeChild(existingMark);
-                                         this.saveSelection();
-                                         this.markDirty();
-                                         return;
-                                     }
-                                     if (range.collapsed) return;
-                                     const selectedText = range.toString();
-                                     const escaped = selectedText
-                                         .replace(/&/g, '&amp;')
-                                         .replace(/</g, '&lt;')
-                                         .replace(/>/g, '&gt;');
-                                     document.execCommand('insertHTML', false, '<mark>' + escaped + '</mark>');
-                                     this.saveSelection();
-                                     this.markDirty();
-                                 },
-                                 clearFormatting() {
-                                     const ed = this.$refs.editor;
-                                     if (!ed) return;
-                                     this.restoreSelection();
-                                     document.execCommand('removeFormat', false, null);
-                                     const sel = window.getSelection();
-                                     if (sel && sel.rangeCount > 0) {
-                                         let node = sel.anchorNode;
-                                         if (node && node.nodeType === Node.TEXT_NODE) {
-                                             node = node.parentElement;
-                                         }
-                                         const block = node ? node.closest('p, h1, h2, h3, h4, blockquote, li, div') : null;
-                                         if (block && block !== ed && ed.contains(block)) {
-                                             block.classList.remove('text-left', 'text-center', 'text-right', 'text-justify');
-                                             this.activeAlign = '';
-                                         }
-                                     }
-                                     this.saveSelection();
-                                     this.updateActiveFormats();
-                                     this.markDirty();
-                                 },
-                                 insertLink() {
-                                     this.saveSelection();
-                                     const rawUrl = window.prompt('Masukkan tautan URL (awalan https://, http://, atau mailto:):', 'https://');
-                                     if (!rawUrl) return;
-                                     const url = rawUrl.trim();
-                                     if (!/^(https?:\/\/|mailto:)/i.test(url)) {
-                                         this.saveState = 'error';
-                                         this.saveMessage = 'URL harus diawali https://, http://, atau mailto:';
-                                         return;
-                                     }
-                                     this.restoreSelection();
-                                     const sel = window.getSelection();
-                                     if (sel && sel.rangeCount > 0 && !sel.getRangeAt(0).collapsed) {
-                                         document.execCommand('createLink', false, url);
-                                         const anchor = sel.anchorNode?.parentElement?.closest('a');
-                                         if (anchor) {
-                                             anchor.setAttribute('target', '_blank');
-                                             anchor.setAttribute('rel', 'noopener noreferrer');
-                                         }
-                                     } else {
-                                         const safeUrl = url.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-                                         document.execCommand('insertHTML', false, '<a href="' + safeUrl + '" target="_blank" rel="noopener noreferrer">' + safeUrl + '</a>');
-                                     }
-                                     this.saveSelection();
-                                     this.markDirty();
-                                 },
-                                 insertHr() {
-                                     this.insertHtml('<hr><p><br></p>');
-                                 },
-                                 insertHtml(html) {
-                                     this.restoreSelection();
-                                     document.execCommand('insertHTML', false, html);
-                                     this.saveSelection();
-                                     this.updateActiveFormats();
-                                     this.markDirty();
-                                 },
-                                 insertTable() {
-                                     this.saveSelection();
-                                     const input = window.prompt('Ukuran tabel (Baris x Kolom), contoh 3x3:', '3x3');
-                                     if (input === null) return;
-                                     const match = input.trim().match(/^(\d+)\s*[xX×]\s*(\d+)$/);
-                                     const rows = match ? Math.min(15, Math.max(1, parseInt(match[1], 10))) : 3;
-                                     const cols = match ? Math.min(8, Math.max(1, parseInt(match[2], 10))) : 3;
-                                     let head = '<thead><tr>';
-                                     for (let c = 1; c <= cols; c++) {
-                                         head += '<th>Kolom ' + c + '</th>';
-                                     }
-                                     head += '</tr></thead>';
-                                     let body = '<tbody>';
-                                     for (let r = 1; r <= rows; r++) {
-                                         body += '<tr>';
-                                         for (let c = 1; c <= cols; c++) {
-                                             body += '<td>&nbsp;</td>';
-                                         }
-                                         body += '</tr>';
-                                     }
-                                     body += '</tbody>';
-                                     this.insertHtml('<table>' + head + body + '</table><p><br></p>');
-                                 },
-                                 addTableRow() {
-                                     const cell = this.selectedCell;
-                                     if (!cell || !cell.isConnected) return;
-                                     const row = cell.closest('tr');
-                                     const table = cell.closest('table');
-                                     if (!row || !table) return;
-                                     const count = row.cells.length || 1;
-                                     const newRow = document.createElement('tr');
-                                     for (let i = 0; i < count; i++) {
-                                         const td = document.createElement('td');
-                                         td.innerHTML = '&nbsp;';
-                                         newRow.appendChild(td);
-                                     }
-                                     const tbody = table.querySelector('tbody');
-                                     if (row.parentElement && row.parentElement.tagName === 'THEAD' && tbody) {
-                                         tbody.insertBefore(newRow, tbody.firstChild);
-                                     } else if (row.nextSibling) {
-                                         row.parentNode.insertBefore(newRow, row.nextSibling);
-                                     } else {
-                                         row.parentNode.appendChild(newRow);
-                                     }
-                                     this.markDirty();
-                                 },
-                                 addTableCol() {
-                                     const cell = this.selectedCell;
-                                     if (!cell || !cell.isConnected) return;
-                                     const table = cell.closest('table');
-                                     if (!table) return;
-                                     const idx = cell.cellIndex;
-                                     table.querySelectorAll('tr').forEach(tr => {
-                                         const isHead = tr.parentElement && tr.parentElement.tagName === 'THEAD';
-                                         const el = document.createElement(isHead ? 'th' : 'td');
-                                         el.innerHTML = isHead ? 'Kolom Baru' : '&nbsp;';
-                                         const ref = tr.cells[idx + 1] || null;
-                                         tr.insertBefore(el, ref);
-                                     });
-                                     this.markDirty();
-                                 },
-                                 deleteTableRow() {
-                                     const cell = this.selectedCell;
-                                     if (!cell || !cell.isConnected) return;
-                                     const row = cell.closest('tr');
-                                     const table = cell.closest('table');
-                                     if (!row || !table) return;
-                                     if (table.querySelectorAll('tr').length <= 1) {
-                                         table.remove();
-                                         this.selectedCell = null;
-                                     } else {
-                                         row.remove();
-                                         this.selectedCell = null;
-                                     }
-                                     this.markDirty();
-                                 },
-                                 deleteTableCol() {
-                                     const cell = this.selectedCell;
-                                     if (!cell || !cell.isConnected) return;
-                                     const table = cell.closest('table');
-                                     if (!table) return;
-                                     const idx = cell.cellIndex;
-                                     const firstRow = table.querySelector('tr');
-                                     if (!firstRow || firstRow.cells.length <= 1) {
-                                         table.remove();
-                                         this.selectedCell = null;
-                                     } else {
-                                         table.querySelectorAll('tr').forEach(tr => {
-                                             if (tr.cells[idx]) tr.cells[idx].remove();
-                                         });
-                                         this.selectedCell = null;
-                                     }
-                                     this.markDirty();
-                                 },
-                                 removeSelectedTable() {
-                                     const cell = this.selectedCell;
-                                     if (!cell || !cell.isConnected) return;
-                                     const table = cell.closest('table');
-                                     if (table) table.remove();
-                                     this.selectedCell = null;
-                                     this.markDirty();
-                                 },
-                                 insertCodeBlock() {
-                                     this.insertHtml('<pre><code>// Tuliskan kode program di sini\n</code></pre><p></p>');
-                                 },
-                                 insertStarter(html) {
-                                     const ed = this.$refs.editor;
-                                     if (ed.innerText.trim() === '') {
-                                         ed.innerHTML = html;
-                                     } else {
-                                         ed.innerHTML = ed.innerHTML + html;
-                                     }
-                                     this.markDirty();
-                                 },
-                                 insertFigureBlock(url, altText = '') {
-                                     const ed = this.$refs.editor;
-                                     if (!ed) return;
-                                     const figure = document.createElement('figure');
-                                     figure.className = 'capstone-figure align-center w-75';
-
-                                     const img = document.createElement('img');
-                                     img.setAttribute('src', url);
-                                     const cleanAlt = (altText || '').trim();
-                                     img.setAttribute('alt', cleanAlt || 'Gambar dokumentasi');
-                                     figure.appendChild(img);
-
-                                     const figcaption = document.createElement('figcaption');
-                                     figcaption.textContent = cleanAlt || 'Keterangan gambar';
-                                     figure.appendChild(figcaption);
-
-                                     const trailingP = document.createElement('p');
-                                     trailingP.appendChild(document.createElement('br'));
-
-                                     let anchorBlock = null;
-                                     if (this.savedRange && ed.contains(this.savedRange.commonAncestorContainer)) {
-                                         let node = this.savedRange.commonAncestorContainer;
-                                         while (node && node.parentNode !== ed) {
-                                             node = node.parentNode;
-                                         }
-                                         if (node && node.parentNode === ed) {
-                                             anchorBlock = node;
-                                         }
-                                     }
-
-                                     if (anchorBlock && anchorBlock.nextSibling) {
-                                         ed.insertBefore(figure, anchorBlock.nextSibling);
-                                         ed.insertBefore(trailingP, figure.nextSibling);
-                                     } else {
-                                         ed.appendChild(figure);
-                                         ed.appendChild(trailingP);
-                                     }
-
-                                     this.selectFigure(figure);
-                                     figure.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                                     this.markDirty();
-                                 },
-                                 async uploadImageFile(file) {
-                                     if (!file) return;
-                                     const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
-                                     if (!allowedTypes.includes(file.type)) {
-                                         this.saveState = 'error';
-                                         this.saveMessage = 'Format gambar harus JPG, PNG, atau WebP.';
-                                         return;
-                                     }
-                                     if (file.size > 3 * 1024 * 1024) {
-                                         this.saveState = 'error';
-                                         this.saveMessage = 'Ukuran gambar maksimal 3 MB.';
-                                         return;
-                                     }
-
-                                     this.uploading = true;
-                                     this.saveMessage = 'Mengunggah gambar...';
-                                     const fd = new FormData();
-                                     fd.append('image', file);
-                                     try {
-                                         const res = await fetch(this.uploadUrl, {
-                                             method: 'POST',
-                                             headers: {
-                                                 'Accept': 'application/json',
-                                                 'X-CSRF-TOKEN': this.csrfToken,
-                                             },
-                                             body: fd,
-                                         });
-                                         const data = await res.json();
-                                         if (!res.ok || !data.url) {
-                                             this.saveState = 'error';
-                                             this.saveMessage = data.message || 'Gagal mengunggah gambar.';
-                                         } else {
-                                             const safeAlt = (file.name || '').replace(/\.[^/.]+$/, '').replace(/[-_]+/g, ' ').trim();
-                                             this.insertFigureBlock(data.url, safeAlt);
-                                             this.saveMessage = 'Gambar disisipkan. Klik gambar untuk mengatur.';
-                                         }
-                                     } catch (e) {
-                                         this.saveState = 'error';
-                                         this.saveMessage = 'Gagal menghubungi server saat unggah gambar.';
-                                     } finally {
-                                         this.uploading = false;
-                                     }
-                                 },
-                                 async handleImageUpload(event) {
-                                     const file = event.target.files?.[0];
-                                     if (!file) return;
-                                     await this.uploadImageFile(file);
-                                     event.target.value = '';
-                                 },
-                                 async handlePaste(event) {
-                                     const items = event.clipboardData?.items;
-                                     if (!items) return;
-                                     const imageFiles = [];
-                                     for (const item of items) {
-                                         if (item.kind === 'file' && item.type.startsWith('image/')) {
-                                             const f = item.getAsFile();
-                                             if (f) imageFiles.push(f);
-                                         }
-                                     }
-                                     if (imageFiles.length === 0) return;
-                                     event.preventDefault();
-                                     this.saveSelection();
-                                     for (const f of imageFiles) {
-                                         await this.uploadImageFile(f);
-                                     }
-                                 },
-                                 async handleDrop(event) {
-                                     this.isDraggingFile = false;
-                                     const files = Array.from(event.dataTransfer?.files || []).filter(f => f.type.startsWith('image/'));
-                                     if (files.length === 0) return;
-                                     event.preventDefault();
-                                     this.saveSelection();
-                                     for (const f of files) {
-                                         await this.uploadImageFile(f);
-                                     }
-                                 },
-                                 handleEditorClick(event) {
-                                     const ed = this.$refs.editor;
-                                     if (!ed) return;
-                                     const target = event.target;
-                                     if (!(target instanceof Element)) return;
-
-                                     const fig = target.closest('figure.capstone-figure');
-                                     if (fig && ed.contains(fig)) {
-                                         this.selectedCell = null;
-                                         this.selectFigure(fig);
-                                         return;
-                                     }
-
-                                     if (target.tagName === 'IMG' && ed.contains(target)) {
-                                         this.selectedCell = null;
-                                         const wrapper = document.createElement('figure');
-                                         wrapper.className = 'capstone-figure align-center w-75';
-                                         const alt = (target.getAttribute('alt') || '').trim();
-                                         const parent = target.parentNode;
-                                         if (parent && parent.tagName === 'P' && parent.parentNode === ed && parent.childNodes.length === 1) {
-                                             ed.insertBefore(wrapper, parent);
-                                             wrapper.appendChild(target);
-                                             parent.remove();
-                                         } else if (parent) {
-                                             parent.insertBefore(wrapper, target);
-                                             wrapper.appendChild(target);
-                                         }
-                                         const caption = document.createElement('figcaption');
-                                         caption.textContent = alt || 'Keterangan gambar';
-                                         wrapper.appendChild(caption);
-                                         this.selectFigure(wrapper);
-                                         this.markDirty();
-                                         return;
-                                     }
-
-                                     this.clearSelectedFigure();
-                                     this.updateActiveFormats();
-                                 },
-                                 selectFigure(fig) {
-                                     if (this.selectedFigure && this.selectedFigure !== fig) {
-                                         this.selectedFigure.classList.remove('is-selected-figure');
-                                     }
-                                     this.selectedFigure = fig;
-                                     fig.classList.add('is-selected-figure');
-
-                                     const widthClasses = ['w-25', 'w-50', 'w-75', 'w-100'];
-                                     this.selectedWidth = widthClasses.find(c => fig.classList.contains(c)) || 'w-75';
-
-                                     const alignClasses = ['align-left', 'align-center', 'align-right'];
-                                     this.selectedAlign = alignClasses.find(c => fig.classList.contains(c)) || 'align-center';
-
-                                     const cap = fig.querySelector('figcaption');
-                                     const img = fig.querySelector('img');
-                                     this.selectedCaption = cap ? (cap.textContent || '').trim() : ((img?.getAttribute('alt') || '').trim());
-                                 },
-                                 clearSelectedFigure() {
-                                     if (this.selectedFigure) {
-                                         this.selectedFigure.classList.remove('is-selected-figure');
-                                         this.selectedFigure = null;
-                                     }
-                                 },
-                                 setFigureWidth(wClass) {
-                                     if (!this.selectedFigure) return;
-                                     this.selectedFigure.classList.remove('w-25', 'w-50', 'w-75', 'w-100');
-                                     this.selectedFigure.classList.add(wClass);
-                                     this.selectedWidth = wClass;
-                                     this.markDirty();
-                                 },
-                                 setFigureAlign(aClass) {
-                                     if (!this.selectedFigure) return;
-                                     this.selectedFigure.classList.remove('align-left', 'align-center', 'align-right');
-                                     this.selectedFigure.classList.add(aClass);
-                                     this.selectedAlign = aClass;
-                                     this.markDirty();
-                                 },
-                                 updateFigureCaption(val) {
-                                     if (!this.selectedFigure) return;
-                                     const text = val ?? '';
-                                     let cap = this.selectedFigure.querySelector('figcaption');
-                                     if (!cap) {
-                                         cap = document.createElement('figcaption');
-                                         this.selectedFigure.appendChild(cap);
-                                     }
-                                     cap.textContent = text;
-                                     const img = this.selectedFigure.querySelector('img');
-                                     if (img) {
-                                         img.setAttribute('alt', text.trim() || 'Gambar dokumentasi');
-                                     }
-                                     this.markDirty();
-                                 },
-                                 moveFigure(direction) {
-                                     const fig = this.selectedFigure;
-                                     const ed = this.$refs.editor;
-                                     if (!fig || !ed || fig.parentNode !== ed) return;
-                                     if (direction === 'up' && fig.previousElementSibling) {
-                                         ed.insertBefore(fig, fig.previousElementSibling);
-                                         fig.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                                         this.markDirty();
-                                     } else if (direction === 'down' && fig.nextElementSibling) {
-                                         ed.insertBefore(fig.nextElementSibling, fig);
-                                         fig.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                                         this.markDirty();
-                                     }
-                                 },
-                                 removeSelectedFigure() {
-                                     const fig = this.selectedFigure;
-                                     if (!fig) return;
-                                     this.clearSelectedFigure();
-                                     fig.remove();
-                                     this.markDirty();
-                                 },
-                                 getCleanEditorHtml() {
-                                     const ed = this.$refs.editor;
-                                     if (!ed) return '';
-                                     const clone = ed.cloneNode(true);
-                                     clone.querySelectorAll('.is-selected-figure').forEach(el => {
-                                         el.classList.remove('is-selected-figure');
-                                     });
-                                     return clone.innerHTML;
-                                 },
-                                 async persist(statusOverride = null) {
-                                     clearTimeout(this.debounceTimer);
-                                     const ed = this.$refs.editor;
-                                     if (!ed) return;
-                                     this.saveState = 'saving';
-                                     this.saveMessage = 'Menyimpan perubahan...';
-                                     try {
-                                         const payload = {
-                                             content: this.getCleanEditorHtml(),
-                                             keywords: this.keywords,
-                                             expected_updated_at: this.expectedUpdatedAt,
-                                         };
-                                         if (statusOverride) {
-                                             payload.status = statusOverride;
-                                         }
-                                         const res = await fetch(this.saveUrl, {
-                                             method: 'PUT',
-                                             headers: {
-                                                 'Content-Type': 'application/json',
-                                                 'Accept': 'application/json',
-                                                 'X-CSRF-TOKEN': this.csrfToken,
-                                             },
-                                             body: JSON.stringify(payload),
-                                         });
-                                         const data = await res.json();
-                                         if (res.status === 409) {
-                                             this.saveState = 'conflict';
-                                             this.saveMessage = data.message || 'Bab ini baru diperbarui anggota lain. Muat ulang halaman.';
-                                             return;
-                                         }
-                                         if (!res.ok || !data.ok) {
-                                             this.saveState = 'error';
-                                             this.saveMessage = data.message || 'Gagal menyimpan perubahan.';
-                                             return;
-                                         }
-                                         this.expectedUpdatedAt = data.updated_at || '';
-                                         this.lastEditedBy = data.last_edited_by_name || '';
-                                         this.lastEditedAt = data.last_edited_at_human || '';
-                                         this.wordCount = data.word_count ?? this.wordCount;
-                                         this.statusLabel = data.status_label || this.statusLabel;
-                                         this.saveState = 'saved';
-                                         this.saveMessage = statusOverride === 'ready' ? 'Ditandai Siap Review.' : 'Tersimpan otomatis.';
-                                     } catch (e) {
-                                         this.saveState = 'error';
-                                         this.saveMessage = 'Koneksi terputus saat menyimpan.';
-                                     }
-                                 },
-                             }"
+                             x-data="capstoneReportEditor({ saveUrl: @js($saveUrl), uploadUrl: @js($uploadUrl), csrfToken: @js(csrf_token()), keywords: @js($initialKeywords), expectedUpdatedAt: @js($initialUpdatedAt), wordCount: @js((int) ($activeSection?->word_count ?? 0)), lastEditedBy: @js((string) ($activeSection?->lastEditor?->name ?? '')), lastEditedAt: @js((string) ($activeSection?->last_edited_at ? $activeSection->last_edited_at->locale('id')->translatedFormat('d M Y H:i') . ' WIB' : '')), statusLabel: @js((string) ($activeSection?->status_label ?? 'Draft')) })"
                          @endif>
 
                         {{-- Chapter Header --}}
