@@ -129,7 +129,6 @@
                 $supervisorNames = $selectedProject->supervisor?->name
                     ? [$selectedProject->supervisor->name]
                     : $plottedLecturers->pluck('dosen.name')->filter()->values()->all();
-                $projBadge = $selectedProject->status_badge;
             @endphp
 
             {{-- Unified Workspace Card: Project Identity Header + Progress Meter + 2-Column Output Grid --}}
@@ -137,21 +136,14 @@
                 {{-- Header: Project Identity (Left) + Completeness Meter (Right) --}}
                 <div class="px-5 py-4 sm:px-6 sm:py-5 bg-slate-50/70 dark:bg-slate-800/40 border-b border-slate-100 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                     <div class="min-w-0 space-y-2">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-orange-50 text-orange-700 border border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800/60">
-                                {{ $selectedProject->team_name }}
-                            </span>
-                            @if($selectedProject->academicPeriod)
-                                <span class="text-xs font-medium text-slate-500 dark:text-slate-400">{{ $selectedProject->academicPeriod->name }}</span>
-                            @endif
-                            <x-status-badge :type="$projBadge['type']" :label="$projBadge['label']" />
-                            @if($selectedProject->presentation_date)
+                        @if($selectedProject->presentation_date)
+                            <div class="flex flex-wrap items-center gap-2">
                                 <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60">
                                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
                                     <span>{{ $selectedProject->presentation_date->locale('id')->translatedFormat('d M Y') }}</span>
                                 </span>
-                            @endif
-                        </div>
+                            </div>
+                        @endif
 
                         <h2 class="text-base sm:text-lg font-bold text-slate-800 dark:text-slate-100 leading-snug">
                             {{ $selectedProject->title }}
