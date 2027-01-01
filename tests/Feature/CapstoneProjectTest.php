@@ -151,7 +151,7 @@ class CapstoneProjectTest extends TestCase
             ->assertOk()
             ->assertSee('Luaran Capstone')
             ->assertSee('Aplikasi Monitoring UMKM')
-            ->assertSee('Tautan Luaran Proyek')
+            ->assertSee('Daftar Output Capstone (Wajib)')
             ->assertDontSee('Simpan Penilaian');
 
         $this->actingAs($this->sem8)
@@ -168,13 +168,41 @@ class CapstoneProjectTest extends TestCase
             ->get('/capstone/luaran-penilaian')
             ->assertRedirect('/capstone/luaran');
 
-        // Student can update deliverables
+        // Student CANNOT submit partial deliverables (all 10 outputs are required)
         $this->actingAs($this->sem8)
             ->put(route('capstone.projects.deliverables', $project), [
                 'repo_url' => 'https://github.com/example/umkm',
                 'final_report_url' => 'https://drive.google.com/file/d/123',
             ])
-            ->assertRedirect();
+            ->assertSessionHasErrors([
+                'proposal_url',
+                'prototype_url',
+                'testing_doc_url',
+                'user_guide_url',
+                'article_doc_url',
+                'loa_doc_url',
+                'journal_url',
+                'partner_letter_url',
+            ]);
+
+        // Student can update deliverables once all 10 required links are provided
+        $this->actingAs($this->sem8)
+            ->put(route('capstone.projects.deliverables', $project), [
+                'proposal_url' => 'https://drive.google.com/file/d/01-analisis',
+                'repo_url' => 'https://github.com/example/umkm',
+                'prototype_url' => 'https://drive.google.com/file/d/03-figma',
+                'testing_doc_url' => 'https://drive.google.com/file/d/04-pengujian',
+                'user_guide_url' => 'https://drive.google.com/file/d/05-user-guide',
+                'final_report_url' => 'https://drive.google.com/file/d/06-laporan-akhir',
+                'article_doc_url' => 'https://drive.google.com/file/d/07-artikel',
+                'loa_doc_url' => 'https://drive.google.com/file/d/08-loa',
+                'journal_url' => 'https://drive.google.com/file/d/09-jurnal',
+                'partner_letter_url' => 'https://drive.google.com/file/d/10-surat-mitra',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(10, $project->fresh()->filledDeliverablesCount());
 
         // Student logs mentoring, supervisor approves and grades
         $this->actingAs($this->sem8)

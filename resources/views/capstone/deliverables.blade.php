@@ -12,14 +12,18 @@
                 </h1>
                 <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
                     @if($isMahasiswa)
-                        Kelola dan perbarui tautan luaran proyek kelompok Anda (Proposal, Repository, Prototype, dan Laporan Akhir).
+                        Lengkapi seluruh 10 tautan wajib Output Capstone kelompok Anda menggunakan tautan Google Drive yang dapat diakses dosen.
                     @else
-                        Tinjau kelengkapan tautan luaran setiap kelompok Capstone Project.
+                        Tinjau kelengkapan 10 tautan wajib Output Capstone setiap kelompok.
                     @endif
                 </p>
             </div>
         </div>
     </x-slot>
+
+    @php
+        $totalDeliverables = \App\Models\CapstoneProject::DELIVERABLE_COUNT;
+    @endphp
 
     <div class="space-y-6 pb-12">
         @if(session('success'))
@@ -33,7 +37,7 @@
 
         @if($errors->any())
             <div class="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 space-y-1">
-                <p class="text-xs font-bold text-rose-800 dark:text-rose-200">Mohon periksa kembali isian:</p>
+                <p class="text-xs font-bold text-rose-800 dark:text-rose-200">Mohon periksa kembali isian (seluruh {{ $totalDeliverables }} output wajib diisi):</p>
                 <ul class="list-disc list-inside text-xs text-rose-700 dark:text-rose-300 space-y-0.5">
                     @foreach($errors->all() as $error)
                         <li>{{ $error }}</li>
@@ -76,7 +80,7 @@
                                 @php
                                     $isActiveSum = $selectedProject && $selectedProject->id === $sum['id'];
                                     $filledCount = (int) $sum['filled_count'];
-                                    $linkBadgeClass = $filledCount >= 4
+                                    $linkBadgeClass = $filledCount >= $totalDeliverables
                                         ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60'
                                         : ($filledCount > 0
                                             ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60'
@@ -87,12 +91,12 @@
                                     <div class="flex items-center justify-between gap-2">
                                         <p class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">{{ $sum['team_name'] }}</p>
                                         <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border tabular-nums shrink-0 {{ $linkBadgeClass }}">
-                                            {{ $filledCount }}/4
+                                            {{ $filledCount }}/{{ $totalDeliverables }}
                                         </span>
                                     </div>
                                     <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">{{ $sum['title'] }}</p>
                                     <div class="mt-2 h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
-                                        <div class="h-full rounded-full {{ $filledCount >= 4 ? 'bg-emerald-500' : ($filledCount > 0 ? 'bg-amber-500' : 'bg-slate-300 dark:bg-slate-600') }}" style="width: {{ ($filledCount / 4) * 100 }}%"></div>
+                                        <div class="h-full rounded-full {{ $filledCount >= $totalDeliverables ? 'bg-emerald-500' : ($filledCount > 0 ? 'bg-amber-500' : 'bg-slate-300 dark:bg-slate-600') }}" style="width: {{ ($filledCount / $totalDeliverables) * 100 }}%"></div>
                                     </div>
                                 </a>
                             @endforeach
@@ -120,34 +124,14 @@
             </section>
         @else
             @php
-                $deliverableItems = [
-                    'proposal_url' => [
-                        'label' => 'Proposal',
-                        'desc' => 'Dokumen proposal proyek yang telah disepakati tim.',
-                        'placeholder' => 'https://...',
-                        'url' => $selectedProject->proposal_url,
-                    ],
-                    'repo_url' => [
-                        'label' => 'Repository / Source Code',
-                        'desc' => 'Tautan GitHub, GitLab, atau repositori kode sumber aplikasi.',
-                        'placeholder' => 'https://github.com/...',
-                        'url' => $selectedProject->repo_url,
-                    ],
-                    'prototype_url' => [
-                        'label' => 'Prototype / Aplikasi Demo',
-                        'desc' => 'Tautan Figma, staging, atau aplikasi demo yang dapat diuji.',
-                        'placeholder' => 'https://...',
-                        'url' => $selectedProject->prototype_url,
-                    ],
-                    'final_report_url' => [
-                        'label' => 'Laporan Akhir',
-                        'desc' => 'Tautan dokumen laporan akhir atau versi bertanda tangan.',
-                        'placeholder' => 'https://...',
-                        'url' => $selectedProject->final_report_url,
-                    ],
-                ];
+                $deliverableItems = [];
+                foreach (\App\Models\CapstoneProject::deliverableDefinitions() as $field => $meta) {
+                    $deliverableItems[$field] = array_merge($meta, [
+                        'url' => $selectedProject->{$field},
+                    ]);
+                }
                 $filledDeliverables = collect($deliverableItems)->filter(fn ($item) => filled($item['url']))->count();
-                $completionPct = (int) round(($filledDeliverables / 4) * 100);
+                $completionPct = (int) round(($filledDeliverables / $totalDeliverables) * 100);
             @endphp
 
             {{-- Project Identity Header --}}
@@ -187,37 +171,53 @@
                 {{-- Left Column: Deliverables Form / Read-Only Detail --}}
                 <div class="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
                     <div class="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
-                        <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100">
-                            Tautan Luaran Proyek
-                        </h3>
-                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border tabular-nums {{ $filledDeliverables >= 4 ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : ($filledDeliverables > 0 ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60' : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700') }}">
-                            {{ $filledDeliverables }}/4 Tautan Terisi
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100">
+                                Daftar Output Capstone (Wajib)
+                            </h3>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                                Seluruh {{ $totalDeliverables }} tautan wajib diisi menggunakan link Google Drive aktif.
+                            </p>
+                        </div>
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border tabular-nums shrink-0 {{ $filledDeliverables >= $totalDeliverables ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : ($filledDeliverables > 0 ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60' : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700') }}">
+                            {{ $filledDeliverables }}/{{ $totalDeliverables }} Terisi
                         </span>
                     </div>
 
                     @if($canEditDeliverables)
+                        <div class="p-3.5 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/60 flex items-start gap-2.5 text-xs text-blue-800 dark:text-blue-200">
+                            <svg class="w-4 h-4 shrink-0 mt-0.5 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                            <span>Pastikan seluruh tautan Google Drive sudah diatur ke akses <strong>"Siapa saja yang memiliki tautan dapat melihat"</strong>. Semua kolom bertanda <strong class="text-rose-600 dark:text-rose-400">*</strong> wajib diisi sebelum menyimpan.</span>
+                        </div>
+
                         <form method="POST" action="{{ route('capstone.projects.deliverables', $selectedProject) }}" class="space-y-4">
                             @csrf
                             @method('PUT')
                             @foreach($deliverableItems as $field => $meta)
                                 <div class="space-y-1.5">
                                     <div class="flex items-center justify-between gap-2">
-                                        <label for="{{ $field }}" class="text-xs font-semibold text-slate-700 dark:text-slate-200">{{ $meta['label'] }}</label>
+                                        <label for="{{ $field }}" class="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                                            {{ $meta['number'] }}. {{ $meta['label'] }} <span class="text-rose-600" aria-hidden="true">*</span>
+                                        </label>
                                         @if($meta['url'])
-                                            <a href="{{ $meta['url'] }}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1">
+                                            <a href="{{ $meta['url'] }}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1 shrink-0">
                                                 <span>Buka Tautan</span>
                                                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 3h7v7m0-7L10 14M5 5v14a2 2 0 002 2h14" /></svg>
                                             </a>
                                         @endif
                                     </div>
-                                    <input id="{{ $field }}" type="url" name="{{ $field }}" value="{{ old($field, $meta['url']) }}" placeholder="{{ $meta['placeholder'] }}"
-                                           class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
-                                    <p class="text-[11px] text-slate-500 dark:text-slate-400">{{ $meta['desc'] }}</p>
+                                    <input id="{{ $field }}" type="url" name="{{ $field }}" value="{{ old($field, $meta['url']) }}" placeholder="{{ $meta['placeholder'] }}" required
+                                           class="w-full h-10 rounded-xl border @error($field) border-rose-400 dark:border-rose-600 @else border-slate-200 dark:border-slate-700 @enderror bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20">
+                                    @error($field)
+                                        <p class="text-[11px] font-medium text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                                    @else
+                                        <p class="text-[11px] text-slate-500 dark:text-slate-400">{{ $meta['desc'] }}</p>
+                                    @enderror
                                 </div>
                             @endforeach
 
                             @if($isManager)
-                                <div class="pt-1">
+                                <div class="pt-2 border-t border-slate-100 dark:border-slate-800">
                                     <label for="presentation_date" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Tanggal Presentasi / Demo</label>
                                     <input id="presentation_date" type="date" name="presentation_date" value="{{ old('presentation_date', $selectedProject->presentation_date?->toDateString()) }}"
                                            class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
@@ -225,15 +225,15 @@
                             @endif
 
                             <button type="submit" class="w-full h-10 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer transition-colors">
-                                Simpan Tautan Luaran
+                                Simpan Seluruh Output Capstone
                             </button>
                         </form>
                     @else
-                        <div class="space-y-3 text-xs">
+                        <div class="space-y-2.5 text-xs">
                             @foreach($deliverableItems as $meta)
                                 <div class="p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-700/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                     <div class="min-w-0">
-                                        <p class="font-bold text-slate-800 dark:text-slate-100">{{ $meta['label'] }}</p>
+                                        <p class="font-bold text-slate-800 dark:text-slate-100">{{ $meta['number'] }}. {{ $meta['label'] }}</p>
                                         <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">{{ $meta['url'] ?: $meta['desc'] }}</p>
                                     </div>
                                     @if($meta['url'])
@@ -243,7 +243,7 @@
                                             <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 3h7v7m0-7L10 14" /></svg>
                                         </a>
                                     @else
-                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400 border border-slate-200 dark:border-slate-700 shrink-0">Belum ada</span>
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60 shrink-0">Belum ada</span>
                                     @endif
                                 </div>
                             @endforeach
@@ -259,14 +259,14 @@
 
                     <div class="p-4 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-700/70 space-y-2.5">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">Progres Pengumpulan Luaran</span>
-                            <span class="text-sm font-extrabold {{ $filledDeliverables >= 4 ? 'text-emerald-600 dark:text-emerald-400' : 'text-orange-600 dark:text-orange-400' }} tabular-nums">{{ $completionPct }}%</span>
+                            <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">Progres Pengumpulan Output</span>
+                            <span class="text-sm font-extrabold {{ $filledDeliverables >= $totalDeliverables ? 'text-emerald-600 dark:text-emerald-400' : 'text-orange-600 dark:text-orange-400' }} tabular-nums">{{ $completionPct }}%</span>
                         </div>
                         <div class="h-2.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
-                            <div class="h-full rounded-full transition-all {{ $filledDeliverables >= 4 ? 'bg-emerald-500' : ($filledDeliverables > 0 ? 'bg-amber-500' : 'bg-slate-300 dark:bg-slate-600') }}" style="width: {{ $completionPct }}%"></div>
+                            <div class="h-full rounded-full transition-all {{ $filledDeliverables >= $totalDeliverables ? 'bg-emerald-500' : ($filledDeliverables > 0 ? 'bg-amber-500' : 'bg-slate-300 dark:bg-slate-600') }}" style="width: {{ $completionPct }}%"></div>
                         </div>
                         <p class="text-[11px] text-slate-500 dark:text-slate-400">
-                            {{ $filledDeliverables }} dari 4 komponen luaran wajib sudah memiliki tautan aktif.
+                            {{ $filledDeliverables }} dari {{ $totalDeliverables }} komponen output wajib sudah memiliki tautan aktif.
                         </p>
                     </div>
 
@@ -283,10 +283,10 @@
                                             <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l2 2" /></svg>
                                         </span>
                                     @endif
-                                    <span class="font-medium text-slate-700 dark:text-slate-200 truncate">{{ $meta['label'] }}</span>
+                                    <span class="font-medium text-slate-700 dark:text-slate-200 truncate">{{ $meta['number'] }}. {{ $meta['label'] }}</span>
                                 </div>
                                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 {{ $meta['url'] ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60' }}">
-                                    {{ $meta['url'] ? 'Tersedia' : 'Belum Ada' }}
+                                    {{ $meta['url'] ? 'Tersedia' : 'Wajib' }}
                                 </span>
                             </li>
                         @endforeach

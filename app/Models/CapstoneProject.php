@@ -61,6 +61,101 @@ class CapstoneProject extends Model
         'final',
     ];
 
+    public const DELIVERABLE_COUNT = 10;
+
+    /**
+     * Daftar resmi 10 komponen wajib Output / Luaran Capstone (urut 1–10).
+     *
+     * @return array<string, array{number: int, label: string, short_label: string, desc: string, placeholder: string}>
+     */
+    public static function deliverableDefinitions(): array
+    {
+        return [
+            'proposal_url' => [
+                'number' => 1,
+                'label' => 'Dokumen Analisis dan Perancangan Sistem',
+                'short_label' => 'Analisis & Perancangan',
+                'desc' => 'Tautan Google Drive dokumen analisis kebutuhan (SRS), proses bisnis, dan perancangan sistem.',
+                'placeholder' => 'https://drive.google.com/...',
+            ],
+            'repo_url' => [
+                'number' => 2,
+                'label' => 'Source Code / Link Github',
+                'short_label' => 'Source Code',
+                'desc' => 'Tautan Google Drive arsip source code atau repositori GitHub proyek.',
+                'placeholder' => 'https://drive.google.com/... atau https://github.com/...',
+            ],
+            'prototype_url' => [
+                'number' => 3,
+                'label' => 'Figma',
+                'short_label' => 'Figma',
+                'desc' => 'Tautan Google Drive dokumentasi desain UI/UX atau tautan file Figma proyek.',
+                'placeholder' => 'https://drive.google.com/... atau https://www.figma.com/...',
+            ],
+            'testing_doc_url' => [
+                'number' => 4,
+                'label' => 'Dokumen Pengujian',
+                'short_label' => 'Pengujian',
+                'desc' => 'Tautan Google Drive dokumen pengujian sistem (STD, STR, atau UAT).',
+                'placeholder' => 'https://drive.google.com/...',
+            ],
+            'user_guide_url' => [
+                'number' => 5,
+                'label' => 'Dokumen Penggunaan Sistem (User Guide)',
+                'short_label' => 'User Guide',
+                'desc' => 'Tautan Google Drive buku panduan penggunaan aplikasi (user manual).',
+                'placeholder' => 'https://drive.google.com/...',
+            ],
+            'final_report_url' => [
+                'number' => 6,
+                'label' => 'Laporan Akhir',
+                'short_label' => 'Laporan Akhir',
+                'desc' => 'Tautan Google Drive dokumen laporan pelaksanaan Capstone Project lengkap.',
+                'placeholder' => 'https://drive.google.com/...',
+            ],
+            'article_doc_url' => [
+                'number' => 7,
+                'label' => 'Dokumen Artikel/Jurnal',
+                'short_label' => 'Artikel/Jurnal',
+                'desc' => 'Tautan Google Drive naskah artikel ilmiah siap terbit / sudah disubmit.',
+                'placeholder' => 'https://drive.google.com/...',
+            ],
+            'loa_doc_url' => [
+                'number' => 8,
+                'label' => 'Dokumen LoA',
+                'short_label' => 'LoA',
+                'desc' => 'Tautan Google Drive bukti submit atau Letter of Acceptance (LoA) jurnal.',
+                'placeholder' => 'https://drive.google.com/...',
+            ],
+            'journal_url' => [
+                'number' => 9,
+                'label' => 'Link Jurnal',
+                'short_label' => 'Link Jurnal',
+                'desc' => 'Tautan Google Drive bukti publikasi atau halaman jurnal SINTA tujuan.',
+                'placeholder' => 'https://drive.google.com/...',
+            ],
+            'partner_letter_url' => [
+                'number' => 10,
+                'label' => 'Surat Keterangan Mitra',
+                'short_label' => 'Surat Mitra',
+                'desc' => 'Tautan Google Drive surat keterangan kerjasama mitra yang sudah ditandatangani.',
+                'placeholder' => 'https://drive.google.com/...',
+            ],
+        ];
+    }
+
+    public function filledDeliverablesCount(): int
+    {
+        $count = 0;
+        foreach (array_keys(self::deliverableDefinitions()) as $field) {
+            if (filled($this->{$field})) {
+                $count++;
+            }
+        }
+
+        return $count;
+    }
+
     public static function allMilestoneLabels(): array
     {
         return array_merge(self::MILESTONES, self::LEGACY_MILESTONES);
@@ -148,6 +243,12 @@ class CapstoneProject extends Model
         'prototype_url',
         'repo_url',
         'final_report_url',
+        'testing_doc_url',
+        'user_guide_url',
+        'article_doc_url',
+        'loa_doc_url',
+        'journal_url',
+        'partner_letter_url',
         'presentation_date',
         'review_notes',
         'reviewed_by',

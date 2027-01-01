@@ -1113,12 +1113,7 @@ class CapstoneProjectController extends Controller
         }
 
         $projectSummaries = $projects->map(function (CapstoneProject $proj) use ($eligibilityMap) {
-            $filled = collect([
-                $proj->proposal_url,
-                $proj->repo_url,
-                $proj->prototype_url,
-                $proj->final_report_url,
-            ])->filter(fn ($v) => filled($v))->count();
+            $filled = $proj->filledDeliverablesCount();
 
             return [
                 'id' => $proj->id,
@@ -2473,20 +2468,24 @@ class CapstoneProjectController extends Controller
             abort(403, 'Hanya anggota tim atau Kaprodi/Admin yang dapat memperbarui tautan luaran.');
         }
 
-        $validated = $request->validate([
-            'proposal_url' => ['nullable', 'url', 'max:255'],
-            'prototype_url' => ['nullable', 'url', 'max:255'],
-            'repo_url' => ['nullable', 'url', 'max:255'],
-            'final_report_url' => ['nullable', 'url', 'max:255'],
+        $definitions = CapstoneProject::deliverableDefinitions();
+        $rules = [
             'presentation_date' => ['nullable', 'date'],
-        ]);
-
-        $data = [
-            'proposal_url' => $validated['proposal_url'] ?? null,
-            'prototype_url' => $validated['prototype_url'] ?? null,
-            'repo_url' => $validated['repo_url'] ?? null,
-            'final_report_url' => $validated['final_report_url'] ?? null,
         ];
+        $messages = [];
+        foreach ($definitions as $field => $meta) {
+            $rules[$field] = ['required', 'url', 'max:500'];
+            $messages["{$field}.required"] = "Tautan {$meta['number']}. {$meta['label']} wajib diisi.";
+            $messages["{$field}.url"] = "Tautan {$meta['number']}. {$meta['label']} harus berupa URL valid (mis. https://drive.google.com/...).";
+            $messages["{$field}.max"] = "Tautan {$meta['number']}. {$meta['label']} maksimal 500 karakter.";
+        }
+
+        $validated = $request->validate($rules, $messages);
+
+        $data = [];
+        foreach (array_keys($definitions) as $field) {
+            $data[$field] = trim((string) $validated[$field]);
+        }
 
         if ($this->isManager($user)) {
             $data['presentation_date'] = $validated['presentation_date'] ?? $project->presentation_date;
@@ -2494,7 +2493,7 @@ class CapstoneProjectController extends Controller
 
         $project->update($data);
 
-        return back()->with('success', 'Tautan luaran Capstone Project berhasil diperbarui.');
+        return back()->with('success', 'Seluruh 10 tautan Output Capstone berhasil disimpan.');
     }
 
     public function evaluate(Request $request, CapstoneProject $project)

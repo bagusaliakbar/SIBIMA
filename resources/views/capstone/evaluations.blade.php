@@ -281,26 +281,17 @@
                             </div>
                         </div>
 
+                        @php
+                            $evalFilledDeliverables = $selectedProject->filledDeliverablesCount();
+                            $evalTotalDeliverables = \App\Models\CapstoneProject::DELIVERABLE_COUNT;
+                        @endphp
                         <div class="flex flex-wrap items-center gap-1.5 text-xs">
-                            <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mr-0.5">Luaran Tim:</span>
-                            @foreach([
-                                'Proposal' => $selectedProject->proposal_url,
-                                'Repo' => $selectedProject->repo_url,
-                                'Demo' => $selectedProject->prototype_url,
-                                'Laporan' => $selectedProject->final_report_url,
-                            ] as $lbl => $url)
-                                @if($url)
-                                    <a href="{{ $url }}" target="_blank" rel="noopener noreferrer"
-                                       class="h-7 px-2.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:hover:bg-blue-900/50 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 text-[11px] font-semibold inline-flex items-center gap-1 transition-colors">
-                                        <span>{{ $lbl }}</span>
-                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 3h7v7m0-7L10 14" /></svg>
-                                    </a>
-                                @else
-                                    <span class="h-7 px-2.5 rounded-lg bg-white dark:bg-slate-900 text-slate-400 dark:text-slate-500 border border-slate-200 dark:border-slate-700 text-[11px] font-medium inline-flex items-center">
-                                        {{ $lbl }}
-                                    </span>
-                                @endif
-                            @endforeach
+                            <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Luaran Tim:</span>
+                            <a href="{{ route('capstone.deliverables.index', $isMahasiswa ? [] : ['project_id' => $selectedProject->id]) }}"
+                               class="h-7 px-2.5 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors tabular-nums {{ $evalFilledDeliverables >= $evalTotalDeliverables ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 dark:text-emerald-300 dark:border-emerald-800/60' : ($evalFilledDeliverables > 0 ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 dark:text-amber-300 dark:border-amber-800/60' : 'bg-white hover:bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-300 dark:border-slate-700') }}">
+                                <span>{{ $evalFilledDeliverables }}/{{ $evalTotalDeliverables }} Luaran</span>
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 3h7v7m0-7L10 14" /></svg>
+                            </a>
                         </div>
                     </div>
                 </section>

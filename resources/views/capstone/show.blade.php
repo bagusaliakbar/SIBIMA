@@ -616,32 +616,22 @@
         {{-- Tab 3: Deliverables & Evaluation --}}
         <section x-show="tab === 'evaluation'" x-cloak class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <div class="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
-                <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100 border-b border-slate-100 dark:border-slate-800 pb-3">Tautan Luaran Proyek</h3>
+                <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100 border-b border-slate-100 dark:border-slate-800 pb-3">Output Capstone (Wajib)</h3>
+                @php $showDeliverableDefs = \App\Models\CapstoneProject::deliverableDefinitions(); @endphp
 
                 @if($isMember || $isManager)
-                    <form method="POST" action="{{ route('capstone.projects.deliverables', $project) }}" class="space-y-3.5">
+                    <form method="POST" action="{{ route('capstone.projects.deliverables', $project) }}" class="space-y-3">
                         @csrf
                         @method('PUT')
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Proposal</label>
-                            <input type="url" name="proposal_url" value="{{ old('proposal_url', $project->proposal_url) }}" placeholder="https://..."
-                                   class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Repository / Source Code</label>
-                            <input type="url" name="repo_url" value="{{ old('repo_url', $project->repo_url) }}" placeholder="https://github.com/..."
-                                   class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Prototype / Aplikasi Demo</label>
-                            <input type="url" name="prototype_url" value="{{ old('prototype_url', $project->prototype_url) }}" placeholder="https://..."
-                                   class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Laporan Akhir</label>
-                            <input type="url" name="final_report_url" value="{{ old('final_report_url', $project->final_report_url) }}" placeholder="https://..."
-                                   class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
-                        </div>
+                        @foreach($showDeliverableDefs as $field => $meta)
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                                    {{ $meta['number'] }}. {{ $meta['label'] }} <span class="text-rose-600">*</span>
+                                </label>
+                                <input type="url" name="{{ $field }}" value="{{ old($field, $project->{$field}) }}" placeholder="{{ $meta['placeholder'] }}" required
+                                       class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 px-3">
+                            </div>
+                        @endforeach
                         @if($isManager)
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Tanggal Presentasi / Demo</label>
@@ -650,23 +640,19 @@
                             </div>
                         @endif
                         <button type="submit" class="w-full h-10 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold cursor-pointer">
-                            Simpan Tautan Luaran
+                            Simpan Seluruh Output Capstone
                         </button>
                     </form>
                 @else
                     <div class="space-y-2.5 text-xs">
-                        @foreach([
-                            'Proposal' => $project->proposal_url,
-                            'Repository / Source Code' => $project->repo_url,
-                            'Prototype / Demo' => $project->prototype_url,
-                            'Laporan Akhir' => $project->final_report_url,
-                        ] as $label => $url)
+                        @foreach($showDeliverableDefs as $field => $meta)
+                            @php $url = $project->{$field}; @endphp
                             <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-700/70 flex items-center justify-between gap-2">
-                                <span class="font-semibold text-slate-700 dark:text-slate-200">{{ $label }}</span>
+                                <span class="font-semibold text-slate-700 dark:text-slate-200">{{ $meta['number'] }}. {{ $meta['label'] }}</span>
                                 @if($url)
-                                    <a href="{{ $url }}" target="_blank" rel="noopener noreferrer" class="text-blue-600 dark:text-blue-400 font-semibold hover:underline">Buka &nearr;</a>
+                                    <a href="{{ $url }}" target="_blank" rel="noopener noreferrer" class="text-blue-600 dark:text-blue-400 font-semibold hover:underline shrink-0">Buka &nearr;</a>
                                 @else
-                                    <span class="text-slate-400">Belum ada</span>
+                                    <span class="text-slate-400 shrink-0">Belum ada</span>
                                 @endif
                             </div>
                         @endforeach
