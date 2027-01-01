@@ -289,18 +289,6 @@
                             @endforeach
                         </nav>
                     </div>
-
-                    {{-- Hybrid External Final Report Link Card --}}
-                    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-2">
-                        <p class="text-xs font-bold text-slate-800 dark:text-slate-100">Versi Tanda Tangan / Eksternal</p>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-                            Jika perlu melampirkan tautan PDF bertanda tangan basah, perbarui melalui menu <strong>Luaran Capstone</strong>.
-                        </p>
-                        <a href="{{ $isMahasiswa ? route('capstone.deliverables.index') : route('capstone.deliverables.index', ['project_id' => $selectedProject->id]) }}"
-                           class="w-full h-9 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors">
-                            <span>Buka Luaran Capstone</span>
-                        </a>
-                    </div>
                 </aside>
 
                 {{-- Main Editor / Reader Column --}}
