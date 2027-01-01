@@ -677,6 +677,25 @@ class CapstoneReportController extends Controller
             $tableItems[] = ['section' => 'Lampiran', 'label' => 'Rekap Milestone Project (Gantt Chart)'];
         }
 
+        $logoPath = null;
+        foreach ([public_path('images/logo_unsub.png'), public_path('logo_unsub.png')] as $candidate) {
+            if (is_file($candidate)) {
+                $logoPath = $candidate;
+                break;
+            }
+        }
+        $logoUrl = null;
+        if ($logoPath !== null) {
+            if ($embedImagesAsDataUri) {
+                if (extension_loaded('gd')) {
+                    $mime = @mime_content_type($logoPath) ?: 'image/png';
+                    $logoUrl = 'data:' . $mime . ';base64,' . base64_encode((string) file_get_contents($logoPath));
+                }
+            } else {
+                $logoUrl = asset(str_contains($logoPath, 'images') ? 'images/logo_unsub.png' : 'logo_unsub.png');
+            }
+        }
+
         return compact(
             'project',
             'plottedLecturers',
@@ -685,7 +704,9 @@ class CapstoneReportController extends Controller
             'sectionDefs',
             'renderedSections',
             'figureItems',
-            'tableItems'
+            'tableItems',
+            'logoUrl',
+            'logoPath'
         );
     }
 
@@ -727,90 +748,125 @@ class CapstoneReportController extends Controller
         $phpWord->setDefaultFontSize(12);
 
         $sectionStyle = [
-            'marginTop' => 1134,
-            'marginBottom' => 1134,
-            'marginLeft' => 1418,
-            'marginRight' => 1134,
+            'marginTop' => 1701,    // 3 cm
+            'marginBottom' => 1701, // 3 cm
+            'marginLeft' => 2268,   // 4 cm
+            'marginRight' => 1701,  // 3 cm
         ];
 
+        $h1Font = ['bold' => true, 'size' => 16, 'name' => 'Times New Roman'];
+        $h1Para = ['alignment' => Jc::CENTER, 'spaceBefore' => 0, 'spaceAfter' => 240, 'lineHeight' => 2.0];
+        $tblHeaderFont = ['bold' => true, 'size' => 9, 'name' => 'Arial'];
+        $tblHeaderPara = ['alignment' => Jc::CENTER, 'spaceBefore' => 40, 'spaceAfter' => 40, 'lineHeight' => 1.0];
+        $tblBodyFont = ['size' => 9, 'name' => 'Arial'];
+        $tblBodyPara = ['alignment' => Jc::LEFT, 'spaceBefore' => 0, 'spaceAfter' => 0, 'lineHeight' => 1.0];
+
         $cover = $phpWord->addSection($sectionStyle);
-        $cover->addText('LAPORAN CAPSTONE PROJECT', ['bold' => true, 'size' => 16], ['alignment' => Jc::CENTER, 'spaceAfter' => 240]);
-        $cover->addText(Str::upper($project->title), ['bold' => true, 'size' => 14], ['alignment' => Jc::CENTER, 'spaceAfter' => 480]);
-        $cover->addText($project->team_name, ['bold' => true, 'size' => 12], ['alignment' => Jc::CENTER, 'spaceAfter' => 240]);
+        $cover->addText('LAPORAN CAPSTONE PROJECT', $h1Font, $h1Para);
+        $cover->addText(Str::upper($project->title), ['bold' => true, 'size' => 14, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 360, 'lineHeight' => 1.5]);
+
+        if (! empty($data['logoPath'])) {
+            try {
+                $cover->addImage($data['logoPath'], ['width' => 95, 'alignment' => Jc::CENTER]);
+                $cover->addTextBreak(1);
+            } catch (\Throwable) {
+                // Skip logo cleanly if image reader (e.g. GD) is unavailable
+            }
+        }
+
+        $cover->addText($project->team_name, ['bold' => true, 'size' => 12, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceBefore' => 120, 'spaceAfter' => 120]);
 
         if ($project->members->isNotEmpty()) {
-            $cover->addText('Disusun Oleh:', ['bold' => true, 'size' => 11], ['alignment' => Jc::CENTER, 'spaceAfter' => 120]);
-            $memberTable = $cover->addTable(['alignment' => JcTable::CENTER, 'borderSize' => 6, 'borderColor' => 'CBD5E1', 'cellMargin' => 80]);
+            $cover->addText('Disusun Oleh:', ['bold' => true, 'size' => 12, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 120]);
+            $memberTable = $cover->addTable(['alignment' => JcTable::CENTER, 'borderSize' => 6, 'borderColor' => '64748B', 'cellMargin' => 60]);
             $memberTable->addRow();
-            $memberTable->addCell(3600)->addText('Nama', ['bold' => true, 'size' => 10]);
-            $memberTable->addCell(1800)->addText('NPM', ['bold' => true, 'size' => 10]);
-            $memberTable->addCell(2400)->addText('Peran', ['bold' => true, 'size' => 10]);
+            $memberTable->addCell(3600)->addText('Nama Lengkap', $tblHeaderFont, $tblHeaderPara);
+            $memberTable->addCell(1800)->addText('NPM', $tblHeaderFont, $tblHeaderPara);
+            $memberTable->addCell(2400)->addText('Peran', $tblHeaderFont, $tblHeaderPara);
 
             foreach ($project->members as $member) {
                 $roleLabel = $data['memberRoleLabels'][(int) $member->student_id]
                     ?? ($member->member_role === 'leader' ? 'Project Manager' : 'Anggota');
                 $memberTable->addRow();
-                $memberTable->addCell(3600)->addText($member->student?->name ?? '-', ['size' => 10]);
-                $memberTable->addCell(1800)->addText($member->student?->identifier ?? '-', ['size' => 10]);
-                $memberTable->addCell(2400)->addText($roleLabel, ['size' => 10]);
+                $memberTable->addCell(3600)->addText($member->student?->name ?? '-', $tblBodyFont, $tblBodyPara);
+                $memberTable->addCell(1800)->addText($member->student?->identifier ?? '-', $tblBodyFont, $tblBodyPara);
+                $memberTable->addCell(2400)->addText($roleLabel, $tblBodyFont, $tblBodyPara);
             }
         }
 
-        $cover->addTextBreak(4);
-        $cover->addText('PROGRAM STUDI SISTEM INFORMASI', ['bold' => true, 'size' => 12], ['alignment' => Jc::CENTER]);
-        $cover->addText('UNIVERSITAS SUBANG', ['bold' => true, 'size' => 12], ['alignment' => Jc::CENTER]);
-        $cover->addText($project->academicPeriod?->name ?? (string) now()->year, ['size' => 11], ['alignment' => Jc::CENTER]);
+        $cover->addTextBreak(3);
+        $cover->addText('PROGRAM STUDI SISTEM INFORMASI', ['bold' => true, 'size' => 12, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 40, 'lineHeight' => 1.15]);
+        $cover->addText('FAKULTAS ILMU KOMPUTER', ['bold' => true, 'size' => 12, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 40, 'lineHeight' => 1.15]);
+        $cover->addText('UNIVERSITAS SUBANG', ['bold' => true, 'size' => 12, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 40, 'lineHeight' => 1.15]);
+        $cover->addText($project->academicPeriod?->name ?? (string) now()->year, ['bold' => true, 'size' => 12, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 0, 'lineHeight' => 1.15]);
 
         // Lembar Pengesahan
         $approval = $phpWord->addSection($sectionStyle);
-        $approval->addText('LEMBAR PENGESAHAN', ['bold' => true, 'size' => 14], ['alignment' => Jc::CENTER, 'spaceAfter' => 240]);
-        $approval->addText('Laporan Capstone Project berjudul "' . $project->title . '" oleh ' . $project->team_name . ' telah diperiksa dan disetujui untuk memenuhi persyaratan akademik.', ['size' => 11], ['spaceAfter' => 360]);
+        $approval->addText('LEMBAR PENGESAHAN', $h1Font, $h1Para);
+        $approval->addText(
+            'Laporan Capstone Project berjudul "' . $project->title . '" yang disusun oleh ' . $project->team_name . ' telah diperiksa dan disetujui untuk memenuhi persyaratan akademik pada Program Studi Sistem Informasi, Fakultas Ilmu Komputer, Universitas Subang.',
+            ['size' => 12, 'name' => 'Times New Roman'],
+            ['alignment' => Jc::BOTH, 'spaceBefore' => 0, 'spaceAfter' => 240, 'lineHeight' => 2.0]
+        );
+
+        $approval->addText(
+            'Subang, ' . now()->locale('id')->translatedFormat('d F Y'),
+            ['size' => 12, 'name' => 'Times New Roman'],
+            ['alignment' => Jc::CENTER, 'spaceBefore' => 240, 'spaceAfter' => 240, 'lineHeight' => 1.15]
+        );
 
         $sigTable = $approval->addTable(['alignment' => JcTable::CENTER, 'cellMargin' => 120]);
         $sigTable->addRow();
         $leftSig = $sigTable->addCell(4000);
-        $leftSig->addText('Dosen Pembimbing,', ['size' => 11], ['alignment' => Jc::CENTER, 'spaceAfter' => 720]);
-        $supName = $project->supervisor?->name
-            ?? ($data['plottedLecturers']->first()?->dosen?->name ?? '__________________________');
-        $leftSig->addText($supName, ['bold' => true, 'underline' => 'single', 'size' => 11], ['alignment' => Jc::CENTER]);
+        $leftSig->addText('Menyetujui,', ['size' => 12, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 0, 'lineHeight' => 1.15]);
+        $leftSig->addText('Dosen Pembimbing', ['size' => 12, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 960, 'lineHeight' => 1.15]);
+        $supUser = $project->supervisor ?? $data['plottedLecturers']->first()?->dosen;
+        $leftSig->addText($supUser?->name ?? '__________________________', ['bold' => true, 'underline' => 'single', 'size' => 12, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 20, 'lineHeight' => 1.15]);
+        if (filled($supUser?->identifier)) {
+            $leftSig->addText('NIDN. ' . $supUser->identifier, ['size' => 10, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 0, 'lineHeight' => 1.0]);
+        }
 
         $rightSig = $sigTable->addCell(4000);
-        $rightSig->addText('Ketua Program Studi,', ['size' => 11], ['alignment' => Jc::CENTER, 'spaceAfter' => 720]);
-        $rightSig->addText($data['kaprodiUser']?->name ?? '__________________________', ['bold' => true, 'underline' => 'single', 'size' => 11], ['alignment' => Jc::CENTER]);
+        $rightSig->addText('Mengetahui,', ['size' => 12, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 0, 'lineHeight' => 1.15]);
+        $rightSig->addText('Ketua Program Studi', ['size' => 12, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 960, 'lineHeight' => 1.15]);
+        $rightSig->addText($data['kaprodiUser']?->name ?? '__________________________', ['bold' => true, 'underline' => 'single', 'size' => 12, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 20, 'lineHeight' => 1.15]);
+        if (filled($data['kaprodiUser']?->identifier)) {
+            $rightSig->addText('NIDN. ' . $data['kaprodiUser']->identifier, ['size' => 10, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 0, 'lineHeight' => 1.0]);
+        }
 
         // Abstrak (ID), Abstract (EN), Daftar Isi, Daftar Gambar & Daftar Tabel
         $body = $phpWord->addSection($sectionStyle);
         $abstrakData = $data['renderedSections']['abstrak'];
-        $body->addText('ABSTRAK', ['bold' => true, 'size' => 14], ['alignment' => Jc::CENTER, 'spaceAfter' => 180]);
+        $body->addText('ABSTRAK', $h1Font, $h1Para);
         if ($abstrakData['html'] !== '') {
             $this->appendHtmlToWordSection($body, $abstrakData['html'], $project);
         } else {
-            $body->addText('(Belum diisi)', ['italic' => true, 'color' => '64748B']);
+            $body->addText('(Bagian abstrak belum diisi oleh tim.)', ['italic' => true, 'color' => '64748B', 'size' => 12, 'name' => 'Times New Roman']);
         }
         if (filled($abstrakData['record']?->keywords)) {
             $body->addTextBreak(1);
-            $kwRun = $body->addTextRun();
-            $kwRun->addText('Kata Kunci: ', ['bold' => true, 'size' => 11]);
-            $kwRun->addText((string) $abstrakData['record']->keywords, ['italic' => true, 'size' => 11]);
+            $kwRun = $body->addTextRun(['spaceAfter' => 120, 'lineHeight' => 1.5]);
+            $kwRun->addText('Kata Kunci: ', ['bold' => true, 'size' => 12, 'name' => 'Times New Roman']);
+            $kwRun->addText((string) $abstrakData['record']->keywords, ['italic' => true, 'size' => 12, 'name' => 'Times New Roman']);
         }
 
         $abstractEnData = $data['renderedSections']['abstract_en'];
         $body->addPageBreak();
-        $body->addText('ABSTRACT', ['bold' => true, 'size' => 14], ['alignment' => Jc::CENTER, 'spaceAfter' => 180]);
+        $body->addText('ABSTRACT', $h1Font, $h1Para);
         if ($abstractEnData['html'] !== '') {
             $this->appendHtmlToWordSection($body, $abstractEnData['html'], $project);
         } else {
-            $body->addText('(Not filled yet)', ['italic' => true, 'color' => '64748B']);
+            $body->addText('(Abstract section has not been filled yet.)', ['italic' => true, 'color' => '64748B', 'size' => 12, 'name' => 'Times New Roman']);
         }
         if (filled($abstractEnData['record']?->keywords)) {
             $body->addTextBreak(1);
-            $kwEnRun = $body->addTextRun();
-            $kwEnRun->addText('Keywords: ', ['bold' => true, 'size' => 11]);
-            $kwEnRun->addText((string) $abstractEnData['record']->keywords, ['italic' => true, 'size' => 11]);
+            $kwEnRun = $body->addTextRun(['spaceAfter' => 120, 'lineHeight' => 1.5]);
+            $kwEnRun->addText('Keywords: ', ['bold' => true, 'size' => 12, 'name' => 'Times New Roman']);
+            $kwEnRun->addText((string) $abstractEnData['record']->keywords, ['italic' => true, 'size' => 12, 'name' => 'Times New Roman']);
         }
 
         $body->addPageBreak();
-        $body->addText('DAFTAR ISI', ['bold' => true, 'size' => 14], ['alignment' => Jc::CENTER, 'spaceAfter' => 180]);
+        $body->addText('DAFTAR ISI', $h1Font, $h1Para);
         $tocEntries = [
             'Cover',
             'Lembar Pengesahan',
@@ -827,27 +883,27 @@ class CapstoneReportController extends Controller
             $tocEntries[] = $meta['title'];
         }
         foreach ($tocEntries as $entry) {
-            $body->addText($entry, ['size' => 11], ['spaceAfter' => 60]);
+            $body->addText($entry, ['size' => 12, 'name' => 'Times New Roman'], ['spaceAfter' => 80, 'lineHeight' => 1.5]);
         }
 
         $body->addPageBreak();
-        $body->addText('DAFTAR GAMBAR', ['bold' => true, 'size' => 14], ['alignment' => Jc::CENTER, 'spaceAfter' => 180]);
+        $body->addText('DAFTAR GAMBAR', $h1Font, $h1Para);
         if (! empty($data['figureItems'])) {
             foreach ($data['figureItems'] as $idx => $fig) {
-                $body->addText('Gambar ' . ($idx + 1) . ' (' . $fig['section'] . '): ' . $fig['label'], ['size' => 11], ['spaceAfter' => 40]);
+                $body->addText('Gambar ' . ($idx + 1) . ' (' . $fig['section'] . '): ' . $fig['label'], ['size' => 12, 'name' => 'Times New Roman'], ['spaceAfter' => 80, 'lineHeight' => 1.5]);
             }
         } else {
-            $body->addText('(Tidak ada gambar yang terdeteksi pada isi laporan.)', ['italic' => true, 'color' => '64748B', 'size' => 11]);
+            $body->addText('(Tidak ada gambar yang terdeteksi pada isi laporan.)', ['italic' => true, 'color' => '64748B', 'size' => 12, 'name' => 'Times New Roman']);
         }
 
         $body->addPageBreak();
-        $body->addText('DAFTAR TABEL (JIKA ADA)', ['bold' => true, 'size' => 14], ['alignment' => Jc::CENTER, 'spaceAfter' => 180]);
+        $body->addText('DAFTAR TABEL (JIKA ADA)', $h1Font, $h1Para);
         if (! empty($data['tableItems'])) {
             foreach ($data['tableItems'] as $idx => $tbl) {
-                $body->addText('Tabel ' . ($idx + 1) . ' (' . $tbl['section'] . '): ' . $tbl['label'], ['size' => 11], ['spaceAfter' => 40]);
+                $body->addText('Tabel ' . ($idx + 1) . ' (' . $tbl['section'] . '): ' . $tbl['label'], ['size' => 12, 'name' => 'Times New Roman'], ['spaceAfter' => 80, 'lineHeight' => 1.5]);
             }
         } else {
-            $body->addText('(Tidak ada tabel yang terdeteksi pada isi laporan.)', ['italic' => true, 'color' => '64748B', 'size' => 11]);
+            $body->addText('(Tidak ada tabel yang terdeteksi pada isi laporan.)', ['italic' => true, 'color' => '64748B', 'size' => 12, 'name' => 'Times New Roman']);
         }
 
         // Chapters BAB I - VII, Daftar Pustaka, Lampiran
@@ -857,48 +913,48 @@ class CapstoneReportController extends Controller
             }
 
             $body->addPageBreak();
-            $body->addText(Str::upper($secData['meta']['title']), ['bold' => true, 'size' => 14], ['alignment' => Jc::CENTER, 'spaceAfter' => 200]);
+            $body->addText(Str::upper($secData['meta']['title']), $h1Font, $h1Para);
 
             if ($secData['html'] !== '') {
-                $this->appendHtmlToWordSection($body, $secData['html'], $project);
+                $this->appendHtmlToWordSection($body, $secData['html'], $project, $key === 'daftar_pustaka');
             } else {
-                $body->addText('(Bagian ini belum diisi oleh tim.)', ['italic' => true, 'color' => '64748B', 'size' => 11]);
+                $body->addText('(Bagian ini belum diisi oleh tim.)', ['italic' => true, 'color' => '64748B', 'size' => 12, 'name' => 'Times New Roman']);
             }
 
             if ($key === 'lampiran') {
                 if ($project->mentoringLogs->isNotEmpty()) {
                     $body->addTextBreak(1);
-                    $body->addText('Lampiran Logbook Bimbingan', ['bold' => true, 'size' => 12], ['spaceAfter' => 80]);
-                    $logTbl = $body->addTable(['borderSize' => 6, 'borderColor' => 'CBD5E1', 'cellMargin' => 60]);
+                    $body->addText('Lampiran Logbook Bimbingan', ['bold' => true, 'size' => 14, 'name' => 'Times New Roman'], ['spaceBefore' => 120, 'spaceAfter' => 120, 'lineHeight' => 2.0]);
+                    $logTbl = $body->addTable(['borderSize' => 6, 'borderColor' => '64748B', 'cellMargin' => 60]);
                     $logTbl->addRow();
-                    $logTbl->addCell(1400)->addText('Tanggal', ['bold' => true, 'size' => 9]);
-                    $logTbl->addCell(2400)->addText('Topik', ['bold' => true, 'size' => 9]);
-                    $logTbl->addCell(3200)->addText('Catatan Hasil Bimbingan', ['bold' => true, 'size' => 9]);
-                    $logTbl->addCell(1600)->addText('Pencatat', ['bold' => true, 'size' => 9]);
+                    $logTbl->addCell(1400)->addText('Tanggal', $tblHeaderFont, $tblHeaderPara);
+                    $logTbl->addCell(2400)->addText('Topik', $tblHeaderFont, $tblHeaderPara);
+                    $logTbl->addCell(3200)->addText('Catatan Hasil Bimbingan', $tblHeaderFont, $tblHeaderPara);
+                    $logTbl->addCell(1600)->addText('Pencatat', $tblHeaderFont, $tblHeaderPara);
                     foreach ($project->mentoringLogs->sortBy('session_date') as $log) {
                         $logTbl->addRow();
-                        $logTbl->addCell(1400)->addText($log->session_date?->format('d/m/Y') ?? '-', ['size' => 9]);
-                        $logTbl->addCell(2400)->addText((string) $log->topic, ['size' => 9]);
-                        $logTbl->addCell(3200)->addText((string) $log->progress_notes, ['size' => 9]);
-                        $logTbl->addCell(1600)->addText((string) ($log->submitter?->name ?? '-'), ['size' => 9]);
+                        $logTbl->addCell(1400)->addText($log->session_date?->format('d/m/Y') ?? '-', $tblBodyFont, $tblBodyPara);
+                        $logTbl->addCell(2400)->addText((string) $log->topic, $tblBodyFont, $tblBodyPara);
+                        $logTbl->addCell(3200)->addText((string) $log->progress_notes, $tblBodyFont, $tblBodyPara);
+                        $logTbl->addCell(1600)->addText((string) ($log->submitter?->name ?? '-'), $tblBodyFont, $tblBodyPara);
                     }
                 }
 
                 if ($project->milestones->isNotEmpty()) {
                     $body->addTextBreak(1);
-                    $body->addText('Lampiran Milestone Project (Gantt Chart)', ['bold' => true, 'size' => 12], ['spaceAfter' => 80]);
-                    $msTbl = $body->addTable(['borderSize' => 6, 'borderColor' => 'CBD5E1', 'cellMargin' => 60]);
+                    $body->addText('Lampiran Milestone Project (Gantt Chart)', ['bold' => true, 'size' => 14, 'name' => 'Times New Roman'], ['spaceBefore' => 120, 'spaceAfter' => 120, 'lineHeight' => 2.0]);
+                    $msTbl = $body->addTable(['borderSize' => 6, 'borderColor' => '64748B', 'cellMargin' => 60]);
                     $msTbl->addRow();
-                    $msTbl->addCell(2800)->addText('Tugas / Deliverable', ['bold' => true, 'size' => 9]);
-                    $msTbl->addCell(1800)->addText('PIC', ['bold' => true, 'size' => 9]);
-                    $msTbl->addCell(2200)->addText('Jadwal', ['bold' => true, 'size' => 9]);
-                    $msTbl->addCell(1000)->addText('Progres', ['bold' => true, 'size' => 9]);
+                    $msTbl->addCell(2800)->addText('Tugas / Deliverable', $tblHeaderFont, $tblHeaderPara);
+                    $msTbl->addCell(1800)->addText('PIC', $tblHeaderFont, $tblHeaderPara);
+                    $msTbl->addCell(2200)->addText('Jadwal', $tblHeaderFont, $tblHeaderPara);
+                    $msTbl->addCell(1000)->addText('Progres', $tblHeaderFont, $tblHeaderPara);
                     foreach ($project->milestones as $ms) {
                         $msTbl->addRow();
-                        $msTbl->addCell(2800)->addText((string) $ms->title, ['size' => 9]);
-                        $msTbl->addCell(1800)->addText((string) ($ms->pic?->name ?? '-'), ['size' => 9]);
-                        $msTbl->addCell(2200)->addText(($ms->start_date?->format('d/m/Y') ?? '-') . ' - ' . ($ms->end_date?->format('d/m/Y') ?? '-'), ['size' => 9]);
-                        $msTbl->addCell(1000)->addText($ms->progress . '%', ['size' => 9]);
+                        $msTbl->addCell(2800)->addText((string) $ms->title, $tblBodyFont, $tblBodyPara);
+                        $msTbl->addCell(1800)->addText((string) ($ms->pic?->name ?? '-'), $tblBodyFont, $tblBodyPara);
+                        $msTbl->addCell(2200)->addText(($ms->start_date?->format('d/m/Y') ?? '-') . ' - ' . ($ms->end_date?->format('d/m/Y') ?? '-'), $tblBodyFont, $tblBodyPara);
+                        $msTbl->addCell(1000)->addText($ms->progress . '%', $tblBodyFont, $tblBodyPara);
                     }
                 }
             }
@@ -915,7 +971,7 @@ class CapstoneReportController extends Controller
         ]);
     }
 
-    private function appendHtmlToWordSection($section, string $html, CapstoneProject $project): void
+    private function appendHtmlToWordSection($section, string $html, CapstoneProject $project, bool $isDaftarPustaka = false): void
     {
         $previous = libxml_use_internal_errors(true);
         $dom = new \DOMDocument('1.0', 'UTF-8');
@@ -927,7 +983,7 @@ class CapstoneReportController extends Controller
         if (! $root) {
             $text = trim(html_entity_decode(strip_tags($html), ENT_QUOTES, 'UTF-8'));
             if ($text !== '') {
-                $section->addText($text, ['size' => 11]);
+                $section->addText($text, ['size' => 12, 'name' => 'Times New Roman'], ['alignment' => $isDaftarPustaka ? Jc::LEFT : Jc::BOTH, 'spaceAfter' => 120, 'lineHeight' => $isDaftarPustaka ? 1.0 : 2.0]);
             }
 
             return;
@@ -951,12 +1007,15 @@ class CapstoneReportController extends Controller
             return null;
         };
 
-        $walk = function (\DOMNode $container) use (&$walk, $section, $project, $resolveAlign): void {
+        $walk = function (\DOMNode $container) use (&$walk, $section, $project, $resolveAlign, $isDaftarPustaka): void {
             foreach ($container->childNodes as $node) {
                 if ($node instanceof \DOMText) {
                     $text = trim($node->nodeValue ?? '');
                     if ($text !== '') {
-                        $section->addText($text, ['size' => 11], ['spaceAfter' => 80]);
+                        $pStyle = $isDaftarPustaka
+                            ? ['alignment' => Jc::LEFT, 'spaceBefore' => 0, 'spaceAfter' => 120, 'lineHeight' => 1.0, 'indentation' => ['left' => 709, 'hanging' => 709]]
+                            : ['alignment' => Jc::BOTH, 'spaceBefore' => 0, 'spaceAfter' => 120, 'lineHeight' => 2.0];
+                        $section->addText($text, ['size' => 12, 'name' => 'Times New Roman'], $pStyle);
                     }
                     continue;
                 }
@@ -970,12 +1029,20 @@ class CapstoneReportController extends Controller
                 if (in_array($tag, ['h1', 'h2', 'h3', 'h4'], true)) {
                     $text = trim($node->textContent);
                     if ($text !== '') {
-                        $size = $tag === 'h1' ? 14 : ($tag === 'h2' ? 13 : 12);
-                        $pStyle = ['spaceBefore' => 140, 'spaceAfter' => 80];
+                        if ($tag === 'h1') {
+                            $size = 16;
+                            $pStyle = ['alignment' => Jc::CENTER, 'spaceBefore' => 0, 'spaceAfter' => 240, 'lineHeight' => 2.0];
+                        } elseif ($tag === 'h2' || $tag === 'h3') {
+                            $size = 14;
+                            $pStyle = ['alignment' => Jc::LEFT, 'spaceBefore' => 120, 'spaceAfter' => 120, 'lineHeight' => 2.0];
+                        } else {
+                            $size = 13;
+                            $pStyle = ['alignment' => Jc::LEFT, 'spaceBefore' => 120, 'spaceAfter' => 120, 'lineHeight' => 2.0];
+                        }
                         if (($align = $resolveAlign($node)) !== null) {
                             $pStyle['alignment'] = $align;
                         }
-                        $section->addText($text, ['bold' => true, 'size' => $size], $pStyle);
+                        $section->addText($text, ['bold' => true, 'size' => $size, 'name' => 'Times New Roman'], $pStyle);
                     }
                 } elseif ($tag === 'p' || $tag === 'blockquote') {
                     $imgNodes = $node->getElementsByTagName('img');
@@ -986,11 +1053,17 @@ class CapstoneReportController extends Controller
                     }
                     $text = trim($node->textContent);
                     if ($text !== '') {
-                        $pStyle = ['spaceAfter' => 100];
+                        if ($tag === 'blockquote') {
+                            $pStyle = ['alignment' => Jc::BOTH, 'spaceBefore' => 0, 'spaceAfter' => 120, 'lineHeight' => 1.0, 'indentation' => ['left' => 709]];
+                        } elseif ($isDaftarPustaka) {
+                            $pStyle = ['alignment' => Jc::LEFT, 'spaceBefore' => 0, 'spaceAfter' => 120, 'lineHeight' => 1.0, 'indentation' => ['left' => 709, 'hanging' => 709]];
+                        } else {
+                            $pStyle = ['alignment' => Jc::BOTH, 'spaceBefore' => 0, 'spaceAfter' => 120, 'lineHeight' => 2.0];
+                        }
                         if (($align = $resolveAlign($node)) !== null) {
                             $pStyle['alignment'] = $align;
                         }
-                        $section->addText($text, ['size' => 11, 'italic' => $tag === 'blockquote'], $pStyle);
+                        $section->addText($text, ['size' => 12, 'name' => 'Times New Roman'], $pStyle);
                     }
                 } elseif ($tag === 'hr') {
                     $section->addText('────────────────────────────────────────', ['color' => 'CBD5E1', 'size' => 8], ['alignment' => Jc::CENTER, 'spaceBefore' => 80, 'spaceAfter' => 80]);
@@ -1001,7 +1074,13 @@ class CapstoneReportController extends Controller
                             $text = trim($li->textContent);
                             if ($text !== '') {
                                 $prefix = $tag === 'ol' ? "{$index}. " : '• ';
-                                $section->addText($prefix . $text, ['size' => 11], ['indent' => 0.35, 'spaceAfter' => 50]);
+                                $pStyle = $isDaftarPustaka
+                                    ? ['alignment' => Jc::LEFT, 'spaceBefore' => 0, 'spaceAfter' => 120, 'lineHeight' => 1.0, 'indentation' => ['left' => 709, 'hanging' => 709]]
+                                    : ['alignment' => Jc::BOTH, 'indent' => 0.35, 'spaceBefore' => 0, 'spaceAfter' => 120, 'lineHeight' => 2.0];
+                                if (($align = $resolveAlign($li)) !== null) {
+                                    $pStyle['alignment'] = $align;
+                                }
+                                $section->addText($prefix . $text, ['size' => 12, 'name' => 'Times New Roman'], $pStyle);
                                 $index++;
                             }
                         }
@@ -1011,20 +1090,26 @@ class CapstoneReportController extends Controller
                     if ($text !== '') {
                         $lines = preg_split('/\r?\n/', $text) ?: [$text];
                         foreach ($lines as $line) {
-                            $section->addText($line, ['name' => 'Courier New', 'size' => 9], ['spaceAfter' => 20]);
+                            $section->addText($line, ['name' => 'Lucida Console', 'size' => 10], ['alignment' => Jc::LEFT, 'spaceBefore' => 0, 'spaceAfter' => 0, 'lineHeight' => 1.0]);
                         }
                         $section->addTextBreak(1);
                     }
                 } elseif ($tag === 'table') {
                     $rows = $node->getElementsByTagName('tr');
                     if ($rows->length > 0) {
-                        $tbl = $section->addTable(['borderSize' => 6, 'borderColor' => 'CBD5E1', 'cellMargin' => 60]);
+                        $tbl = $section->addTable(['borderSize' => 6, 'borderColor' => '64748B', 'cellMargin' => 60]);
                         foreach ($rows as $row) {
                             $tbl->addRow();
                             foreach ($row->childNodes as $cell) {
                                 if ($cell instanceof \DOMElement && in_array(strtolower($cell->tagName), ['th', 'td'], true)) {
                                     $isHeader = strtolower($cell->tagName) === 'th';
-                                    $tbl->addCell(2200)->addText(trim($cell->textContent), ['bold' => $isHeader, 'size' => 10]);
+                                    $font = $isHeader
+                                        ? ['bold' => true, 'size' => 9, 'name' => 'Arial']
+                                        : ['size' => 9, 'name' => 'Arial'];
+                                    $para = $isHeader
+                                        ? ['alignment' => Jc::CENTER, 'spaceBefore' => 40, 'spaceAfter' => 40, 'lineHeight' => 1.0]
+                                        : ['alignment' => Jc::LEFT, 'spaceBefore' => 0, 'spaceAfter' => 0, 'lineHeight' => 1.0];
+                                    $tbl->addCell(2200)->addText(trim($cell->textContent), $font, $para);
                                 }
                             }
                         }
@@ -1061,7 +1146,7 @@ class CapstoneReportController extends Controller
                         }
                         $this->appendImageToWordSection($section, $img->getAttribute('src'), $caption, $project, $width, $alignment);
                     } elseif ($caption !== '') {
-                        $section->addText($caption, ['italic' => true, 'size' => 9], ['alignment' => $alignment, 'spaceAfter' => 120]);
+                        $section->addText($caption, ['size' => 10, 'name' => 'Times New Roman'], ['alignment' => $alignment, 'spaceBefore' => 120, 'spaceAfter' => 120, 'lineHeight' => 1.0]);
                     }
                 } elseif ($tag === 'img') {
                     $this->appendImageToWordSection($section, $node->getAttribute('src'), $node->getAttribute('alt'), $project);
@@ -1086,10 +1171,10 @@ class CapstoneReportController extends Controller
                         'alignment' => $alignment,
                     ]);
                     if (trim($alt) !== '') {
-                        $section->addText(trim($alt), ['italic' => true, 'size' => 9], ['alignment' => $alignment, 'spaceAfter' => 120]);
+                        $section->addText(trim($alt), ['size' => 10, 'name' => 'Times New Roman'], ['alignment' => $alignment, 'spaceBefore' => 120, 'spaceAfter' => 120, 'lineHeight' => 1.0]);
                     }
                 } catch (\Throwable) {
-                    $section->addText('[Gambar: ' . ($alt ?: $safeName) . ']', ['italic' => true, 'size' => 10]);
+                    $section->addText('[Gambar: ' . ($alt ?: $safeName) . ']', ['italic' => true, 'size' => 10, 'name' => 'Times New Roman']);
                 }
             }
         }
