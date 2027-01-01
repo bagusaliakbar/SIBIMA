@@ -486,19 +486,13 @@ class CapstoneProject extends Model
     }
 
     /**
-     * Map comma-separated tech stack string to badge items with official Devicon SVG URLs.
+     * Catalog of verified Devicon SVG relative paths and dark-mode inversion flags.
      *
-     * @return array<int, array{name: string, icon: ?string, invert_dark: bool}>
+     * @return array<string, array{0: string, 1: bool}>
      */
-    public static function techStackBadgeItems(?string $raw): array
+    private static function techStackIconCatalog(): array
     {
-        if (! $raw) {
-            return [];
-        }
-
-        $base = 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/';
-
-        $catalog = [
+        return [
             // Languages
             'php' => ['php/php-original.svg', false],
             'javascript' => ['javascript/javascript-original.svg', false],
@@ -739,6 +733,21 @@ class CapstoneProject extends Model
             'vscode' => ['vscode/vscode-original.svg', false],
             'android studio' => ['androidstudio/androidstudio-original.svg', false],
         ];
+    }
+
+    /**
+     * Map comma-separated tech stack string to badge items with official Devicon SVG URLs.
+     *
+     * @return array<int, array{name: string, icon: ?string, invert_dark: bool}>
+     */
+    public static function techStackBadgeItems(?string $raw): array
+    {
+        if (! $raw) {
+            return [];
+        }
+
+        $base = 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/';
+        $catalog = self::techStackIconCatalog();
 
         $items = [];
         foreach (explode(',', $raw) as $part) {
@@ -758,5 +767,39 @@ class CapstoneProject extends Model
         }
 
         return $items;
+    }
+
+    /**
+     * Build a map of preset name => icon metadata for frontend tech stack selector chips.
+     *
+     * @param  array<string, array<int, string>>  $presets
+     * @return array<string, array{icon: string, invert_dark: bool}>
+     */
+    public static function techStackPresetIconMap(array $presets): array
+    {
+        $base = 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/';
+        $catalog = self::techStackIconCatalog();
+        $map = [];
+
+        foreach ($presets as $list) {
+            if (! is_array($list)) {
+                continue;
+            }
+            foreach ($list as $preset) {
+                $name = trim((string) $preset);
+                if ($name === '' || isset($map[$name])) {
+                    continue;
+                }
+                $entry = $catalog[strtolower($name)] ?? null;
+                if ($entry) {
+                    $map[$name] = [
+                        'icon' => $base . $entry[0],
+                        'invert_dark' => $entry[1],
+                    ];
+                }
+            }
+        }
+
+        return $map;
     }
 }

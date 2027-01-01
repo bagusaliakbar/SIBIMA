@@ -361,9 +361,26 @@
                                                         type="button"
                                                         @click="toggleChip('{{ $tf['key'] }}', preset)"
                                                         :class="hasChip('{{ $tf['key'] }}', preset) ? 'bg-orange-600 text-white border-orange-600' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-orange-300 dark:hover:border-orange-700'"
-                                                        class="px-2 py-0.5 rounded-md border text-[10px] font-semibold transition-colors cursor-pointer"
-                                                        x-text="preset"
-                                                    ></button>
+                                                        class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md border text-[11px] font-semibold transition-colors cursor-pointer"
+                                                    >
+                                                        <template x-if="presetIcon(preset)">
+                                                            <span
+                                                                class="inline-flex items-center justify-center shrink-0"
+                                                                :class="hasChip('{{ $tf['key'] }}', preset) ? 'w-4 h-4 rounded bg-white/95 p-0.5' : 'w-3.5 h-3.5'"
+                                                            >
+                                                                <img
+                                                                    :src="presetIcon(preset).icon"
+                                                                    :alt="preset"
+                                                                    loading="lazy"
+                                                                    decoding="async"
+                                                                    onerror="this.parentElement.style.display='none'"
+                                                                    class="w-full h-full object-contain"
+                                                                    :class="!hasChip('{{ $tf['key'] }}', preset) && presetIcon(preset).invert_dark ? 'dark:invert' : ''"
+                                                                />
+                                                            </span>
+                                                        </template>
+                                                        <span x-text="preset"></span>
+                                                    </button>
                                                 </template>
                                             </div>
                                             <p
@@ -1119,6 +1136,7 @@
                 'tools' => (string) old('tech_tools', $myGroupProject?->tech_tools ?? ''),
             ]);
             window.__capstoneTechPresets = @js($techPresets);
+            window.__capstoneTechIcons = @js(\App\Models\CapstoneProject::techStackPresetIconMap($techPresets));
 
             function capstoneTechForm() {
                 const init = window.__capstoneTechInitial || {};
@@ -1128,6 +1146,7 @@
                     databases: init.databases || '',
                     tools: init.tools || '',
                     presets: window.__capstoneTechPresets || {},
+                    icons: window.__capstoneTechIcons || {},
                     search: {
                         languages: '',
                         frameworks: '',
@@ -1139,6 +1158,10 @@
                         frameworks: false,
                         databases: false,
                         tools: false,
+                    },
+
+                    presetIcon(name) {
+                        return this.icons[name] || null;
                     },
 
                     splitChips(val) {
