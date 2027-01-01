@@ -17,6 +17,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use PhpOffice\PhpWord\IOFactory;
 use PhpOffice\PhpWord\PhpWord;
+use PhpOffice\PhpWord\Settings;
 use PhpOffice\PhpWord\SimpleType\Jc;
 use PhpOffice\PhpWord\SimpleType\JcTable;
 
@@ -1004,10 +1005,22 @@ class CapstoneReportController extends Controller
         return $pdf->download("Laporan-Capstone-{$slug}.pdf");
     }
 
+    private function cleanWordText(?string $text): string
+    {
+        $clean = str_replace(["\r\n", "\r"], "\n", (string) $text);
+
+        return preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', '', $clean) ?? '';
+    }
+
     public function exportWord(CapstoneProject $project)
     {
         $user = $this->ensureModuleAccess();
         $this->ensureProjectAccess($user, $project);
+
+        Settings::setOutputEscapingEnabled(true);
+        if (! class_exists(\ZipArchive::class)) {
+            Settings::setZipClass(Settings::PCLZIP);
+        }
 
         $data = $this->buildDocumentData($project, false);
         $phpWord = new PhpWord();
@@ -1251,12 +1264,13 @@ class CapstoneReportController extends Controller
         $slug = Str::slug($project->team_name ?: 'capstone-' . $project->id);
         $filename = "Laporan-Capstone-{$slug}.docx";
 
-        return response()->streamDownload(function () use ($phpWord) {
-            $writer = IOFactory::createWriter($phpWord, 'Word2007');
-            $writer->save('php://output');
-        }, $filename, [
+        $tmpFile = tempnam(sys_get_temp_dir(), 'capstone_docx_');
+        $writer = IOFactory::createWriter($phpWord, 'Word2007');
+        $writer->save($tmpFile);
+
+        return response()->download($tmpFile, $filename, [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        ]);
+        ])->deleteFileAfterSend(true);
     }
 
     private function appendHtmlToWordSection($section, string $html, CapstoneProject $project, bool $isDaftarPustaka = false): void
@@ -1269,7 +1283,7 @@ class CapstoneReportController extends Controller
 
         $root = $dom->getElementById('__word__');
         if (!$root) {
-            $text = trim(html_entity_decode(strip_tags($html), ENT_QUOTES, 'UTF-8'));
+            $text = trim($this->cleanWordText(html_entity_decode(strip_tags($html), ENT_QUOTES, 'UTF-8')));
             if ($text !== '') {
                 $section->addText($text, ['size' => 12, 'name' => 'Times New Roman'], ['alignment' => $isDaftarPustaka ? Jc::LEFT : Jc::BOTH, 'spaceAfter' => 120, 'lineHeight' => $isDaftarPustaka ? 1.0 : 2.0]);
             }
@@ -1429,7 +1443,7 @@ class CapstoneReportController extends Controller
                         if ($node->getElementsByTagName('strong')->length > 0 && trim($node->getElementsByTagName('strong')->item(0)->textContent ?? '') === $text) {
                             $fontStyle['bold'] = true;
                         }
-                        $section->addText($text, $fontStyle, $pStyle);
+                        $section->addText($this->cleanWordText($text), $fontStyle, $pStyle);
                     }
                 } elseif ($tag === 'hr') {
                     $section->addText('────────────────────────────────────────', ['color' => 'CBD5E1', 'size' => 8], ['alignment' => Jc::CENTER, 'spaceBefore' => 80, 'spaceAfter' => 80]);
@@ -1437,12 +1451,12 @@ class CapstoneReportController extends Controller
                     $index = 1;
                     foreach ($node->childNodes as $li) {
                         if ($li instanceof \DOMElement && strtolower($li->tagName) === 'li') {
-                            $text = trim($li->textContent);
+                            $text = trim($this->cleanWordText($li->textContent));
                             if ($text !== '') {
                                 $prefix = $tag === 'ol' ? "{$index}. " : '• ';
                                 $pStyle = $isDaftarPustaka
                                     ? ['alignment' => Jc::LEFT, 'spaceBefore' => 0, 'spaceAfter' => 120, 'lineHeight' => 1.0, 'indentation' => ['left' => 709, 'hanging' => 709]]
-                                    : ['alignment' => Jc::BOTH, 'indent' => 0.35, 'spaceBefore' => 0, 'spaceAfter' => 120, 'lineHeight' => 2.0];
+                                    : ['alignment' => Jc::BOTH, 'indentation' => ['left' => 360], 'spaceBefore' => 0, 'spaceAfter' => 120, 'lineHeight' => 2.0];
                                 if (($align = $resolveAlign($li)) !== null) {
                                     $pStyle['alignment'] = $align;
                                 }
@@ -1454,7 +1468,7 @@ class CapstoneReportController extends Controller
                         }
                     }
                 } elseif ($tag === 'pre') {
-                    $text = trim($node->textContent);
+                    $text = trim($this->cleanWordText($node->textContent));
                     if ($text !== '') {
                         $lines = preg_split('/\r?\n/', $text) ?: [$text];
                         foreach ($lines as $line) {
@@ -1465,23 +1479,38 @@ class CapstoneReportController extends Controller
                 } elseif ($tag === 'table') {
                     $rows = $node->getElementsByTagName('tr');
                     if ($rows->length > 0) {
-                        $tbl = $section->addTable(['borderSize' => 6, 'borderColor' => '64748B', 'cellMargin' => 60]);
+                        $tableRowsData = [];
                         foreach ($rows as $row) {
-                            $tbl->addRow();
+                            $cellsData = [];
                             foreach ($row->childNodes as $cell) {
                                 if ($cell instanceof \DOMElement && in_array(strtolower($cell->tagName), ['th', 'td'], true)) {
-                                    $isHeader = strtolower($cell->tagName) === 'th';
-                                    $font = $isHeader
-                                        ? ['bold' => true, 'size' => 9, 'name' => 'Arial']
-                                        : ['size' => 9, 'name' => 'Arial'];
-                                    $para = $isHeader
-                                        ? ['alignment' => Jc::CENTER, 'spaceBefore' => 40, 'spaceAfter' => 40, 'lineHeight' => 1.0]
-                                        : ['alignment' => Jc::LEFT, 'spaceBefore' => 0, 'spaceAfter' => 0, 'lineHeight' => 1.0];
-                                    $tbl->addCell(2200)->addText(trim($cell->textContent), $font, $para);
+                                    $cellsData[] = [
+                                        'isHeader' => strtolower($cell->tagName) === 'th',
+                                        'text' => trim($this->cleanWordText($cell->textContent)),
+                                    ];
                                 }
                             }
+                            if (! empty($cellsData)) {
+                                $tableRowsData[] = $cellsData;
+                            }
                         }
-                        $section->addTextBreak(1);
+
+                        if (! empty($tableRowsData)) {
+                            $tbl = $section->addTable(['borderSize' => 6, 'borderColor' => '64748B', 'cellMargin' => 60]);
+                            foreach ($tableRowsData as $cellsData) {
+                                $tbl->addRow();
+                                foreach ($cellsData as $cellInfo) {
+                                    $font = $cellInfo['isHeader']
+                                        ? ['bold' => true, 'size' => 9, 'name' => 'Arial']
+                                        : ['size' => 9, 'name' => 'Arial'];
+                                    $para = $cellInfo['isHeader']
+                                        ? ['alignment' => Jc::CENTER, 'spaceBefore' => 40, 'spaceAfter' => 40, 'lineHeight' => 1.0]
+                                        : ['alignment' => Jc::LEFT, 'spaceBefore' => 0, 'spaceAfter' => 0, 'lineHeight' => 1.0];
+                                    $tbl->addCell(2200)->addText($cellInfo['text'], $font, $para);
+                                }
+                            }
+                            $section->addTextBreak(1);
+                        }
                     }
                 } elseif ($tag === 'figure') {
                     $classAttr = ' ' . $node->getAttribute('class') . ' ';

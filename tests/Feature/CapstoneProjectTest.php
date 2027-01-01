@@ -1469,10 +1469,10 @@ class CapstoneProjectTest extends TestCase
             ])
             ->assertStatus(409);
 
-        // Teammate saves another chapter cleanly (including figure layout + caption sanitization + rich Word/Docs tags + TinyMCE safe inline styles)
+        // Teammate saves another chapter cleanly (including figure layout + caption sanitization + rich Word/Docs tags + TinyMCE safe inline styles + XML special chars)
         $this->actingAs($this->sem6b)
             ->putJson(route('capstone.report.save', ['project' => $project->id, 'sectionKey' => 'bab_3']), [
-                'content' => '<h3>3.1 Analisis</h3><p class="text-justify fs-16 font-arial lh-15 evil-class">Analisis <span class="tc-blue bad-span" style="font-size: 16pt; color: #2563eb; position: fixed; background-image: url(javascript:alert(1));">biru</span> <s>lama</s> <sup>2</sup> <sub>a</sub> <mark>penting</mark>.</p><p style="text-align: center; color: red;">Tengah</p><hr><figure class="image"><img src="/capstone/laporan/' . $project->id . '/image/test.png" alt="Old Alt" /><figcaption>Diagram Arsitektur Sistem</figcaption></figure><table><thead><tr><th>Kode</th><th>Kebutuhan</th></tr></thead><tbody><tr><td>SRS-01</td><td>Login</td></tr></tbody></table>',
+                'content' => '<h3>3.1 Analisis &amp; Perancangan</h3><p class="text-justify fs-16 font-arial lh-15 evil-class">Analisis <span class="tc-blue bad-span" style="font-size: 16pt; color: #2563eb; position: fixed; background-image: url(javascript:alert(1));">biru</span> <s>lama</s> <sup>2</sup> <sub>a</sub> <mark>penting</mark>.</p><pre><code>if ($a &amp;&amp; $b &lt; $c) { echo "ok"; }</code></pre><p style="text-align: center; color: red;">Tengah</p><hr><figure class="image"><img src="/capstone/laporan/' . $project->id . '/image/test.png" alt="Old Alt" /><figcaption>Diagram Arsitektur Sistem</figcaption></figure><table><thead><tr><th>Kode</th><th>Kebutuhan</th></tr></thead><tbody><tr><td>SRS-01</td><td>Login &amp; Register</td></tr></tbody></table>',
                 'status' => 'draft',
             ])
             ->assertOk();
@@ -1565,6 +1565,11 @@ class CapstoneProjectTest extends TestCase
             'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
             (string) $wordRes->headers->get('Content-Type')
         );
+        $docxPath = $wordRes->baseResponse->getFile()->getPathname();
+        $this->assertFileExists($docxPath);
+        $docxBytes = (string) file_get_contents($docxPath);
+        $this->assertGreaterThan(1000, strlen($docxBytes));
+        $this->assertStringStartsWith("PK\x03\x04", $docxBytes);
     }
 
     public function test_capstone_course_rubric_uts_uas_individual_grading_and_lecturer_isolation(): void
