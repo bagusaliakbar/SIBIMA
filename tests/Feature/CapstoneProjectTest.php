@@ -1458,10 +1458,10 @@ class CapstoneProjectTest extends TestCase
             ])
             ->assertStatus(409);
 
-        // Teammate saves another chapter cleanly (including figure layout + caption sanitization)
+        // Teammate saves another chapter cleanly (including figure layout + caption sanitization + rich Word/Docs tags)
         $this->actingAs($this->sem6b)
             ->putJson(route('capstone.report.save', ['project' => $project->id, 'sectionKey' => 'bab_3']), [
-                'content' => '<h3>3.1 Analisis</h3><p>Analisis proses bisnis APSI Lanjut.</p><figure class="capstone-figure align-center w-50 malicious-class" style="color:red"><img src="/capstone/laporan/' . $project->id . '/image/test.png" alt="Old Alt" /><figcaption>Diagram Arsitektur Sistem</figcaption></figure><table><thead><tr><th>Kode</th><th>Kebutuhan</th></tr></thead><tbody><tr><td>SRS-01</td><td>Login</td></tr></tbody></table>',
+                'content' => '<h3>3.1 Analisis</h3><p class="text-justify">Analisis <s>lama</s> <sup>2</sup> <sub>a</sub> <mark>penting</mark>.</p><p style="text-align: center; color: red;">Tengah</p><hr><figure class="capstone-figure align-center w-50 malicious-class" style="color:red"><img src="/capstone/laporan/' . $project->id . '/image/test.png" alt="Old Alt" /><figcaption>Diagram Arsitektur Sistem</figcaption></figure><table><thead><tr><th>Kode</th><th>Kebutuhan</th></tr></thead><tbody><tr><td>SRS-01</td><td>Login</td></tr></tbody></table>',
                 'status' => 'draft',
             ])
             ->assertOk();
@@ -1469,6 +1469,13 @@ class CapstoneProjectTest extends TestCase
         $savedBab3 = \App\Models\CapstoneReportSection::where('capstone_project_id', $project->id)
             ->where('section_key', 'bab_3')
             ->firstOrFail();
+        $this->assertStringContainsString('class="text-justify"', (string) $savedBab3->content);
+        $this->assertStringContainsString('class="text-center"', (string) $savedBab3->content);
+        $this->assertStringContainsString('<s>lama</s>', (string) $savedBab3->content);
+        $this->assertStringContainsString('<sup>2</sup>', (string) $savedBab3->content);
+        $this->assertStringContainsString('<sub>a</sub>', (string) $savedBab3->content);
+        $this->assertStringContainsString('<mark>penting</mark>', (string) $savedBab3->content);
+        $this->assertStringContainsString('<hr>', (string) $savedBab3->content);
         $this->assertStringContainsString('class="capstone-figure align-center w-50"', (string) $savedBab3->content);
         $this->assertStringContainsString('<figcaption>Diagram Arsitektur Sistem</figcaption>', (string) $savedBab3->content);
         $this->assertStringNotContainsString('malicious-class', (string) $savedBab3->content);

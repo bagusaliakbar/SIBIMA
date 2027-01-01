@@ -83,10 +83,13 @@ class CapstoneReportController extends Controller
 
         $allowedTags = [
             'h1', 'h2', 'h3', 'h4', 'p', 'br', 'strong', 'b', 'em', 'i', 'u',
+            's', 'del', 'sub', 'sup', 'mark',
             'ul', 'ol', 'li', 'table', 'thead', 'tbody', 'tr', 'th', 'td',
             'pre', 'code', 'blockquote', 'img', 'figure', 'figcaption', 'a', 'hr', 'div', 'span',
         ];
         $allowedFigureClasses = ['capstone-figure', 'align-left', 'align-center', 'align-right', 'w-25', 'w-50', 'w-75', 'w-100'];
+        $allowedAlignClasses = ['text-left', 'text-center', 'text-right', 'text-justify'];
+        $alignableTags = ['p', 'h1', 'h2', 'h3', 'h4', 'blockquote', 'li', 'div'];
         $dropWithContent = ['script', 'iframe', 'object', 'embed', 'style', 'link', 'meta', 'form', 'input', 'button', 'textarea', 'select', 'svg'];
 
         $previous = libxml_use_internal_errors(true);
@@ -98,10 +101,10 @@ class CapstoneReportController extends Controller
 
         $root = $dom->getElementById('__root__');
         if (! $root) {
-            return strip_tags($raw, '<p><br><strong><em><u><ul><ol><li><h3><h4><table><thead><tbody><tr><th><td><pre><code><img><a>');
+            return strip_tags($raw, '<p><br><strong><em><u><s><del><sub><sup><mark><ul><ol><li><h2><h3><h4><table><thead><tbody><tr><th><td><pre><code><blockquote><figure><figcaption><hr><img><a>');
         }
 
-        $cleanNode = function (\DOMNode $node) use (&$cleanNode, $allowedTags, $allowedFigureClasses, $dropWithContent, $dom): void {
+        $cleanNode = function (\DOMNode $node) use (&$cleanNode, $allowedTags, $allowedFigureClasses, $allowedAlignClasses, $alignableTags, $dropWithContent, $dom): void {
             if (! $node->hasChildNodes()) {
                 return;
             }
@@ -132,6 +135,8 @@ class CapstoneReportController extends Controller
 
                     $attrsToRemove = [];
                     $filteredFigureClasses = null;
+                    $filteredAlignClass = null;
+                    $styleAlign = null;
                     foreach ($child->attributes as $attr) {
                         $name = strtolower($attr->name);
                         $value = trim($attr->value);
@@ -168,6 +173,19 @@ class CapstoneReportController extends Controller
                                     $attrsToRemove[] = $attr->name;
                                 }
                             }
+                        } elseif (in_array($tag, $alignableTags, true)) {
+                            if ($name === 'class') {
+                                $tokens = preg_split('/\s+/', $value, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+                                foreach ($tokens as $tok) {
+                                    if (in_array($tok, $allowedAlignClasses, true)) {
+                                        $filteredAlignClass = $tok;
+                                        break;
+                                    }
+                                }
+                            } elseif ($name === 'style' && preg_match('/text-align\s*:\s*(left|center|right|justify)\b/i', $value, $am)) {
+                                $styleAlign = 'text-' . strtolower($am[1]);
+                            }
+                            $attrsToRemove[] = $attr->name;
                         } elseif ($tag === 'th' || $tag === 'td') {
                             if (! in_array($name, ['colspan', 'rowspan'], true)) {
                                 $attrsToRemove[] = $attr->name;
@@ -183,6 +201,13 @@ class CapstoneReportController extends Controller
 
                     if ($tag === 'figure' && $filteredFigureClasses !== null) {
                         $child->setAttribute('class', $filteredFigureClasses);
+                    }
+
+                    if (in_array($tag, $alignableTags, true)) {
+                        $finalAlign = $filteredAlignClass ?? $styleAlign;
+                        if ($finalAlign !== null) {
+                            $child->setAttribute('class', $finalAlign);
+                        }
                     }
 
                     if ($tag === 'a' && $child->hasAttribute('href')) {
@@ -908,7 +933,25 @@ class CapstoneReportController extends Controller
             return;
         }
 
-        $walk = function (\DOMNode $container) use (&$walk, $section, $project): void {
+        $resolveAlign = function (\DOMElement $el): ?string {
+            $classAttr = ' ' . $el->getAttribute('class') . ' ';
+            if (str_contains($classAttr, ' text-center ')) {
+                return Jc::CENTER;
+            }
+            if (str_contains($classAttr, ' text-right ')) {
+                return Jc::RIGHT;
+            }
+            if (str_contains($classAttr, ' text-justify ')) {
+                return Jc::BOTH;
+            }
+            if (str_contains($classAttr, ' text-left ')) {
+                return Jc::LEFT;
+            }
+
+            return null;
+        };
+
+        $walk = function (\DOMNode $container) use (&$walk, $section, $project, $resolveAlign): void {
             foreach ($container->childNodes as $node) {
                 if ($node instanceof \DOMText) {
                     $text = trim($node->nodeValue ?? '');
@@ -928,7 +971,11 @@ class CapstoneReportController extends Controller
                     $text = trim($node->textContent);
                     if ($text !== '') {
                         $size = $tag === 'h1' ? 14 : ($tag === 'h2' ? 13 : 12);
-                        $section->addText($text, ['bold' => true, 'size' => $size], ['spaceBefore' => 140, 'spaceAfter' => 80]);
+                        $pStyle = ['spaceBefore' => 140, 'spaceAfter' => 80];
+                        if (($align = $resolveAlign($node)) !== null) {
+                            $pStyle['alignment'] = $align;
+                        }
+                        $section->addText($text, ['bold' => true, 'size' => $size], $pStyle);
                     }
                 } elseif ($tag === 'p' || $tag === 'blockquote') {
                     $imgNodes = $node->getElementsByTagName('img');
@@ -939,8 +986,14 @@ class CapstoneReportController extends Controller
                     }
                     $text = trim($node->textContent);
                     if ($text !== '') {
-                        $section->addText($text, ['size' => 11, 'italic' => $tag === 'blockquote'], ['spaceAfter' => 100]);
+                        $pStyle = ['spaceAfter' => 100];
+                        if (($align = $resolveAlign($node)) !== null) {
+                            $pStyle['alignment'] = $align;
+                        }
+                        $section->addText($text, ['size' => 11, 'italic' => $tag === 'blockquote'], $pStyle);
                     }
+                } elseif ($tag === 'hr') {
+                    $section->addText('────────────────────────────────────────', ['color' => 'CBD5E1', 'size' => 8], ['alignment' => Jc::CENTER, 'spaceBefore' => 80, 'spaceAfter' => 80]);
                 } elseif ($tag === 'ul' || $tag === 'ol') {
                     $index = 1;
                     foreach ($node->childNodes as $li) {

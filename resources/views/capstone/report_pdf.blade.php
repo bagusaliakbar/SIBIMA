@@ -75,6 +75,16 @@
         figure.capstone-figure.align-right { margin-left: auto; margin-right: 0; text-align: right; }
         figure.capstone-figure img { width: 100%; max-width: 100%; height: auto; display: block; margin: 0 auto 4px; }
         figure.capstone-figure figcaption { font-size: 9.5pt; font-style: italic; color: #334155; margin-top: 4px; }
+        .text-left { text-align: left !important; }
+        .text-center { text-align: center !important; }
+        .text-right { text-align: right !important; }
+        .text-justify { text-align: justify !important; }
+        mark { background: #fef08a; padding: 0 2px; }
+        s, del { text-decoration: line-through; }
+        sub { font-size: 75%; vertical-align: sub; }
+        sup { font-size: 75%; vertical-align: super; }
+        hr { border: none; border-top: 1px solid #cbd5e1; margin: 12px 0; }
+        blockquote { border-left: 3px solid #64748b; padding-left: 10px; color: #334155; font-style: italic; margin: 8px 0; }
         .muted { color: #64748b; font-style: italic; }
         .toc-item { display: flex; justify-content: space-between; border-bottom: 1px dotted #cbd5e1; padding: 4px 0; font-size: 10.5pt; }
         @media print {
