@@ -18,7 +18,38 @@ class CapstoneReportSection extends Model
         self::STATUS_APPROVED => 'Disetujui',
     ];
 
+    public const AUTO_GENERATED_SECTIONS = [
+        'cover',
+        'lembar_pengesahan',
+        'daftar_isi',
+        'daftar_gambar',
+        'daftar_tabel',
+    ];
+
     public const SECTIONS = [
+        'cover' => [
+            'code' => 'Cover',
+            'title' => 'Cover',
+            'short_title' => 'Halaman Sampul',
+            'auto_generated' => true,
+            'hints' => [
+                'Otomatis terisi dari judul proyek, logo Universitas Subang, daftar anggota & peran, serta periode akademik',
+                'Anda dapat langsung merapikan tata letak, ukuran logo, atau teks sampul di editor ini',
+                'Gunakan tombol "Sinkronkan Ulang Otomatis" jika ingin memuat ulang dari data terbaru kelompok',
+            ],
+            'starter_html' => '',
+        ],
+        'lembar_pengesahan' => [
+            'code' => 'Pengesahan',
+            'title' => 'Lembar Pengesahan',
+            'short_title' => 'Lembar Pengesahan',
+            'auto_generated' => true,
+            'hints' => [
+                'Otomatis memuat pernyataan pengesahan, tanggal, Dosen Pembimbing, Ketua Program Studi, dan NIDN',
+                'Anda dapat menyesuaikan redaksi kalimat atau merapikan posisi tabel tanda tangan langsung di sini',
+            ],
+            'starter_html' => '',
+        ],
         'abstrak' => [
             'code' => 'Abstrak',
             'title' => 'Abstrak dan Kata Kunci',
@@ -42,6 +73,39 @@ class CapstoneReportSection extends Model
                 'Provide 3–5 relevant keywords (comma-separated)',
             ],
             'starter_html' => '<p>Write an English summary of the Capstone Project report (150–250 words) covering the background, objectives, development methodology/technologies, and main results of the system.</p>',
+        ],
+        'daftar_isi' => [
+            'code' => 'Daftar Isi',
+            'title' => 'Daftar Isi',
+            'short_title' => 'Daftar Isi',
+            'auto_generated' => true,
+            'hints' => [
+                'Otomatis memuat urutan seluruh bagian laporan resmi dari Cover hingga Lampiran',
+                'Klik "Sinkronkan Ulang Otomatis" jika ada perubahan struktur atau ingin mereset tampilan',
+            ],
+            'starter_html' => '',
+        ],
+        'daftar_gambar' => [
+            'code' => 'Daftar Gambar',
+            'title' => 'Daftar Gambar',
+            'short_title' => 'Daftar Gambar',
+            'auto_generated' => true,
+            'hints' => [
+                'Otomatis mengumpulkan seluruh keterangan gambar (figcaption) dari BAB I hingga Lampiran',
+                'Anda dapat menambahkan nomor halaman atau merapikan penamaan gambar langsung di sini',
+            ],
+            'starter_html' => '',
+        ],
+        'daftar_tabel' => [
+            'code' => 'Daftar Tabel',
+            'title' => 'Daftar Tabel (Jika Ada)',
+            'short_title' => 'Daftar Tabel',
+            'auto_generated' => true,
+            'hints' => [
+                'Otomatis mendeteksi tabel dari BAB I hingga Lampiran beserta Logbook & Milestone',
+                'Sesuaikan judul masing-masing tabel agar rapi saat dicetak PDF maupun Word',
+            ],
+            'starter_html' => '',
         ],
         'bab_1' => [
             'code' => 'BAB I',

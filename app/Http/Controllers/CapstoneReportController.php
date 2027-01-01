@@ -26,17 +26,17 @@ class CapstoneReportController extends Controller
     {
         $user = Auth::user();
         $allowedRoles = config('modules.items.capstone.roles', ['mahasiswa', 'dosen', 'kaprodi', 'admin']);
-        if (! $user || ! in_array($user->role, $allowedRoles, true)) {
+        if (!$user || !in_array($user->role, $allowedRoles, true)) {
             abort(403, 'Anda tidak memiliki akses ke modul Bimbingan Capstone Project.');
         }
 
-        if ($user->role === 'mahasiswa' && ! $user->isCapstoneEligible()) {
+        if ($user->role === 'mahasiswa' && !$user->isCapstoneEligible()) {
             throw new HttpResponseException(
                 redirect()->route('portal.index')->with('capstone_locked', true)
             );
         }
 
-        if ($user->role === 'dosen' && ! $user->isCapstoneEligible()) {
+        if ($user->role === 'dosen' && !$user->isCapstoneEligible()) {
             throw new HttpResponseException(
                 redirect()->route('portal.index')->with('capstone_locked', true)
             );
@@ -58,7 +58,7 @@ class CapstoneReportController extends Controller
 
         $members = $project->relationLoaded('members') ? $project->members : $project->members()->get();
 
-        return $members->contains(fn ($m) => (int) $m->student_id === (int) $user->id);
+        return $members->contains(fn($m) => (int) $m->student_id === (int) $user->id);
     }
 
     private function ensureProjectAccess(User $user, CapstoneProject $project): void
@@ -82,10 +82,41 @@ class CapstoneReportController extends Controller
         }
 
         $allowedTags = [
-            'h1', 'h2', 'h3', 'h4', 'p', 'br', 'strong', 'b', 'em', 'i', 'u',
-            's', 'del', 'sub', 'sup', 'mark',
-            'ul', 'ol', 'li', 'table', 'thead', 'tbody', 'tr', 'th', 'td',
-            'pre', 'code', 'blockquote', 'img', 'figure', 'figcaption', 'a', 'hr', 'div', 'span',
+            'h1',
+            'h2',
+            'h3',
+            'h4',
+            'p',
+            'br',
+            'strong',
+            'b',
+            'em',
+            'i',
+            'u',
+            's',
+            'del',
+            'sub',
+            'sup',
+            'mark',
+            'ul',
+            'ol',
+            'li',
+            'table',
+            'thead',
+            'tbody',
+            'tr',
+            'th',
+            'td',
+            'pre',
+            'code',
+            'blockquote',
+            'img',
+            'figure',
+            'figcaption',
+            'a',
+            'hr',
+            'div',
+            'span',
         ];
         $allowedFigureClasses = ['capstone-figure', 'align-left', 'align-center', 'align-right', 'w-25', 'w-50', 'w-75', 'w-100'];
         $allowedAlignClasses = ['text-left', 'text-center', 'text-right', 'text-justify'];
@@ -100,12 +131,12 @@ class CapstoneReportController extends Controller
         libxml_use_internal_errors($previous);
 
         $root = $dom->getElementById('__root__');
-        if (! $root) {
+        if (!$root) {
             return strip_tags($raw, '<p><br><strong><em><u><s><del><sub><sup><mark><ul><ol><li><h2><h3><h4><table><thead><tbody><tr><th><td><pre><code><blockquote><figure><figcaption><hr><img><a>');
         }
 
         $cleanNode = function (\DOMNode $node) use (&$cleanNode, $allowedTags, $allowedFigureClasses, $allowedAlignClasses, $alignableTags, $dropWithContent, $dom): void {
-            if (! $node->hasChildNodes()) {
+            if (!$node->hasChildNodes()) {
                 return;
             }
 
@@ -125,7 +156,7 @@ class CapstoneReportController extends Controller
 
                     $cleanNode($child);
 
-                    if (! in_array($tag, $allowedTags, true)) {
+                    if (!in_array($tag, $allowedTags, true)) {
                         while ($child->firstChild) {
                             $node->insertBefore($child->firstChild, $child);
                         }
@@ -147,15 +178,15 @@ class CapstoneReportController extends Controller
                         }
 
                         if ($tag === 'a') {
-                            if (! in_array($name, ['href', 'title', 'target', 'rel'], true)) {
+                            if (!in_array($name, ['href', 'title', 'target', 'rel'], true)) {
                                 $attrsToRemove[] = $attr->name;
-                            } elseif ($name === 'href' && ! preg_match('/^(https?:\/\/|mailto:|\/)/i', $value)) {
+                            } elseif ($name === 'href' && !preg_match('/^(https?:\/\/|mailto:|\/)/i', $value)) {
                                 $attrsToRemove[] = $attr->name;
                             }
                         } elseif ($tag === 'img') {
-                            if (! in_array($name, ['src', 'alt', 'title', 'width', 'height'], true)) {
+                            if (!in_array($name, ['src', 'alt', 'title', 'width', 'height'], true)) {
                                 $attrsToRemove[] = $attr->name;
-                            } elseif ($name === 'src' && ! preg_match('/^(https?:\/\/|\/)/i', $value)) {
+                            } elseif ($name === 'src' && !preg_match('/^(https?:\/\/|\/)/i', $value)) {
                                 $attrsToRemove[] = $attr->name;
                             }
                         } elseif ($tag === 'figure') {
@@ -164,8 +195,8 @@ class CapstoneReportController extends Controller
                             } else {
                                 $tokens = preg_split('/\s+/', $value, -1, PREG_SPLIT_NO_EMPTY) ?: [];
                                 $safeTokens = array_values(array_unique(array_intersect($tokens, $allowedFigureClasses)));
-                                if (! empty($safeTokens)) {
-                                    if (! in_array('capstone-figure', $safeTokens, true)) {
+                                if (!empty($safeTokens)) {
+                                    if (!in_array('capstone-figure', $safeTokens, true)) {
                                         array_unshift($safeTokens, 'capstone-figure');
                                     }
                                     $filteredFigureClasses = implode(' ', $safeTokens);
@@ -187,7 +218,7 @@ class CapstoneReportController extends Controller
                             }
                             $attrsToRemove[] = $attr->name;
                         } elseif ($tag === 'th' || $tag === 'td') {
-                            if (! in_array($name, ['colspan', 'rowspan'], true)) {
+                            if (!in_array($name, ['colspan', 'rowspan'], true)) {
                                 $attrsToRemove[] = $attr->name;
                             }
                         } else {
@@ -237,8 +268,8 @@ class CapstoneReportController extends Controller
                 ->where('group_number', $project->group_number)
                 ->when(
                     $project->academic_period_id !== null,
-                    fn ($q) => $q->where('academic_period_id', $project->academic_period_id),
-                    fn ($q) => $q->whereNull('academic_period_id')
+                    fn($q) => $q->where('academic_period_id', $project->academic_period_id),
+                    fn($q) => $q->whereNull('academic_period_id')
                 )
                 ->get();
 
@@ -267,7 +298,7 @@ class CapstoneReportController extends Controller
         $projectsQuery = CapstoneProject::query()
             ->with([
                 'academicPeriod:id,name',
-                'supervisor:id,name',
+                'supervisor:id,name,identifier',
                 'members.student:id,name,identifier',
                 'reportSections.lastEditor:id,name',
                 'reportSections.reviewer:id,name',
@@ -276,11 +307,11 @@ class CapstoneReportController extends Controller
             ]);
 
         if ($isMahasiswa) {
-            $projectsQuery->whereHas('members', fn ($q) => $q->where('student_id', $user->id));
+            $projectsQuery->whereHas('members', fn($q) => $q->where('student_id', $user->id));
         } else {
             if ($periodFilter !== '') {
                 $projectsQuery->where('academic_period_id', (int) $periodFilter);
-            } elseif (! $request->has('period_id') && $activePeriod) {
+            } elseif (!$request->has('period_id') && $activePeriod) {
                 $hasActive = (clone $projectsQuery)->where('academic_period_id', $activePeriod->id)->exists();
                 if ($hasActive) {
                     $periodFilter = (string) $activePeriod->id;
@@ -292,7 +323,7 @@ class CapstoneReportController extends Controller
                 $projectsQuery->where(function ($q) use ($search) {
                     $q->where('team_name', 'like', "%{$search}%")
                         ->orWhere('title', 'like', "%{$search}%")
-                        ->orWhereHas('members.student', fn ($m) => $m->where('name', 'like', "%{$search}%"));
+                        ->orWhereHas('members.student', fn($m) => $m->where('name', 'like', "%{$search}%"));
                 });
             }
         }
@@ -307,7 +338,7 @@ class CapstoneReportController extends Controller
 
         $projectSummaries = $projects->map(function (CapstoneProject $proj) use ($totalSections) {
             $secs = $proj->reportSections;
-            $filled = $secs->filter(fn (CapstoneReportSection $s) => $s->word_count > 0)->count();
+            $filled = $secs->filter(fn(CapstoneReportSection $s) => $s->word_count > 0)->count();
             $approved = $secs->where('status', CapstoneReportSection::STATUS_APPROVED)->count();
             $revision = $secs->where('status', CapstoneReportSection::STATUS_REVISION)->count();
             $ready = $secs->where('status', CapstoneReportSection::STATUS_READY)->count();
@@ -329,16 +360,18 @@ class CapstoneReportController extends Controller
         $selectedProject = $requestedProjectId > 0
             ? $projects->firstWhere('id', $requestedProjectId)
             : null;
-        if (! $selectedProject) {
+        if (!$selectedProject) {
             $selectedProject = $isMahasiswa ? $projects->sortByDesc('id')->first() : $projects->first();
         }
 
         $sectionDefs = CapstoneReportSection::SECTIONS;
-        $activeSectionKey = (string) $request->query('section', 'abstrak');
-        if (! array_key_exists($activeSectionKey, $sectionDefs)) {
-            $activeSectionKey = 'abstrak';
+        $activeSectionKey = (string) $request->query('section', 'cover');
+        if (!array_key_exists($activeSectionKey, $sectionDefs)) {
+            $activeSectionKey = 'cover';
         }
         $activeSectionMeta = $sectionDefs[$activeSectionKey];
+        $isAutoGeneratedSection = in_array($activeSectionKey, CapstoneReportSection::AUTO_GENERATED_SECTIONS, true);
+        $autoGeneratedHtml = '';
 
         $sectionsMap = collect();
         $activeSection = null;
@@ -362,16 +395,20 @@ class CapstoneReportController extends Controller
             $canReview = $isManager || $isDosen;
             $memberRoleLabels = $this->resolveMemberRoleLabels($selectedProject);
 
-            $filled = $sectionsMap->filter(fn (CapstoneReportSection $s) => $s->word_count > 0)->count();
+            $filled = $sectionsMap->filter(fn(CapstoneReportSection $s) => $s->word_count > 0)->count();
             $reportStats = [
                 'filled' => $filled,
                 'ready' => $sectionsMap->where('status', CapstoneReportSection::STATUS_READY)->count(),
                 'revision' => $sectionsMap->where('status', CapstoneReportSection::STATUS_REVISION)->count(),
                 'approved' => $sectionsMap->where('status', CapstoneReportSection::STATUS_APPROVED)->count(),
                 'total_sections' => $totalSections,
-                'total_words' => $sectionsMap->sum(fn (CapstoneReportSection $s) => $s->word_count),
+                'total_words' => $sectionsMap->sum(fn(CapstoneReportSection $s) => $s->word_count),
                 'progress_pct' => $totalSections > 0 ? (int) round(($filled / $totalSections) * 100) : 0,
             ];
+
+            if ($isAutoGeneratedSection) {
+                $autoGeneratedHtml = $this->buildAutoGeneratedSectionHtml($selectedProject, $activeSectionKey);
+            }
         }
 
         return view('capstone.report', compact(
@@ -389,6 +426,8 @@ class CapstoneReportController extends Controller
             'sectionDefs',
             'activeSectionKey',
             'activeSectionMeta',
+            'isAutoGeneratedSection',
+            'autoGeneratedHtml',
             'sectionsMap',
             'activeSection',
             'canEdit',
@@ -401,11 +440,11 @@ class CapstoneReportController extends Controller
     public function saveSection(Request $request, CapstoneProject $project, string $sectionKey)
     {
         $user = $this->ensureModuleAccess();
-        if (! array_key_exists($sectionKey, CapstoneReportSection::SECTIONS)) {
+        if (!array_key_exists($sectionKey, CapstoneReportSection::SECTIONS)) {
             abort(404, 'Bab laporan tidak ditemukan.');
         }
 
-        if (! $this->isProjectMember($user, $project)) {
+        if (!$this->isProjectMember($user, $project)) {
             abort(403, 'Hanya anggota kelompok proyek ini yang dapat mengedit isi laporan.');
         }
 
@@ -494,11 +533,11 @@ class CapstoneReportController extends Controller
     public function reviewSection(Request $request, CapstoneProject $project, string $sectionKey)
     {
         $user = $this->ensureModuleAccess();
-        if (! array_key_exists($sectionKey, CapstoneReportSection::SECTIONS)) {
+        if (!array_key_exists($sectionKey, CapstoneReportSection::SECTIONS)) {
             abort(404, 'Bab laporan tidak ditemukan.');
         }
 
-        if (! $this->isManager($user) && $user->role !== 'dosen') {
+        if (!$this->isManager($user) && $user->role !== 'dosen') {
             abort(403, 'Hanya Dosen Pembimbing atau Kaprodi/Admin yang dapat mereview bab laporan.');
         }
 
@@ -529,7 +568,7 @@ class CapstoneReportController extends Controller
     public function uploadImage(Request $request, CapstoneProject $project)
     {
         $user = $this->ensureModuleAccess();
-        if (! $this->isProjectMember($user, $project)) {
+        if (!$this->isProjectMember($user, $project)) {
             abort(403, 'Hanya anggota kelompok proyek ini yang dapat mengunggah gambar laporan.');
         }
 
@@ -557,7 +596,7 @@ class CapstoneReportController extends Controller
 
         $safeName = basename($filename);
         $relativePath = "capstone-reports/{$project->id}/{$safeName}";
-        if (! Storage::disk('public')->exists($relativePath)) {
+        if (!Storage::disk('public')->exists($relativePath)) {
             abort(404);
         }
 
@@ -566,14 +605,15 @@ class CapstoneReportController extends Controller
 
     private function rewriteImagesForPdf(string $html, CapstoneProject $project): string
     {
-        if ($html === '' || ! str_contains($html, '<img')) {
+        if ($html === '' || !str_contains($html, '<img')) {
             return $html;
         }
 
-        return preg_replace_callback('/src=(["\'])([^"\']*\/capstone\/laporan\/' . $project->id . '\/image\/([^"\'?#]+))\1/i', function ($matches) use ($project) {
+        // Rewrite uploaded report images
+        $html = preg_replace_callback('/src=(["\'])([^"\']*\/capstone\/laporan\/' . $project->id . '\/image\/([^"\'?#]+))\1/i', function ($matches) use ($project) {
             $safeName = basename($matches[3]);
             $relativePath = "capstone-reports/{$project->id}/{$safeName}";
-            if (! Storage::disk('public')->exists($relativePath)) {
+            if (!Storage::disk('public')->exists($relativePath)) {
                 return $matches[0];
             }
 
@@ -583,6 +623,144 @@ class CapstoneReportController extends Controller
 
             return 'src="' . 'data:' . $mime . ';base64,' . $data . '"';
         }, $html) ?? $html;
+
+        // Handle university logo inside customized Cover HTML
+        if (str_contains($html, 'logo_unsub.png')) {
+            if (extension_loaded('gd')) {
+                $logoPath = is_file(public_path('images/logo_unsub.png'))
+                    ? public_path('images/logo_unsub.png')
+                    : (is_file(public_path('logo_unsub.png')) ? public_path('logo_unsub.png') : null);
+                if ($logoPath !== null) {
+                    $mime = @mime_content_type($logoPath) ?: 'image/png';
+                    $dataUri = 'data:' . $mime . ';base64,' . base64_encode((string) file_get_contents($logoPath));
+                    $html = preg_replace('/src=(["\'])(?:https?:\/\/[^"\']*)?\/(?:images\/)?logo_unsub\.png(?:\?[^"\']*)?\1/i', 'src="' . $dataUri . '"', $html) ?? $html;
+                }
+            } else {
+                // Strip logo img cleanly in no-GD environments so DomPDF does not throw 500
+                $html = preg_replace('/<img[^>]*logo_unsub\.png[^>]*>/i', '', $html) ?? $html;
+            }
+        }
+
+        return $html;
+    }
+
+    private function buildAutoGeneratedSectionHtml(CapstoneProject $project, string $sectionKey): string
+    {
+        $project->loadMissing([
+            'academicPeriod',
+            'supervisor',
+            'members.student',
+            'mentoringLogs',
+            'milestones',
+            'reportSections',
+        ]);
+
+        $memberRoleLabels = $this->resolveMemberRoleLabels($project);
+        $plottedLecturers = CapstoneLecturer::with('dosen:id,name,identifier')
+            ->where('is_active', true)
+            ->orderBy('id')
+            ->get();
+        $kaprodiUser = User::where('role', 'kaprodi')->orderBy('id')->first(['id', 'name', 'identifier']);
+
+        if ($sectionKey === 'cover') {
+            $logoPath = is_file(public_path('images/logo_unsub.png'))
+                ? '/images/logo_unsub.png'
+                : (is_file(public_path('logo_unsub.png')) ? '/logo_unsub.png' : null);
+
+            $html = '<p class="text-center"><strong>LAPORAN CAPSTONE PROJECT</strong></p>';
+            $html .= '<p class="text-center"><strong>' . e(Str::upper($project->title)) . '</strong></p>';
+            if ($logoPath !== null) {
+                $html .= '<figure class="capstone-figure align-center w-25"><img src="' . $logoPath . '" alt="Logo Universitas Subang" /></figure>';
+            }
+            $html .= '<p class="text-center"><strong>' . e($project->team_name) . '</strong></p>';
+
+            if ($project->members->isNotEmpty()) {
+                $html .= '<p class="text-center"><strong>Disusun Oleh:</strong></p>';
+                $html .= '<table><thead><tr><th>Nama Lengkap</th><th>NPM</th><th>Peran</th></tr></thead><tbody>';
+                foreach ($project->members as $member) {
+                    $roleLabel = $memberRoleLabels[(int) $member->student_id]
+                        ?? ($member->member_role === 'leader' ? 'Project Manager' : 'Anggota');
+                    $html .= '<tr><td>' . e($member->student?->name ?? '-') . '</td><td class="text-center">' . e($member->student?->identifier ?? '-') . '</td><td>' . e($roleLabel) . '</td></tr>';
+                }
+                $html .= '</tbody></table>';
+            }
+
+            $html .= '<p class="text-center"><strong>PROGRAM STUDI SISTEM INFORMASI</strong><br><strong>FAKULTAS ILMU KOMPUTER</strong><br><strong>UNIVERSITAS SUBANG</strong><br><strong>' . e($project->academicPeriod?->name ?? now()->year) . '</strong></p>';
+
+            return $html;
+        }
+
+        if ($sectionKey === 'lembar_pengesahan') {
+            $supUser = $project->supervisor ?? $plottedLecturers->first()?->dosen;
+            $html = '<p class="text-justify">Laporan Capstone Project berjudul <strong>&ldquo;' . e($project->title) . '&rdquo;</strong> yang disusun oleh <strong>' . e($project->team_name) . '</strong> telah diperiksa dan disetujui untuk memenuhi persyaratan akademik pada Program Studi Sistem Informasi, Fakultas Ilmu Komputer, Universitas Subang.</p>';
+
+            if ($project->supervisor) {
+                $html .= '<p><strong>Dosen Pembimbing:</strong> ' . e($project->supervisor->name) . '</p>';
+            } elseif ($plottedLecturers->isNotEmpty()) {
+                $html .= '<p><strong>Tim Dosen Capstone:</strong> ' . e($plottedLecturers->pluck('dosen.name')->filter()->implode(', ')) . '</p>';
+            }
+
+            $html .= '<p class="text-center">Subang, ' . e(now()->locale('id')->translatedFormat('d F Y')) . '</p>';
+            $supNidn = filled($supUser?->identifier) ? '<br>NIDN. ' . e($supUser->identifier) : '';
+            $kapNidn = filled($kaprodiUser?->identifier) ? '<br>NIDN. ' . e($kaprodiUser->identifier) : '';
+            $html .= '<table><thead><tr><th>Menyetujui, Dosen Pembimbing</th><th>Mengetahui, Ketua Program Studi</th></tr></thead><tbody><tr><td class="text-center"><br><br><br><strong><u>' . e($supUser?->name ?? '________________________') . '</u></strong>' . $supNidn . '</td><td class="text-center"><br><br><br><strong><u>' . e($kaprodiUser?->name ?? '________________________') . '</u></strong>' . $kapNidn . '</td></tr></tbody></table>';
+
+            return $html;
+        }
+
+        if ($sectionKey === 'daftar_isi') {
+            $html = '<table><thead><tr><th>Bagian / Bab</th><th>Halaman</th></tr></thead><tbody>';
+            $romanPages = [
+                'Cover' => 'i',
+                'Lembar Pengesahan' => 'ii',
+                'Abstrak dan Kata Kunci' => 'iii',
+                'Abstract and Keyword' => 'iv',
+                'Daftar Isi' => 'v',
+                'Daftar Gambar' => 'vi',
+                'Daftar Tabel (Jika Ada)' => 'vii',
+            ];
+            foreach ($romanPages as $label => $pg) {
+                $html .= '<tr><td>' . e($label) . '</td><td class="text-center">' . e($pg) . '</td></tr>';
+            }
+            foreach (CapstoneReportSection::SECTIONS as $key => $meta) {
+                if (in_array($key, array_merge(CapstoneReportSection::AUTO_GENERATED_SECTIONS, ['abstrak', 'abstract_en']), true)) {
+                    continue;
+                }
+                $html .= '<tr><td>' . e($meta['title']) . '</td><td class="text-center">-</td></tr>';
+            }
+            $html .= '</tbody></table>';
+
+            return $html;
+        }
+
+        $docData = $this->buildDocumentData($project, false);
+        if ($sectionKey === 'daftar_gambar') {
+            if (empty($docData['figureItems'])) {
+                return '<p><em>Belum ada gambar yang terdeteksi pada isi laporan. Tambahkan gambar beserta keterangan pada bab isi, lalu klik "Sinkronkan Ulang Otomatis".</em></p>';
+            }
+            $html = '<ol>';
+            foreach ($docData['figureItems'] as $fig) {
+                $html .= '<li>[' . e($fig['section']) . '] ' . e($fig['label']) . '</li>';
+            }
+            $html .= '</ol>';
+
+            return $html;
+        }
+
+        if ($sectionKey === 'daftar_tabel') {
+            if (empty($docData['tableItems'])) {
+                return '<p><em>Belum ada tabel yang terdeteksi pada isi laporan.</em></p>';
+            }
+            $html = '<ol>';
+            foreach ($docData['tableItems'] as $tbl) {
+                $html .= '<li>[' . e($tbl['section']) . '] ' . e($tbl['label']) . '</li>';
+            }
+            $html .= '</ol>';
+
+            return $html;
+        }
+
+        return '';
     }
 
     private function buildDocumentData(CapstoneProject $project, bool $embedImagesAsDataUri = false): array
@@ -614,7 +792,7 @@ class CapstoneReportController extends Controller
             $record = $sectionsMap->get($key);
             $html = (string) ($record?->content ?? '');
 
-            if ($html !== '') {
+            if ($html !== '' && ! in_array($key, CapstoneReportSection::AUTO_GENERATED_SECTIONS, true)) {
                 if (str_contains(strtolower($html), '<img')) {
                     $previous = libxml_use_internal_errors(true);
                     $dom = new \DOMDocument('1.0', 'UTF-8');
@@ -762,76 +940,86 @@ class CapstoneReportController extends Controller
         $tblBodyPara = ['alignment' => Jc::LEFT, 'spaceBefore' => 0, 'spaceAfter' => 0, 'lineHeight' => 1.0];
 
         $cover = $phpWord->addSection($sectionStyle);
-        $cover->addText('LAPORAN CAPSTONE PROJECT', $h1Font, $h1Para);
-        $cover->addText(Str::upper($project->title), ['bold' => true, 'size' => 14, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 360, 'lineHeight' => 1.5]);
+        $coverCustomHtml = (string) ($data['renderedSections']['cover']['html'] ?? '');
+        if ($coverCustomHtml !== '') {
+            $this->appendHtmlToWordSection($cover, $coverCustomHtml, $project);
+        } else {
+            $cover->addText('LAPORAN CAPSTONE PROJECT', $h1Font, $h1Para);
+            $cover->addText(Str::upper($project->title), ['bold' => true, 'size' => 14, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 360, 'lineHeight' => 1.5]);
 
-        if (! empty($data['logoPath'])) {
-            try {
-                $cover->addImage($data['logoPath'], ['width' => 95, 'alignment' => Jc::CENTER]);
-                $cover->addTextBreak(1);
-            } catch (\Throwable) {
-                // Skip logo cleanly if image reader (e.g. GD) is unavailable
+            if (! empty($data['logoPath'])) {
+                try {
+                    $cover->addImage($data['logoPath'], ['width' => 95, 'alignment' => Jc::CENTER]);
+                    $cover->addTextBreak(1);
+                } catch (\Throwable) {
+                    // Skip logo cleanly if image reader (e.g. GD) is unavailable
+                }
             }
-        }
 
-        $cover->addText($project->team_name, ['bold' => true, 'size' => 12, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceBefore' => 120, 'spaceAfter' => 120]);
+            $cover->addText($project->team_name, ['bold' => true, 'size' => 12, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceBefore' => 120, 'spaceAfter' => 120]);
 
-        if ($project->members->isNotEmpty()) {
-            $cover->addText('Disusun Oleh:', ['bold' => true, 'size' => 12, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 120]);
-            $memberTable = $cover->addTable(['alignment' => JcTable::CENTER, 'borderSize' => 6, 'borderColor' => '64748B', 'cellMargin' => 60]);
-            $memberTable->addRow();
-            $memberTable->addCell(3600)->addText('Nama Lengkap', $tblHeaderFont, $tblHeaderPara);
-            $memberTable->addCell(1800)->addText('NPM', $tblHeaderFont, $tblHeaderPara);
-            $memberTable->addCell(2400)->addText('Peran', $tblHeaderFont, $tblHeaderPara);
-
-            foreach ($project->members as $member) {
-                $roleLabel = $data['memberRoleLabels'][(int) $member->student_id]
-                    ?? ($member->member_role === 'leader' ? 'Project Manager' : 'Anggota');
+            if ($project->members->isNotEmpty()) {
+                $cover->addText('Disusun Oleh:', ['bold' => true, 'size' => 12, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 120]);
+                $memberTable = $cover->addTable(['alignment' => JcTable::CENTER, 'borderSize' => 6, 'borderColor' => '64748B', 'cellMargin' => 60]);
                 $memberTable->addRow();
-                $memberTable->addCell(3600)->addText($member->student?->name ?? '-', $tblBodyFont, $tblBodyPara);
-                $memberTable->addCell(1800)->addText($member->student?->identifier ?? '-', $tblBodyFont, $tblBodyPara);
-                $memberTable->addCell(2400)->addText($roleLabel, $tblBodyFont, $tblBodyPara);
-            }
-        }
+                $memberTable->addCell(3600)->addText('Nama Lengkap', $tblHeaderFont, $tblHeaderPara);
+                $memberTable->addCell(1800)->addText('NPM', $tblHeaderFont, $tblHeaderPara);
+                $memberTable->addCell(2400)->addText('Peran', $tblHeaderFont, $tblHeaderPara);
 
-        $cover->addTextBreak(3);
-        $cover->addText('PROGRAM STUDI SISTEM INFORMASI', ['bold' => true, 'size' => 12, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 40, 'lineHeight' => 1.15]);
-        $cover->addText('FAKULTAS ILMU KOMPUTER', ['bold' => true, 'size' => 12, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 40, 'lineHeight' => 1.15]);
-        $cover->addText('UNIVERSITAS SUBANG', ['bold' => true, 'size' => 12, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 40, 'lineHeight' => 1.15]);
-        $cover->addText($project->academicPeriod?->name ?? (string) now()->year, ['bold' => true, 'size' => 12, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 0, 'lineHeight' => 1.15]);
+                foreach ($project->members as $member) {
+                    $roleLabel = $data['memberRoleLabels'][(int) $member->student_id]
+                        ?? ($member->member_role === 'leader' ? 'Project Manager' : 'Anggota');
+                    $memberTable->addRow();
+                    $memberTable->addCell(3600)->addText($member->student?->name ?? '-', $tblBodyFont, $tblBodyPara);
+                    $memberTable->addCell(1800)->addText($member->student?->identifier ?? '-', $tblBodyFont, $tblBodyPara);
+                    $memberTable->addCell(2400)->addText($roleLabel, $tblBodyFont, $tblBodyPara);
+                }
+            }
+
+            $cover->addTextBreak(3);
+            $cover->addText('PROGRAM STUDI SISTEM INFORMASI', ['bold' => true, 'size' => 12, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 40, 'lineHeight' => 1.15]);
+            $cover->addText('FAKULTAS ILMU KOMPUTER', ['bold' => true, 'size' => 12, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 40, 'lineHeight' => 1.15]);
+            $cover->addText('UNIVERSITAS SUBANG', ['bold' => true, 'size' => 12, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 40, 'lineHeight' => 1.15]);
+            $cover->addText($project->academicPeriod?->name ?? (string) now()->year, ['bold' => true, 'size' => 12, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 0, 'lineHeight' => 1.15]);
+        }
 
         // Lembar Pengesahan
         $approval = $phpWord->addSection($sectionStyle);
         $approval->addText('LEMBAR PENGESAHAN', $h1Font, $h1Para);
-        $approval->addText(
-            'Laporan Capstone Project berjudul "' . $project->title . '" yang disusun oleh ' . $project->team_name . ' telah diperiksa dan disetujui untuk memenuhi persyaratan akademik pada Program Studi Sistem Informasi, Fakultas Ilmu Komputer, Universitas Subang.',
-            ['size' => 12, 'name' => 'Times New Roman'],
-            ['alignment' => Jc::BOTH, 'spaceBefore' => 0, 'spaceAfter' => 240, 'lineHeight' => 2.0]
-        );
+        $approvalCustomHtml = (string) ($data['renderedSections']['lembar_pengesahan']['html'] ?? '');
+        if ($approvalCustomHtml !== '') {
+            $this->appendHtmlToWordSection($approval, $approvalCustomHtml, $project);
+        } else {
+            $approval->addText(
+                'Laporan Capstone Project berjudul "' . $project->title . '" yang disusun oleh ' . $project->team_name . ' telah diperiksa dan disetujui untuk memenuhi persyaratan akademik pada Program Studi Sistem Informasi, Fakultas Ilmu Komputer, Universitas Subang.',
+                ['size' => 12, 'name' => 'Times New Roman'],
+                ['alignment' => Jc::BOTH, 'spaceBefore' => 0, 'spaceAfter' => 240, 'lineHeight' => 2.0]
+            );
 
-        $approval->addText(
-            'Subang, ' . now()->locale('id')->translatedFormat('d F Y'),
-            ['size' => 12, 'name' => 'Times New Roman'],
-            ['alignment' => Jc::CENTER, 'spaceBefore' => 240, 'spaceAfter' => 240, 'lineHeight' => 1.15]
-        );
+            $approval->addText(
+                'Subang, ' . now()->locale('id')->translatedFormat('d F Y'),
+                ['size' => 12, 'name' => 'Times New Roman'],
+                ['alignment' => Jc::CENTER, 'spaceBefore' => 240, 'spaceAfter' => 240, 'lineHeight' => 1.15]
+            );
 
-        $sigTable = $approval->addTable(['alignment' => JcTable::CENTER, 'cellMargin' => 120]);
-        $sigTable->addRow();
-        $leftSig = $sigTable->addCell(4000);
-        $leftSig->addText('Menyetujui,', ['size' => 12, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 0, 'lineHeight' => 1.15]);
-        $leftSig->addText('Dosen Pembimbing', ['size' => 12, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 960, 'lineHeight' => 1.15]);
-        $supUser = $project->supervisor ?? $data['plottedLecturers']->first()?->dosen;
-        $leftSig->addText($supUser?->name ?? '__________________________', ['bold' => true, 'underline' => 'single', 'size' => 12, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 20, 'lineHeight' => 1.15]);
-        if (filled($supUser?->identifier)) {
-            $leftSig->addText('NIDN. ' . $supUser->identifier, ['size' => 10, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 0, 'lineHeight' => 1.0]);
-        }
+            $sigTable = $approval->addTable(['alignment' => JcTable::CENTER, 'cellMargin' => 120]);
+            $sigTable->addRow();
+            $leftSig = $sigTable->addCell(4000);
+            $leftSig->addText('Menyetujui,', ['size' => 12, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 0, 'lineHeight' => 1.15]);
+            $leftSig->addText('Dosen Pembimbing', ['size' => 12, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 960, 'lineHeight' => 1.15]);
+            $supUser = $project->supervisor ?? $data['plottedLecturers']->first()?->dosen;
+            $leftSig->addText($supUser?->name ?? '__________________________', ['bold' => true, 'underline' => 'single', 'size' => 12, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 20, 'lineHeight' => 1.15]);
+            if (filled($supUser?->identifier)) {
+                $leftSig->addText('NIDN. ' . $supUser->identifier, ['size' => 10, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 0, 'lineHeight' => 1.0]);
+            }
 
-        $rightSig = $sigTable->addCell(4000);
-        $rightSig->addText('Mengetahui,', ['size' => 12, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 0, 'lineHeight' => 1.15]);
-        $rightSig->addText('Ketua Program Studi', ['size' => 12, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 960, 'lineHeight' => 1.15]);
-        $rightSig->addText($data['kaprodiUser']?->name ?? '__________________________', ['bold' => true, 'underline' => 'single', 'size' => 12, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 20, 'lineHeight' => 1.15]);
-        if (filled($data['kaprodiUser']?->identifier)) {
-            $rightSig->addText('NIDN. ' . $data['kaprodiUser']->identifier, ['size' => 10, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 0, 'lineHeight' => 1.0]);
+            $rightSig = $sigTable->addCell(4000);
+            $rightSig->addText('Mengetahui,', ['size' => 12, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 0, 'lineHeight' => 1.15]);
+            $rightSig->addText('Ketua Program Studi', ['size' => 12, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 960, 'lineHeight' => 1.15]);
+            $rightSig->addText($data['kaprodiUser']?->name ?? '__________________________', ['bold' => true, 'underline' => 'single', 'size' => 12, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 20, 'lineHeight' => 1.15]);
+            if (filled($data['kaprodiUser']?->identifier)) {
+                $rightSig->addText('NIDN. ' . $data['kaprodiUser']->identifier, ['size' => 10, 'name' => 'Times New Roman'], ['alignment' => Jc::CENTER, 'spaceAfter' => 0, 'lineHeight' => 1.0]);
+            }
         }
 
         // Abstrak (ID), Abstract (EN), Daftar Isi, Daftar Gambar & Daftar Tabel
@@ -867,28 +1055,36 @@ class CapstoneReportController extends Controller
 
         $body->addPageBreak();
         $body->addText('DAFTAR ISI', $h1Font, $h1Para);
-        $tocEntries = [
-            'Cover',
-            'Lembar Pengesahan',
-            'Abstrak dan Kata Kunci',
-            'Abstract and Keyword',
-            'Daftar Isi',
-            'Daftar Gambar',
-            'Daftar Tabel (Jika Ada)',
-        ];
-        foreach ($data['sectionDefs'] as $key => $meta) {
-            if (in_array($key, ['abstrak', 'abstract_en'], true)) {
-                continue;
+        $tocCustomHtml = (string) ($data['renderedSections']['daftar_isi']['html'] ?? '');
+        if ($tocCustomHtml !== '') {
+            $this->appendHtmlToWordSection($body, $tocCustomHtml, $project);
+        } else {
+            $tocEntries = [
+                'Cover',
+                'Lembar Pengesahan',
+                'Abstrak dan Kata Kunci',
+                'Abstract and Keyword',
+                'Daftar Isi',
+                'Daftar Gambar',
+                'Daftar Tabel (Jika Ada)',
+            ];
+            foreach ($data['sectionDefs'] as $key => $meta) {
+                if (in_array($key, array_merge(CapstoneReportSection::AUTO_GENERATED_SECTIONS, ['abstrak', 'abstract_en']), true)) {
+                    continue;
+                }
+                $tocEntries[] = $meta['title'];
             }
-            $tocEntries[] = $meta['title'];
-        }
-        foreach ($tocEntries as $entry) {
-            $body->addText($entry, ['size' => 12, 'name' => 'Times New Roman'], ['spaceAfter' => 80, 'lineHeight' => 1.5]);
+            foreach ($tocEntries as $entry) {
+                $body->addText($entry, ['size' => 12, 'name' => 'Times New Roman'], ['spaceAfter' => 80, 'lineHeight' => 1.5]);
+            }
         }
 
         $body->addPageBreak();
         $body->addText('DAFTAR GAMBAR', $h1Font, $h1Para);
-        if (! empty($data['figureItems'])) {
+        $figCustomHtml = (string) ($data['renderedSections']['daftar_gambar']['html'] ?? '');
+        if ($figCustomHtml !== '') {
+            $this->appendHtmlToWordSection($body, $figCustomHtml, $project);
+        } elseif (! empty($data['figureItems'])) {
             foreach ($data['figureItems'] as $idx => $fig) {
                 $body->addText('Gambar ' . ($idx + 1) . ' (' . $fig['section'] . '): ' . $fig['label'], ['size' => 12, 'name' => 'Times New Roman'], ['spaceAfter' => 80, 'lineHeight' => 1.5]);
             }
@@ -898,7 +1094,10 @@ class CapstoneReportController extends Controller
 
         $body->addPageBreak();
         $body->addText('DAFTAR TABEL (JIKA ADA)', $h1Font, $h1Para);
-        if (! empty($data['tableItems'])) {
+        $tblCustomHtml = (string) ($data['renderedSections']['daftar_tabel']['html'] ?? '');
+        if ($tblCustomHtml !== '') {
+            $this->appendHtmlToWordSection($body, $tblCustomHtml, $project);
+        } elseif (! empty($data['tableItems'])) {
             foreach ($data['tableItems'] as $idx => $tbl) {
                 $body->addText('Tabel ' . ($idx + 1) . ' (' . $tbl['section'] . '): ' . $tbl['label'], ['size' => 12, 'name' => 'Times New Roman'], ['spaceAfter' => 80, 'lineHeight' => 1.5]);
             }
@@ -908,7 +1107,7 @@ class CapstoneReportController extends Controller
 
         // Chapters BAB I - VII, Daftar Pustaka, Lampiran
         foreach ($data['renderedSections'] as $key => $secData) {
-            if (in_array($key, ['abstrak', 'abstract_en'], true)) {
+            if (in_array($key, array_merge(CapstoneReportSection::AUTO_GENERATED_SECTIONS, ['abstrak', 'abstract_en']), true)) {
                 continue;
             }
 
@@ -980,7 +1179,7 @@ class CapstoneReportController extends Controller
         libxml_use_internal_errors($previous);
 
         $root = $dom->getElementById('__word__');
-        if (! $root) {
+        if (!$root) {
             $text = trim(html_entity_decode(strip_tags($html), ENT_QUOTES, 'UTF-8'));
             if ($text !== '') {
                 $section->addText($text, ['size' => 12, 'name' => 'Times New Roman'], ['alignment' => $isDaftarPustaka ? Jc::LEFT : Jc::BOTH, 'spaceAfter' => 120, 'lineHeight' => $isDaftarPustaka ? 1.0 : 2.0]);
@@ -1161,6 +1360,24 @@ class CapstoneReportController extends Controller
 
     private function appendImageToWordSection($section, string $src, string $alt, CapstoneProject $project, int $width = 360, string $alignment = Jc::CENTER): void
     {
+        if (str_contains($src, 'logo_unsub.png')) {
+            $logoPath = is_file(public_path('images/logo_unsub.png'))
+                ? public_path('images/logo_unsub.png')
+                : (is_file(public_path('logo_unsub.png')) ? public_path('logo_unsub.png') : null);
+            if ($logoPath !== null) {
+                try {
+                    $section->addImage($logoPath, [
+                        'width' => min($width, 110),
+                        'alignment' => $alignment,
+                    ]);
+                } catch (\Throwable) {
+                    // Skip cleanly if image reader unavailable
+                }
+            }
+
+            return;
+        }
+
         if (preg_match('/\/capstone\/laporan\/' . $project->id . '\/image\/([^"\'?#]+)/i', $src, $m)) {
             $safeName = basename($m[1]);
             $relativePath = "capstone-reports/{$project->id}/{$safeName}";

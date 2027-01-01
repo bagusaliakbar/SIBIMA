@@ -1420,6 +1420,11 @@ class CapstoneProjectTest extends TestCase
         $editorRes = $this->actingAs($this->sem6a)
             ->get(route('capstone.report.index', ['section' => 'bab_1']))
             ->assertOk()
+            ->assertSee('Halaman Sampul')
+            ->assertSee('Lembar Pengesahan')
+            ->assertSee('Daftar Isi')
+            ->assertSee('Daftar Gambar')
+            ->assertSee('Daftar Tabel')
             ->assertSee('BAB I Pendahuluan')
             ->assertSee('1.1 Latar Belakang Permasalahan')
             ->assertSee('Abstract &amp; Keyword', false)
@@ -1521,11 +1526,20 @@ class CapstoneProjectTest extends TestCase
             'reviewed_by' => $this->dosen->id,
         ]);
 
-        // Live preview renders all official headings
+        // Customizing auto-generated front-matter page (Lembar Pengesahan) overrides preview/export
+        $this->actingAs($this->sem6a)
+            ->putJson(route('capstone.report.save', ['project' => $project->id, 'sectionKey' => 'lembar_pengesahan']), [
+                'content' => '<p class="text-justify">Pengesahan khusus tim laporan untuk pengujian.</p>',
+                'status' => 'draft',
+            ])
+            ->assertOk();
+
+        // Live preview renders all official headings and customized front-matter
         $this->actingAs($this->sem6a)
             ->get(route('capstone.report.preview', $project))
             ->assertOk()
             ->assertSee('LEMBAR PENGESAHAN')
+            ->assertSee('Pengesahan khusus tim laporan untuk pengujian.')
             ->assertSee('ABSTRACT')
             ->assertSee('DAFTAR GAMBAR')
             ->assertSee('Diagram Arsitektur Sistem')

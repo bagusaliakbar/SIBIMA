@@ -365,47 +365,51 @@
     <div class="pages-container">
         {{-- 1. SAMPUL / COVER --}}
         <section class="page cover">
-            <div class="cover-title">LAPORAN CAPSTONE PROJECT</div>
-            <div class="cover-project">{{ $project->title }}</div>
+            @if(($renderedSections['cover']['html'] ?? '') !== '')
+                {!! $renderedSections['cover']['html'] !!}
+            @else
+                <div class="cover-title">LAPORAN CAPSTONE PROJECT</div>
+                <div class="cover-project">{{ $project->title }}</div>
 
-            @if(!empty($logoUrl))
-                <img src="{{ $logoUrl }}" alt="Logo Universitas Subang" class="cover-logo">
-            @endif
+                @if(!empty($logoUrl))
+                    <img src="{{ $logoUrl }}" alt="Logo Universitas Subang" class="cover-logo">
+                @endif
 
-            <div class="cover-team">{{ $project->team_name }}</div>
+                <div class="cover-team">{{ $project->team_name }}</div>
 
-            @if($project->members->isNotEmpty())
-                <p style="text-align: center; font-weight: bold; margin: 0 0 8pt 0; line-height: 1.5;">Disusun Oleh:</p>
-                <table style="width: 88%; margin: 0 auto;">
-                    <thead>
-                        <tr>
-                            <th style="width: 46%;">Nama Lengkap</th>
-                            <th style="width: 24%;">NPM</th>
-                            <th style="width: 30%;">Peran</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($project->members as $member)
-                            @php
-                                $roleLabel = $memberRoleLabels[(int) $member->student_id]
-                                    ?? ($member->member_role === 'leader' ? 'Project Manager' : 'Anggota');
-                            @endphp
+                @if($project->members->isNotEmpty())
+                    <p style="text-align: center; font-weight: bold; margin: 0 0 8pt 0; line-height: 1.5;">Disusun Oleh:</p>
+                    <table style="width: 88%; margin: 0 auto;">
+                        <thead>
                             <tr>
-                                <td>{{ $member->student?->name ?? '-' }}</td>
-                                <td style="text-align: center;">{{ $member->student?->identifier ?? '-' }}</td>
-                                <td>{{ $roleLabel }}</td>
+                                <th style="width: 46%;">Nama Lengkap</th>
+                                <th style="width: 24%;">NPM</th>
+                                <th style="width: 30%;">Peran</th>
                             </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            @endif
+                        </thead>
+                        <tbody>
+                            @foreach($project->members as $member)
+                                @php
+                                    $roleLabel = $memberRoleLabels[(int) $member->student_id]
+                                        ?? ($member->member_role === 'leader' ? 'Project Manager' : 'Anggota');
+                                @endphp
+                                <tr>
+                                    <td>{{ $member->student?->name ?? '-' }}</td>
+                                    <td style="text-align: center;">{{ $member->student?->identifier ?? '-' }}</td>
+                                    <td>{{ $roleLabel }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                @endif
 
-            <div class="cover-footer">
-                PROGRAM STUDI SISTEM INFORMASI<br>
-                FAKULTAS ILMU KOMPUTER<br>
-                UNIVERSITAS SUBANG<br>
-                {{ $project->academicPeriod?->name ?? now()->year }}
-            </div>
+                <div class="cover-footer">
+                    PROGRAM STUDI SISTEM INFORMASI<br>
+                    FAKULTAS ILMU KOMPUTER<br>
+                    UNIVERSITAS SUBANG<br>
+                    {{ $project->academicPeriod?->name ?? now()->year }}
+                </div>
+            @endif
             <div class="page-number-badge">Halaman Sampul</div>
         </section>
 
@@ -415,42 +419,46 @@
         @endphp
         <section class="page">
             <h1 class="chapter">LEMBAR PENGESAHAN</h1>
-            <p style="margin-top: 12pt;">
-                Laporan Capstone Project berjudul <strong>&ldquo;{{ $project->title }}&rdquo;</strong> yang disusun oleh
-                <strong>{{ $project->team_name }}</strong> telah diperiksa dan disetujui untuk memenuhi persyaratan akademik pada
-                Program Studi Sistem Informasi, Fakultas Ilmu Komputer, Universitas Subang.
-            </p>
+            @if(($renderedSections['lembar_pengesahan']['html'] ?? '') !== '')
+                {!! $renderedSections['lembar_pengesahan']['html'] !!}
+            @else
+                <p style="margin-top: 12pt;">
+                    Laporan Capstone Project berjudul <strong>&ldquo;{{ $project->title }}&rdquo;</strong> yang disusun oleh
+                    <strong>{{ $project->team_name }}</strong> telah diperiksa dan disetujui untuk memenuhi persyaratan akademik pada
+                    Program Studi Sistem Informasi, Fakultas Ilmu Komputer, Universitas Subang.
+                </p>
 
-            @if($project->supervisor)
-                <p style="margin-top: 6pt; line-height: 1.5;"><strong>Dosen Pembimbing:</strong> {{ $project->supervisor->name }}</p>
-            @elseif($plottedLecturers->isNotEmpty())
-                <p style="margin-top: 6pt; line-height: 1.5;"><strong>Tim Dosen Capstone:</strong> {{ $plottedLecturers->pluck('dosen.name')->filter()->implode(', ') }}</p>
+                @if($project->supervisor)
+                    <p style="margin-top: 6pt; line-height: 1.5;"><strong>Dosen Pembimbing:</strong> {{ $project->supervisor->name }}</p>
+                @elseif($plottedLecturers->isNotEmpty())
+                    <p style="margin-top: 6pt; line-height: 1.5;"><strong>Tim Dosen Capstone:</strong> {{ $plottedLecturers->pluck('dosen.name')->filter()->implode(', ') }}</p>
+                @endif
+
+                <p style="text-align: center; margin-top: 28pt; margin-bottom: 12pt; line-height: 1.15;">
+                    Subang, {{ now()->locale('id')->translatedFormat('d F Y') }}
+                </p>
+
+                <table class="sig-table">
+                    <tr>
+                        <td style="width: 50%;">
+                            Menyetujui,<br>
+                            Dosen Pembimbing<br><br><br><br>
+                            <strong><u>{{ $supervisorUser?->name ?? '________________________' }}</u></strong>
+                            @if(filled($supervisorUser?->identifier))
+                                <div class="nidn-text">NIDN. {{ $supervisorUser->identifier }}</div>
+                            @endif
+                        </td>
+                        <td style="width: 50%;">
+                            Mengetahui,<br>
+                            Ketua Program Studi<br><br><br><br>
+                            <strong><u>{{ $kaprodiUser?->name ?? '________________________' }}</u></strong>
+                            @if(filled($kaprodiUser?->identifier))
+                                <div class="nidn-text">NIDN. {{ $kaprodiUser->identifier }}</div>
+                            @endif
+                        </td>
+                    </tr>
+                </table>
             @endif
-
-            <p style="text-align: center; margin-top: 28pt; margin-bottom: 12pt; line-height: 1.15;">
-                Subang, {{ now()->locale('id')->translatedFormat('d F Y') }}
-            </p>
-
-            <table class="sig-table">
-                <tr>
-                    <td style="width: 50%;">
-                        Menyetujui,<br>
-                        Dosen Pembimbing<br><br><br><br>
-                        <strong><u>{{ $supervisorUser?->name ?? '________________________' }}</u></strong>
-                        @if(filled($supervisorUser?->identifier))
-                            <div class="nidn-text">NIDN. {{ $supervisorUser->identifier }}</div>
-                        @endif
-                    </td>
-                    <td style="width: 50%;">
-                        Mengetahui,<br>
-                        Ketua Program Studi<br><br><br><br>
-                        <strong><u>{{ $kaprodiUser?->name ?? '________________________' }}</u></strong>
-                        @if(filled($kaprodiUser?->identifier))
-                            <div class="nidn-text">NIDN. {{ $kaprodiUser->identifier }}</div>
-                        @endif
-                    </td>
-                </tr>
-            </table>
             <div class="page-number-badge">ii</div>
         </section>
 
@@ -487,29 +495,35 @@
         {{-- 5. DAFTAR ISI --}}
         <section class="page">
             <h1 class="chapter">DAFTAR ISI</h1>
-            <div class="toc-item"><span>Cover</span><span>i</span></div>
-            <div class="toc-item"><span>Lembar Pengesahan</span><span>ii</span></div>
-            <div class="toc-item"><span>Abstrak dan Kata Kunci</span><span>iii</span></div>
-            <div class="toc-item"><span>Abstract and Keyword</span><span>iv</span></div>
-            <div class="toc-item"><span>Daftar Isi</span><span>v</span></div>
-            <div class="toc-item"><span>Daftar Gambar</span><span>vi</span></div>
-            <div class="toc-item"><span>Daftar Tabel (Jika Ada)</span><span>vii</span></div>
-            @foreach($sectionDefs as $sKey => $sMeta)
-                @if(in_array($sKey, ['abstrak', 'abstract_en'], true))
-                    @continue
-                @endif
-                <div class="toc-item">
-                    <span>{{ $sMeta['title'] }}</span>
-                    <span>&bull;</span>
-                </div>
-            @endforeach
+            @if(($renderedSections['daftar_isi']['html'] ?? '') !== '')
+                {!! $renderedSections['daftar_isi']['html'] !!}
+            @else
+                <div class="toc-item"><span>Cover</span><span>i</span></div>
+                <div class="toc-item"><span>Lembar Pengesahan</span><span>ii</span></div>
+                <div class="toc-item"><span>Abstrak dan Kata Kunci</span><span>iii</span></div>
+                <div class="toc-item"><span>Abstract and Keyword</span><span>iv</span></div>
+                <div class="toc-item"><span>Daftar Isi</span><span>v</span></div>
+                <div class="toc-item"><span>Daftar Gambar</span><span>vi</span></div>
+                <div class="toc-item"><span>Daftar Tabel (Jika Ada)</span><span>vii</span></div>
+                @foreach($sectionDefs as $sKey => $sMeta)
+                    @if(in_array($sKey, array_merge(\App\Models\CapstoneReportSection::AUTO_GENERATED_SECTIONS, ['abstrak', 'abstract_en']), true))
+                        @continue
+                    @endif
+                    <div class="toc-item">
+                        <span>{{ $sMeta['title'] }}</span>
+                        <span>&bull;</span>
+                    </div>
+                @endforeach
+            @endif
             <div class="page-number-badge">v</div>
         </section>
 
         {{-- 6. DAFTAR GAMBAR --}}
         <section class="page">
             <h1 class="chapter">DAFTAR GAMBAR</h1>
-            @if(!empty($figureItems))
+            @if(($renderedSections['daftar_gambar']['html'] ?? '') !== '')
+                {!! $renderedSections['daftar_gambar']['html'] !!}
+            @elseif(!empty($figureItems))
                 <ol>
                     @foreach($figureItems as $fig)
                         <li style="line-height: 1.5;">[{{ $fig['section'] }}] {{ $fig['label'] }}</li>
@@ -524,7 +538,9 @@
         {{-- 7. DAFTAR TABEL (JIKA ADA) --}}
         <section class="page">
             <h1 class="chapter">DAFTAR TABEL (JIKA ADA)</h1>
-            @if(!empty($tableItems))
+            @if(($renderedSections['daftar_tabel']['html'] ?? '') !== '')
+                {!! $renderedSections['daftar_tabel']['html'] !!}
+            @elseif(!empty($tableItems))
                 <ol>
                     @foreach($tableItems as $tbl)
                         <li style="line-height: 1.5;">[{{ $tbl['section'] }}] {{ $tbl['label'] }}</li>
@@ -538,7 +554,7 @@
 
         {{-- BAB I - VII, DAFTAR PUSTAKA, LAMPIRAN --}}
         @foreach($renderedSections as $sKey => $secData)
-            @if(in_array($sKey, ['abstrak', 'abstract_en'], true))
+            @if(in_array($sKey, array_merge(\App\Models\CapstoneReportSection::AUTO_GENERATED_SECTIONS, ['abstrak', 'abstract_en']), true))
                 @continue
             @endif
             <section class="page {{ $sKey === 'daftar_pustaka' ? 'daftar-pustaka' : '' }}">
