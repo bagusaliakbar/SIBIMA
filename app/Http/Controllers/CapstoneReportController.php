@@ -1018,6 +1018,9 @@ class CapstoneReportController extends Controller
         $this->ensureProjectAccess($user, $project);
 
         Settings::setOutputEscapingEnabled(true);
+        if (!class_exists(\ZipArchive::class)) {
+            Settings::setZipClass(Settings::PCLZIP);
+        }
 
         $data = $this->buildDocumentData($project, false);
         $phpWord = new PhpWord();
