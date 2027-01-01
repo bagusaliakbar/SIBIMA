@@ -383,41 +383,42 @@
                         if (!this.rafId) this.animate();
                     },
                     explodeFirework(x, y, style, primaryColor) {
-                        const maxSparks = 900;
+                        const maxSparks = 1350;
                         if (this.sparks.length >= maxSparks) {
-                            this.sparks.splice(0, 120);
+                            this.sparks.splice(0, 110);
                         }
+                        // Big burst flash + fast-expanding shockwave ring
                         this.sparks.push({
                             isFlash: true,
                             x,
                             y,
-                            radius: 12,
-                            maxRadius: 82 + Math.random() * 36,
+                            radius: 16,
+                            maxRadius: 130 + Math.random() * 55,
                             color: primaryColor,
                             life: 0,
-                            maxLife: 18,
+                            maxLife: 22,
                         });
 
                         if (style === 'starburst') {
-                            const rays = 12;
+                            const rays = 14;
                             for (let r = 0; r < rays; r++) {
                                 const baseAngle = (6.2832 * r) / rays;
                                 const ca = Math.cos(baseAngle);
                                 const sa = Math.sin(baseAngle);
                                 for (let j = 0; j < 5; j++) {
-                                    const speed = 2.4 + j * 1.25;
+                                    const speed = 4.2 + j * 1.65;
                                     this.sparks.push({
                                         isFlash: false,
                                         x, y,
-                                        vx: ca * speed + (Math.random() - 0.5) * 0.18,
-                                        vy: sa * speed + (Math.random() - 0.5) * 0.18,
+                                        vx: ca * speed + (Math.random() - 0.5) * 0.22,
+                                        vy: sa * speed + (Math.random() - 0.5) * 0.22,
                                         color: (j & 1) === 0 ? primaryColor : '#f59e0b',
-                                        size: j === 4 ? 3.4 : 2.6,
-                                        grav: 0.068,
-                                        drag: 0.962,
+                                        size: j === 4 ? 4.2 : 3.2,
+                                        grav: 0.08,
+                                        drag: 0.972,
                                         twinkle: true,
                                         life: 0,
-                                        maxLife: 62 + Math.floor(Math.random() * 18),
+                                        maxLife: 70 + Math.floor(Math.random() * 20),
                                     });
                                 }
                             }
@@ -426,38 +427,38 @@
 
                         if (style === 'double_ring') {
                             const pair = this.fwPairs[Math.floor(Math.random() * this.fwPairs.length)];
-                            for (let i = 0; i < 42; i++) {
-                                const angle = (6.2832 * i) / 42 + (Math.random() - 0.5) * 0.07;
-                                const speed = 5.0 + Math.random() * 1.2;
+                            for (let i = 0; i < 48; i++) {
+                                const angle = (6.2832 * i) / 48 + (Math.random() - 0.5) * 0.06;
+                                const speed = 8.4 + Math.random() * 2.0;
                                 this.sparks.push({
                                     isFlash: false,
                                     x, y,
                                     vx: Math.cos(angle) * speed,
                                     vy: Math.sin(angle) * speed,
                                     color: pair[0],
-                                    size: 2.9,
-                                    grav: 0.068,
-                                    drag: 0.962,
-                                    twinkle: Math.random() < 0.3,
+                                    size: 3.6,
+                                    grav: 0.08,
+                                    drag: 0.972,
+                                    twinkle: Math.random() < 0.35,
                                     life: 0,
-                                    maxLife: 64 + Math.floor(Math.random() * 20),
+                                    maxLife: 72 + Math.floor(Math.random() * 22),
                                 });
                             }
-                            for (let i = 0; i < 24; i++) {
-                                const angle = (6.2832 * i) / 24 + (Math.random() - 0.5) * 0.1;
-                                const speed = 2.6 + Math.random() * 0.9;
+                            for (let i = 0; i < 28; i++) {
+                                const angle = (6.2832 * i) / 28 + (Math.random() - 0.5) * 0.09;
+                                const speed = 4.6 + Math.random() * 1.4;
                                 this.sparks.push({
                                     isFlash: false,
                                     x, y,
                                     vx: Math.cos(angle) * speed,
                                     vy: Math.sin(angle) * speed,
                                     color: pair[1],
-                                    size: 2.4,
-                                    grav: 0.058,
-                                    drag: 0.96,
-                                    twinkle: Math.random() < 0.35,
+                                    size: 3.0,
+                                    grav: 0.07,
+                                    drag: 0.97,
+                                    twinkle: Math.random() < 0.4,
                                     life: 0,
-                                    maxLife: 54 + Math.floor(Math.random() * 18),
+                                    maxLife: 62 + Math.floor(Math.random() * 20),
                                 });
                             }
                             return;
@@ -465,43 +466,43 @@
 
                         if (style === 'willow') {
                             const willowColors = ['#d97706', '#f59e0b', '#fbbf24', '#ea580c'];
-                            for (let i = 0; i < 58; i++) {
-                                const angle = (6.2832 * i) / 58 + (Math.random() - 0.5) * 0.22;
-                                const speed = 2.0 + Math.random() * 4.5;
+                            for (let i = 0; i < 66; i++) {
+                                const angle = (6.2832 * i) / 66 + (Math.random() - 0.5) * 0.22;
+                                const speed = 3.8 + Math.random() * 6.4;
                                 this.sparks.push({
                                     isFlash: false,
                                     x, y,
                                     vx: Math.cos(angle) * speed,
-                                    vy: Math.sin(angle) * speed - 0.6,
+                                    vy: Math.sin(angle) * speed - 0.8,
                                     color: willowColors[i & 3],
-                                    size: 2.5,
-                                    grav: 0.088,
-                                    drag: 0.968,
+                                    size: 3.2,
+                                    grav: 0.11,
+                                    drag: 0.974,
                                     twinkle: true,
                                     life: 0,
-                                    maxLife: 88 + Math.floor(Math.random() * 28),
+                                    maxLife: 92 + Math.floor(Math.random() * 30),
                                 });
                             }
                             return;
                         }
 
-                        // Default: chrysanthemum
+                        // Default: chrysanthemum (wide, dense bloom)
                         const accent = Math.random() < 0.5 ? '#f59e0b' : '#e11d48';
-                        for (let i = 0; i < 64; i++) {
+                        for (let i = 0; i < 72; i++) {
                             const angle = Math.random() * 6.2832;
-                            const speed = 2.1 + Math.pow(Math.random(), 0.7) * 5.8;
+                            const speed = 3.2 + Math.pow(Math.random(), 0.65) * 7.6;
                             this.sparks.push({
                                 isFlash: false,
                                 x, y,
                                 vx: Math.cos(angle) * speed,
                                 vy: Math.sin(angle) * speed,
                                 color: Math.random() < 0.78 ? primaryColor : accent,
-                                size: 2.7,
-                                grav: 0.072,
-                                drag: 0.964,
-                                twinkle: Math.random() < 0.35,
+                                size: 3.4,
+                                grav: 0.085,
+                                drag: 0.972,
+                                twinkle: Math.random() < 0.38,
                                 life: 0,
-                                maxLife: 62 + Math.floor(Math.random() * 24),
+                                maxLife: 70 + Math.floor(Math.random() * 24),
                             });
                         }
                     },
@@ -628,11 +629,20 @@
 
                             if (s.isFlash) {
                                 const prog = s.life / s.maxLife;
-                                ctx.globalAlpha = (1 - prog) * 0.28;
+                                const curR = s.radius + (s.maxRadius - s.radius) * prog;
+                                const fade = 1 - prog;
+                                ctx.globalAlpha = fade * 0.32;
                                 ctx.fillStyle = s.color;
                                 ctx.beginPath();
-                                ctx.arc(s.x, s.y, s.radius + (s.maxRadius - s.radius) * prog, 0, 6.2832);
+                                ctx.arc(s.x, s.y, curR, 0, 6.2832);
                                 ctx.fill();
+                                // Crisp shockwave ring expanding outward
+                                ctx.globalAlpha = fade * 0.6;
+                                ctx.strokeStyle = s.color;
+                                ctx.lineWidth = Math.max(1.2, 3.2 * fade);
+                                ctx.beginPath();
+                                ctx.arc(s.x, s.y, curR * 1.18, 0, 6.2832);
+                                ctx.stroke();
                                 sparks[sw++] = s;
                                 continue;
                             }
@@ -648,15 +658,20 @@
                             const alpha = s.twinkle && s.life > s.maxLife * 0.55
                                 ? baseAlpha * (0.4 + 0.6 * Math.abs(Math.sin(s.life * 0.9)))
                                 : baseAlpha;
-                            if (alpha <= 0.03 || s.y > h + 24) continue;
+                            if (alpha <= 0.03 || s.y > h + 28) continue;
 
                             ctx.globalAlpha = alpha;
                             ctx.strokeStyle = s.color;
                             ctx.lineWidth = s.size;
                             ctx.beginPath();
-                            ctx.moveTo(px - s.vx * 2.4, py - s.vy * 2.4);
+                            ctx.moveTo(px - s.vx * 3.4, py - s.vy * 3.4);
                             ctx.lineTo(s.x, s.y);
                             ctx.stroke();
+
+                            // Bright spark head using ultra-fast fillRect (no arc overhead)
+                            ctx.fillStyle = s.color;
+                            const hs = s.size * 1.15;
+                            ctx.fillRect(s.x - hs * 0.5, s.y - hs * 0.5, hs, hs);
 
                             sparks[sw++] = s;
                         }
