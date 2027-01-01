@@ -304,6 +304,10 @@
                         if (!this.rafId) this.animate();
                     },
                     spawnBurst(originX, originY, count, baseAngle, spread, speedMin, speedMax) {
+                        const maxParticles = 900;
+                        if (this.particles.length >= maxParticles) {
+                            this.particles.splice(0, Math.min(this.particles.length, count));
+                        }
                         for (let i = 0; i < count; i++) {
                             const angle = baseAngle + (Math.random() - 0.5) * spread;
                             const speed = speedMin + Math.random() * (speedMax - speedMin);
@@ -312,17 +316,17 @@
                                 y: originY,
                                 vx: Math.cos(angle) * speed,
                                 vy: Math.sin(angle) * speed,
-                                size: 6 + Math.random() * 6,
+                                size: 6 + Math.random() * 7,
                                 shape: Math.random() < 0.72 ? 'rect' : 'circle',
                                 color: this.palette[Math.floor(Math.random() * this.palette.length)],
                                 rotation: Math.random() * Math.PI * 2,
-                                vr: (Math.random() - 0.5) * 0.28,
+                                vr: (Math.random() - 0.5) * 0.3,
                                 tilt: Math.random() * Math.PI,
-                                vt: 0.08 + Math.random() * 0.14,
-                                gravity: 0.16 + Math.random() * 0.08,
+                                vt: 0.08 + Math.random() * 0.15,
+                                gravity: 0.15 + Math.random() * 0.08,
                                 drag: 0.985,
                                 life: 0,
-                                maxLife: 185 + Math.floor(Math.random() * 85),
+                                maxLife: 200 + Math.floor(Math.random() * 90),
                             });
                         }
                     },
@@ -351,23 +355,27 @@
                         if (!this.rafId) this.animate();
                     },
                     explodeFirework(x, y, style, primaryColor) {
+                        const maxSparks = 1600;
+                        if (this.sparks.length >= maxSparks) {
+                            this.sparks.splice(0, 140);
+                        }
                         // Crisp burst flash halo
                         this.sparks.push({
                             kind: 'flash',
                             x,
                             y,
                             radius: 12,
-                            maxRadius: 82 + Math.random() * 40,
+                            maxRadius: 90 + Math.random() * 44,
                             color: primaryColor,
                             life: 0,
                             maxLife: 20,
                         });
 
                         if (style === 'starburst') {
-                            const rays = 12;
+                            const rays = 14;
                             for (let r = 0; r < rays; r++) {
                                 const baseAngle = (Math.PI * 2 * r) / rays;
-                                for (let j = 0; j < 6; j++) {
+                                for (let j = 0; j < 7; j++) {
                                     const speed = 2.0 + j * 1.05;
                                     this.sparks.push({
                                         kind: 'spark',
@@ -375,12 +383,12 @@
                                         vx: Math.cos(baseAngle) * speed + (Math.random() - 0.5) * 0.2,
                                         vy: Math.sin(baseAngle) * speed + (Math.random() - 0.5) * 0.2,
                                         color: j % 2 === 0 ? primaryColor : '#f59e0b',
-                                        size: 2.8 + (j === 5 ? 1.1 : 0),
+                                        size: 2.8 + (j === 6 ? 1.2 : 0),
                                         gravity: 0.068,
                                         drag: 0.962,
                                         twinkle: true,
                                         life: 0,
-                                        maxLife: 66 + Math.floor(Math.random() * 20),
+                                        maxLife: 68 + Math.floor(Math.random() * 20),
                                         trail: [],
                                     });
                                 }
@@ -390,23 +398,23 @@
 
                         if (style === 'double_ring') {
                             const pair = this.fwPairs[Math.floor(Math.random() * this.fwPairs.length)];
-                            const outerCount = 52;
-                            const innerCount = 28;
+                            const outerCount = 62;
+                            const innerCount = 34;
                             for (let i = 0; i < outerCount; i++) {
                                 const angle = (Math.PI * 2 * i) / outerCount + (Math.random() - 0.5) * 0.07;
-                                const speed = 5.0 + Math.random() * 1.2;
+                                const speed = 5.1 + Math.random() * 1.3;
                                 this.sparks.push({
                                     kind: 'spark',
                                     x, y,
                                     vx: Math.cos(angle) * speed,
                                     vy: Math.sin(angle) * speed,
                                     color: pair[0],
-                                    size: 2.8 + Math.random() * 1.2,
+                                    size: 2.9 + Math.random() * 1.2,
                                     gravity: 0.068,
                                     drag: 0.962,
                                     twinkle: Math.random() < 0.35,
                                     life: 0,
-                                    maxLife: 68 + Math.floor(Math.random() * 22),
+                                    maxLife: 70 + Math.floor(Math.random() * 22),
                                     trail: [],
                                 });
                             }
@@ -419,12 +427,12 @@
                                     vx: Math.cos(angle) * speed,
                                     vy: Math.sin(angle) * speed,
                                     color: pair[1],
-                                    size: 2.4 + Math.random() * 1.0,
+                                    size: 2.5 + Math.random() * 1.0,
                                     gravity: 0.058,
                                     drag: 0.96,
                                     twinkle: Math.random() < 0.4,
                                     life: 0,
-                                    maxLife: 58 + Math.floor(Math.random() * 20),
+                                    maxLife: 60 + Math.floor(Math.random() * 20),
                                     trail: [],
                                 });
                             }
@@ -432,23 +440,23 @@
                         }
 
                         if (style === 'willow') {
-                            const count = 72;
+                            const count = 88;
                             const willowColors = ['#d97706', '#f59e0b', '#fbbf24', '#ea580c'];
                             for (let i = 0; i < count; i++) {
                                 const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.22;
-                                const speed = 2.0 + Math.random() * 4.4;
+                                const speed = 2.0 + Math.random() * 4.6;
                                 this.sparks.push({
                                     kind: 'spark',
                                     x, y,
                                     vx: Math.cos(angle) * speed,
                                     vy: Math.sin(angle) * speed - 0.6,
                                     color: willowColors[Math.floor(Math.random() * willowColors.length)],
-                                    size: 2.4 + Math.random() * 1.1,
+                                    size: 2.5 + Math.random() * 1.1,
                                     gravity: 0.09,
                                     drag: 0.968,
                                     twinkle: true,
                                     life: 0,
-                                    maxLife: 96 + Math.floor(Math.random() * 34),
+                                    maxLife: 98 + Math.floor(Math.random() * 34),
                                     trail: [],
                                 });
                             }
@@ -456,23 +464,23 @@
                         }
 
                         // Default: chrysanthemum
-                        const count = 82 + Math.floor(Math.random() * 16);
+                        const count = 98 + Math.floor(Math.random() * 18);
                         const accent = Math.random() < 0.5 ? '#f59e0b' : '#e11d48';
                         for (let i = 0; i < count; i++) {
                             const angle = Math.random() * Math.PI * 2;
-                            const speed = 2.0 + Math.pow(Math.random(), 0.7) * 5.8;
+                            const speed = 2.1 + Math.pow(Math.random(), 0.7) * 6.0;
                             this.sparks.push({
                                 kind: 'spark',
                                 x, y,
                                 vx: Math.cos(angle) * speed,
                                 vy: Math.sin(angle) * speed,
                                 color: Math.random() < 0.78 ? primaryColor : accent,
-                                size: 2.5 + Math.random() * 1.3,
+                                size: 2.6 + Math.random() * 1.3,
                                 gravity: 0.072,
                                 drag: 0.964,
                                 twinkle: Math.random() < 0.4,
                                 life: 0,
-                                maxLife: 68 + Math.floor(Math.random() * 28),
+                                maxLife: 70 + Math.floor(Math.random() * 28),
                                 trail: [],
                             });
                         }
@@ -484,21 +492,32 @@
                         const w = window.innerWidth;
                         const h = window.innerHeight;
 
-                        // Opening volley: dual confetti cannons + 3 rockets
-                        this.spawnBurst(w * 0.06, h * 0.86, 56, -Math.PI * 0.34, 0.58, 11, 20);
-                        this.spawnBurst(w * 0.94, h * 0.86, 56, -Math.PI * 0.66, 0.58, 11, 20);
-                        this.spawnRocket(0.20, 0.27, 'chrysanthemum');
-                        this.spawnRocket(0.50, 0.19, 'starburst');
-                        this.spawnRocket(0.80, 0.26, 'double_ring');
+                        // Opening volley: 3 confetti cannons + 5 rockets across viewport
+                        this.spawnBurst(w * 0.05, h * 0.88, 100, -Math.PI * 0.34, 0.62, 11, 22);
+                        this.spawnBurst(w * 0.50, h * 0.92, 70,  -Math.PI * 0.50, 0.75, 11, 20);
+                        this.spawnBurst(w * 0.95, h * 0.88, 100, -Math.PI * 0.66, 0.62, 11, 22);
+                        this.spawnRocket(0.14, 0.28, 'chrysanthemum');
+                        this.spawnRocket(0.32, 0.20, 'starburst');
+                        this.spawnRocket(0.50, 0.16, 'double_ring');
+                        this.spawnRocket(0.68, 0.22, 'willow');
+                        this.spawnRocket(0.86, 0.29, 'chrysanthemum');
 
-                        // Multi-wave fireworks show (18 rockets total including opening & finale)
+                        // Rapid multi-wave fireworks show (38 rockets total incl. opening & 2-salvo finale)
                         const schedule = [
-                            [380,  [[0.34, 0.24, 'double_ring'], [0.66, 0.28, 'willow']]],
-                            [860,  [[0.14, 0.30, 'starburst'], [0.86, 0.22, 'chrysanthemum']]],
-                            [1380, [[0.48, 0.24, 'willow'], [0.28, 0.18, 'chrysanthemum']]],
-                            [1940, [[0.72, 0.20, 'starburst'], [0.19, 0.32, 'double_ring']]],
-                            [2520, [[0.42, 0.28, 'chrysanthemum'], [0.60, 0.22, 'willow']]],
-                            [3300, [[0.16, 0.22, 'starburst'], [0.33, 0.16, 'double_ring'], [0.50, 0.20, 'willow'], [0.67, 0.16, 'chrysanthemum'], [0.84, 0.24, 'starburst']]],
+                            [360,  [[0.24, 0.26, 'double_ring'], [0.76, 0.24, 'starburst']]],
+                            [760,  [[0.40, 0.18, 'willow'], [0.60, 0.24, 'chrysanthemum']]],
+                            [1150, [[0.12, 0.32, 'starburst'], [0.50, 0.28, 'double_ring'], [0.88, 0.22, 'willow']]],
+                            [1580, [[0.28, 0.22, 'chrysanthemum'], [0.72, 0.19, 'double_ring']]],
+                            [2000, [[0.18, 0.28, 'willow'], [0.46, 0.16, 'starburst'], [0.82, 0.30, 'chrysanthemum']]],
+                            [2450, [[0.34, 0.24, 'double_ring'], [0.66, 0.26, 'willow']]],
+                            [2880, [[0.10, 0.24, 'chrysanthemum'], [0.52, 0.20, 'starburst'], [0.90, 0.28, 'double_ring']]],
+                            [3320, [[0.26, 0.18, 'willow'], [0.74, 0.22, 'chrysanthemum']]],
+                            [3760, [[0.38, 0.28, 'starburst'], [0.62, 0.18, 'double_ring']]],
+                            [4120, [[0.16, 0.26, 'chrysanthemum'], [0.50, 0.16, 'willow'], [0.84, 0.24, 'starburst']]],
+                            // Grand Finale Salvo 1 (4 rockets)
+                            [4500, [[0.18, 0.22, 'double_ring'], [0.40, 0.16, 'starburst'], [0.60, 0.18, 'willow'], [0.82, 0.24, 'chrysanthemum']]],
+                            // Grand Finale Salvo 2 (5 rockets)
+                            [5100, [[0.12, 0.28, 'starburst'], [0.31, 0.18, 'double_ring'], [0.50, 0.14, 'willow'], [0.69, 0.18, 'chrysanthemum'], [0.88, 0.26, 'starburst']]],
                         ];
 
                         schedule.forEach(([delay, volley]) => {
@@ -508,13 +527,25 @@
                             }, delay));
                         });
 
-                        // Confetti showers (2 waves)
-                        [460, 1850].forEach((delay) => {
+                        // Side confetti cannon encores (2.6s & 4.9s)
+                        [2600, 4900].forEach((delay) => {
                             this.timers.push(setTimeout(() => {
                                 if (!this.open) return;
                                 const curW = window.innerWidth;
-                                for (let i = 0; i < 44; i++) {
-                                    this.spawnBurst(curW * (0.05 + Math.random() * 0.90), -12, 1, Math.PI * 0.5, 0.72, 2.6, 6.4);
+                                const curH = window.innerHeight;
+                                this.spawnBurst(curW * 0.05, curH * 0.86, 85, -Math.PI * 0.34, 0.62, 11, 21);
+                                this.spawnBurst(curW * 0.95, curH * 0.86, 85, -Math.PI * 0.66, 0.62, 11, 21);
+                                if (!this.rafId) this.animate();
+                            }, delay));
+                        });
+
+                        // Continuous confetti showers (5 waves)
+                        [450, 1400, 2450, 3600, 4750].forEach((delay) => {
+                            this.timers.push(setTimeout(() => {
+                                if (!this.open) return;
+                                const curW = window.innerWidth;
+                                for (let i = 0; i < 75; i++) {
+                                    this.spawnBurst(curW * (0.04 + Math.random() * 0.92), -14, 1, Math.PI * 0.5, 0.78, 2.8, 6.8);
                                 }
                                 if (!this.rafId) this.animate();
                             }, delay));
