@@ -467,24 +467,20 @@
                                 </div>
                             @endif
 
-                            <div class="flex flex-wrap items-center gap-2.5 pt-1">
-                                <a href="{{ route('capstone.deliverables.index') }}" class="h-9 px-3.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm">
-                                    <span>Luaran Capstone</span>
-                                </a>
-                                <a href="{{ route('capstone.evaluations.index') }}" class="h-9 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5">
-                                    <span>Penilaian Capstone</span>
-                                </a>
-                                @if($myGroupProject->repo_url)
-                                    <a href="{{ $myGroupProject->repo_url }}" target="_blank" rel="noopener noreferrer" class="h-9 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center">
-                                        Repository
-                                    </a>
-                                @endif
-                                @if($myGroupProject->prototype_url)
-                                    <a href="{{ $myGroupProject->prototype_url }}" target="_blank" rel="noopener noreferrer" class="h-9 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center">
-                                        Prototype / Figma
-                                    </a>
-                                @endif
-                            </div>
+                            @if($myGroupProject->repo_url || $myGroupProject->prototype_url)
+                                <div class="flex flex-wrap items-center gap-2.5 pt-1">
+                                    @if($myGroupProject->repo_url)
+                                        <a href="{{ $myGroupProject->repo_url }}" target="_blank" rel="noopener noreferrer" class="h-9 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center">
+                                            Repository
+                                        </a>
+                                    @endif
+                                    @if($myGroupProject->prototype_url)
+                                        <a href="{{ $myGroupProject->prototype_url }}" target="_blank" rel="noopener noreferrer" class="h-9 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center">
+                                            Prototype / Figma
+                                        </a>
+                                    @endif
+                                </div>
+                            @endif
                         </div>
                     @else
                         <div class="p-6 flex items-start gap-3">
