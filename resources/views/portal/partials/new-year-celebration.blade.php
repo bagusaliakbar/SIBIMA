@@ -181,6 +181,7 @@
                     _audioCtx: null,
                     _masterGain: null,
                     _noiseBuffer: null,
+                    _shaperCurve: null,
                     _lastLaunchSfx: 0,
                     _lastBoomSfx: 0,
                     _unlockHandler: null,
@@ -246,17 +247,26 @@
                                 compressor.connect(masterGain);
                                 masterGain.connect(ctx.destination);
 
-                                // Reusable 1.2s white noise buffer
-                                const bufferSize = Math.floor(ctx.sampleRate * 1.2);
+                                // Reusable 2.0s white noise buffer for random-offset sampling
+                                const bufferSize = Math.floor(ctx.sampleRate * 2.0);
                                 const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
                                 const data = buffer.getChannelData(0);
                                 for (let i = 0; i < bufferSize; i++) {
                                     data[i] = Math.random() * 2 - 1;
                                 }
 
+                                // Soft-clipping curve for authentic pyrotechnic transient punch
+                                const curveLen = 256;
+                                const curve = new Float32Array(curveLen);
+                                for (let i = 0; i < curveLen; i++) {
+                                    const x = (i * 2) / curveLen - 1;
+                                    curve[i] = Math.tanh(x * 2.4);
+                                }
+
                                 this._audioCtx = ctx;
                                 this._masterGain = compressor;
                                 this._noiseBuffer = buffer;
+                                this._shaperCurve = curve;
                             }
                             if (this._audioCtx.state === 'suspended') {
                                 this._audioCtx.resume().catch(() => {});
@@ -286,34 +296,46 @@
 
                         try {
                             const t = ctx.currentTime;
-                            const src = ctx.createBufferSource();
-                            src.buffer = this._noiseBuffer;
-
-                            const filter = ctx.createBiquadFilter();
-                            filter.type = 'bandpass';
-                            filter.Q.setValueAtTime(4.5, t);
-                            filter.frequency.setValueAtTime(450 + Math.random() * 140, t);
-                            filter.frequency.exponentialRampToValueAtTime(1700 + Math.random() * 250, t + 0.24);
-
-                            const gain = ctx.createGain();
-                            gain.gain.setValueAtTime(0.001, t);
-                            gain.gain.linearRampToValueAtTime(0.055, t + 0.04);
-                            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
-
-                            src.connect(filter);
-                            filter.connect(gain);
-
+                            let bus = this._masterGain;
                             if (ctx.createStereoPanner) {
                                 const panner = ctx.createStereoPanner();
                                 panner.pan.setValueAtTime(Math.max(-1, Math.min(1, xRatio * 2 - 1)), t);
-                                gain.connect(panner);
                                 panner.connect(this._masterGain);
-                            } else {
-                                gain.connect(this._masterGain);
+                                bus = panner;
                             }
 
-                            src.start(t);
-                            src.stop(t + 0.26);
+                            // 1. Short mortar tube "thwump" puff (pure filtered noise, no sine pitch)
+                            const thump = ctx.createBufferSource();
+                            thump.buffer = this._noiseBuffer;
+                            const thumpLp = ctx.createBiquadFilter();
+                            thumpLp.type = 'lowpass';
+                            thumpLp.frequency.setValueAtTime(240 + Math.random() * 50, t);
+                            thumpLp.frequency.exponentialRampToValueAtTime(90, t + 0.065);
+                            const thumpGain = ctx.createGain();
+                            thumpGain.gain.setValueAtTime(0.001, t);
+                            thumpGain.gain.linearRampToValueAtTime(0.16, t + 0.008);
+                            thumpGain.gain.exponentialRampToValueAtTime(0.001, t + 0.075);
+                            thump.connect(thumpLp);
+                            thumpLp.connect(thumpGain);
+                            thumpGain.connect(bus);
+                            thump.start(t, Math.random() * 1.4, 0.085);
+
+                            // 2. Soft ascending fuse fizz as the shell climbs
+                            const fizz = ctx.createBufferSource();
+                            fizz.buffer = this._noiseBuffer;
+                            const fizzBp = ctx.createBiquadFilter();
+                            fizzBp.type = 'bandpass';
+                            fizzBp.Q.setValueAtTime(1.1, t);
+                            fizzBp.frequency.setValueAtTime(2200 + Math.random() * 600, t);
+                            fizzBp.frequency.exponentialRampToValueAtTime(3600 + Math.random() * 400, t + 0.34);
+                            const fizzGain = ctx.createGain();
+                            fizzGain.gain.setValueAtTime(0.001, t);
+                            fizzGain.gain.linearRampToValueAtTime(0.032, t + 0.03);
+                            fizzGain.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
+                            fizz.connect(fizzBp);
+                            fizzBp.connect(fizzGain);
+                            fizzGain.connect(bus);
+                            fizz.start(t, Math.random() * 1.2, 0.38);
                         } catch (e) {}
                     },
                     playBoomSound(x, style) {
@@ -337,62 +359,92 @@
                                 bus = panner;
                             }
 
-                            // 1. Sub-bass thump
-                            const osc = ctx.createOscillator();
-                            osc.type = 'sine';
-                            osc.frequency.setValueAtTime(125 + Math.random() * 20, t);
-                            osc.frequency.exponentialRampToValueAtTime(34, t + 0.34);
+                            // Layer 1: Supersonic initial snap/crack (pure shaped noise — no sine drum tone)
+                            const snap = ctx.createBufferSource();
+                            snap.buffer = this._noiseBuffer;
+                            const shaper = ctx.createWaveShaper();
+                            if (this._shaperCurve) shaper.curve = this._shaperCurve;
+                            const snapBp = ctx.createBiquadFilter();
+                            snapBp.type = 'bandpass';
+                            snapBp.Q.setValueAtTime(0.9, t);
+                            snapBp.frequency.setValueAtTime(1500 + Math.random() * 900, t);
+                            const snapGain = ctx.createGain();
+                            snapGain.gain.setValueAtTime(0.001, t);
+                            snapGain.gain.linearRampToValueAtTime(0.38, t + 0.002);
+                            snapGain.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
+                            snap.connect(shaper);
+                            shaper.connect(snapBp);
+                            snapBp.connect(snapGain);
+                            snapGain.connect(bus);
+                            snap.start(t, Math.random() * 1.5, 0.065);
 
-                            const oscGain = ctx.createGain();
-                            oscGain.gain.setValueAtTime(0.42, t);
-                            oscGain.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
+                            // Layer 2: Broadband concussion & rolling outdoor sky rumble (cascaded dual lowpass)
+                            const rumble = ctx.createBufferSource();
+                            rumble.buffer = this._noiseBuffer;
+                            const lp1 = ctx.createBiquadFilter();
+                            lp1.type = 'lowpass';
+                            lp1.frequency.setValueAtTime(680 + Math.random() * 180, t);
+                            lp1.frequency.exponentialRampToValueAtTime(95, t + 1.1);
+                            const lp2 = ctx.createBiquadFilter();
+                            lp2.type = 'lowpass';
+                            lp2.frequency.setValueAtTime(700 + Math.random() * 160, t);
+                            lp2.frequency.exponentialRampToValueAtTime(100, t + 1.15);
+                            const rumbleGain = ctx.createGain();
+                            rumbleGain.gain.setValueAtTime(0.001, t);
+                            rumbleGain.gain.linearRampToValueAtTime(0.58, t + 0.014);
+                            rumbleGain.gain.exponentialRampToValueAtTime(0.001, t + 1.18);
+                            rumble.connect(lp1);
+                            lp1.connect(lp2);
+                            lp2.connect(rumbleGain);
+                            rumbleGain.connect(bus);
+                            rumble.start(t, Math.random() * 0.6, 1.25);
 
-                            osc.connect(oscGain);
-                            oscGain.connect(bus);
-                            osc.start(t);
-                            osc.stop(t + 0.38);
+                            // Layer 3: Distant open-air echo tail
+                            const echoDelay = 0.16 + Math.random() * 0.08;
+                            const echo = ctx.createBufferSource();
+                            echo.buffer = this._noiseBuffer;
+                            const echoLp = ctx.createBiquadFilter();
+                            echoLp.type = 'lowpass';
+                            echoLp.frequency.setValueAtTime(300, t + echoDelay);
+                            echoLp.frequency.exponentialRampToValueAtTime(85, t + echoDelay + 0.72);
+                            const echoGain = ctx.createGain();
+                            echoGain.gain.setValueAtTime(0.001, t + echoDelay);
+                            echoGain.gain.linearRampToValueAtTime(0.16, t + echoDelay + 0.06);
+                            echoGain.gain.exponentialRampToValueAtTime(0.001, t + echoDelay + 0.75);
+                            echo.connect(echoLp);
+                            echoLp.connect(echoGain);
+                            echoGain.connect(bus);
+                            echo.start(t + echoDelay, Math.random() * 0.8, 0.78);
 
-                            // 2. Explosion crack (lowpass noise burst)
-                            const noise = ctx.createBufferSource();
-                            noise.buffer = this._noiseBuffer;
+                            // Layer 4: Dense randomized sparkle / crackle shower with slight stereo spread
+                            const popCount = style === 'willow' ? 14 : (style === 'starburst' ? 12 : (style === 'double_ring' ? 10 : 7));
+                            for (let i = 0; i < popCount; i++) {
+                                const dt = 0.11 + Math.pow(Math.random(), 0.85) * 0.78;
+                                const dur = 0.01 + Math.random() * 0.015;
+                                const pop = ctx.createBufferSource();
+                                pop.buffer = this._noiseBuffer;
 
-                            const lp = ctx.createBiquadFilter();
-                            lp.type = 'lowpass';
-                            lp.frequency.setValueAtTime(1100 + Math.random() * 200, t);
-                            lp.frequency.exponentialRampToValueAtTime(180, t + 0.48);
+                                const hp = ctx.createBiquadFilter();
+                                hp.type = i % 2 === 0 ? 'highpass' : 'bandpass';
+                                hp.frequency.setValueAtTime(2800 + Math.random() * 3700, t + dt);
 
-                            const nGain = ctx.createGain();
-                            nGain.gain.setValueAtTime(0.38, t);
-                            nGain.gain.exponentialRampToValueAtTime(0.001, t + 0.50);
+                                const pGain = ctx.createGain();
+                                const peak = 0.04 + Math.random() * 0.09;
+                                pGain.gain.setValueAtTime(0.001, t + dt);
+                                pGain.gain.linearRampToValueAtTime(peak, t + dt + 0.002);
+                                pGain.gain.exponentialRampToValueAtTime(0.001, t + dt + dur);
 
-                            noise.connect(lp);
-                            lp.connect(nGain);
-                            nGain.connect(bus);
-                            noise.start(t);
-                            noise.stop(t + 0.52);
-
-                            // 3. Sparkle crackle tail for grand burst styles
-                            if (style === 'willow' || style === 'starburst' || style === 'double_ring') {
-                                const popCount = style === 'willow' ? 4 : 3;
-                                for (let i = 0; i < popCount; i++) {
-                                    const dt = 0.11 + i * 0.08 + Math.random() * 0.04;
-                                    const pop = ctx.createBufferSource();
-                                    pop.buffer = this._noiseBuffer;
-
-                                    const hp = ctx.createBiquadFilter();
-                                    hp.type = 'highpass';
-                                    hp.frequency.setValueAtTime(2600 + Math.random() * 1600, t + dt);
-
-                                    const pGain = ctx.createGain();
-                                    pGain.gain.setValueAtTime(0.001, t + dt);
-                                    pGain.gain.linearRampToValueAtTime(0.11, t + dt + 0.005);
-                                    pGain.gain.exponentialRampToValueAtTime(0.001, t + dt + 0.035);
-
-                                    pop.connect(hp);
-                                    hp.connect(pGain);
-                                    pGain.connect(bus);
-                                    pop.start(t + dt, Math.random() * 0.5, 0.04);
+                                pop.connect(hp);
+                                hp.connect(pGain);
+                                if (ctx.createStereoPanner) {
+                                    const sp = ctx.createStereoPanner();
+                                    sp.pan.setValueAtTime(Math.max(-1, Math.min(1, panVal + (Math.random() - 0.5) * 0.7)), t + dt);
+                                    pGain.connect(sp);
+                                    sp.connect(this._masterGain);
+                                } else {
+                                    pGain.connect(this._masterGain);
                                 }
+                                pop.start(t + dt, Math.random() * 1.6, dur + 0.01);
                             }
                         } catch (e) {}
                     },
