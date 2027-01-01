@@ -113,24 +113,17 @@
                     </div>
 
                     {{-- Copy --}}
-                    <div class="space-y-2 min-w-0">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-amber-400/15 text-amber-200 border border-amber-300/35 backdrop-blur-sm">
-                                <span class="w-1.5 h-1.5 rounded-full bg-amber-300 animate-pulse"></span>
-                                Selamat Tahun Baru &middot; Fasilkom UNSUB
-                            </span>
-                            @if($isNewYearPreview && ! $isNewYearWindow)
+                    <div class="space-y-1.5 min-w-0">
+                        @if($isNewYearPreview && ! $isNewYearWindow)
+                            <div>
                                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-sky-400/15 text-sky-200 border border-sky-300/30">
                                     Mode Pratinjau
                                 </span>
-                            @endif
-                        </div>
+                            </div>
+                        @endif
                         <h2 class="text-lg sm:text-2xl font-extrabold text-white tracking-tight leading-snug">
                             Selamat Memasuki Tahun {{ $newYear }}, {{ $user->name }}!
                         </h2>
-                        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-2xl">
-                            Semoga tahun baru membawa kesehatan, keberkahan, inovasi, dan pencapaian akademik terbaik bagi seluruh civitas akademika Fakultas Ilmu Komputer Universitas Subang.
-                        </p>
                     </div>
                 </div>
 
