@@ -309,6 +309,28 @@
         .text-center { text-align: center !important; }
         .text-right { text-align: right !important; }
         .text-justify { text-align: justify !important; }
+        .font-tnr { font-family: "Times New Roman", Times, DejaVu Serif, serif !important; }
+        .font-arial { font-family: Arial, Helvetica, DejaVu Sans, sans-serif !important; }
+        .font-mono { font-family: "Lucida Console", "DejaVu Sans Mono", "Courier New", monospace !important; }
+        .fs-9 { font-size: 9pt !important; }
+        .fs-10 { font-size: 10pt !important; }
+        .fs-11 { font-size: 11pt !important; }
+        .fs-12 { font-size: 12pt !important; }
+        .fs-13 { font-size: 13pt !important; }
+        .fs-14 { font-size: 14pt !important; }
+        .fs-16 { font-size: 16pt !important; }
+        .fs-18 { font-size: 18pt !important; }
+        .fs-20 { font-size: 20pt !important; }
+        .fs-24 { font-size: 24pt !important; }
+        .lh-10 { line-height: 1 !important; }
+        .lh-115 { line-height: 1.15 !important; }
+        .lh-15 { line-height: 1.5 !important; }
+        .lh-20 { line-height: 2 !important; }
+        .tc-slate { color: #475569 !important; }
+        .tc-red { color: #dc2626 !important; }
+        .tc-blue { color: #2563eb !important; }
+        .tc-green { color: #15803d !important; }
+        .tc-orange { color: #ea580c !important; }
         mark { background: #fef08a; padding: 0 2px; }
         s, del { text-decoration: line-through; }
         sub { font-size: 75%; vertical-align: sub; }

@@ -51,6 +51,33 @@
         .capstone-prose .text-center { text-align: center; }
         .capstone-prose .text-right { text-align: right; }
         .capstone-prose .text-justify { text-align: justify; }
+        .capstone-prose .font-tnr { font-family: "Times New Roman", Times, serif; }
+        .capstone-prose .font-arial { font-family: Arial, Helvetica, sans-serif; }
+        .capstone-prose .font-mono { font-family: "Lucida Console", ui-monospace, SFMono-Regular, Menlo, monospace; }
+        .capstone-prose .fs-9 { font-size: 9pt; }
+        .capstone-prose .fs-10 { font-size: 10pt; }
+        .capstone-prose .fs-11 { font-size: 11pt; }
+        .capstone-prose .fs-12 { font-size: 12pt; }
+        .capstone-prose .fs-13 { font-size: 13pt; }
+        .capstone-prose .fs-14 { font-size: 14pt; }
+        .capstone-prose .fs-16 { font-size: 16pt; }
+        .capstone-prose .fs-18 { font-size: 18pt; }
+        .capstone-prose .fs-20 { font-size: 20pt; }
+        .capstone-prose .fs-24 { font-size: 24pt; }
+        .capstone-prose .lh-10 { line-height: 1; }
+        .capstone-prose .lh-115 { line-height: 1.15; }
+        .capstone-prose .lh-15 { line-height: 1.5; }
+        .capstone-prose .lh-20 { line-height: 2; }
+        .capstone-prose .tc-slate { color: #475569; }
+        .dark .capstone-prose .tc-slate { color: #94a3b8; }
+        .capstone-prose .tc-red { color: #dc2626; }
+        .dark .capstone-prose .tc-red { color: #f87171; }
+        .capstone-prose .tc-blue { color: #2563eb; }
+        .dark .capstone-prose .tc-blue { color: #60a5fa; }
+        .capstone-prose .tc-green { color: #15803d; }
+        .dark .capstone-prose .tc-green { color: #4ade80; }
+        .capstone-prose .tc-orange { color: #ea580c; }
+        .dark .capstone-prose .tc-orange { color: #fb923c; }
         .capstone-prose mark { background: #fef08a; color: #1e293b; padding: 0.05rem 0.2rem; border-radius: 0.2rem; }
         .dark .capstone-prose mark { background: rgba(250, 204, 21, 0.3); color: #fef9c3; }
         .capstone-prose s, .capstone-prose del { text-decoration: line-through; }
@@ -306,6 +333,10 @@
                                     selectedCell: null,
                                     activeBlock: 'P',
                                     activeAlign: '',
+                                    activeFont: '',
+                                    activeFontSize: '',
+                                    activeLineHeight: '',
+                                    activeTextColor: '',
                                     activeFormats: {
                                         bold: false,
                                         italic: false,
@@ -372,7 +403,28 @@
                                         const cell = node.closest('td, th');
                                         this.selectedCell = (cell && ed.contains(cell)) ? cell : null;
 
-                                        // Detect current block tag and alignment class
+                                        // Detect current block tag and alignment/style classes
+                                        const styleGroups = {
+                                            font: ['font-tnr', 'font-arial', 'font-mono'],
+                                            size: ['fs-9', 'fs-10', 'fs-11', 'fs-12', 'fs-13', 'fs-14', 'fs-16', 'fs-18', 'fs-20', 'fs-24'],
+                                            lh: ['lh-10', 'lh-115', 'lh-15', 'lh-20'],
+                                            color: ['tc-slate', 'tc-red', 'tc-blue', 'tc-green', 'tc-orange'],
+                                        };
+                                        const findGroupClass = (el, classes) => {
+                                            let cur = el;
+                                            while (cur && cur !== ed && ed.contains(cur)) {
+                                                for (const c of classes) {
+                                                    if (cur.classList && cur.classList.contains(c)) return c;
+                                                }
+                                                cur = cur.parentElement;
+                                            }
+                                            return '';
+                                        };
+                                        this.activeFont = findGroupClass(node, styleGroups.font);
+                                        this.activeFontSize = findGroupClass(node, styleGroups.size);
+                                        this.activeLineHeight = findGroupClass(node, styleGroups.lh);
+                                        this.activeTextColor = findGroupClass(node, styleGroups.color);
+
                                         const block = node.closest('p, h1, h2, h3, h4, blockquote, li, div');
                                         if (block && block !== ed && ed.contains(block)) {
                                             const bt = block.tagName;
@@ -399,6 +451,94 @@
                                             this.activeBlock = 'P';
                                             this.activeAlign = '';
                                         }
+                                    },
+                                    getSelectedBlocks() {
+                                        const ed = this.$refs.editor;
+                                        const sel = window.getSelection();
+                                        if (!ed || !sel || sel.rangeCount === 0) return [];
+                                        const range = sel.getRangeAt(0);
+                                        const candidates = ed.querySelectorAll('p, h1, h2, h3, h4, blockquote, li');
+                                        const blocks = [];
+                                        candidates.forEach(b => {
+                                            try {
+                                                if (range.intersectsNode(b)) {
+                                                    blocks.push(b);
+                                                }
+                                            } catch (e) {}
+                                        });
+                                        if (blocks.length === 0) {
+                                            let node = sel.anchorNode;
+                                            if (node && node.nodeType === Node.TEXT_NODE) node = node.parentElement;
+                                            const single = node ? node.closest('p, h1, h2, h3, h4, blockquote, li') : null;
+                                            if (single && ed.contains(single)) blocks.push(single);
+                                        }
+                                        return blocks;
+                                    },
+                                    applyClassStyle(group, value) {
+                                        const ed = this.$refs.editor;
+                                        if (!ed) return;
+                                        const groupMap = {
+                                            font: ['font-tnr', 'font-arial', 'font-mono'],
+                                            size: ['fs-9', 'fs-10', 'fs-11', 'fs-12', 'fs-13', 'fs-14', 'fs-16', 'fs-18', 'fs-20', 'fs-24'],
+                                            lh: ['lh-10', 'lh-115', 'lh-15', 'lh-20'],
+                                            color: ['tc-slate', 'tc-red', 'tc-blue', 'tc-green', 'tc-orange'],
+                                        };
+                                        const classes = groupMap[group];
+                                        if (!classes) return;
+
+                                        this.restoreSelection();
+                                        const sel = window.getSelection();
+                                        if (!sel || sel.rangeCount === 0) return;
+                                        const range = sel.getRangeAt(0);
+
+                                        const blocks = this.getSelectedBlocks();
+                                        const isFullBlock = blocks.length === 1 && !range.collapsed && range.toString().trim() === (blocks[0].innerText || '').trim();
+                                        const applyToBlocks = group === 'lh' || range.collapsed || blocks.length > 1 || isFullBlock;
+
+                                        if (applyToBlocks) {
+                                            if (blocks.length === 0) {
+                                                document.execCommand('formatBlock', false, 'P');
+                                            }
+                                            const targetBlocks = this.getSelectedBlocks();
+                                            targetBlocks.forEach(b => {
+                                                b.classList.remove(...classes);
+                                                if (value) b.classList.add(value);
+                                                if (group !== 'lh') {
+                                                    b.querySelectorAll('span').forEach(sp => {
+                                                        sp.classList.remove(...classes);
+                                                    });
+                                                }
+                                            });
+                                        } else {
+                                            const parentEl = range.commonAncestorContainer.nodeType === Node.TEXT_NODE
+                                                ? range.commonAncestorContainer.parentElement
+                                                : range.commonAncestorContainer;
+                                            const existingSpan = parentEl ? parentEl.closest('span') : null;
+                                            if (existingSpan && ed.contains(existingSpan) && existingSpan.innerText.trim() === range.toString().trim()) {
+                                                existingSpan.classList.remove(...classes);
+                                                if (value) existingSpan.classList.add(value);
+                                            } else {
+                                                const span = document.createElement('span');
+                                                if (value) span.classList.add(value);
+                                                const frag = range.extractContents();
+                                                frag.querySelectorAll?.('span').forEach(sp => sp.classList.remove(...classes));
+                                                span.appendChild(frag);
+                                                range.insertNode(span);
+                                                sel.removeAllRanges();
+                                                const newRange = document.createRange();
+                                                newRange.selectNodeContents(span);
+                                                sel.addRange(newRange);
+                                            }
+                                        }
+
+                                        if (group === 'font') this.activeFont = value;
+                                        if (group === 'size') this.activeFontSize = value;
+                                        if (group === 'lh') this.activeLineHeight = value;
+                                        if (group === 'color') this.activeTextColor = value;
+
+                                        this.saveSelection();
+                                        this.updateActiveFormats();
+                                        this.markDirty();
                                     },
                                     markDirty() {
                                         this.recount();
@@ -490,18 +630,28 @@
                                         if (!ed) return;
                                         this.restoreSelection();
                                         document.execCommand('removeFormat', false, null);
-                                        const sel = window.getSelection();
-                                        if (sel && sel.rangeCount > 0) {
-                                            let node = sel.anchorNode;
-                                            if (node && node.nodeType === Node.TEXT_NODE) {
-                                                node = node.parentElement;
-                                            }
-                                            const block = node ? node.closest('p, h1, h2, h3, h4, blockquote, li, div') : null;
-                                            if (block && block !== ed && ed.contains(block)) {
-                                                block.classList.remove('text-left', 'text-center', 'text-right', 'text-justify');
-                                                this.activeAlign = '';
-                                            }
-                                        }
+                                        const resetClasses = [
+                                            'text-left', 'text-center', 'text-right', 'text-justify',
+                                            'font-tnr', 'font-arial', 'font-mono',
+                                            'fs-9', 'fs-10', 'fs-11', 'fs-12', 'fs-13', 'fs-14', 'fs-16', 'fs-18', 'fs-20', 'fs-24',
+                                            'lh-10', 'lh-115', 'lh-15', 'lh-20',
+                                            'tc-slate', 'tc-red', 'tc-blue', 'tc-green', 'tc-orange',
+                                        ];
+                                        this.getSelectedBlocks().forEach(block => {
+                                            block.classList.remove(...resetClasses);
+                                            block.querySelectorAll('span').forEach(sp => {
+                                                sp.classList.remove(...resetClasses);
+                                                if (!sp.attributes.length) {
+                                                    while (sp.firstChild) sp.parentNode.insertBefore(sp.firstChild, sp);
+                                                    sp.remove();
+                                                }
+                                            });
+                                        });
+                                        this.activeAlign = '';
+                                        this.activeFont = '';
+                                        this.activeFontSize = '';
+                                        this.activeLineHeight = '';
+                                        this.activeTextColor = '';
                                         this.saveSelection();
                                         this.updateActiveFormats();
                                         this.markDirty();
@@ -1113,6 +1263,64 @@
                                         <option value="H3">Sub Judul (H3)</option>
                                         <option value="H4">Sub-Sub (H4)</option>
                                         <option value="BLOCKQUOTE">Kutipan</option>
+                                    </select>
+
+                                    {{-- Font Family Dropdown --}}
+                                    <select x-model="activeFont"
+                                            @mousedown="saveSelection()"
+                                            @change="applyClassStyle('font', $event.target.value)"
+                                            title="Jenis Font"
+                                            class="h-8 pl-2.5 pr-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:border-orange-500 cursor-pointer">
+                                        <option value="">Font (Default)</option>
+                                        <option value="font-tnr">Times New Roman</option>
+                                        <option value="font-arial">Arial</option>
+                                        <option value="font-mono">Lucida Console</option>
+                                    </select>
+
+                                    {{-- Font Size Dropdown --}}
+                                    <select x-model="activeFontSize"
+                                            @mousedown="saveSelection()"
+                                            @change="applyClassStyle('size', $event.target.value)"
+                                            title="Ukuran Font"
+                                            class="h-8 pl-2 pr-6 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:border-orange-500 cursor-pointer">
+                                        <option value="">Ukuran</option>
+                                        <option value="fs-9">9 pt</option>
+                                        <option value="fs-10">10 pt</option>
+                                        <option value="fs-11">11 pt</option>
+                                        <option value="fs-12">12 pt</option>
+                                        <option value="fs-13">13 pt</option>
+                                        <option value="fs-14">14 pt</option>
+                                        <option value="fs-16">16 pt</option>
+                                        <option value="fs-18">18 pt</option>
+                                        <option value="fs-20">20 pt</option>
+                                        <option value="fs-24">24 pt</option>
+                                    </select>
+
+                                    {{-- Line Spacing Dropdown --}}
+                                    <select x-model="activeLineHeight"
+                                            @mousedown="saveSelection()"
+                                            @change="applyClassStyle('lh', $event.target.value)"
+                                            title="Spasi Baris"
+                                            class="h-8 pl-2 pr-6 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:border-orange-500 cursor-pointer">
+                                        <option value="">Spasi</option>
+                                        <option value="lh-10">1.0</option>
+                                        <option value="lh-115">1.15</option>
+                                        <option value="lh-15">1.5</option>
+                                        <option value="lh-20">2.0</option>
+                                    </select>
+
+                                    {{-- Text Color Dropdown --}}
+                                    <select x-model="activeTextColor"
+                                            @mousedown="saveSelection()"
+                                            @change="applyClassStyle('color', $event.target.value)"
+                                            title="Warna Teks"
+                                            class="h-8 pl-2 pr-6 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:border-orange-500 cursor-pointer">
+                                        <option value="">Warna</option>
+                                        <option value="tc-slate">Abu-abu</option>
+                                        <option value="tc-red">Merah</option>
+                                        <option value="tc-blue">Biru</option>
+                                        <option value="tc-green">Hijau</option>
+                                        <option value="tc-orange">Oranye</option>
                                     </select>
 
                                     <span class="w-px h-5 bg-slate-300 dark:bg-slate-600 mx-0.5"></span>
