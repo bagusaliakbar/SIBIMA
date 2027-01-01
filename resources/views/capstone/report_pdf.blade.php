@@ -178,16 +178,32 @@
             @endif
         </div>
 
-        {{-- 4. DAFTAR ISI --}}
+        {{-- 4. ABSTRACT AND KEYWORD --}}
+        @php $abstractEn = $renderedSections['abstract_en']; @endphp
+        <div class="page-break">
+            <h1 class="chapter">ABSTRACT</h1>
+            @if($abstractEn['html'] !== '')
+                {!! $abstractEn['html'] !!}
+            @else
+                <p class="muted">(Abstract section has not been filled yet.)</p>
+            @endif
+            @if(filled($abstractEn['record']?->keywords))
+                <p style="margin-top: 16px;"><strong>Keywords:</strong> <em>{{ $abstractEn['record']->keywords }}</em></p>
+            @endif
+        </div>
+
+        {{-- 5. DAFTAR ISI --}}
         <div class="page-break">
             <h1 class="chapter">DAFTAR ISI</h1>
-            <div class="toc-item"><span>Sampul</span><span>i</span></div>
+            <div class="toc-item"><span>Cover</span><span>i</span></div>
             <div class="toc-item"><span>Lembar Pengesahan</span><span>ii</span></div>
             <div class="toc-item"><span>Abstrak dan Kata Kunci</span><span>iii</span></div>
-            <div class="toc-item"><span>Daftar Isi</span><span>iv</span></div>
-            <div class="toc-item"><span>Daftar Gambar dan Daftar Tabel</span><span>v</span></div>
+            <div class="toc-item"><span>Abstract and Keyword</span><span>iv</span></div>
+            <div class="toc-item"><span>Daftar Isi</span><span>v</span></div>
+            <div class="toc-item"><span>Daftar Gambar</span><span>vi</span></div>
+            <div class="toc-item"><span>Daftar Tabel (Jika Ada)</span><span>vii</span></div>
             @foreach($sectionDefs as $sKey => $sMeta)
-                @if($sKey === 'abstrak')
+                @if(in_array($sKey, ['abstrak', 'abstract_en'], true))
                     @continue
                 @endif
                 <div class="toc-item">
@@ -197,10 +213,9 @@
             @endforeach
         </div>
 
-        {{-- 5. DAFTAR GAMBAR DAN DAFTAR TABEL --}}
+        {{-- 6. DAFTAR GAMBAR --}}
         <div class="page-break">
-            <h1 class="chapter">DAFTAR GAMBAR DAN DAFTAR TABEL</h1>
-            <h2>Daftar Gambar</h2>
+            <h1 class="chapter">DAFTAR GAMBAR</h1>
             @if(!empty($figureItems))
                 <ol>
                     @foreach($figureItems as $fig)
@@ -210,8 +225,11 @@
             @else
                 <p class="muted">Tidak ada gambar yang terdeteksi pada isi laporan.</p>
             @endif
+        </div>
 
-            <h2 style="margin-top: 24px;">Daftar Tabel</h2>
+        {{-- 7. DAFTAR TABEL (JIKA ADA) --}}
+        <div class="page-break">
+            <h1 class="chapter">DAFTAR TABEL (JIKA ADA)</h1>
             @if(!empty($tableItems))
                 <ol>
                     @foreach($tableItems as $tbl)
@@ -225,7 +243,7 @@
 
         {{-- BAB I - VII, DAFTAR PUSTAKA, LAMPIRAN --}}
         @foreach($renderedSections as $sKey => $secData)
-            @if($sKey === 'abstrak')
+            @if(in_array($sKey, ['abstrak', 'abstract_en'], true))
                 @continue
             @endif
             <div class="{{ $loop->last ? '' : 'page-break' }}">

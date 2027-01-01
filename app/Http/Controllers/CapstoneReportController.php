@@ -406,7 +406,7 @@ class CapstoneReportController extends Controller
             $status = CapstoneReportSection::STATUS_DRAFT;
         }
 
-        $keywords = $sectionKey === 'abstrak'
+        $keywords = in_array($sectionKey, ['abstrak', 'abstract_en'], true)
             ? (filled($validated['keywords'] ?? null) ? trim((string) $validated['keywords']) : null)
             : ($existing?->keywords);
 
@@ -706,7 +706,7 @@ class CapstoneReportController extends Controller
         $rightSig->addText('Ketua Program Studi,', ['size' => 11], ['alignment' => Jc::CENTER, 'spaceAfter' => 720]);
         $rightSig->addText($data['kaprodiUser']?->name ?? '__________________________', ['bold' => true, 'underline' => 'single', 'size' => 11], ['alignment' => Jc::CENTER]);
 
-        // Abstrak & Daftar Isi
+        // Abstrak (ID), Abstract (EN), Daftar Isi, Daftar Gambar & Daftar Tabel
         $body = $phpWord->addSection($sectionStyle);
         $abstrakData = $data['renderedSections']['abstrak'];
         $body->addText('ABSTRAK', ['bold' => true, 'size' => 14], ['alignment' => Jc::CENTER, 'spaceAfter' => 180]);
@@ -722,17 +722,34 @@ class CapstoneReportController extends Controller
             $kwRun->addText((string) $abstrakData['record']->keywords, ['italic' => true, 'size' => 11]);
         }
 
+        $abstractEnData = $data['renderedSections']['abstract_en'];
+        $body->addPageBreak();
+        $body->addText('ABSTRACT', ['bold' => true, 'size' => 14], ['alignment' => Jc::CENTER, 'spaceAfter' => 180]);
+        if ($abstractEnData['html'] !== '') {
+            $this->appendHtmlToWordSection($body, $abstractEnData['html'], $project);
+        } else {
+            $body->addText('(Not filled yet)', ['italic' => true, 'color' => '64748B']);
+        }
+        if (filled($abstractEnData['record']?->keywords)) {
+            $body->addTextBreak(1);
+            $kwEnRun = $body->addTextRun();
+            $kwEnRun->addText('Keywords: ', ['bold' => true, 'size' => 11]);
+            $kwEnRun->addText((string) $abstractEnData['record']->keywords, ['italic' => true, 'size' => 11]);
+        }
+
         $body->addPageBreak();
         $body->addText('DAFTAR ISI', ['bold' => true, 'size' => 14], ['alignment' => Jc::CENTER, 'spaceAfter' => 180]);
         $tocEntries = [
-            'Halaman Awal — Sampul',
-            'Halaman Awal — Lembar Pengesahan',
-            'Halaman Awal — Abstrak dan Kata Kunci',
-            'Halaman Awal — Daftar Isi',
-            'Halaman Awal — Daftar Gambar dan Daftar Tabel',
+            'Cover',
+            'Lembar Pengesahan',
+            'Abstrak dan Kata Kunci',
+            'Abstract and Keyword',
+            'Daftar Isi',
+            'Daftar Gambar',
+            'Daftar Tabel (Jika Ada)',
         ];
         foreach ($data['sectionDefs'] as $key => $meta) {
-            if ($key === 'abstrak') {
+            if (in_array($key, ['abstrak', 'abstract_en'], true)) {
                 continue;
             }
             $tocEntries[] = $meta['title'];
@@ -741,27 +758,29 @@ class CapstoneReportController extends Controller
             $body->addText($entry, ['size' => 11], ['spaceAfter' => 60]);
         }
 
-        if (! empty($data['figureItems']) || ! empty($data['tableItems'])) {
-            $body->addPageBreak();
-            $body->addText('DAFTAR GAMBAR DAN DAFTAR TABEL', ['bold' => true, 'size' => 14], ['alignment' => Jc::CENTER, 'spaceAfter' => 180]);
-            if (! empty($data['figureItems'])) {
-                $body->addText('Daftar Gambar', ['bold' => true, 'size' => 12], ['spaceAfter' => 80]);
-                foreach ($data['figureItems'] as $idx => $fig) {
-                    $body->addText('Gambar ' . ($idx + 1) . ' (' . $fig['section'] . '): ' . $fig['label'], ['size' => 11], ['spaceAfter' => 40]);
-                }
+        $body->addPageBreak();
+        $body->addText('DAFTAR GAMBAR', ['bold' => true, 'size' => 14], ['alignment' => Jc::CENTER, 'spaceAfter' => 180]);
+        if (! empty($data['figureItems'])) {
+            foreach ($data['figureItems'] as $idx => $fig) {
+                $body->addText('Gambar ' . ($idx + 1) . ' (' . $fig['section'] . '): ' . $fig['label'], ['size' => 11], ['spaceAfter' => 40]);
             }
-            if (! empty($data['tableItems'])) {
-                $body->addTextBreak(1);
-                $body->addText('Daftar Tabel', ['bold' => true, 'size' => 12], ['spaceAfter' => 80]);
-                foreach ($data['tableItems'] as $idx => $tbl) {
-                    $body->addText('Tabel ' . ($idx + 1) . ' (' . $tbl['section'] . '): ' . $tbl['label'], ['size' => 11], ['spaceAfter' => 40]);
-                }
+        } else {
+            $body->addText('(Tidak ada gambar yang terdeteksi pada isi laporan.)', ['italic' => true, 'color' => '64748B', 'size' => 11]);
+        }
+
+        $body->addPageBreak();
+        $body->addText('DAFTAR TABEL (JIKA ADA)', ['bold' => true, 'size' => 14], ['alignment' => Jc::CENTER, 'spaceAfter' => 180]);
+        if (! empty($data['tableItems'])) {
+            foreach ($data['tableItems'] as $idx => $tbl) {
+                $body->addText('Tabel ' . ($idx + 1) . ' (' . $tbl['section'] . '): ' . $tbl['label'], ['size' => 11], ['spaceAfter' => 40]);
             }
+        } else {
+            $body->addText('(Tidak ada tabel yang terdeteksi pada isi laporan.)', ['italic' => true, 'color' => '64748B', 'size' => 11]);
         }
 
         // Chapters BAB I - VII, Daftar Pustaka, Lampiran
         foreach ($data['renderedSections'] as $key => $secData) {
-            if ($key === 'abstrak') {
+            if (in_array($key, ['abstrak', 'abstract_en'], true)) {
                 continue;
             }
 

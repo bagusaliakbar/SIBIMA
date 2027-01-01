@@ -1421,7 +1421,8 @@ class CapstoneProjectTest extends TestCase
             ->get(route('capstone.report.index', ['section' => 'bab_1']))
             ->assertOk()
             ->assertSee('BAB I Pendahuluan')
-            ->assertSee('Latar belakang permasalahan');
+            ->assertSee('1.1 Latar Belakang Permasalahan')
+            ->assertSee('Abstract &amp; Keyword', false);
 
         // Save abstrak via AJAX JSON
         $resA = $this->actingAs($this->sem6a)
@@ -1430,6 +1431,16 @@ class CapstoneProjectTest extends TestCase
                 'keywords' => 'Capstone, Sistem Informasi, Laravel',
                 'status' => 'ready',
             ]);
+
+        // Save English abstract via AJAX JSON
+        $this->actingAs($this->sem6a)
+            ->putJson(route('capstone.report.save', ['project' => $project->id, 'sectionKey' => 'abstract_en']), [
+                'content' => '<p>English abstract describing the capstone project goals and outcomes.</p>',
+                'keywords' => 'Capstone, Information System, Laravel',
+                'status' => 'ready',
+            ])
+            ->assertOk()
+            ->assertJson(['ok' => true, 'status' => 'ready']);
 
         $resA->assertOk()->assertJson(['ok' => true, 'status' => 'ready']);
         $saved = \App\Models\CapstoneReportSection::where('capstone_project_id', $project->id)
@@ -1494,9 +1505,13 @@ class CapstoneProjectTest extends TestCase
             ->get(route('capstone.report.preview', $project))
             ->assertOk()
             ->assertSee('LEMBAR PENGESAHAN')
-            ->assertSee('BAB III Analisis Sistem (APSI Lanjut)')
-            ->assertSee('BAB V Implementasi Sistem (Workshop Pemrograman)')
-            ->assertSee('BAB VI Pengujian Sistem');
+            ->assertSee('ABSTRACT')
+            ->assertSee('DAFTAR GAMBAR')
+            ->assertSee('DAFTAR TABEL (JIKA ADA)')
+            ->assertSee('BAB III Analisis Sistem')
+            ->assertSee('BAB V Implementasi Sistem')
+            ->assertSee('BAB VI Pengujian Sistem')
+            ->assertSee('Daftar Pustaka (Minimal 20 Referensi dan Menggunakan Mendeley)');
 
         // Export PDF & Word succeed
         $pdfRes = $this->actingAs($this->sem6a)->get(route('capstone.report.export-pdf', $project));

@@ -510,13 +510,13 @@
                         @if($canEdit)
                             {{-- Student Live Editor --}}
                             <div class="p-5 space-y-4">
-                                @if($activeSectionKey === 'abstrak')
+                                @if(in_array($activeSectionKey, ['abstrak', 'abstract_en'], true))
                                     <div>
                                         <label for="report-keywords" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
-                                            Kata Kunci (pisahkan dengan koma)
+                                            {{ $activeSectionKey === 'abstract_en' ? 'Keywords (separate with commas)' : 'Kata Kunci (pisahkan dengan koma)' }}
                                         </label>
                                         <input id="report-keywords" type="text" x-model="keywords" @input="markDirty()" maxlength="255"
-                                               placeholder="Contoh: Sistem Informasi, Capstone Project, Laravel, Web"
+                                               placeholder="{{ $activeSectionKey === 'abstract_en' ? 'Example: Information System, Capstone Project, Laravel, Web' : 'Contoh: Sistem Informasi, Capstone Project, Laravel, Web' }}"
                                                class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm text-slate-800 dark:text-slate-100">
                                     </div>
                                 @endif
@@ -574,9 +574,9 @@
                         @else
                             {{-- Dosen / Kaprodi Reader View --}}
                             <div class="p-5 sm:p-6 space-y-6">
-                                @if($activeSectionKey === 'abstrak' && filled($activeSection?->keywords))
+                                @if(in_array($activeSectionKey, ['abstrak', 'abstract_en'], true) && filled($activeSection?->keywords))
                                     <div class="text-xs text-slate-600 dark:text-slate-300">
-                                        <strong>Kata Kunci:</strong> <span class="italic">{{ $activeSection->keywords }}</span>
+                                        <strong>{{ $activeSectionKey === 'abstract_en' ? 'Keywords:' : 'Kata Kunci:' }}</strong> <span class="italic">{{ $activeSection->keywords }}</span>
                                     </div>
                                 @endif
 
