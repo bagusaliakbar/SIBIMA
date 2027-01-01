@@ -102,6 +102,9 @@ class CapstoneReportController extends Controller
             'ol',
             'li',
             'table',
+            'colgroup',
+            'col',
+            'caption',
             'thead',
             'tbody',
             'tr',
@@ -118,7 +121,7 @@ class CapstoneReportController extends Controller
             'div',
             'span',
         ];
-        $allowedFigureClasses = ['capstone-figure', 'align-left', 'align-center', 'align-right', 'w-25', 'w-50', 'w-75', 'w-100'];
+        $allowedFigureClasses = ['capstone-figure', 'image', 'align-left', 'align-center', 'align-right', 'w-25', 'w-50', 'w-75', 'w-100'];
         $allowedAlignClasses = ['text-left', 'text-center', 'text-right', 'text-justify'];
         $allowedFontClasses = ['font-tnr', 'font-arial', 'font-mono'];
         $allowedSizeClasses = ['fs-9', 'fs-10', 'fs-11', 'fs-12', 'fs-13', 'fs-14', 'fs-16', 'fs-18', 'fs-20', 'fs-24'];
@@ -175,11 +178,22 @@ class CapstoneReportController extends Controller
                     $filteredBlockClasses = [];
                     $filteredInlineClasses = [];
                     $styleAlign = null;
+                    $safeStyle = '';
+                    $styleTags = ['p', 'h1', 'h2', 'h3', 'h4', 'blockquote', 'li', 'div', 'span', 'td', 'th', 'table', 'col', 'figure', 'figcaption', 'img'];
                     foreach ($child->attributes as $attr) {
                         $name = strtolower($attr->name);
                         $value = trim($attr->value);
 
                         if (str_starts_with($name, 'on')) {
+                            $attrsToRemove[] = $attr->name;
+                            continue;
+                        }
+
+                        if ($name === 'style' && in_array($tag, $styleTags, true)) {
+                            $safeStyle = $this->sanitizeInlineStyle($value);
+                            if (in_array($tag, $alignableTags, true) && preg_match('/text-align\s*:\s*(left|center|right|justify)\b/i', $value, $am)) {
+                                $styleAlign = 'text-' . strtolower($am[1]);
+                            }
                             $attrsToRemove[] = $attr->name;
                             continue;
                         }
@@ -203,7 +217,7 @@ class CapstoneReportController extends Controller
                                 $tokens = preg_split('/\s+/', $value, -1, PREG_SPLIT_NO_EMPTY) ?: [];
                                 $safeTokens = array_values(array_unique(array_intersect($tokens, $allowedFigureClasses)));
                                 if (!empty($safeTokens)) {
-                                    if (!in_array('capstone-figure', $safeTokens, true)) {
+                                    if (!in_array('capstone-figure', $safeTokens, true) && !in_array('image', $safeTokens, true)) {
                                         array_unshift($safeTokens, 'capstone-figure');
                                     }
                                     $filteredFigureClasses = implode(' ', $safeTokens);
@@ -219,8 +233,6 @@ class CapstoneReportController extends Controller
                                         $filteredBlockClasses[] = $tok;
                                     }
                                 }
-                            } elseif ($name === 'style' && preg_match('/text-align\s*:\s*(left|center|right|justify)\b/i', $value, $am)) {
-                                $styleAlign = 'text-' . strtolower($am[1]);
                             }
                             $attrsToRemove[] = $attr->name;
                         } elseif ($tag === 'span') {
@@ -245,6 +257,10 @@ class CapstoneReportController extends Controller
                             } elseif (!in_array($name, ['colspan', 'rowspan'], true)) {
                                 $attrsToRemove[] = $attr->name;
                             }
+                        } elseif ($tag === 'table') {
+                            if (!in_array($name, ['border', 'cellpadding', 'cellspacing'], true)) {
+                                $attrsToRemove[] = $attr->name;
+                            }
                         } else {
                             $attrsToRemove[] = $attr->name;
                         }
@@ -252,6 +268,10 @@ class CapstoneReportController extends Controller
 
                     foreach ($attrsToRemove as $attrName) {
                         $child->removeAttribute($attrName);
+                    }
+
+                    if ($safeStyle !== '') {
+                        $child->setAttribute('style', $safeStyle);
                     }
 
                     if ($tag === 'figure' && $filteredFigureClasses !== null) {
@@ -289,6 +309,44 @@ class CapstoneReportController extends Controller
         }
 
         return trim($output);
+    }
+
+    private function sanitizeInlineStyle(string $style): string
+    {
+        $declarations = explode(';', $style);
+        $safe = [];
+
+        foreach ($declarations as $decl) {
+            if (!str_contains($decl, ':')) {
+                continue;
+            }
+            [$prop, $val] = explode(':', $decl, 2);
+            $prop = strtolower(trim($prop));
+            $val = trim($val);
+
+            if ($val === '' || preg_match('/(url\s*\(|expression\s*\(|javascript:|@import|<|>)/i', $val)) {
+                continue;
+            }
+
+            $valid = match ($prop) {
+                'text-align' => (bool) preg_match('/^(left|center|right|justify)$/i', $val),
+                'font-size' => (bool) preg_match('/^\d+(\.\d+)?(pt|px|em|rem|%)$/i', $val),
+                'font-family' => (bool) preg_match('/^[a-zA-Z0-9\s,\'"-]+$/', $val),
+                'line-height' => (bool) preg_match('/^\d+(\.\d+)?(pt|px|em|rem|%)?$/i', $val),
+                'color', 'background-color' => (bool) preg_match('/^(#[0-9a-f]{3,6}|rgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\)|[a-z]{3,20})$/i', $val),
+                'width', 'height', 'max-width', 'margin-left', 'margin-right', 'padding-left' => (bool) preg_match('/^(auto|\d+(\.\d+)?(px|%|pt|cm|mm|em|rem))$/i', $val),
+                'text-decoration' => (bool) preg_match('/^(underline|line-through|none)$/i', $val),
+                'border-collapse' => (bool) preg_match('/^(collapse|separate)$/i', $val),
+                'display' => (bool) preg_match('/^(block|inline-block|table)$/i', $val),
+                default => false,
+            };
+
+            if ($valid) {
+                $safe[] = "{$prop}: {$val}";
+            }
+        }
+
+        return implode('; ', $safe);
     }
 
     private function resolveMemberRoleLabels(CapstoneProject $project): array
@@ -1233,6 +1291,15 @@ class CapstoneReportController extends Controller
             if (str_contains($classAttr, ' text-left ')) {
                 return Jc::LEFT;
             }
+            $styleAttr = $el->getAttribute('style');
+            if ($styleAttr !== '' && preg_match('/text-align\s*:\s*(left|center|right|justify)\b/i', $styleAttr, $sm)) {
+                return match (strtolower($sm[1])) {
+                    'center' => Jc::CENTER,
+                    'right' => Jc::RIGHT,
+                    'justify' => Jc::BOTH,
+                    default => Jc::LEFT,
+                };
+            }
 
             return null;
         };
@@ -1268,6 +1335,30 @@ class CapstoneReportController extends Controller
                 $font['color'] = '15803D';
             } elseif (str_contains($classAttr, ' tc-orange ')) {
                 $font['color'] = 'EA580C';
+            }
+
+            // Parse safe TinyMCE inline styles
+            $styleAttr = $el->getAttribute('style');
+            if ($styleAttr !== '') {
+                if (preg_match('/font-size\s*:\s*(\d+(?:\.\d+)?)\s*(pt|px)/i', $styleAttr, $sm)) {
+                    $num = (float) $sm[1];
+                    $font['size'] = (int) round(strtolower($sm[2]) === 'px' ? $num * 0.75 : $num);
+                }
+                if (preg_match('/font-family\s*:\s*([^;]+)/i', $styleAttr, $fm2)) {
+                    $first = trim(explode(',', $fm2[1])[0], " \t\n\r\0\x0B'\"");
+                    if ($first !== '') {
+                        $font['name'] = $first;
+                    }
+                }
+                if (preg_match('/line-height\s*:\s*(\d+(?:\.\d+)?)(?=\s*(?:;|$))/i', $styleAttr, $lm)) {
+                    $fontLh = (float) $lm[1];
+                    if ($fontLh >= 0.8 && $fontLh <= 3.0) {
+                        $para['lineHeight'] = $fontLh;
+                    }
+                }
+                if (preg_match('/(?:^|;)\s*color\s*:\s*#([0-9a-f]{6})\b/i', $styleAttr, $cm)) {
+                    $font['color'] = strtoupper($cm[1]);
+                }
             }
         };
 

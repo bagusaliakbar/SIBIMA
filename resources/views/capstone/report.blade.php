@@ -312,233 +312,45 @@
                                     saveUrl: config.saveUrl,
                                     uploadUrl: config.uploadUrl,
                                     csrfToken: config.csrfToken,
-                                    keywords: config.keywords,
-                                    expectedUpdatedAt: config.expectedUpdatedAt,
+                                    keywords: config.keywords || '',
+                                    expectedUpdatedAt: config.expectedUpdatedAt || '',
                                     saveState: 'idle',
                                     saveMessage: '',
-                                    wordCount: config.wordCount,
-                                    lastEditedBy: config.lastEditedBy,
-                                    lastEditedAt: config.lastEditedAt,
-                                    statusLabel: config.statusLabel,
+                                    wordCount: config.wordCount || 0,
+                                    lastEditedBy: config.lastEditedBy || '',
+                                    lastEditedAt: config.lastEditedAt || '',
+                                    statusLabel: config.statusLabel || 'Draft',
                                     debounceTimer: null,
                                     uploading: false,
-                                    showHints: true,
-                                    savedRange: null,
-                                    isDraggingFile: false,
-                                    isFullscreen: false,
-                                    selectedFigure: null,
-                                    selectedWidth: 'w-75',
-                                    selectedAlign: 'align-center',
-                                    selectedCaption: '',
-                                    selectedCell: null,
-                                    activeBlock: 'P',
-                                    activeAlign: '',
-                                    activeFont: '',
-                                    activeFontSize: '',
-                                    activeLineHeight: '',
-                                    activeTextColor: '',
-                                    activeFormats: {
-                                        bold: false,
-                                        italic: false,
-                                        underline: false,
-                                        strike: false,
-                                        sub: false,
-                                        sup: false,
-                                        ul: false,
-                                        ol: false,
-                                    },
+                                    editorInstance: null,
+                                    _mounted: false,
                                     init() {
-                                        this.recount();
+                                        this.$nextTick(() => {
+                                            const el = this.$refs.editorTextarea;
+                                            if (!el) return;
+                                            if (typeof window.mountCapstoneTinyMCE === 'function') {
+                                                window.mountCapstoneTinyMCE(el, this);
+                                            } else {
+                                                window.addEventListener('capstone-tinymce-ready', () => {
+                                                    window.mountCapstoneTinyMCE(el, this);
+                                                }, { once: true });
+                                            }
+                                        });
+                                    },
+                                    getContent() {
+                                        if (this.editorInstance) {
+                                            return this.editorInstance.getContent();
+                                        }
+                                        return this.$refs.editorTextarea ? this.$refs.editorTextarea.value : '';
                                     },
                                     recount() {
-                                        const ed = this.$refs.editor;
-                                        if (!ed) return;
-                                        const text = (ed.innerText || '').trim();
+                                        let text = '';
+                                        if (this.editorInstance) {
+                                            text = (this.editorInstance.getContent({ format: 'text' }) || '').trim();
+                                        } else if (this.$refs.editorTextarea) {
+                                            text = (this.$refs.editorTextarea.value || '').replace(/<[^>]*>/g, ' ').trim();
+                                        }
                                         this.wordCount = text === '' ? 0 : text.split(/\s+/).length;
-                                    },
-                                    saveSelection() {
-                                        const ed = this.$refs.editor;
-                                        const sel = window.getSelection();
-                                        if (!ed || !sel || sel.rangeCount === 0) return;
-                                        const range = sel.getRangeAt(0);
-                                        if (ed.contains(range.commonAncestorContainer)) {
-                                            this.savedRange = range.cloneRange();
-                                        }
-                                    },
-                                    restoreSelection() {
-                                        const ed = this.$refs.editor;
-                                        if (!ed) return;
-                                        ed.focus();
-                                        if (this.savedRange && ed.contains(this.savedRange.commonAncestorContainer)) {
-                                            const sel = window.getSelection();
-                                            if (sel) {
-                                                sel.removeAllRanges();
-                                                sel.addRange(this.savedRange);
-                                            }
-                                        }
-                                    },
-                                    updateActiveFormats() {
-                                        const ed = this.$refs.editor;
-                                        if (!ed) return;
-                                        try {
-                                            this.activeFormats.bold = document.queryCommandState('bold');
-                                            this.activeFormats.italic = document.queryCommandState('italic');
-                                            this.activeFormats.underline = document.queryCommandState('underline');
-                                            this.activeFormats.strike = document.queryCommandState('strikeThrough');
-                                            this.activeFormats.sub = document.queryCommandState('subscript');
-                                            this.activeFormats.sup = document.queryCommandState('superscript');
-                                            this.activeFormats.ul = document.queryCommandState('insertUnorderedList');
-                                            this.activeFormats.ol = document.queryCommandState('insertOrderedList');
-                                        } catch (e) {}
-
-                                        const sel = window.getSelection();
-                                        if (!sel || sel.rangeCount === 0) return;
-                                        let node = sel.anchorNode;
-                                        if (node && node.nodeType === Node.TEXT_NODE) {
-                                            node = node.parentElement;
-                                        }
-                                        if (!node || !ed.contains(node)) return;
-
-                                        // Detect table cell
-                                        const cell = node.closest('td, th');
-                                        this.selectedCell = (cell && ed.contains(cell)) ? cell : null;
-
-                                        // Detect current block tag and alignment/style classes
-                                        const styleGroups = {
-                                            font: ['font-tnr', 'font-arial', 'font-mono'],
-                                            size: ['fs-9', 'fs-10', 'fs-11', 'fs-12', 'fs-13', 'fs-14', 'fs-16', 'fs-18', 'fs-20', 'fs-24'],
-                                            lh: ['lh-10', 'lh-115', 'lh-15', 'lh-20'],
-                                            color: ['tc-slate', 'tc-red', 'tc-blue', 'tc-green', 'tc-orange'],
-                                        };
-                                        const findGroupClass = (el, classes) => {
-                                            let cur = el;
-                                            while (cur && cur !== ed && ed.contains(cur)) {
-                                                for (const c of classes) {
-                                                    if (cur.classList && cur.classList.contains(c)) return c;
-                                                }
-                                                cur = cur.parentElement;
-                                            }
-                                            return '';
-                                        };
-                                        this.activeFont = findGroupClass(node, styleGroups.font);
-                                        this.activeFontSize = findGroupClass(node, styleGroups.size);
-                                        this.activeLineHeight = findGroupClass(node, styleGroups.lh);
-                                        this.activeTextColor = findGroupClass(node, styleGroups.color);
-
-                                        const block = node.closest('p, h1, h2, h3, h4, blockquote, li, div');
-                                        if (block && block !== ed && ed.contains(block)) {
-                                            const bt = block.tagName;
-                                            if (['P', 'H2', 'H3', 'H4', 'BLOCKQUOTE'].includes(bt)) {
-                                                this.activeBlock = bt;
-                                            } else if (bt === 'H1') {
-                                                this.activeBlock = 'H2';
-                                            } else {
-                                                this.activeBlock = 'P';
-                                            }
-
-                                            if (block.classList.contains('text-center')) {
-                                                this.activeAlign = 'center';
-                                            } else if (block.classList.contains('text-right')) {
-                                                this.activeAlign = 'right';
-                                            } else if (block.classList.contains('text-justify')) {
-                                                this.activeAlign = 'justify';
-                                            } else if (block.classList.contains('text-left')) {
-                                                this.activeAlign = 'left';
-                                            } else {
-                                                this.activeAlign = '';
-                                            }
-                                        } else {
-                                            this.activeBlock = 'P';
-                                            this.activeAlign = '';
-                                        }
-                                    },
-                                    getSelectedBlocks() {
-                                        const ed = this.$refs.editor;
-                                        const sel = window.getSelection();
-                                        if (!ed || !sel || sel.rangeCount === 0) return [];
-                                        const range = sel.getRangeAt(0);
-                                        const candidates = ed.querySelectorAll('p, h1, h2, h3, h4, blockquote, li');
-                                        const blocks = [];
-                                        candidates.forEach(b => {
-                                            try {
-                                                if (range.intersectsNode(b)) {
-                                                    blocks.push(b);
-                                                }
-                                            } catch (e) {}
-                                        });
-                                        if (blocks.length === 0) {
-                                            let node = sel.anchorNode;
-                                            if (node && node.nodeType === Node.TEXT_NODE) node = node.parentElement;
-                                            const single = node ? node.closest('p, h1, h2, h3, h4, blockquote, li') : null;
-                                            if (single && ed.contains(single)) blocks.push(single);
-                                        }
-                                        return blocks;
-                                    },
-                                    applyClassStyle(group, value) {
-                                        const ed = this.$refs.editor;
-                                        if (!ed) return;
-                                        const groupMap = {
-                                            font: ['font-tnr', 'font-arial', 'font-mono'],
-                                            size: ['fs-9', 'fs-10', 'fs-11', 'fs-12', 'fs-13', 'fs-14', 'fs-16', 'fs-18', 'fs-20', 'fs-24'],
-                                            lh: ['lh-10', 'lh-115', 'lh-15', 'lh-20'],
-                                            color: ['tc-slate', 'tc-red', 'tc-blue', 'tc-green', 'tc-orange'],
-                                        };
-                                        const classes = groupMap[group];
-                                        if (!classes) return;
-
-                                        this.restoreSelection();
-                                        const sel = window.getSelection();
-                                        if (!sel || sel.rangeCount === 0) return;
-                                        const range = sel.getRangeAt(0);
-
-                                        const blocks = this.getSelectedBlocks();
-                                        const isFullBlock = blocks.length === 1 && !range.collapsed && range.toString().trim() === (blocks[0].innerText || '').trim();
-                                        const applyToBlocks = group === 'lh' || range.collapsed || blocks.length > 1 || isFullBlock;
-
-                                        if (applyToBlocks) {
-                                            if (blocks.length === 0) {
-                                                document.execCommand('formatBlock', false, 'P');
-                                            }
-                                            const targetBlocks = this.getSelectedBlocks();
-                                            targetBlocks.forEach(b => {
-                                                b.classList.remove(...classes);
-                                                if (value) b.classList.add(value);
-                                                if (group !== 'lh') {
-                                                    b.querySelectorAll('span').forEach(sp => {
-                                                        sp.classList.remove(...classes);
-                                                    });
-                                                }
-                                            });
-                                        } else {
-                                            const parentEl = range.commonAncestorContainer.nodeType === Node.TEXT_NODE
-                                                ? range.commonAncestorContainer.parentElement
-                                                : range.commonAncestorContainer;
-                                            const existingSpan = parentEl ? parentEl.closest('span') : null;
-                                            if (existingSpan && ed.contains(existingSpan) && existingSpan.innerText.trim() === range.toString().trim()) {
-                                                existingSpan.classList.remove(...classes);
-                                                if (value) existingSpan.classList.add(value);
-                                            } else {
-                                                const span = document.createElement('span');
-                                                if (value) span.classList.add(value);
-                                                const frag = range.extractContents();
-                                                frag.querySelectorAll?.('span').forEach(sp => sp.classList.remove(...classes));
-                                                span.appendChild(frag);
-                                                range.insertNode(span);
-                                                sel.removeAllRanges();
-                                                const newRange = document.createRange();
-                                                newRange.selectNodeContents(span);
-                                                sel.addRange(newRange);
-                                            }
-                                        }
-
-                                        if (group === 'font') this.activeFont = value;
-                                        if (group === 'size') this.activeFontSize = value;
-                                        if (group === 'lh') this.activeLineHeight = value;
-                                        if (group === 'color') this.activeTextColor = value;
-
-                                        this.saveSelection();
-                                        this.updateActiveFormats();
-                                        this.markDirty();
                                     },
                                     markDirty() {
                                         this.recount();
@@ -550,518 +362,35 @@
                                             this.persist(null);
                                         }, 3000);
                                     },
-                                    exec(cmd, value = null) {
-                                        this.restoreSelection();
-                                        document.execCommand(cmd, false, value);
-                                        this.saveSelection();
-                                        this.updateActiveFormats();
-                                        this.markDirty();
-                                    },
-                                    applyBlockTag(tag) {
-                                        this.restoreSelection();
-                                        document.execCommand('formatBlock', false, tag);
-                                        this.saveSelection();
-                                        this.updateActiveFormats();
-                                        this.markDirty();
-                                    },
-                                    applyAlign(align) {
-                                        const ed = this.$refs.editor;
-                                        if (!ed) return;
-                                        this.restoreSelection();
-                                        const sel = window.getSelection();
-                                        if (!sel || sel.rangeCount === 0) return;
-
-                                        let node = sel.anchorNode;
-                                        if (node && node.nodeType === Node.TEXT_NODE) {
-                                            node = node.parentElement;
-                                        }
-                                        if (!node || !ed.contains(node)) return;
-
-                                        let block = node.closest('p, h1, h2, h3, h4, blockquote, li, div');
-                                        if (!block || block === ed) {
-                                            document.execCommand('formatBlock', false, 'P');
-                                            node = sel.anchorNode;
-                                            if (node && node.nodeType === Node.TEXT_NODE) {
-                                                node = node.parentElement;
-                                            }
-                                            block = node ? node.closest('p, h1, h2, h3, h4, blockquote, li, div') : null;
-                                        }
-                                        if (!block || block === ed || !ed.contains(block)) return;
-
-                                        block.classList.remove('text-left', 'text-center', 'text-right', 'text-justify');
-                                        block.classList.add('text-' + align);
-                                        this.activeAlign = align;
-                                        this.saveSelection();
-                                        this.markDirty();
-                                    },
-                                    toggleHighlight() {
-                                        const ed = this.$refs.editor;
-                                        if (!ed) return;
-                                        this.restoreSelection();
-                                        const sel = window.getSelection();
-                                        if (!sel || sel.rangeCount === 0) return;
-                                        const range = sel.getRangeAt(0);
-                                        const containerEl = range.commonAncestorContainer.nodeType === Node.TEXT_NODE
-                                            ? range.commonAncestorContainer.parentElement
-                                            : range.commonAncestorContainer;
-                                        const existingMark = containerEl ? containerEl.closest('mark') : null;
-                                        if (existingMark && ed.contains(existingMark)) {
-                                            const parent = existingMark.parentNode;
-                                            while (existingMark.firstChild) {
-                                                parent.insertBefore(existingMark.firstChild, existingMark);
-                                            }
-                                            parent.removeChild(existingMark);
-                                            this.saveSelection();
-                                            this.markDirty();
-                                            return;
-                                        }
-                                        if (range.collapsed) return;
-                                        const selectedText = range.toString();
-                                        const escaped = selectedText
-                                            .replace(/&/g, '&amp;')
-                                            .replace(/</g, '&lt;')
-                                            .replace(/>/g, '&gt;');
-                                        document.execCommand('insertHTML', false, '<mark>' + escaped + '</mark>');
-                                        this.saveSelection();
-                                        this.markDirty();
-                                    },
-                                    clearFormatting() {
-                                        const ed = this.$refs.editor;
-                                        if (!ed) return;
-                                        this.restoreSelection();
-                                        document.execCommand('removeFormat', false, null);
-                                        const resetClasses = [
-                                            'text-left', 'text-center', 'text-right', 'text-justify',
-                                            'font-tnr', 'font-arial', 'font-mono',
-                                            'fs-9', 'fs-10', 'fs-11', 'fs-12', 'fs-13', 'fs-14', 'fs-16', 'fs-18', 'fs-20', 'fs-24',
-                                            'lh-10', 'lh-115', 'lh-15', 'lh-20',
-                                            'tc-slate', 'tc-red', 'tc-blue', 'tc-green', 'tc-orange',
-                                        ];
-                                        this.getSelectedBlocks().forEach(block => {
-                                            block.classList.remove(...resetClasses);
-                                            block.querySelectorAll('span').forEach(sp => {
-                                                sp.classList.remove(...resetClasses);
-                                                if (!sp.attributes.length) {
-                                                    while (sp.firstChild) sp.parentNode.insertBefore(sp.firstChild, sp);
-                                                    sp.remove();
-                                                }
-                                            });
-                                        });
-                                        this.activeAlign = '';
-                                        this.activeFont = '';
-                                        this.activeFontSize = '';
-                                        this.activeLineHeight = '';
-                                        this.activeTextColor = '';
-                                        this.saveSelection();
-                                        this.updateActiveFormats();
-                                        this.markDirty();
-                                    },
-                                    insertLink() {
-                                        this.saveSelection();
-                                        const rawUrl = window.prompt('Masukkan tautan URL (awalan https://, http://, atau mailto:):', 'https://');
-                                        if (!rawUrl) return;
-                                        const url = rawUrl.trim();
-                                        if (!/^(https?:\/\/|mailto:)/i.test(url)) {
-                                            this.saveState = 'error';
-                                            this.saveMessage = 'URL harus diawali https://, http://, atau mailto:';
-                                            return;
-                                        }
-                                        this.restoreSelection();
-                                        const sel = window.getSelection();
-                                        if (sel && sel.rangeCount > 0 && !sel.getRangeAt(0).collapsed) {
-                                            document.execCommand('createLink', false, url);
-                                            const anchor = sel.anchorNode?.parentElement?.closest('a');
-                                            if (anchor) {
-                                                anchor.setAttribute('target', '_blank');
-                                                anchor.setAttribute('rel', 'noopener noreferrer');
-                                            }
-                                        } else {
-                                            const safeUrl = url.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-                                            document.execCommand('insertHTML', false, '<a href="' + safeUrl + '" target="_blank" rel="noopener noreferrer">' + safeUrl + '</a>');
-                                        }
-                                        this.saveSelection();
-                                        this.markDirty();
-                                    },
-                                    insertHr() {
-                                        this.insertHtml('<hr><p><br></p>');
-                                    },
-                                    insertHtml(html) {
-                                        this.restoreSelection();
-                                        document.execCommand('insertHTML', false, html);
-                                        this.saveSelection();
-                                        this.updateActiveFormats();
-                                        this.markDirty();
-                                    },
-                                    insertTable() {
-                                        this.saveSelection();
-                                        const input = window.prompt('Ukuran tabel (Baris x Kolom), contoh 3x3:', '3x3');
-                                        if (input === null) return;
-                                        const match = input.trim().match(/^(\d+)\s*[xX×]\s*(\d+)$/);
-                                        const rows = match ? Math.min(15, Math.max(1, parseInt(match[1], 10))) : 3;
-                                        const cols = match ? Math.min(8, Math.max(1, parseInt(match[2], 10))) : 3;
-                                        let head = '<thead><tr>';
-                                        for (let c = 1; c <= cols; c++) {
-                                            head += '<th>Kolom ' + c + '</th>';
-                                        }
-                                        head += '</tr></thead>';
-                                        let body = '<tbody>';
-                                        for (let r = 1; r <= rows; r++) {
-                                            body += '<tr>';
-                                            for (let c = 1; c <= cols; c++) {
-                                                body += '<td>&nbsp;</td>';
-                                            }
-                                            body += '</tr>';
-                                        }
-                                        body += '</tbody>';
-                                        this.insertHtml('<table>' + head + body + '</table><p><br></p>');
-                                    },
-                                    addTableRow() {
-                                        const cell = this.selectedCell;
-                                        if (!cell || !cell.isConnected) return;
-                                        const row = cell.closest('tr');
-                                        const table = cell.closest('table');
-                                        if (!row || !table) return;
-                                        const count = row.cells.length || 1;
-                                        const newRow = document.createElement('tr');
-                                        for (let i = 0; i < count; i++) {
-                                            const td = document.createElement('td');
-                                            td.innerHTML = '&nbsp;';
-                                            newRow.appendChild(td);
-                                        }
-                                        const tbody = table.querySelector('tbody');
-                                        if (row.parentElement && row.parentElement.tagName === 'THEAD' && tbody) {
-                                            tbody.insertBefore(newRow, tbody.firstChild);
-                                        } else if (row.nextSibling) {
-                                            row.parentNode.insertBefore(newRow, row.nextSibling);
-                                        } else {
-                                            row.parentNode.appendChild(newRow);
-                                        }
-                                        this.markDirty();
-                                    },
-                                    addTableCol() {
-                                        const cell = this.selectedCell;
-                                        if (!cell || !cell.isConnected) return;
-                                        const table = cell.closest('table');
-                                        if (!table) return;
-                                        const idx = cell.cellIndex;
-                                        table.querySelectorAll('tr').forEach(tr => {
-                                            const isHead = tr.parentElement && tr.parentElement.tagName === 'THEAD';
-                                            const el = document.createElement(isHead ? 'th' : 'td');
-                                            el.innerHTML = isHead ? 'Kolom Baru' : '&nbsp;';
-                                            const ref = tr.cells[idx + 1] || null;
-                                            tr.insertBefore(el, ref);
-                                        });
-                                        this.markDirty();
-                                    },
-                                    deleteTableRow() {
-                                        const cell = this.selectedCell;
-                                        if (!cell || !cell.isConnected) return;
-                                        const row = cell.closest('tr');
-                                        const table = cell.closest('table');
-                                        if (!row || !table) return;
-                                        if (table.querySelectorAll('tr').length <= 1) {
-                                            table.remove();
-                                            this.selectedCell = null;
-                                        } else {
-                                            row.remove();
-                                            this.selectedCell = null;
-                                        }
-                                        this.markDirty();
-                                    },
-                                    deleteTableCol() {
-                                        const cell = this.selectedCell;
-                                        if (!cell || !cell.isConnected) return;
-                                        const table = cell.closest('table');
-                                        if (!table) return;
-                                        const idx = cell.cellIndex;
-                                        const firstRow = table.querySelector('tr');
-                                        if (!firstRow || firstRow.cells.length <= 1) {
-                                            table.remove();
-                                            this.selectedCell = null;
-                                        } else {
-                                            table.querySelectorAll('tr').forEach(tr => {
-                                                if (tr.cells[idx]) tr.cells[idx].remove();
-                                            });
-                                            this.selectedCell = null;
-                                        }
-                                        this.markDirty();
-                                    },
-                                    removeSelectedTable() {
-                                        const cell = this.selectedCell;
-                                        if (!cell || !cell.isConnected) return;
-                                        const table = cell.closest('table');
-                                        if (table) table.remove();
-                                        this.selectedCell = null;
-                                        this.markDirty();
-                                    },
-                                    insertCodeBlock() {
-                                        this.insertHtml('<pre><code>// Tuliskan kode program di sini\n</code></pre><p></p>');
-                                    },
                                     insertStarter(html) {
-                                        const ed = this.$refs.editor;
-                                        if (ed.innerText.trim() === '') {
-                                            ed.innerHTML = html;
-                                        } else {
-                                            ed.innerHTML = ed.innerHTML + html;
+                                        if (this.editorInstance) {
+                                            const text = (this.editorInstance.getContent({ format: 'text' }) || '').trim();
+                                            if (text === '') {
+                                                this.editorInstance.setContent(html);
+                                            } else {
+                                                this.editorInstance.setContent(this.editorInstance.getContent() + html);
+                                            }
+                                        } else if (this.$refs.editorTextarea) {
+                                            this.$refs.editorTextarea.value += html;
                                         }
                                         this.markDirty();
                                     },
                                     replaceContent(html) {
-                                        const ed = this.$refs.editor;
-                                        if (!ed) return;
-                                        ed.innerHTML = html;
-                                        this.clearSelectedFigure();
-                                        this.selectedCell = null;
-                                        this.markDirty();
-                                    },
-                                    insertFigureBlock(url, altText = '') {
-                                        const ed = this.$refs.editor;
-                                        if (!ed) return;
-                                        const figure = document.createElement('figure');
-                                        figure.className = 'capstone-figure align-center w-75';
-
-                                        const img = document.createElement('img');
-                                        img.setAttribute('src', url);
-                                        const cleanAlt = (altText || '').trim();
-                                        img.setAttribute('alt', cleanAlt || 'Gambar dokumentasi');
-                                        figure.appendChild(img);
-
-                                        const figcaption = document.createElement('figcaption');
-                                        figcaption.textContent = cleanAlt || 'Keterangan gambar';
-                                        figure.appendChild(figcaption);
-
-                                        const trailingP = document.createElement('p');
-                                        trailingP.appendChild(document.createElement('br'));
-
-                                        let anchorBlock = null;
-                                        if (this.savedRange && ed.contains(this.savedRange.commonAncestorContainer)) {
-                                            let node = this.savedRange.commonAncestorContainer;
-                                            while (node && node.parentNode !== ed) {
-                                                node = node.parentNode;
-                                            }
-                                            if (node && node.parentNode === ed) {
-                                                anchorBlock = node;
-                                            }
-                                        }
-
-                                        if (anchorBlock && anchorBlock.nextSibling) {
-                                            ed.insertBefore(figure, anchorBlock.nextSibling);
-                                            ed.insertBefore(trailingP, figure.nextSibling);
-                                        } else {
-                                            ed.appendChild(figure);
-                                            ed.appendChild(trailingP);
-                                        }
-
-                                        this.selectFigure(figure);
-                                        figure.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                                        this.markDirty();
-                                    },
-                                    async uploadImageFile(file) {
-                                        if (!file) return;
-                                        const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
-                                        if (!allowedTypes.includes(file.type)) {
-                                            this.saveState = 'error';
-                                            this.saveMessage = 'Format gambar harus JPG, PNG, atau WebP.';
-                                            return;
-                                        }
-                                        if (file.size > 3 * 1024 * 1024) {
-                                            this.saveState = 'error';
-                                            this.saveMessage = 'Ukuran gambar maksimal 3 MB.';
-                                            return;
-                                        }
-
-                                        this.uploading = true;
-                                        this.saveMessage = 'Mengunggah gambar...';
-                                        const fd = new FormData();
-                                        fd.append('image', file);
-                                        try {
-                                            const res = await fetch(this.uploadUrl, {
-                                                method: 'POST',
-                                                headers: {
-                                                    'Accept': 'application/json',
-                                                    'X-CSRF-TOKEN': this.csrfToken,
-                                                },
-                                                body: fd,
-                                            });
-                                            const data = await res.json();
-                                            if (!res.ok || !data.url) {
-                                                this.saveState = 'error';
-                                                this.saveMessage = data.message || 'Gagal mengunggah gambar.';
-                                            } else {
-                                                const safeAlt = (file.name || '').replace(/\.[^/.]+$/, '').replace(/[-_]+/g, ' ').trim();
-                                                this.insertFigureBlock(data.url, safeAlt);
-                                                this.saveMessage = 'Gambar disisipkan. Klik gambar untuk mengatur.';
-                                            }
-                                        } catch (e) {
-                                            this.saveState = 'error';
-                                            this.saveMessage = 'Gagal menghubungi server saat unggah gambar.';
-                                        } finally {
-                                            this.uploading = false;
-                                        }
-                                    },
-                                    async handleImageUpload(event) {
-                                        const file = event.target.files?.[0];
-                                        if (!file) return;
-                                        await this.uploadImageFile(file);
-                                        event.target.value = '';
-                                    },
-                                    async handlePaste(event) {
-                                        const items = event.clipboardData?.items;
-                                        if (!items) return;
-                                        const imageFiles = [];
-                                        for (const item of items) {
-                                            if (item.kind === 'file' && item.type.startsWith('image/')) {
-                                                const f = item.getAsFile();
-                                                if (f) imageFiles.push(f);
-                                            }
-                                        }
-                                        if (imageFiles.length === 0) return;
-                                        event.preventDefault();
-                                        this.saveSelection();
-                                        for (const f of imageFiles) {
-                                            await this.uploadImageFile(f);
-                                        }
-                                    },
-                                    async handleDrop(event) {
-                                        this.isDraggingFile = false;
-                                        const files = Array.from(event.dataTransfer?.files || []).filter(f => f.type.startsWith('image/'));
-                                        if (files.length === 0) return;
-                                        event.preventDefault();
-                                        this.saveSelection();
-                                        for (const f of files) {
-                                            await this.uploadImageFile(f);
-                                        }
-                                    },
-                                    handleEditorClick(event) {
-                                        const ed = this.$refs.editor;
-                                        if (!ed) return;
-                                        const target = event.target;
-                                        if (!(target instanceof Element)) return;
-
-                                        const fig = target.closest('figure.capstone-figure');
-                                        if (fig && ed.contains(fig)) {
-                                            this.selectedCell = null;
-                                            this.selectFigure(fig);
-                                            return;
-                                        }
-
-                                        if (target.tagName === 'IMG' && ed.contains(target)) {
-                                            this.selectedCell = null;
-                                            const wrapper = document.createElement('figure');
-                                            wrapper.className = 'capstone-figure align-center w-75';
-                                            const alt = (target.getAttribute('alt') || '').trim();
-                                            const parent = target.parentNode;
-                                            if (parent && parent.tagName === 'P' && parent.parentNode === ed && parent.childNodes.length === 1) {
-                                                ed.insertBefore(wrapper, parent);
-                                                wrapper.appendChild(target);
-                                                parent.remove();
-                                            } else if (parent) {
-                                                parent.insertBefore(wrapper, target);
-                                                wrapper.appendChild(target);
-                                            }
-                                            const caption = document.createElement('figcaption');
-                                            caption.textContent = alt || 'Keterangan gambar';
-                                            wrapper.appendChild(caption);
-                                            this.selectFigure(wrapper);
-                                            this.markDirty();
-                                            return;
-                                        }
-
-                                        this.clearSelectedFigure();
-                                        this.updateActiveFormats();
-                                    },
-                                    selectFigure(fig) {
-                                        if (this.selectedFigure && this.selectedFigure !== fig) {
-                                            this.selectedFigure.classList.remove('is-selected-figure');
-                                        }
-                                        this.selectedFigure = fig;
-                                        fig.classList.add('is-selected-figure');
-
-                                        const widthClasses = ['w-25', 'w-50', 'w-75', 'w-100'];
-                                        this.selectedWidth = widthClasses.find(c => fig.classList.contains(c)) || 'w-75';
-
-                                        const alignClasses = ['align-left', 'align-center', 'align-right'];
-                                        this.selectedAlign = alignClasses.find(c => fig.classList.contains(c)) || 'align-center';
-
-                                        const cap = fig.querySelector('figcaption');
-                                        const img = fig.querySelector('img');
-                                        this.selectedCaption = cap ? (cap.textContent || '').trim() : ((img?.getAttribute('alt') || '').trim());
-                                    },
-                                    clearSelectedFigure() {
-                                        if (this.selectedFigure) {
-                                            this.selectedFigure.classList.remove('is-selected-figure');
-                                            this.selectedFigure = null;
-                                        }
-                                    },
-                                    setFigureWidth(wClass) {
-                                        if (!this.selectedFigure) return;
-                                        this.selectedFigure.classList.remove('w-25', 'w-50', 'w-75', 'w-100');
-                                        this.selectedFigure.classList.add(wClass);
-                                        this.selectedWidth = wClass;
-                                        this.markDirty();
-                                    },
-                                    setFigureAlign(aClass) {
-                                        if (!this.selectedFigure) return;
-                                        this.selectedFigure.classList.remove('align-left', 'align-center', 'align-right');
-                                        this.selectedFigure.classList.add(aClass);
-                                        this.selectedAlign = aClass;
-                                        this.markDirty();
-                                    },
-                                    updateFigureCaption(val) {
-                                        if (!this.selectedFigure) return;
-                                        const text = val ?? '';
-                                        let cap = this.selectedFigure.querySelector('figcaption');
-                                        if (!cap) {
-                                            cap = document.createElement('figcaption');
-                                            this.selectedFigure.appendChild(cap);
-                                        }
-                                        cap.textContent = text;
-                                        const img = this.selectedFigure.querySelector('img');
-                                        if (img) {
-                                            img.setAttribute('alt', text.trim() || 'Gambar dokumentasi');
+                                        if (this.editorInstance) {
+                                            this.editorInstance.setContent(html);
+                                        } else if (this.$refs.editorTextarea) {
+                                            this.$refs.editorTextarea.value = html;
                                         }
                                         this.markDirty();
-                                    },
-                                    moveFigure(direction) {
-                                        const fig = this.selectedFigure;
-                                        const ed = this.$refs.editor;
-                                        if (!fig || !ed || fig.parentNode !== ed) return;
-                                        if (direction === 'up' && fig.previousElementSibling) {
-                                            ed.insertBefore(fig, fig.previousElementSibling);
-                                            fig.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                                            this.markDirty();
-                                        } else if (direction === 'down' && fig.nextElementSibling) {
-                                            ed.insertBefore(fig.nextElementSibling, fig);
-                                            fig.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                                            this.markDirty();
-                                        }
-                                    },
-                                    removeSelectedFigure() {
-                                        const fig = this.selectedFigure;
-                                        if (!fig) return;
-                                        this.clearSelectedFigure();
-                                        fig.remove();
-                                        this.markDirty();
-                                    },
-                                    getCleanEditorHtml() {
-                                        const ed = this.$refs.editor;
-                                        if (!ed) return '';
-                                        const clone = ed.cloneNode(true);
-                                        clone.querySelectorAll('.is-selected-figure').forEach(el => {
-                                            el.classList.remove('is-selected-figure');
-                                        });
-                                        return clone.innerHTML;
                                     },
                                     async persist(statusOverride = null) {
                                         clearTimeout(this.debounceTimer);
-                                        const ed = this.$refs.editor;
-                                        if (!ed) return;
                                         this.saveState = 'saving';
                                         this.saveMessage = 'Menyimpan perubahan...';
                                         try {
                                             const payload = {
-                                                content: this.getCleanEditorHtml(),
-                                    keywords: config.keywords,
+                                                content: this.getContent(),
+                                                keywords: this.keywords,
                                                 expected_updated_at: this.expectedUpdatedAt,
                                             };
                                             if (statusOverride) {
@@ -1102,6 +431,7 @@
                                 };
                             };
                         </script>
+                        @vite('resources/js/capstone-report-editor.js')
                     @endif
 
                     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden"
@@ -1224,9 +554,8 @@
                         </div>
 
                         @if($canEdit)
-                            {{-- Student Live Editor --}}
-                            <div @keydown.escape.window="isFullscreen = false"
-                                 :class="isFullscreen ? 'fixed inset-0 z-50 bg-white dark:bg-slate-900 overflow-y-auto p-4 sm:p-6 flex flex-col gap-3' : 'p-5 space-y-4'">
+                            {{-- Student Live Editor (TinyMCE 8 Self-Hosted GPL) --}}
+                            <div class="p-5 space-y-4">
                                 @if(in_array($activeSectionKey, ['abstrak', 'abstract_en'], true))
                                     <div>
                                         <label for="report-keywords" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
@@ -1238,321 +567,17 @@
                                     </div>
                                 @endif
 
-                                {{-- Rich Text Toolbar (Word / Google Docs Style) --}}
-                                <div class="sticky top-0 z-20 flex flex-wrap items-center gap-1 p-2 rounded-xl bg-slate-50/95 dark:bg-slate-800/95 backdrop-blur border border-slate-200 dark:border-slate-700 shadow-sm">
-                                    {{-- Undo / Redo --}}
-                                    <div class="inline-flex items-center gap-0.5">
-                                        <button type="button" @click="exec('undo')" title="Urungkan (Ctrl+Z)" class="h-8 w-8 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 cursor-pointer inline-flex items-center justify-center">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a5 5 0 015 5v2M3 10l4-4M3 10l4 4" /></svg>
-                                        </button>
-                                        <button type="button" @click="exec('redo')" title="Ulangi (Ctrl+Y)" class="h-8 w-8 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 cursor-pointer inline-flex items-center justify-center">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 10H11a5 5 0 00-5 5v2M21 10l-4-4M21 10l-4 4" /></svg>
-                                        </button>
-                                    </div>
-
-                                    <span class="w-px h-5 bg-slate-300 dark:bg-slate-600 mx-0.5"></span>
-
-                                    {{-- Block Style Dropdown --}}
-                                    <select x-model="activeBlock"
-                                            @mousedown="saveSelection()"
-                                            @change="applyBlockTag($event.target.value)"
-                                            title="Gaya Teks"
-                                            class="h-8 pl-2.5 pr-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:border-orange-500 cursor-pointer">
-                                        <option value="P">Paragraf</option>
-                                        <option value="H2">Judul (H2)</option>
-                                        <option value="H3">Sub Judul (H3)</option>
-                                        <option value="H4">Sub-Sub (H4)</option>
-                                        <option value="BLOCKQUOTE">Kutipan</option>
-                                    </select>
-
-                                    {{-- Font Family Dropdown --}}
-                                    <select x-model="activeFont"
-                                            @mousedown="saveSelection()"
-                                            @change="applyClassStyle('font', $event.target.value)"
-                                            title="Jenis Font"
-                                            class="h-8 pl-2.5 pr-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:border-orange-500 cursor-pointer">
-                                        <option value="">Font (Default)</option>
-                                        <option value="font-tnr">Times New Roman</option>
-                                        <option value="font-arial">Arial</option>
-                                        <option value="font-mono">Lucida Console</option>
-                                    </select>
-
-                                    {{-- Font Size Dropdown --}}
-                                    <select x-model="activeFontSize"
-                                            @mousedown="saveSelection()"
-                                            @change="applyClassStyle('size', $event.target.value)"
-                                            title="Ukuran Font"
-                                            class="h-8 pl-2 pr-6 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:border-orange-500 cursor-pointer">
-                                        <option value="">Ukuran</option>
-                                        <option value="fs-9">9 pt</option>
-                                        <option value="fs-10">10 pt</option>
-                                        <option value="fs-11">11 pt</option>
-                                        <option value="fs-12">12 pt</option>
-                                        <option value="fs-13">13 pt</option>
-                                        <option value="fs-14">14 pt</option>
-                                        <option value="fs-16">16 pt</option>
-                                        <option value="fs-18">18 pt</option>
-                                        <option value="fs-20">20 pt</option>
-                                        <option value="fs-24">24 pt</option>
-                                    </select>
-
-                                    {{-- Line Spacing Dropdown --}}
-                                    <select x-model="activeLineHeight"
-                                            @mousedown="saveSelection()"
-                                            @change="applyClassStyle('lh', $event.target.value)"
-                                            title="Spasi Baris"
-                                            class="h-8 pl-2 pr-6 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:border-orange-500 cursor-pointer">
-                                        <option value="">Spasi</option>
-                                        <option value="lh-10">1.0</option>
-                                        <option value="lh-115">1.15</option>
-                                        <option value="lh-15">1.5</option>
-                                        <option value="lh-20">2.0</option>
-                                    </select>
-
-                                    {{-- Text Color Dropdown --}}
-                                    <select x-model="activeTextColor"
-                                            @mousedown="saveSelection()"
-                                            @change="applyClassStyle('color', $event.target.value)"
-                                            title="Warna Teks"
-                                            class="h-8 pl-2 pr-6 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:border-orange-500 cursor-pointer">
-                                        <option value="">Warna</option>
-                                        <option value="tc-slate">Abu-abu</option>
-                                        <option value="tc-red">Merah</option>
-                                        <option value="tc-blue">Biru</option>
-                                        <option value="tc-green">Hijau</option>
-                                        <option value="tc-orange">Oranye</option>
-                                    </select>
-
-                                    <span class="w-px h-5 bg-slate-300 dark:bg-slate-600 mx-0.5"></span>
-
-                                    {{-- Inline Formatting --}}
-                                    <div class="inline-flex items-center gap-0.5">
-                                        <button type="button" @click="exec('bold')" title="Tebal (Ctrl+B)"
-                                                :class="activeFormats.bold ? 'bg-orange-100 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300' : 'text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700'"
-                                                class="h-8 w-8 rounded-lg text-xs font-extrabold cursor-pointer inline-flex items-center justify-center transition-colors">B</button>
-                                        <button type="button" @click="exec('italic')" title="Miring (Ctrl+I)"
-                                                :class="activeFormats.italic ? 'bg-orange-100 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300' : 'text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700'"
-                                                class="h-8 w-8 rounded-lg text-xs italic font-serif font-bold cursor-pointer inline-flex items-center justify-center transition-colors">I</button>
-                                        <button type="button" @click="exec('underline')" title="Garis Bawah (Ctrl+U)"
-                                                :class="activeFormats.underline ? 'bg-orange-100 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300' : 'text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700'"
-                                                class="h-8 w-8 rounded-lg text-xs underline font-semibold cursor-pointer inline-flex items-center justify-center transition-colors">U</button>
-                                        <button type="button" @click="exec('strikeThrough')" title="Coret (Strikethrough)"
-                                                :class="activeFormats.strike ? 'bg-orange-100 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300' : 'text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700'"
-                                                class="h-8 w-8 rounded-lg text-xs line-through font-semibold cursor-pointer inline-flex items-center justify-center transition-colors">S</button>
-                                        <button type="button" @click="exec('superscript')" title="Pangkat Atas (Superscript)"
-                                                :class="activeFormats.sup ? 'bg-orange-100 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300' : 'text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700'"
-                                                class="h-8 w-8 rounded-lg text-xs font-semibold cursor-pointer inline-flex items-center justify-center transition-colors">x<sup>2</sup></button>
-                                        <button type="button" @click="exec('subscript')" title="Indeks Bawah (Subscript)"
-                                                :class="activeFormats.sub ? 'bg-orange-100 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300' : 'text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700'"
-                                                class="h-8 w-8 rounded-lg text-xs font-semibold cursor-pointer inline-flex items-center justify-center transition-colors">x<sub>2</sub></button>
-                                        <button type="button" @click="toggleHighlight()" title="Stabilo (Highlight Kuning)"
-                                                class="h-8 w-8 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 cursor-pointer inline-flex items-center justify-center transition-colors">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536M9 11l6-6 3 3-6 6H9v-3zm-5 9h16" /></svg>
-                                        </button>
-                                        <button type="button" @click="clearFormatting()" title="Hapus Format Teks"
-                                                class="h-8 w-8 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 cursor-pointer inline-flex items-center justify-center transition-colors">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M8 6h12M12 6l-3 12" /></svg>
-                                        </button>
-                                    </div>
-
-                                    <span class="w-px h-5 bg-slate-300 dark:bg-slate-600 mx-0.5"></span>
-
-                                    {{-- Text Alignment --}}
-                                    <div class="inline-flex items-center gap-0.5">
-                                        <button type="button" @click="applyAlign('left')" title="Rata Kiri"
-                                                :class="activeAlign === 'left' ? 'bg-orange-100 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300' : 'text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700'"
-                                                class="h-8 w-8 rounded-lg cursor-pointer inline-flex items-center justify-center transition-colors">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h10M4 14h16M4 18h10" /></svg>
-                                        </button>
-                                        <button type="button" @click="applyAlign('center')" title="Rata Tengah"
-                                                :class="activeAlign === 'center' ? 'bg-orange-100 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300' : 'text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700'"
-                                                class="h-8 w-8 rounded-lg cursor-pointer inline-flex items-center justify-center transition-colors">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M7 10h10M4 14h16M7 18h10" /></svg>
-                                        </button>
-                                        <button type="button" @click="applyAlign('right')" title="Rata Kanan"
-                                                :class="activeAlign === 'right' ? 'bg-orange-100 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300' : 'text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700'"
-                                                class="h-8 w-8 rounded-lg cursor-pointer inline-flex items-center justify-center transition-colors">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M10 10h10M4 14h16M10 18h10" /></svg>
-                                        </button>
-                                        <button type="button" @click="applyAlign('justify')" title="Rata Kiri-Kanan (Justify)"
-                                                :class="activeAlign === 'justify' ? 'bg-orange-100 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300' : 'text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700'"
-                                                class="h-8 w-8 rounded-lg cursor-pointer inline-flex items-center justify-center transition-colors">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16" /></svg>
-                                        </button>
-                                    </div>
-
-                                    <span class="w-px h-5 bg-slate-300 dark:bg-slate-600 mx-0.5"></span>
-
-                                    {{-- Lists & Indentation --}}
-                                    <div class="inline-flex items-center gap-0.5">
-                                        <button type="button" @click="exec('insertUnorderedList')" title="Daftar Poin"
-                                                :class="activeFormats.ul ? 'bg-orange-100 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300' : 'text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700'"
-                                                class="h-8 w-8 rounded-lg cursor-pointer inline-flex items-center justify-center transition-colors">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /></svg>
-                                        </button>
-                                        <button type="button" @click="exec('insertOrderedList')" title="Daftar Bernomor"
-                                                :class="activeFormats.ol ? 'bg-orange-100 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300' : 'text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700'"
-                                                class="h-8 w-8 rounded-lg text-[11px] font-bold cursor-pointer inline-flex items-center justify-center transition-colors">1.</button>
-                                        <button type="button" @click="exec('outdent')" title="Kurangi Indent"
-                                                class="h-8 w-8 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 cursor-pointer inline-flex items-center justify-center transition-colors">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M11 12h9M4 18h16M7 9l-3 3 3 3" /></svg>
-                                        </button>
-                                        <button type="button" @click="exec('indent')" title="Tambah Indent"
-                                                class="h-8 w-8 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 cursor-pointer inline-flex items-center justify-center transition-colors">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M11 12h9M4 18h16M4 9l3 3-3 3" /></svg>
-                                        </button>
-                                    </div>
-
-                                    <span class="w-px h-5 bg-slate-300 dark:bg-slate-600 mx-0.5"></span>
-
-                                    {{-- Insert Tools --}}
-                                    <div class="inline-flex items-center gap-0.5">
-                                        <button type="button" @click="insertLink()" title="Sisipkan Tautan / Link"
-                                                class="h-8 w-8 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 cursor-pointer inline-flex items-center justify-center transition-colors">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" /></svg>
-                                        </button>
-                                        <button type="button" @click="insertTable()" title="Sisipkan Tabel"
-                                                class="h-8 px-2 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 cursor-pointer inline-flex items-center gap-1 transition-colors">
-                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18M10 3v18M4 5a1 1 0 011-1h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V5z" /></svg>
-                                            <span class="hidden md:inline">Tabel</span>
-                                        </button>
-                                        <button type="button" @click="insertCodeBlock()" title="Sisipkan Blok Kode"
-                                                class="h-8 px-2 rounded-lg text-xs font-mono font-semibold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 cursor-pointer transition-colors">&lt;/&gt;</button>
-                                        <button type="button" @click="insertHr()" title="Sisipkan Garis Pemisah"
-                                                class="h-8 w-8 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 cursor-pointer inline-flex items-center justify-center transition-colors">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 12h16" /></svg>
-                                        </button>
-                                    </div>
-
-                                    {{-- Right Actions: Upload Image & Fullscreen --}}
-                                    <div class="inline-flex items-center gap-1.5 ml-auto">
-                                        <label @mousedown="saveSelection()" class="h-8 px-2.5 rounded-lg text-xs font-semibold text-orange-700 dark:text-orange-300 bg-orange-50 hover:bg-orange-100 dark:bg-orange-950/40 dark:hover:bg-orange-900/50 border border-orange-200 dark:border-orange-800/60 cursor-pointer inline-flex items-center gap-1 transition-colors">
-                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
-                                            <span x-text="uploading ? 'Mengunggah...' : 'Gambar'"></span>
-                                            <input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" @change="handleImageUpload($event)">
-                                        </label>
-                                        <button type="button" @click="isFullscreen = !isFullscreen"
-                                                :title="isFullscreen ? 'Keluar Layar Penuh (Esc)' : 'Mode Fokus Layar Penuh'"
-                                                :class="isFullscreen ? 'bg-slate-800 text-white dark:bg-slate-200 dark:text-slate-900' : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'"
-                                                class="h-8 w-8 rounded-lg cursor-pointer inline-flex items-center justify-center transition-colors">
-                                            <svg x-show="!isFullscreen" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" /></svg>
-                                            <svg x-show="isFullscreen" x-cloak class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 9L4 4m0 0v4m0-4h4m7 5l5-5m0 0v4m0-4h-4M9 15l-5 5m0 0v-4m0 4h4m7-5l5 5m0 0v-4m0 4h-4" /></svg>
-                                        </button>
-                                    </div>
+                                {{-- TinyMCE Mount Target --}}
+                                <div class="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700">
+                                    <textarea id="capstone-tinymce-editor"
+                                              x-ref="editorTextarea"
+                                              class="w-full min-h-[480px] p-4 bg-white text-slate-800 text-sm">{{ $initialHtml }}</textarea>
                                 </div>
-
-                                {{-- Contextual Table Inspector Bar --}}
-                                <div x-show="selectedCell && !selectedFigure" x-cloak
-                                     class="rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/60 px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
-                                    <div class="flex flex-wrap items-center gap-1.5">
-                                        <span class="text-[11px] font-bold uppercase tracking-wider text-blue-800 dark:text-blue-300 mr-1">Atur Tabel</span>
-                                        <button type="button" @click="addTableRow()" class="h-7 px-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-blue-200 dark:border-blue-800/70 text-[11px] font-semibold cursor-pointer">+ Baris</button>
-                                        <button type="button" @click="addTableCol()" class="h-7 px-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-blue-200 dark:border-blue-800/70 text-[11px] font-semibold cursor-pointer">+ Kolom</button>
-                                        <button type="button" @click="deleteTableRow()" class="h-7 px-2.5 rounded-lg bg-white hover:bg-rose-50 text-rose-700 dark:bg-slate-900 dark:hover:bg-rose-950/40 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60 text-[11px] font-semibold cursor-pointer">- Baris</button>
-                                        <button type="button" @click="deleteTableCol()" class="h-7 px-2.5 rounded-lg bg-white hover:bg-rose-50 text-rose-700 dark:bg-slate-900 dark:hover:bg-rose-950/40 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60 text-[11px] font-semibold cursor-pointer">- Kolom</button>
-                                    </div>
-                                    <div class="flex items-center gap-1.5">
-                                        <button type="button" @click="removeSelectedTable()" class="h-7 px-2.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60 text-[11px] font-semibold cursor-pointer">Hapus Tabel</button>
-                                        <button type="button" @click="selectedCell = null" title="Tutup" class="h-7 w-7 rounded-lg bg-white hover:bg-slate-50 text-slate-500 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-400 border border-slate-200 dark:border-slate-700 cursor-pointer inline-flex items-center justify-center">
-                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
-                                        </button>
-                                    </div>
-                                </div>
-
-                                {{-- Contextual Image Inspector Bar --}}
-                                <div x-show="selectedFigure" x-cloak
-                                     class="rounded-xl bg-orange-50/70 dark:bg-orange-950/30 border border-orange-200 dark:border-orange-800/60 px-3.5 py-2.5 space-y-2.5">
-                                    <div class="flex flex-wrap items-center justify-between gap-2">
-                                        <div class="flex flex-wrap items-center gap-2">
-                                            <span class="text-[11px] font-bold uppercase tracking-wider text-orange-800 dark:text-orange-300">Atur Gambar</span>
-                                            {{-- Width --}}
-                                            <div class="inline-flex rounded-lg border border-orange-200 dark:border-orange-800/70 bg-white dark:bg-slate-900 p-0.5">
-                                                <button type="button" @click="setFigureWidth('w-25')"
-                                                        :class="selectedWidth === 'w-25' ? 'bg-orange-600 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'"
-                                                        class="h-7 px-2 rounded-md text-[11px] font-semibold cursor-pointer transition-colors">25%</button>
-                                                <button type="button" @click="setFigureWidth('w-50')"
-                                                        :class="selectedWidth === 'w-50' ? 'bg-orange-600 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'"
-                                                        class="h-7 px-2 rounded-md text-[11px] font-semibold cursor-pointer transition-colors">50%</button>
-                                                <button type="button" @click="setFigureWidth('w-75')"
-                                                        :class="selectedWidth === 'w-75' ? 'bg-orange-600 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'"
-                                                        class="h-7 px-2 rounded-md text-[11px] font-semibold cursor-pointer transition-colors">75%</button>
-                                                <button type="button" @click="setFigureWidth('w-100')"
-                                                        :class="selectedWidth === 'w-100' ? 'bg-orange-600 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'"
-                                                        class="h-7 px-2 rounded-md text-[11px] font-semibold cursor-pointer transition-colors">100%</button>
-                                            </div>
-                                            {{-- Alignment --}}
-                                            <div class="inline-flex rounded-lg border border-orange-200 dark:border-orange-800/70 bg-white dark:bg-slate-900 p-0.5">
-                                                <button type="button" @click="setFigureAlign('align-left')" title="Rata Kiri"
-                                                        :class="selectedAlign === 'align-left' ? 'bg-orange-600 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'"
-                                                        class="h-7 px-2 rounded-md text-[11px] font-semibold cursor-pointer inline-flex items-center gap-1 transition-colors">
-                                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h10M4 18h14" /></svg>
-                                                    <span class="hidden sm:inline">Kiri</span>
-                                                </button>
-                                                <button type="button" @click="setFigureAlign('align-center')" title="Rata Tengah"
-                                                        :class="selectedAlign === 'align-center' ? 'bg-orange-600 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'"
-                                                        class="h-7 px-2 rounded-md text-[11px] font-semibold cursor-pointer inline-flex items-center gap-1 transition-colors">
-                                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M7 12h10M5 18h14" /></svg>
-                                                    <span class="hidden sm:inline">Tengah</span>
-                                                </button>
-                                                <button type="button" @click="setFigureAlign('align-right')" title="Rata Kanan"
-                                                        :class="selectedAlign === 'align-right' ? 'bg-orange-600 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'"
-                                                        class="h-7 px-2 rounded-md text-[11px] font-semibold cursor-pointer inline-flex items-center gap-1 transition-colors">
-                                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M10 12h10M6 18h14" /></svg>
-                                                    <span class="hidden sm:inline">Kanan</span>
-                                                </button>
-                                            </div>
-                                        </div>
-
-                                        <div class="flex items-center gap-1.5">
-                                            <button type="button" @click="moveFigure('up')" title="Pindah ke Atas"
-                                                    class="h-7 px-2 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold cursor-pointer inline-flex items-center gap-1">
-                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" /></svg>
-                                                <span class="hidden sm:inline">Naik</span>
-                                            </button>
-                                            <button type="button" @click="moveFigure('down')" title="Pindah ke Bawah"
-                                                    class="h-7 px-2 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold cursor-pointer inline-flex items-center gap-1">
-                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
-                                                <span class="hidden sm:inline">Turun</span>
-                                            </button>
-                                            <button type="button" @click="removeSelectedFigure()" title="Hapus Gambar"
-                                                    class="h-7 px-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60 text-[11px] font-semibold cursor-pointer inline-flex items-center gap-1">
-                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                                                <span class="hidden sm:inline">Hapus</span>
-                                            </button>
-                                            <button type="button" @click="clearSelectedFigure()" title="Tutup Pengaturan Gambar"
-                                                    class="h-7 w-7 rounded-lg bg-white hover:bg-slate-50 text-slate-500 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-400 border border-slate-200 dark:border-slate-700 cursor-pointer inline-flex items-center justify-center">
-                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
-                                            </button>
-                                        </div>
-                                    </div>
-                                    <div class="flex items-center gap-2">
-                                        <label class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 shrink-0">Keterangan:</label>
-                                        <input type="text"
-                                               x-model="selectedCaption"
-                                               @input="updateFigureCaption($event.target.value)"
-                                               placeholder="Keterangan gambar (muncul di Daftar Gambar)..."
-                                               class="flex-1 min-w-0 h-8 px-2.5 rounded-lg border border-orange-200 dark:border-orange-800/60 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500/30">
-                                    </div>
-                                </div>
-
-                                {{-- Editable Area --}}
-                                <div x-ref="editor"
-                                     contenteditable="true"
-                                     @input="markDirty()"
-                                     @keyup="saveSelection(); updateActiveFormats()"
-                                     @mouseup="saveSelection(); updateActiveFormats()"
-                                     @click="handleEditorClick($event)"
-                                     @paste="handlePaste($event)"
-                                     @dragover.prevent="isDraggingFile = true"
-                                     @dragleave.prevent="isDraggingFile = false"
-                                     @drop.prevent="handleDrop($event)"
-                                     :class="[isDraggingFile ? 'ring-2 ring-inset ring-orange-500 bg-orange-50/40 dark:bg-orange-950/20' : '', isFullscreen ? 'flex-1 min-h-[60vh]' : 'min-h-[380px]']"
-                                     class="capstone-prose p-4 sm:p-5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 transition-colors">{!! $initialHtml !!}</div>
 
                                 {{-- Action Buttons --}}
                                 <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
                                     <p class="text-[11px] text-slate-500 dark:text-slate-400">
-                                        Simpan otomatis 3 detik setelah mengetik. Tip: Paste (Ctrl+V) screenshot atau Drag &amp; Drop gambar langsung ke editor, lalu klik gambar untuk mengatur ukuran, posisi, dan keterangan.
+                                        Editor Word-Style: gunakan menu Bar, Find &amp; Replace, merge/split sel tabel, serta tarik sudut gambar untuk mengubah ukuran. Simpan otomatis 3 detik setelah mengetik.
                                     </p>
                                     <div class="flex flex-wrap items-center gap-2">
                                         <button type="button" @click="persist('draft')"

@@ -265,6 +265,7 @@
             display: block;
             margin: 8pt auto;
         }
+        figure.image,
         figure.capstone-figure {
             display: block;
             margin: 10pt auto;
@@ -278,7 +279,9 @@
         figure.capstone-figure.align-left { margin-left: 0; margin-right: auto; text-align: left; }
         figure.capstone-figure.align-center { margin-left: auto; margin-right: auto; text-align: center; }
         figure.capstone-figure.align-right { margin-left: auto; margin-right: 0; text-align: right; }
+        figure.image img,
         figure.capstone-figure img { width: 100%; max-width: 100%; height: auto; display: block; margin: 0 auto 4pt; }
+        figure.image figcaption,
         figure.capstone-figure figcaption {
             font-family: "Times New Roman", Times, DejaVu Serif, serif;
             font-size: 10pt;
