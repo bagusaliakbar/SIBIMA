@@ -157,13 +157,6 @@
                         </strong>
                     </p>
                 </div>
-                <div class="flex items-center gap-2 shrink-0">
-                    <a href="{{ route('capstone.evaluations.index', $isMahasiswa ? [] : ['project_id' => $selectedProject->id]) }}"
-                       class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap">
-                        <svg class="w-4 h-4 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                        <span>Penilaian Capstone</span>
-                    </a>
-                </div>
             </section>
 
             {{-- Main 2-Column Content --}}
