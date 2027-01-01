@@ -131,6 +131,21 @@
                     </button>
                     <button
                         type="button"
+                        @click.stop="toggleSound()"
+                        :aria-label="soundEnabled ? 'Matikan suara kembang api' : 'Aktifkan suara kembang api'"
+                        :title="soundEnabled ? 'Matikan suara kembang api' : 'Aktifkan suara kembang api'"
+                        class="h-10 w-10 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 hover:text-white border border-white/15 backdrop-blur-sm inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                    >
+                        <svg x-show="soundEnabled" class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                        </svg>
+                        <svg x-show="!soundEnabled" x-cloak class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                        </svg>
+                    </button>
+                    <button
+                        type="button"
                         @click.stop="dismiss()"
                         aria-label="Tutup ucapan tahun baru"
                         title="Tutup"
@@ -162,6 +177,13 @@
                     lastBannerTs: 0,
                     timers: [],
                     reducedMotion: false,
+                    soundEnabled: true,
+                    _audioCtx: null,
+                    _masterGain: null,
+                    _noiseBuffer: null,
+                    _lastLaunchSfx: 0,
+                    _lastBoomSfx: 0,
+                    _unlockHandler: null,
                     _ctx: null,
                     _bCtx: null,
                     _cw: 0,
@@ -183,6 +205,16 @@
                         }
                         this.open = true;
                         this.reducedMotion = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+                        try {
+                            this.soundEnabled = localStorage.getItem('sibima_ny_sound') !== '0';
+                        } catch (e) {
+                            this.soundEnabled = true;
+                        }
+                        this._unlockHandler = () => {
+                            if (this.soundEnabled) this.ensureAudio();
+                        };
+                        window.addEventListener('pointerdown', this._unlockHandler, { once: true, passive: true });
+                        window.addEventListener('keydown', this._unlockHandler, { once: true, passive: true });
                         this.$nextTick(() => {
                             this.initBannerSky();
                             if (!this.reducedMotion) {
@@ -194,6 +226,175 @@
                             this.resizeBannerCanvas();
                         };
                         window.addEventListener('resize', this._onResize, { passive: true });
+                    },
+                    ensureAudio() {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (!AudioCtx) return null;
+                        try {
+                            if (!this._audioCtx) {
+                                const ctx = new AudioCtx();
+                                const compressor = ctx.createDynamicsCompressor();
+                                compressor.threshold.setValueAtTime(-14, ctx.currentTime);
+                                compressor.knee.setValueAtTime(18, ctx.currentTime);
+                                compressor.ratio.setValueAtTime(8, ctx.currentTime);
+                                compressor.attack.setValueAtTime(0.003, ctx.currentTime);
+                                compressor.release.setValueAtTime(0.22, ctx.currentTime);
+
+                                const masterGain = ctx.createGain();
+                                masterGain.gain.setValueAtTime(0.65, ctx.currentTime);
+
+                                compressor.connect(masterGain);
+                                masterGain.connect(ctx.destination);
+
+                                // Reusable 1.2s white noise buffer
+                                const bufferSize = Math.floor(ctx.sampleRate * 1.2);
+                                const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+                                const data = buffer.getChannelData(0);
+                                for (let i = 0; i < bufferSize; i++) {
+                                    data[i] = Math.random() * 2 - 1;
+                                }
+
+                                this._audioCtx = ctx;
+                                this._masterGain = compressor;
+                                this._noiseBuffer = buffer;
+                            }
+                            if (this._audioCtx.state === 'suspended') {
+                                this._audioCtx.resume().catch(() => {});
+                            }
+                            return this._audioCtx;
+                        } catch (e) {
+                            return null;
+                        }
+                    },
+                    toggleSound() {
+                        this.soundEnabled = !this.soundEnabled;
+                        try {
+                            localStorage.setItem('sibima_ny_sound', this.soundEnabled ? '1' : '0');
+                        } catch (e) {}
+                        if (this.soundEnabled) {
+                            this.ensureAudio();
+                        }
+                    },
+                    playLaunchSound(xRatio) {
+                        if (!this.soundEnabled || this.reducedMotion) return;
+                        const nowMs = performance.now();
+                        if (nowMs - this._lastLaunchSfx < 80) return;
+                        this._lastLaunchSfx = nowMs;
+
+                        const ctx = this._audioCtx;
+                        if (!ctx || ctx.state !== 'running' || !this._noiseBuffer || !this._masterGain) return;
+
+                        try {
+                            const t = ctx.currentTime;
+                            const src = ctx.createBufferSource();
+                            src.buffer = this._noiseBuffer;
+
+                            const filter = ctx.createBiquadFilter();
+                            filter.type = 'bandpass';
+                            filter.Q.setValueAtTime(4.5, t);
+                            filter.frequency.setValueAtTime(450 + Math.random() * 140, t);
+                            filter.frequency.exponentialRampToValueAtTime(1700 + Math.random() * 250, t + 0.24);
+
+                            const gain = ctx.createGain();
+                            gain.gain.setValueAtTime(0.001, t);
+                            gain.gain.linearRampToValueAtTime(0.055, t + 0.04);
+                            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+
+                            src.connect(filter);
+                            filter.connect(gain);
+
+                            if (ctx.createStereoPanner) {
+                                const panner = ctx.createStereoPanner();
+                                panner.pan.setValueAtTime(Math.max(-1, Math.min(1, xRatio * 2 - 1)), t);
+                                gain.connect(panner);
+                                panner.connect(this._masterGain);
+                            } else {
+                                gain.connect(this._masterGain);
+                            }
+
+                            src.start(t);
+                            src.stop(t + 0.26);
+                        } catch (e) {}
+                    },
+                    playBoomSound(x, style) {
+                        if (!this.soundEnabled || this.reducedMotion) return;
+                        const nowMs = performance.now();
+                        if (nowMs - this._lastBoomSfx < 60) return;
+                        this._lastBoomSfx = nowMs;
+
+                        const ctx = this._audioCtx;
+                        if (!ctx || ctx.state !== 'running' || !this._noiseBuffer || !this._masterGain) return;
+
+                        try {
+                            const t = ctx.currentTime;
+                            const cw = this._cw || window.innerWidth || 1;
+                            const panVal = Math.max(-1, Math.min(1, (x / cw) * 2 - 1));
+                            let bus = this._masterGain;
+                            if (ctx.createStereoPanner) {
+                                const panner = ctx.createStereoPanner();
+                                panner.pan.setValueAtTime(panVal, t);
+                                panner.connect(this._masterGain);
+                                bus = panner;
+                            }
+
+                            // 1. Sub-bass thump
+                            const osc = ctx.createOscillator();
+                            osc.type = 'sine';
+                            osc.frequency.setValueAtTime(125 + Math.random() * 20, t);
+                            osc.frequency.exponentialRampToValueAtTime(34, t + 0.34);
+
+                            const oscGain = ctx.createGain();
+                            oscGain.gain.setValueAtTime(0.42, t);
+                            oscGain.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
+
+                            osc.connect(oscGain);
+                            oscGain.connect(bus);
+                            osc.start(t);
+                            osc.stop(t + 0.38);
+
+                            // 2. Explosion crack (lowpass noise burst)
+                            const noise = ctx.createBufferSource();
+                            noise.buffer = this._noiseBuffer;
+
+                            const lp = ctx.createBiquadFilter();
+                            lp.type = 'lowpass';
+                            lp.frequency.setValueAtTime(1100 + Math.random() * 200, t);
+                            lp.frequency.exponentialRampToValueAtTime(180, t + 0.48);
+
+                            const nGain = ctx.createGain();
+                            nGain.gain.setValueAtTime(0.38, t);
+                            nGain.gain.exponentialRampToValueAtTime(0.001, t + 0.50);
+
+                            noise.connect(lp);
+                            lp.connect(nGain);
+                            nGain.connect(bus);
+                            noise.start(t);
+                            noise.stop(t + 0.52);
+
+                            // 3. Sparkle crackle tail for grand burst styles
+                            if (style === 'willow' || style === 'starburst' || style === 'double_ring') {
+                                const popCount = style === 'willow' ? 4 : 3;
+                                for (let i = 0; i < popCount; i++) {
+                                    const dt = 0.11 + i * 0.08 + Math.random() * 0.04;
+                                    const pop = ctx.createBufferSource();
+                                    pop.buffer = this._noiseBuffer;
+
+                                    const hp = ctx.createBiquadFilter();
+                                    hp.type = 'highpass';
+                                    hp.frequency.setValueAtTime(2600 + Math.random() * 1600, t + dt);
+
+                                    const pGain = ctx.createGain();
+                                    pGain.gain.setValueAtTime(0.001, t + dt);
+                                    pGain.gain.linearRampToValueAtTime(0.11, t + dt + 0.005);
+                                    pGain.gain.exponentialRampToValueAtTime(0.001, t + dt + 0.035);
+
+                                    pop.connect(hp);
+                                    hp.connect(pGain);
+                                    pGain.connect(bus);
+                                    pop.start(t + dt, Math.random() * 0.5, 0.04);
+                                }
+                            }
+                        } catch (e) {}
                     },
                     resizeCanvas() {
                         const canvas = this.$refs.canvas;
@@ -323,6 +524,7 @@
                     },
                     onBannerClick(event) {
                         if (this.reducedMotion) return;
+                        this.ensureAudio();
                         this.resizeCanvas();
                         const styles = ['chrysanthemum', 'double_ring', 'willow', 'starburst'];
                         const style = styles[Math.floor(Math.random() * styles.length)];
@@ -378,9 +580,11 @@
                             color,
                             style: chosenStyle,
                         });
+                        this.playLaunchSound(xRatio);
                         if (!this.rafId) this.animate();
                     },
                     explodeFirework(x, y, style, primaryColor) {
+                        this.playBoomSound(x, style);
                         const maxSparks = 1350;
                         if (this.sparks.length >= maxSparks) {
                             this.sparks.splice(0, 110);
@@ -506,6 +710,7 @@
                     },
                     launch() {
                         if (this.reducedMotion) return;
+                        this.ensureAudio();
 
                         this.resizeCanvas();
                         const w = this._cw;
@@ -736,6 +941,17 @@
                         }
                         if (this._onResize) {
                             window.removeEventListener('resize', this._onResize);
+                        }
+                        if (this._unlockHandler) {
+                            window.removeEventListener('pointerdown', this._unlockHandler);
+                            window.removeEventListener('keydown', this._unlockHandler);
+                            this._unlockHandler = null;
+                        }
+                        if (this._audioCtx) {
+                            try {
+                                this._audioCtx.close().catch(() => {});
+                            } catch (e) {}
+                            this._audioCtx = null;
                         }
                         this.particles.length = 0;
                         this.rockets.length = 0;
