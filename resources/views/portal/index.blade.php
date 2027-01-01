@@ -177,6 +177,9 @@
             }"
             class="{{ $portalContainerMaxClass }} mx-auto space-y-8 pt-3"
         >
+            {{-- Seasonal New Year Greeting & Confetti --}}
+            @include('portal.partials.new-year-celebration')
+
             {{-- Centered Welcome & Search --}}
             <section class="text-center space-y-3">
                 <div class="flex flex-wrap items-center justify-center gap-2">
