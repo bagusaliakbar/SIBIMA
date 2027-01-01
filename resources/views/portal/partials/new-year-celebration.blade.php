@@ -83,65 +83,63 @@
                 class="absolute inset-0 w-full h-full pointer-events-none"
             ></canvas>
 
-            {{-- Close Button --}}
-            <button
-                type="button"
-                @click.stop="dismiss()"
-                aria-label="Tutup ucapan tahun baru"
-                title="Tutup"
-                class="absolute top-3.5 right-3.5 z-20 h-9 w-9 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 hover:text-white border border-white/15 backdrop-blur-sm inline-flex items-center justify-center cursor-pointer transition-colors"
-            >
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-            </button>
-
-            <div class="relative z-10 px-6 py-7 sm:px-9 sm:py-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div class="relative z-10 px-5 py-5 sm:px-8 sm:py-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
                 {{-- Centerpiece Year Typography + Greeting --}}
-                <div class="flex flex-col sm:flex-row sm:items-center gap-5 sm:gap-7 min-w-0 pr-8 lg:pr-0">
+                <div class="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 min-w-0">
                     {{-- Luminous Year Emblem --}}
-                    <div class="relative shrink-0 inline-flex items-center justify-center sm:pr-7 sm:border-r sm:border-amber-400/20">
-                        <svg aria-hidden="true" class="ny-sparkle-float w-5 h-5 text-amber-300 absolute -top-2 -left-1.5" viewBox="0 0 24 24" fill="currentColor">
+                    <div class="relative shrink-0 inline-flex items-center self-start sm:self-center sm:pr-6 sm:border-r sm:border-amber-400/25">
+                        <svg aria-hidden="true" class="ny-sparkle-float w-4 h-4 text-amber-300 absolute -top-1.5 -left-2" viewBox="0 0 24 24" fill="currentColor">
                             <path d="M12 1.5l1.9 6.6L20.5 10l-6.6 1.9L12 18.5l-1.9-6.6L3.5 10l6.6-1.9L12 1.5z" />
                         </svg>
-                        <svg aria-hidden="true" class="ny-sparkle-float-delay w-3.5 h-3.5 text-orange-300 absolute -bottom-1 right-2 sm:right-5" viewBox="0 0 24 24" fill="currentColor">
+                        <svg aria-hidden="true" class="ny-sparkle-float-delay w-3 h-3 text-orange-300 absolute -bottom-1 right-1 sm:right-4" viewBox="0 0 24 24" fill="currentColor">
                             <path d="M12 1.5l1.9 6.6L20.5 10l-6.6 1.9L12 18.5l-1.9-6.6L3.5 10l6.6-1.9L12 1.5z" />
                         </svg>
-                        <span class="ny-year-shimmer text-5xl sm:text-6xl font-black tracking-tighter leading-none tabular-nums">
+                        <span class="ny-year-shimmer text-4xl sm:text-5xl font-black tracking-tighter leading-none tabular-nums">
                             {{ $newYear }}
                         </span>
                     </div>
 
                     {{-- Copy --}}
-                    <div class="space-y-1.5 min-w-0">
+                    <div class="space-y-1 min-w-0">
                         @if($isNewYearPreview && ! $isNewYearWindow)
-                            <div>
+                            <div class="mb-0.5">
                                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-sky-400/15 text-sky-200 border border-sky-300/30">
                                     Mode Pratinjau
                                 </span>
                             </div>
                         @endif
-                        <h2 class="text-lg sm:text-2xl font-extrabold text-white tracking-tight leading-snug">
-                            Selamat Memasuki Tahun {{ $newYear }}, {{ $user->name }}!
+                        <h2 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight leading-tight">
+                            Selamat Tahun Baru {{ $newYear }}
                         </h2>
+                        <p class="text-xs sm:text-sm font-medium text-amber-200/90 truncate">
+                            {{ $user->name }}
+                        </p>
                     </div>
                 </div>
 
-                {{-- Action CTA --}}
-                <div class="flex flex-wrap items-center gap-3 shrink-0 lg:self-center">
+                {{-- Aligned Action Controls (No Overlap) --}}
+                <div class="flex items-center gap-2.5 shrink-0 md:self-center">
                     <button
                         type="button"
                         @click.stop="launch()"
-                        class="h-11 px-5 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-orange-600 hover:from-amber-400 hover:via-orange-500 hover:to-orange-500 text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 shadow-lg shadow-orange-600/30 border border-amber-300/40 cursor-pointer transition-all hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap"
+                        class="flex-1 md:flex-none h-10 px-4 sm:px-5 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-orange-600 hover:from-amber-400 hover:via-orange-500 hover:to-orange-500 text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 shadow-lg shadow-orange-600/25 border border-amber-300/40 cursor-pointer transition-all hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap"
                     >
                         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
                         </svg>
                         <span>Luncurkan Kembang Api</span>
                     </button>
-                    <span class="hidden sm:inline-block text-[11px] text-amber-200/70 font-medium lg:hidden">
-                        Ketuk area kartu untuk kembang api tambahan
-                    </span>
+                    <button
+                        type="button"
+                        @click.stop="dismiss()"
+                        aria-label="Tutup ucapan tahun baru"
+                        title="Tutup"
+                        class="h-10 w-10 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 hover:text-white border border-white/15 backdrop-blur-sm inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                    >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
                 </div>
             </div>
         </section>
