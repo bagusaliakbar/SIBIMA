@@ -235,15 +235,6 @@
         Demikian Keputusan nilai yang diberikan, harap dapat dipergunakan sebaik-baiknya.
     </div>
 
-    <div class="catatan-row">
-        Catatan:
-        <span class="catatan-value">
-            @if($registration->mitra_score !== null)
-                Nilai Rata-rata: {{ number_format((float) $registration->mitra_score, 2) }} ({{ \App\Models\MbkmRegistration::scoreToGrade((float) $registration->mitra_score) }})
-            @endif
-        </span>
-    </div>
-
     <div class="signature-wrap">
         <div class="signature-box">
             <div>Subang, {{ now()->translatedFormat('d / m / Y') }}</div>
