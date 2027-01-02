@@ -28,7 +28,7 @@
         </div>
     </x-slot>
 
-    <div class="w-full space-y-6" x-data="{
+    <div data-tour="mbkm-students-content" class="w-full space-y-6" x-data="{
         selectedIds: [],
         importModalOpen: false,
         editModalOpen: false,

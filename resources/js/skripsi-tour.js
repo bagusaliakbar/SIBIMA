@@ -1012,6 +1012,416 @@ function getTourSteps(tourId) {
                 },
             ];
 
+        // =====================================================
+        // MBKM — MAHASISWA (5 TUTORIALS)
+        // =====================================================
+        case 'mbkm-mhs-dashboard':
+            return [
+                {
+                    popover: {
+                        title: 'Selamat Datang di Modul MBKM',
+                        description: 'Kenali menu Kegiatan MBKM Saya, Bimbingan MBKM, Seminar UTS/UAS, serta Pendaftaran MBKM.',
+                    },
+                },
+                {
+                    element: '[data-tour="sidebar-mbkm"]',
+                    popover: {
+                        title: 'Menu MBKM Mahasiswa',
+                        description: 'Akses Kegiatan MBKM Saya (logbook, absensi, berkas akhir, sertifikat & konversi SKS), Bimbingan, Seminar UTS/UAS, dan formulir Pendaftaran MBKM.',
+                        side: 'right',
+                        align: 'start',
+                    },
+                },
+                {
+                    element: '[data-tour="topbar-help-btn"]',
+                    popover: {
+                        title: 'Pusat Panduan Interaktif (?)',
+                        description: 'Klik ikon tanda tanya kapan saja untuk memulai ulang tutorial halaman aktif atau memilih panduan MBKM lainnya.',
+                        side: 'bottom',
+                        align: 'end',
+                    },
+                },
+            ];
+
+        case 'mbkm-mhs-daftar':
+            return [
+                {
+                    popover: {
+                        title: 'Tutorial: Pendaftaran Program MBKM',
+                        description: 'Daftarkan kegiatan BKP MBKM Anda untuk diverifikasi Kaprodi dan ditetapkan dosen pembimbing.',
+                    },
+                },
+                {
+                    element: '[data-tour="mbkm-create-content"]',
+                    popover: {
+                        title: 'Formulir Pendaftaran MBKM',
+                        description: 'Pilih jenis program BKP (Magang, Studi Independen, Proyek Independen, KWU, dll.), isi data instansi mitra & jadwal, lalu unggah dokumen pendaftaran.',
+                        side: 'top',
+                        align: 'center',
+                    },
+                },
+            ];
+
+        case 'mbkm-mhs-kegiatan': {
+            if (document.querySelector('[data-tour="mbkm-show-tabs"]')) {
+                return [
+                    {
+                        element: '[data-tour="mbkm-show-summary"]',
+                        popover: {
+                            title: 'Ringkasan Kegiatan MBKM',
+                            description: 'Pantau pembimbing (P1 & P2), total entri & jam logbook, kehadiran harian, serta total SKS konversi secara ringkas.',
+                            side: 'bottom',
+                            align: 'center',
+                        },
+                    },
+                    {
+                        element: '[data-tour="mbkm-show-tabs"]',
+                        popover: {
+                            title: 'Tab Logbook, Absensi, Berkas & Konversi',
+                            description: 'Berpindah tab untuk mengisi Logbook kegiatan, melakukan Absensi harian, mengunggah berkas luaran akhir, dan memeriksa Konversi SKS.',
+                            side: 'bottom',
+                            align: 'start',
+                        },
+                    },
+                    {
+                        element: '[data-tour="mbkm-student-cert-btn"]',
+                        popover: {
+                            title: 'Unduh Sertifikat MBKM',
+                            description: 'Setelah pendaftaran diverifikasi Kaprodi, klik tombol ini untuk mengunduh Sertifikat MBKM resmi ber-QR.',
+                            side: 'bottom',
+                            align: 'end',
+                        },
+                    },
+                ];
+            }
+
+            return [
+                {
+                    popover: {
+                        title: 'Tutorial: Kegiatan MBKM Saya',
+                        description: 'Kelola seluruh kegiatan MBKM yang Anda ikuti dari sini: logbook, absensi, berkas akhir, dan sertifikat.',
+                    },
+                },
+                {
+                    element: '[data-tour="mbkm-student-activities-summary"]',
+                    popover: {
+                        title: 'Ringkasan Program & Filter Status',
+                        description: 'Pantau total program, jam kegiatan, serta SKS konversi Anda, dan filter berdasarkan status kegiatan.',
+                        side: 'bottom',
+                        align: 'center',
+                    },
+                },
+                {
+                    element: '[data-tour="mbkm-student-activities-content"]',
+                    popover: {
+                        title: 'Daftar Kegiatan MBKM',
+                        description: 'Klik salah satu kegiatan untuk membuka detail, mengisi logbook & absensi harian, mengunggah luaran, serta mengunduh sertifikat.',
+                        side: 'top',
+                        align: 'center',
+                    },
+                },
+            ];
+        }
+
+        case 'mbkm-mhs-bimbingan':
+            return [
+                {
+                    popover: {
+                        title: 'Tutorial: Bimbingan MBKM',
+                        description: 'Pantau jadwal konsultasi bersama dosen pembimbing MBKM, unggah catatan progres, dan lihat arahan.',
+                    },
+                },
+                {
+                    element: '[data-tour="mbkm-mentoring-content"]',
+                    popover: {
+                        title: 'Jadwal & Catatan Bimbingan',
+                        description: 'Beralih antara mode Kartu/Tabel, isi catatan progres sebelum sesi, dan cek umpan balik dosen pembimbing.',
+                        side: 'top',
+                        align: 'center',
+                    },
+                },
+            ];
+
+        case 'mbkm-mhs-seminar':
+            return [
+                {
+                    popover: {
+                        title: 'Tutorial: Seminar MBKM (UTS & UAS)',
+                        description: 'Lihat jadwal Seminar Kemajuan (UTS) dan Seminar Hasil (UAS), unggah tautan slide presentasi, serta pantau revisi & nilai.',
+                    },
+                },
+                {
+                    element: '[data-tour="mbkm-seminars-content"]',
+                    popover: {
+                        title: 'Jadwal, Slide & Hasil Seminar',
+                        description: 'Periksa tanggal & ruang/link seminar, unggah link presentasi Anda, lalu lihat catatan revisi dan penilaian setelah ujian.',
+                        side: 'top',
+                        align: 'center',
+                    },
+                },
+            ];
+
+        // =====================================================
+        // MBKM — DOSEN (5 TUTORIALS)
+        // =====================================================
+        case 'mbkm-dosen-dashboard':
+            return [
+                {
+                    popover: {
+                        title: 'Selamat Datang di Modul MBKM (Dosen)',
+                        description: 'Panduan singkat mengelola mahasiswa bimbingan MBKM, bimbingan, seminar UTS/UAS, dan monitoring absensi.',
+                    },
+                },
+                {
+                    element: '[data-tour="sidebar-mbkm"]',
+                    popover: {
+                        title: 'Menu MBKM Dosen',
+                        description: 'Gunakan Mahasiswa MBKM untuk validasi logbook & nilai, Bimbingan MBKM untuk sesi konsultasi, Seminar MBKM untuk UTS/UAS, dan Absensi MBKM untuk memantau kehadiran harian.',
+                        side: 'right',
+                        align: 'start',
+                    },
+                },
+                {
+                    element: '[data-tour="topbar-help-btn"]',
+                    popover: {
+                        title: 'Pusat Panduan Interaktif (?)',
+                        description: 'Klik ikon tanda tanya kapan saja untuk memulai tutorial halaman aktif atau memilih panduan lainnya.',
+                        side: 'bottom',
+                        align: 'end',
+                    },
+                },
+            ];
+
+        case 'mbkm-dosen-mahasiswa': {
+            if (document.querySelector('[data-tour="mbkm-show-tabs"]')) {
+                return [
+                    {
+                        element: '[data-tour="mbkm-show-summary"]',
+                        popover: {
+                            title: 'Ringkasan Progres Mahasiswa',
+                            description: 'Lihat tim pembimbing, jumlah logbook disetujui, jam kegiatan, absensi, dan total SKS konversi.',
+                            side: 'bottom',
+                            align: 'center',
+                        },
+                    },
+                    {
+                        element: '[data-tour="mbkm-show-tabs"]',
+                        popover: {
+                            title: 'Validasi Logbook, Absensi & Penilaian',
+                            description: 'Berpindah tab untuk menyetujui Logbook, memeriksa Absensi harian, menginput Penilaian Pembimbing, serta memeriksa Konversi SKS.',
+                            side: 'bottom',
+                            align: 'start',
+                        },
+                    },
+                ];
+            }
+
+            return [
+                {
+                    popover: {
+                        title: 'Tutorial: Mahasiswa MBKM, Logbook & Nilai',
+                        description: 'Kelola seluruh mahasiswa bimbingan MBKM yang Anda dampingi sebagai Pembimbing 1 atau Pembimbing 2.',
+                    },
+                },
+                {
+                    element: '[data-tour="mbkm-students-content"]',
+                    popover: {
+                        title: 'Daftar Mahasiswa Bimbingan MBKM',
+                        description: 'Filter berdasarkan periode, program BKP, atau status, lalu buka detail mahasiswa untuk memvalidasi logbook, memeriksa absensi, dan menginput nilai.',
+                        side: 'top',
+                        align: 'center',
+                    },
+                },
+            ];
+        }
+
+        case 'mbkm-dosen-bimbingan':
+            return [
+                {
+                    popover: {
+                        title: 'Tutorial: Kelola Bimbingan MBKM',
+                        description: 'Buat jadwal konsultasi, tinjau catatan mahasiswa MBKM, dan berikan arahan pembimbing.',
+                    },
+                },
+                {
+                    element: '[data-tour="mbkm-mentoring-content"]',
+                    popover: {
+                        title: 'Jadwal & Tinjauan Bimbingan',
+                        description: 'Gunakan mode Kartu/Tabel untuk memantau sesi aktif maupun riwayat, setujui/beri catatan pada tiap sesi bimbingan mahasiswa.',
+                        side: 'top',
+                        align: 'center',
+                    },
+                },
+            ];
+
+        case 'mbkm-dosen-seminar':
+            return [
+                {
+                    popover: {
+                        title: 'Tutorial: Seminar MBKM (UTS & UAS)',
+                        description: 'Pantau jadwal Seminar UTS (catatan revisi) dan Seminar UAS (penilaian & revisi) mahasiswa MBKM.',
+                    },
+                },
+                {
+                    element: '[data-tour="mbkm-seminars-content"]',
+                    popover: {
+                        title: 'Evaluasi Seminar UTS & UAS',
+                        description: 'Buka jadwal mahasiswa, tinjau slide presentasi, berikan catatan revisi UTS, serta isi nilai dan revisi UAS.',
+                        side: 'top',
+                        align: 'center',
+                    },
+                },
+            ];
+
+        case 'mbkm-dosen-absensi':
+            return [
+                {
+                    popover: {
+                        title: 'Tutorial: Monitoring Absensi MBKM',
+                        description: 'Pantau kehadiran harian mahasiswa bimbingan MBKM dan verifikasi absensi yang berada di luar radius lokasi.',
+                    },
+                },
+                {
+                    element: '[data-tour="mbkm-attendance-kpi"]',
+                    popover: {
+                        title: 'Ringkasan Kehadiran Harian',
+                        description: 'Cek jumlah mahasiswa hadir hari ini, yang belum absen, dan catatan absensi yang menunggu verifikasi.',
+                        side: 'bottom',
+                        align: 'center',
+                    },
+                },
+                {
+                    element: '[data-tour="mbkm-attendance-content"]',
+                    popover: {
+                        title: 'Verifikasi & Daftar Belum Absen',
+                        description: 'Beralih antara tab catatan absensi dan daftar mahasiswa belum absen, lalu verifikasi absensi dengan foto & lokasi.',
+                        side: 'top',
+                        align: 'center',
+                    },
+                },
+            ];
+
+        // =====================================================
+        // MBKM — MITRA (4 TUTORIALS)
+        // =====================================================
+        case 'mbkm-mitra-dashboard':
+            return [
+                {
+                    popover: {
+                        title: 'Selamat Datang di Modul MBKM (Mitra)',
+                        description: 'Panduan singkat bagi DPL Mitra untuk memantau peserta magang/MBKM, memverifikasi absensi, menilai kinerja, dan mengikuti Seminar UTS/UAS.',
+                    },
+                },
+                {
+                    element: '[data-tour="sidebar-mbkm"]',
+                    popover: {
+                        title: 'Menu Mitra MBKM',
+                        description: 'Buka Peserta MBKM untuk logbook & penilaian mitra, Seminar MBKM untuk jadwal UTS/UAS, serta Absensi MBKM untuk verifikasi kehadiran harian peserta.',
+                        side: 'right',
+                        align: 'start',
+                    },
+                },
+                {
+                    element: '[data-tour="topbar-help-btn"]',
+                    popover: {
+                        title: 'Pusat Panduan Interaktif (?)',
+                        description: 'Klik ikon tanda tanya kapan saja untuk memutar ulang tutorial halaman aktif atau memilih panduan mitra lainnya.',
+                        side: 'bottom',
+                        align: 'end',
+                    },
+                },
+            ];
+
+        case 'mbkm-mitra-peserta': {
+            if (document.querySelector('[data-tour="mbkm-show-tabs"]')) {
+                return [
+                    {
+                        element: '[data-tour="mbkm-show-summary"]',
+                        popover: {
+                            title: 'Ringkasan Peserta MBKM',
+                            description: 'Pantau jumlah logbook kegiatan, total jam kerja, kehadiran harian, dan tim pembimbing peserta di instansi Anda.',
+                            side: 'bottom',
+                            align: 'center',
+                        },
+                    },
+                    {
+                        element: '[data-tour="mbkm-show-tabs"]',
+                        popover: {
+                            title: 'Validasi Logbook & Penilaian Mitra',
+                            description: 'Buka tab Logbook untuk menyetujui catatan harian peserta, tab Absensi untuk memeriksa kehadiran, dan tab Pengumpulan Berkas & Penilaian untuk menginput nilai DPL Mitra.',
+                            side: 'bottom',
+                            align: 'start',
+                        },
+                    },
+                ];
+            }
+
+            return [
+                {
+                    popover: {
+                        title: 'Tutorial: Peserta MBKM, Logbook & Penilaian',
+                        description: 'Kelola seluruh mahasiswa magang / MBKM yang ditempatkan di instansi mitra Anda.',
+                    },
+                },
+                {
+                    element: '[data-tour="mbkm-students-content"]',
+                    popover: {
+                        title: 'Daftar Peserta Instansi Mitra',
+                        description: 'Klik salah satu peserta untuk memvalidasi logbook kegiatan harian, memeriksa kehadiran, dan mengisi evaluasi / nilai DPL Mitra.',
+                        side: 'top',
+                        align: 'center',
+                    },
+                },
+            ];
+        }
+
+        case 'mbkm-mitra-seminar':
+            return [
+                {
+                    popover: {
+                        title: 'Tutorial: Seminar MBKM (UTS & UAS)',
+                        description: 'Lihat jadwal Seminar Kemajuan (UTS) dan Seminar Hasil (UAS) peserta magang/MBKM di instansi Anda.',
+                    },
+                },
+                {
+                    element: '[data-tour="mbkm-seminars-content"]',
+                    popover: {
+                        title: 'Jadwal, Presentasi & Evaluasi Seminar',
+                        description: 'Periksa waktu pelaksanaan, ruangan/tautan online, slide presentasi peserta, serta berikan catatan revisi UTS atau nilai/revisi UAS sesuai peran Anda.',
+                        side: 'top',
+                        align: 'center',
+                    },
+                },
+            ];
+
+        case 'mbkm-mitra-absensi':
+            return [
+                {
+                    popover: {
+                        title: 'Tutorial: Monitoring & Verifikasi Absensi',
+                        description: 'Pantau kehadiran harian peserta magang/MBKM di instansi Anda dan verifikasi absensi yang perlu ditinjau.',
+                    },
+                },
+                {
+                    element: '[data-tour="mbkm-attendance-kpi"]',
+                    popover: {
+                        title: 'Ringkasan Kehadiran Peserta',
+                        description: 'Pantau jumlah peserta yang sudah hadir hari ini, yang belum absen, dan jumlah absensi yang menunggu verifikasi.',
+                        side: 'bottom',
+                        align: 'center',
+                    },
+                },
+                {
+                    element: '[data-tour="mbkm-attendance-content"]',
+                    popover: {
+                        title: 'Daftar Kehadiran & Verifikasi Foto/Lokasi',
+                        description: 'Tinjau catatan check-in/check-out beserta foto dan lokasi peserta, lalu setujui atau beri catatan verifikasi.',
+                        side: 'top',
+                        align: 'center',
+                    },
+                },
+            ];
+
         default:
             return [];
     }

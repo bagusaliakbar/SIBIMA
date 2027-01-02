@@ -25,7 +25,7 @@
         </div>
     </x-slot>
 
-    <div class="space-y-6 pb-12"
+    <div data-tour="mbkm-mentoring-content" class="space-y-6 pb-12"
          x-data="{
             viewMode: localStorage.getItem('mbkm_mentoring_view') || 'cards',
             switchView(mode) {

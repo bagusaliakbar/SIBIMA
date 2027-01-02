@@ -1,16 +1,135 @@
 @php
     $tourActiveModule = $topbarActiveModuleKey ?? ($resolvedActiveModule ?? 'skripsi');
     $tourUserRole = $topbarUser->role ?? (Auth::user()?->role ?? null);
-    $showTourWidget = in_array($tourActiveModule, ['skripsi', 'perwalian'], true)
-        && in_array($tourUserRole, ['mahasiswa', 'dosen'], true);
+    $allowedTourRoles = $tourActiveModule === 'mbkm'
+        ? ['mahasiswa', 'dosen', 'mitra']
+        : ['mahasiswa', 'dosen'];
+    $showTourWidget = in_array($tourActiveModule, ['skripsi', 'perwalian', 'mbkm'], true)
+        && in_array($tourUserRole, $allowedTourRoles, true);
 @endphp
 
 @if($showTourWidget)
     @php
-        $tourModuleLabel = $tourActiveModule === 'perwalian' ? 'Perwalian Akademik' : 'Tugas Akhir';
+        $tourModuleLabel = match ($tourActiveModule) {
+            'perwalian' => 'Perwalian Akademik',
+            'mbkm' => 'MBKM',
+            default => 'Tugas Akhir',
+        };
+        $tourRoleLabel = match ($tourUserRole) {
+            'dosen' => 'Dosen',
+            'mitra' => 'Mitra',
+            default => 'Mahasiswa',
+        };
         $tourCatalog = [];
 
-        if ($tourActiveModule === 'perwalian') {
+        if ($tourActiveModule === 'mbkm') {
+            $tourCatalog = match ($tourUserRole) {
+                'mitra' => [
+                    [
+                        'id' => 'mbkm-mitra-dashboard',
+                        'title' => 'Dashboard & Menu Mitra MBKM',
+                        'description' => 'Kenali menu peserta, seminar UTS/UAS, dan verifikasi absensi.',
+                        'url' => route('mbkm.index'),
+                        'matches' => request()->routeIs('mbkm.index'),
+                    ],
+                    [
+                        'id' => 'mbkm-mitra-peserta',
+                        'title' => 'Peserta MBKM, Logbook & Nilai',
+                        'description' => 'Validasi logbook harian dan isi penilaian DPL Mitra.',
+                        'url' => route('mbkm.students.index'),
+                        'matches' => request()->routeIs('mbkm.students.*') || request()->routeIs('mbkm.registrations.*'),
+                    ],
+                    [
+                        'id' => 'mbkm-mitra-seminar',
+                        'title' => 'Seminar MBKM (UTS & UAS)',
+                        'description' => 'Lihat jadwal, slide presentasi, revisi, dan evaluasi seminar.',
+                        'url' => route('mbkm.seminars.index'),
+                        'matches' => request()->routeIs('mbkm.seminars.*'),
+                    ],
+                    [
+                        'id' => 'mbkm-mitra-absensi',
+                        'title' => 'Monitoring & Verifikasi Absensi',
+                        'description' => 'Pantau kehadiran harian dan verifikasi foto/lokasi peserta.',
+                        'url' => route('mbkm.attendances.index'),
+                        'matches' => request()->routeIs('mbkm.attendances.*'),
+                    ],
+                ],
+                'dosen' => [
+                    [
+                        'id' => 'mbkm-dosen-dashboard',
+                        'title' => 'Dashboard & Menu Dosen MBKM',
+                        'description' => 'Kenali menu mahasiswa, bimbingan, seminar, dan absensi.',
+                        'url' => route('mbkm.index'),
+                        'matches' => request()->routeIs('mbkm.index'),
+                    ],
+                    [
+                        'id' => 'mbkm-dosen-mahasiswa',
+                        'title' => 'Mahasiswa MBKM, Logbook & Nilai',
+                        'description' => 'Validasi logbook, cek absensi, nilai & konversi SKS.',
+                        'url' => route('mbkm.students.index'),
+                        'matches' => request()->routeIs('mbkm.students.*') || request()->routeIs('mbkm.registrations.*'),
+                    ],
+                    [
+                        'id' => 'mbkm-dosen-bimbingan',
+                        'title' => 'Kelola Bimbingan MBKM',
+                        'description' => 'Jadwal konsultasi, tinjau catatan, dan arahan pembimbing.',
+                        'url' => route('mbkm.mentoring.index'),
+                        'matches' => request()->routeIs('mbkm.mentoring.*'),
+                    ],
+                    [
+                        'id' => 'mbkm-dosen-seminar',
+                        'title' => 'Seminar MBKM (UTS & UAS)',
+                        'description' => 'Jadwal seminar, catatan revisi UTS, dan nilai/revisi UAS.',
+                        'url' => route('mbkm.seminars.index'),
+                        'matches' => request()->routeIs('mbkm.seminars.*'),
+                    ],
+                    [
+                        'id' => 'mbkm-dosen-absensi',
+                        'title' => 'Monitoring Absensi MBKM',
+                        'description' => 'Pantau kehadiran harian dan verifikasi absensi peserta.',
+                        'url' => route('mbkm.attendances.index'),
+                        'matches' => request()->routeIs('mbkm.attendances.*'),
+                    ],
+                ],
+                default => [
+                    [
+                        'id' => 'mbkm-mhs-dashboard',
+                        'title' => 'Dashboard & Menu MBKM',
+                        'description' => 'Kenali alur pendaftaran, logbook, absensi, dan seminar.',
+                        'url' => route('mbkm.index'),
+                        'matches' => request()->routeIs('mbkm.index'),
+                    ],
+                    [
+                        'id' => 'mbkm-mhs-daftar',
+                        'title' => 'Pendaftaran Program MBKM',
+                        'description' => 'Pilih BKP, isi mitra & jadwal, dan unggah dokumen daftar.',
+                        'url' => route('mbkm.create'),
+                        'matches' => request()->routeIs('mbkm.create'),
+                    ],
+                    [
+                        'id' => 'mbkm-mhs-kegiatan',
+                        'title' => 'Kegiatan, Logbook & Sertifikat',
+                        'description' => 'Isi logbook, absensi harian, berkas akhir, dan unduh sertifikat.',
+                        'url' => route('mbkm.students.index'),
+                        'matches' => request()->routeIs('mbkm.students.*') || request()->routeIs('mbkm.registrations.*'),
+                    ],
+                    [
+                        'id' => 'mbkm-mhs-bimbingan',
+                        'title' => 'Bimbingan MBKM',
+                        'description' => 'Pantau jadwal konsultasi dan catatan progres bersama dosen.',
+                        'url' => route('mbkm.mentoring.index'),
+                        'matches' => request()->routeIs('mbkm.mentoring.*'),
+                    ],
+                    [
+                        'id' => 'mbkm-mhs-seminar',
+                        'title' => 'Seminar MBKM (UTS & UAS)',
+                        'description' => 'Cek jadwal seminar, unggah slide, revisi, dan nilai.',
+                        'url' => route('mbkm.seminars.index'),
+                        'matches' => request()->routeIs('mbkm.seminars.*'),
+                    ],
+                ],
+            };
+        } elseif ($tourActiveModule === 'perwalian') {
             $tourCatalog = $tourUserRole === 'dosen'
                 ? [
                     [
@@ -354,7 +473,7 @@
                     <div class="flex items-center gap-2">
                         <h3 class="text-xs font-bold text-slate-800 dark:text-slate-100">Panduan Interaktif</h3>
                         <span class="px-2 py-0.5 rounded-md bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 border border-orange-200/80 dark:border-orange-800/60 text-[10px] font-bold uppercase tracking-wide">
-                            {{ $tourUserRole === 'dosen' ? 'Dosen' : 'Mahasiswa' }}
+                            {{ $tourRoleLabel }}
                         </span>
                     </div>
                     <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">

@@ -22,7 +22,7 @@
         </div>
     </x-slot>
 
-    <div class="w-full space-y-6" x-data="{ tab: @js($filters['tab'] === 'missing' ? 'missing' : 'records') }">
+    <div data-tour="mbkm-attendance-content" class="w-full space-y-6" x-data="{ tab: @js($filters['tab'] === 'missing' ? 'missing' : 'records') }">
         @if(session('success'))
             <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-xs sm:text-sm font-semibold text-emerald-800 dark:text-emerald-200">
                 {{ session('success') }}
@@ -35,7 +35,7 @@
         @endif
 
         {{-- 4 KPI Cards --}}
-        <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <section data-tour="mbkm-attendance-kpi" class="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
                 <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Hadir Hari Ini</p>
                 <p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">{{ number_format($stats['checked_in_today']) }}</p>

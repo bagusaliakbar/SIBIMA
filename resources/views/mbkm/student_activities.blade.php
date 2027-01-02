@@ -27,7 +27,7 @@
         </div>
     </x-slot>
 
-    <div class="w-full space-y-5">
+    <div data-tour="mbkm-student-activities-content" class="w-full space-y-5">
         @if(session('success'))
             <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 flex items-center gap-3">
                 <span class="w-8 h-8 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
@@ -47,7 +47,7 @@
         @endif
 
         {{-- Unified Summary & Filter Toolbar --}}
-        <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+        <section data-tour="mbkm-student-activities-summary" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
             {{-- Top Summary Strip --}}
             <div class="px-5 py-4 sm:px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div class="grid grid-cols-3 divide-x divide-slate-200 dark:divide-slate-800 flex-1 max-w-2xl">

@@ -23,7 +23,7 @@
         </div>
     </x-slot>
 
-    <div class="space-y-6 pb-12"
+    <div data-tour="mbkm-seminars-content" class="space-y-6 pb-12"
          x-data="{
             viewMode: localStorage.getItem('mbkm_seminar_view') || 'table',
             switchView(mode) {

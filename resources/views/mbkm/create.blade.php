@@ -17,7 +17,7 @@
         </div>
     </x-slot>
 
-    <div class="w-full pb-12 space-y-5" x-data="{
+    <div data-tour="mbkm-create-content" class="w-full pb-12 space-y-5" x-data="{
         programType: @js(old('program_type', $programs[0]['code'] ?? 'magang')),
         partnerName: @js(old('partner_name', '')),
         partnerLocation: @js(old('partner_location', '')),

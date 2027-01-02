@@ -164,4 +164,52 @@ class SkripsiTourVisibilityTest extends TestCase
             ->assertOk()
             ->assertDontSee('data-tour="topbar-help-btn"', false);
     }
+
+    public function test_mbkm_tour_help_button_is_visible_for_mahasiswa_dosen_and_mitra_only(): void
+    {
+        $mahasiswa = User::factory()->create(['role' => 'mahasiswa', 'is_active' => true]);
+        $dosen = User::factory()->create(['role' => 'dosen', 'is_active' => true]);
+        $mitra = User::factory()->create(['role' => 'mitra', 'is_active' => true]);
+        $kaprodi = User::factory()->create(['role' => 'kaprodi', 'is_active' => true]);
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+
+        $this->actingAs($mahasiswa)
+            ->get(route('mbkm.index'))
+            ->assertOk()
+            ->assertSee('data-tour="topbar-help-btn"', false)
+            ->assertSee('mbkm-mhs-dashboard', false)
+            ->assertSee('mbkm-mhs-daftar', false)
+            ->assertSee('mbkm-mhs-kegiatan', false)
+            ->assertSee('mbkm-mhs-bimbingan', false)
+            ->assertSee('mbkm-mhs-seminar', false);
+
+        $this->actingAs($dosen)
+            ->get(route('mbkm.index'))
+            ->assertOk()
+            ->assertSee('data-tour="topbar-help-btn"', false)
+            ->assertSee('mbkm-dosen-dashboard', false)
+            ->assertSee('mbkm-dosen-mahasiswa', false)
+            ->assertSee('mbkm-dosen-bimbingan', false)
+            ->assertSee('mbkm-dosen-seminar', false)
+            ->assertSee('mbkm-dosen-absensi', false);
+
+        $this->actingAs($mitra)
+            ->get(route('mbkm.index'))
+            ->assertOk()
+            ->assertSee('data-tour="topbar-help-btn"', false)
+            ->assertSee('mbkm-mitra-dashboard', false)
+            ->assertSee('mbkm-mitra-peserta', false)
+            ->assertSee('mbkm-mitra-seminar', false)
+            ->assertSee('mbkm-mitra-absensi', false);
+
+        $this->actingAs($kaprodi)
+            ->get(route('mbkm.index'))
+            ->assertOk()
+            ->assertDontSee('data-tour="topbar-help-btn"', false);
+
+        $this->actingAs($admin)
+            ->get(route('mbkm.index'))
+            ->assertOk()
+            ->assertDontSee('data-tour="topbar-help-btn"', false);
+    }
 }

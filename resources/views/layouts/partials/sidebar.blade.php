@@ -568,7 +568,7 @@
                             <div class="sidebar-section-divider hidden w-6 h-0.5 bg-white/10 rounded-full mx-auto my-2" title="MBKM & Praktik Kerja"></div>
                         </div>
                         @endif
-                        <nav class="space-y-1 mb-10">
+                        <nav data-tour="sidebar-mbkm" class="space-y-1 mb-10">
                             @php
                                 $mbkmStudentsLabel = match (Auth::user()->role) {
                                     'mahasiswa' => 'Kegiatan MBKM Saya',

@@ -31,7 +31,7 @@
                     </a>
                 </div>
             @elseif($user->role === 'mahasiswa' && (int) $registration->student_id === (int) $user->id)
-                <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                <div data-tour="mbkm-student-cert-btn" class="flex flex-wrap items-center gap-2.5 shrink-0">
                     @if(in_array($registration->status, [\App\Models\MbkmRegistration::STATUS_APPROVED, \App\Models\MbkmRegistration::STATUS_COMPLETED], true))
                         <a href="{{ route('mbkm.registrations.certificate-pdf', $registration) }}" target="_blank"
                            class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-2 transition-colors">
@@ -252,7 +252,7 @@
             </div>
 
             {{-- Connected 4-Column Summary Strip --}}
-            <div class="border-y border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 grid grid-cols-2 lg:grid-cols-4">
+            <div data-tour="mbkm-show-summary" class="border-y border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 grid grid-cols-2 lg:grid-cols-4">
                 <button type="button" @click="tab = 'overview'"
                         class="text-left p-3.5 sm:px-5 sm:py-4 border-r border-b lg:border-b-0 border-slate-200/70 dark:border-slate-700/70 hover:bg-white/70 dark:hover:bg-slate-800/70 transition-colors cursor-pointer group">
                     <div class="flex items-center gap-2">
@@ -308,7 +308,7 @@
             </div>
 
             {{-- Integrated Underline Tabs --}}
-            <div class="px-3 sm:px-6 flex items-center gap-1 sm:gap-5 overflow-x-auto no-scrollbar">
+            <div data-tour="mbkm-show-tabs" class="px-3 sm:px-6 flex items-center gap-1 sm:gap-5 overflow-x-auto no-scrollbar">
                 <button type="button" @click="tab = 'overview'"
                         :class="tab === 'overview' ? 'border-orange-600 text-orange-600 dark:text-orange-400 font-bold' : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-semibold'"
                         class="min-h-[44px] px-2.5 sm:px-1 py-3 border-b-2 text-xs inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer">
