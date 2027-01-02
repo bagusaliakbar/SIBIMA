@@ -24,6 +24,7 @@
     </x-slot>
 
     <div
+        data-tour="perwalian-history-content"
         x-data="{
             baseUrl: @js(route('perwalian.history.index')),
             exportExcelBase: @js(route('perwalian.export.excel')),

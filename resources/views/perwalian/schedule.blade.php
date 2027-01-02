@@ -24,6 +24,7 @@
     </x-slot>
 
     <div
+        data-tour="perwalian-schedule-content"
         x-data="{
             scheduleTab: @js(request()->hasAny(['advisor_id', 'class_type', 'delivery_mode']) ? 'all' : 'mine'),
             mineClassFilter: 'all',

@@ -21,7 +21,7 @@
         </div>
     </x-slot>
 
-    <div x-data="perwalianStudentsPage()" class="w-full space-y-6">
+    <div data-tour="perwalian-students-content" x-data="perwalianStudentsPage()" class="w-full space-y-6">
         @if(session('success'))
             <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 flex items-center gap-3">
                 <span class="w-8 h-8 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
@@ -41,7 +41,7 @@
         @endif
 
         {{-- KPI Cards --}}
-        <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <section data-tour="perwalian-students-kpi" class="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm flex items-start justify-between gap-3">
                 <div>
                     <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Mahasiswa Perwalian</p>
@@ -121,6 +121,7 @@
                     @if(in_array($user->role, ['dosen', 'kaprodi'], true))
                         <button
                             type="button"
+                            data-tour="perwalian-students-qr-btn"
                             @click="openQrModal()"
                             class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 dark:bg-orange-600 dark:hover:bg-orange-500 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-2 cursor-pointer transition-colors"
                         >
@@ -134,6 +135,7 @@
                     <div x-data="{ exportOpen: false }" class="relative">
                         <button
                             type="button"
+                            data-tour="perwalian-students-export-btn"
                             @click="exportOpen = !exportOpen"
                             @click.away="exportOpen = false"
                             class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors"

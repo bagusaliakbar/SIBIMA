@@ -126,4 +126,42 @@ class SkripsiTourVisibilityTest extends TestCase
             ->assertSee('seminar-examiner?wave_id=' . $previousWave->id, false)
             ->assertSee('defense-examiner?wave_id=' . $previousWave->id, false);
     }
+
+    public function test_perwalian_tour_help_button_is_visible_for_mahasiswa_and_dosen_only(): void
+    {
+        $mahasiswa = User::factory()->create(['role' => 'mahasiswa', 'is_active' => true]);
+        $dosen = User::factory()->create(['role' => 'dosen', 'is_active' => true]);
+        $kaprodi = User::factory()->create(['role' => 'kaprodi', 'is_active' => true]);
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+
+        $this->actingAs($mahasiswa)
+            ->get(route('perwalian.index'))
+            ->assertOk()
+            ->assertSee('data-tour="topbar-help-btn"', false)
+            ->assertSee('perwalian-mhs-dashboard', false)
+            ->assertSee('perwalian-mhs-jadwal', false)
+            ->assertSee('perwalian-mhs-aktif', false)
+            ->assertSee('perwalian-mhs-riwayat-akademik', false);
+
+        $this->actingAs($dosen)
+            ->get(route('perwalian.index'))
+            ->assertOk()
+            ->assertSee('data-tour="topbar-help-btn"', false)
+            ->assertSee('perwalian-dosen-dashboard', false)
+            ->assertSee('perwalian-dosen-jadwal', false)
+            ->assertSee('perwalian-dosen-mahasiswa', false)
+            ->assertSee('perwalian-dosen-absensi-qr', false)
+            ->assertSee('perwalian-dosen-riwayat', false)
+            ->assertSee('perwalian-dosen-peta', false);
+
+        $this->actingAs($kaprodi)
+            ->get(route('perwalian.index'))
+            ->assertOk()
+            ->assertDontSee('data-tour="topbar-help-btn"', false);
+
+        $this->actingAs($admin)
+            ->get(route('perwalian.index'))
+            ->assertOk()
+            ->assertDontSee('data-tour="topbar-help-btn"', false);
+    }
 }

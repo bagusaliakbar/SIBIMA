@@ -1,208 +1,290 @@
 @php
     $tourActiveModule = $topbarActiveModuleKey ?? ($resolvedActiveModule ?? 'skripsi');
     $tourUserRole = $topbarUser->role ?? (Auth::user()?->role ?? null);
-    $showSkripsiTourWidget = $tourActiveModule === 'skripsi' && in_array($tourUserRole, ['mahasiswa', 'dosen'], true);
+    $showTourWidget = in_array($tourActiveModule, ['skripsi', 'perwalian'], true)
+        && in_array($tourUserRole, ['mahasiswa', 'dosen'], true);
 @endphp
 
-@if($showSkripsiTourWidget)
+@if($showTourWidget)
     @php
-        $mhsHasThesis = $tourUserRole === 'mahasiswa'
-            ? (bool) cache()->remember('u_' . Auth::id() . '_thesis_sidebar', 30, fn () => \App\Models\Thesis::where('student_id', Auth::id())->first())
-            : false;
+        $tourModuleLabel = $tourActiveModule === 'perwalian' ? 'Perwalian Akademik' : 'Tugas Akhir';
+        $tourCatalog = [];
 
-        $tourSeminarWaveId = null;
-        $tourDefenseWaveId = null;
-        if ($tourUserRole === 'dosen' && Auth::id()) {
-            $tourExaminerWaves = cache()->remember('u_' . Auth::id() . '_tour_examiner_waves', 60, function () {
-                $uid = Auth::id();
-                $seminarWaveId = null;
-                $defenseWaveId = null;
+        if ($tourActiveModule === 'perwalian') {
+            $tourCatalog = $tourUserRole === 'dosen'
+                ? [
+                    [
+                        'id' => 'perwalian-dosen-dashboard',
+                        'title' => 'Dashboard & Menu Dosen PA',
+                        'description' => 'Kenali seluruh menu perwalian, absensi QR, dan peta sebaran.',
+                        'url' => route('perwalian.index'),
+                        'matches' => request()->routeIs('perwalian.index'),
+                    ],
+                    [
+                        'id' => 'perwalian-dosen-jadwal',
+                        'title' => 'Jadwal Perwalian Anda',
+                        'description' => 'Lihat slot jadwal, kelas Reguler/Karyawan, dan catatan.',
+                        'url' => route('perwalian.schedule.index'),
+                        'matches' => request()->routeIs('perwalian.schedule.*'),
+                    ],
+                    [
+                        'id' => 'perwalian-dosen-mahasiswa',
+                        'title' => 'Mahasiswa Perwalian & Catatan',
+                        'description' => 'Pantau KRS/IPK, kehadiran, dan tulis arahan perwalian.',
+                        'url' => route('perwalian.students.index'),
+                        'matches' => request()->routeIs('perwalian.students.*'),
+                    ],
+                    [
+                        'id' => 'perwalian-dosen-absensi-qr',
+                        'title' => 'Membuka Absensi QR / PIN',
+                        'description' => 'Buat QR Code & PIN sementara lalu cetak Daftar Hadir PDF.',
+                        'url' => route('perwalian.students.index'),
+                        'matches' => request()->routeIs('perwalian.students.*'),
+                    ],
+                    [
+                        'id' => 'perwalian-dosen-riwayat',
+                        'title' => 'Riwayat Perwalian',
+                        'description' => 'Arsip catatan perwalian mahasiswa lintas semester.',
+                        'url' => route('perwalian.history.index'),
+                        'matches' => request()->routeIs('perwalian.history.*'),
+                    ],
+                    [
+                        'id' => 'perwalian-dosen-peta',
+                        'title' => 'Peta Sebaran Domisili',
+                        'description' => 'Visualisasi geografis domisili mahasiswa bimbingan PA.',
+                        'url' => route('perwalian.map.index'),
+                        'matches' => request()->routeIs('perwalian.map.*'),
+                    ],
+                ]
+                : [
+                    [
+                        'id' => 'perwalian-mhs-dashboard',
+                        'title' => 'Dashboard & Menu Perwalian',
+                        'description' => 'Kenali jadwal, perwalian aktif, dan riwayat akademik.',
+                        'url' => route('perwalian.index'),
+                        'matches' => request()->routeIs('perwalian.index'),
+                    ],
+                    [
+                        'id' => 'perwalian-mhs-jadwal',
+                        'title' => 'Jadwal Perwalian Dosen PA',
+                        'description' => 'Cek tanggal, jam, dan lokasi perwalian Reguler/Karyawan.',
+                        'url' => route('perwalian.schedule.index'),
+                        'matches' => request()->routeIs('perwalian.schedule.*'),
+                    ],
+                    [
+                        'id' => 'perwalian-mhs-aktif',
+                        'title' => 'Perwalian Semester & Cetak Kartu',
+                        'description' => 'Isi/absen perwalian aktif dan cetak Kartu Kendali PDF.',
+                        'url' => route('perwalian.history.index'),
+                        'matches' => request()->routeIs('perwalian.history.*'),
+                    ],
+                    [
+                        'id' => 'perwalian-mhs-riwayat-akademik',
+                        'title' => 'Riwayat Akademik, KRS & IPK',
+                        'description' => 'Pantau IPK, IPS, SKS, dan arsip perwalian lintas semester.',
+                        'url' => route('perwalian.academic-history'),
+                        'matches' => request()->routeIs('perwalian.academic-history'),
+                    ],
+                ];
+        } else {
+            $mhsHasThesis = $tourUserRole === 'mahasiswa'
+                ? (bool) cache()->remember('u_' . Auth::id() . '_thesis_sidebar', 30, fn () => \App\Models\Thesis::where('student_id', Auth::id())->first())
+                : false;
 
-                try {
-                    $activeWaveId = \App\Models\Wave::getCurrentActive()?->id;
-
-                    $seminarBase = fn () => \App\Models\SeminarScheduleDetail::has('thesis.student')
-                        ->join('seminar_schedules', 'seminar_schedule_details.seminar_schedule_id', '=', 'seminar_schedules.id')
-                        ->where(function ($q) use ($uid) {
-                            $q->where('seminar_schedule_details.examiner1_id', $uid)
-                                ->orWhere('seminar_schedule_details.examiner2_id', $uid);
-                        });
-
-                    if ($activeWaveId && $seminarBase()->where('seminar_schedules.wave_id', $activeWaveId)->exists()) {
-                        $seminarWaveId = $activeWaveId;
-                    } else {
-                        $seminarWaveId = $seminarBase()
-                            ->whereNotNull('seminar_schedules.wave_id')
-                            ->orderByDesc('seminar_schedules.date')
-                            ->value('seminar_schedules.wave_id');
-                    }
-
-                    $defenseBase = fn () => \App\Models\ThesisDefenseScheduleDetail::has('thesis.student')
-                        ->join('thesis_defense_schedules', 'thesis_defense_schedule_details.thesis_defense_schedule_id', '=', 'thesis_defense_schedules.id')
-                        ->where(function ($q) use ($uid) {
-                            $q->where('thesis_defense_schedule_details.examiner1_id', $uid)
-                                ->orWhere('thesis_defense_schedule_details.examiner2_id', $uid)
-                                ->orWhereHas('thesis', function ($t) use ($uid) {
-                                    $t->where('pembimbing1_id', $uid);
-                                });
-                        });
-
-                    if ($activeWaveId && $defenseBase()->where('thesis_defense_schedules.wave_id', $activeWaveId)->exists()) {
-                        $defenseWaveId = $activeWaveId;
-                    } else {
-                        $defenseWaveId = $defenseBase()
-                            ->whereNotNull('thesis_defense_schedules.wave_id')
-                            ->orderByDesc('thesis_defense_schedules.date')
-                            ->value('thesis_defense_schedules.wave_id');
-                    }
-                } catch (\Throwable $e) {
+            $tourSeminarWaveId = null;
+            $tourDefenseWaveId = null;
+            if ($tourUserRole === 'dosen' && Auth::id()) {
+                $tourExaminerWaves = cache()->remember('u_' . Auth::id() . '_tour_examiner_waves', 60, function () {
+                    $uid = Auth::id();
                     $seminarWaveId = null;
                     $defenseWaveId = null;
-                }
 
-                return [
-                    'seminar' => $seminarWaveId,
-                    'defense' => $defenseWaveId,
+                    try {
+                        $activeWaveId = \App\Models\Wave::getCurrentActive()?->id;
+
+                        $seminarBase = fn () => \App\Models\SeminarScheduleDetail::has('thesis.student')
+                            ->join('seminar_schedules', 'seminar_schedule_details.seminar_schedule_id', '=', 'seminar_schedules.id')
+                            ->where(function ($q) use ($uid) {
+                                $q->where('seminar_schedule_details.examiner1_id', $uid)
+                                    ->orWhere('seminar_schedule_details.examiner2_id', $uid);
+                            });
+
+                        if ($activeWaveId && $seminarBase()->where('seminar_schedules.wave_id', $activeWaveId)->exists()) {
+                            $seminarWaveId = $activeWaveId;
+                        } else {
+                            $seminarWaveId = $seminarBase()
+                                ->whereNotNull('seminar_schedules.wave_id')
+                                ->orderByDesc('seminar_schedules.date')
+                                ->value('seminar_schedules.wave_id');
+                        }
+
+                        $defenseBase = fn () => \App\Models\ThesisDefenseScheduleDetail::has('thesis.student')
+                            ->join('thesis_defense_schedules', 'thesis_defense_schedule_details.thesis_defense_schedule_id', '=', 'thesis_defense_schedules.id')
+                            ->where(function ($q) use ($uid) {
+                                $q->where('thesis_defense_schedule_details.examiner1_id', $uid)
+                                    ->orWhere('thesis_defense_schedule_details.examiner2_id', $uid)
+                                    ->orWhereHas('thesis', function ($t) use ($uid) {
+                                        $t->where('pembimbing1_id', $uid);
+                                    });
+                            });
+
+                        if ($activeWaveId && $defenseBase()->where('thesis_defense_schedules.wave_id', $activeWaveId)->exists()) {
+                            $defenseWaveId = $activeWaveId;
+                        } else {
+                            $defenseWaveId = $defenseBase()
+                                ->whereNotNull('thesis_defense_schedules.wave_id')
+                                ->orderByDesc('thesis_defense_schedules.date')
+                                ->value('thesis_defense_schedules.wave_id');
+                        }
+                    } catch (\Throwable $e) {
+                        $seminarWaveId = null;
+                        $defenseWaveId = null;
+                    }
+
+                    return [
+                        'seminar' => $seminarWaveId,
+                        'defense' => $defenseWaveId,
+                    ];
+                });
+
+                $tourSeminarWaveId = $tourExaminerWaves['seminar'] ?? null;
+                $tourDefenseWaveId = $tourExaminerWaves['defense'] ?? null;
+            }
+
+            $tourCatalog = $tourUserRole === 'dosen'
+                ? [
+                    [
+                        'id' => 'dosen-dashboard',
+                        'title' => 'Dashboard & Navigasi Dosen',
+                        'description' => 'Kenali seluruh menu bimbingan, surat tugas, dan ujian.',
+                        'url' => route('dashboard'),
+                        'matches' => request()->routeIs('dashboard'),
+                    ],
+                    [
+                        'id' => 'dosen-acc-seminar-sidang',
+                        'title' => 'Mahasiswa Bimbingan & ACC',
+                        'description' => 'Filter, pratinjau cepat, logbook & ACC Seminar/Sidang.',
+                        'url' => route('theses.index'),
+                        'matches' => request()->routeIs('theses.index') || request()->routeIs('theses.logbooks'),
+                    ],
+                    [
+                        'id' => 'dosen-jadwal-bimbingan',
+                        'title' => 'Membuat Jadwal Bimbingan',
+                        'description' => 'Atur jadwal sesi bimbingan individu atau kelompok.',
+                        'url' => route('mentoring-sessions.index'),
+                        'matches' => request()->routeIs('mentoring-sessions.*'),
+                    ],
+                    [
+                        'id' => 'dosen-surat-tugas',
+                        'title' => 'Surat Tugas Pembimbing (BKD)',
+                        'description' => 'Pilih periode/SK dan cetak PDF untuk BKD atau SISTER.',
+                        'url' => route('advisor-decrees.surat-tugas'),
+                        'matches' => request()->routeIs('advisor-decrees.*'),
+                    ],
+                    [
+                        'id' => 'dosen-jadwal-seminar',
+                        'title' => 'Jadwal Ujian Seminar',
+                        'description' => 'Cek jadwal, ruangan/Meet, peran, dan ekspor PDF.',
+                        'url' => route('seminar-schedules.index'),
+                        'matches' => request()->routeIs('seminar-schedules.*'),
+                    ],
+                    [
+                        'id' => 'dosen-jadwal-sidang',
+                        'title' => 'Jadwal Ujian Sidang',
+                        'description' => 'Cek jadwal sidang, dewan penguji, dan berita acara.',
+                        'url' => route('thesis-defense-schedules.index'),
+                        'matches' => request()->routeIs('thesis-defense-schedules.*'),
+                    ],
+                    [
+                        'id' => 'dosen-penguji-seminar',
+                        'title' => 'Memberikan Revisi Seminar',
+                        'description' => 'Tulis poin revisi, pantau perbaikan, dan ACC revisi seminar.',
+                        'url' => $tourSeminarWaveId ? route('seminar-examiner.index', ['wave_id' => $tourSeminarWaveId]) : route('seminar-examiner.index'),
+                        'matches' => request()->routeIs('seminar-examiner.show') || (request()->routeIs('seminar-examiner.index') && ($tourSeminarWaveId === null || (string) request('wave_id') === (string) $tourSeminarWaveId)),
+                    ],
+                    [
+                        'id' => 'dosen-nilai-sidang',
+                        'title' => 'Input Nilai Sidang Skripsi',
+                        'description' => 'Buka formulir nilai sidang dan isi 3 komponen penilaian.',
+                        'url' => $tourDefenseWaveId ? route('defense-examiner.index', ['wave_id' => $tourDefenseWaveId]) : route('defense-examiner.index'),
+                        'matches' => request()->routeIs('defense-examiner.grading') || (request()->routeIs('defense-examiner.index') && ($tourDefenseWaveId === null || (string) request('wave_id') === (string) $tourDefenseWaveId)),
+                    ],
+                    [
+                        'id' => 'dosen-revisi-sidang',
+                        'title' => 'Memberikan Revisi Sidang',
+                        'description' => 'Catat poin revisi pasca-sidang, feedback, dan ACC akhir.',
+                        'url' => $tourDefenseWaveId ? route('defense-examiner.index', ['wave_id' => $tourDefenseWaveId]) : route('defense-examiner.index'),
+                        'matches' => request()->routeIs('defense-examiner.show') || (request()->routeIs('defense-examiner.index') && ($tourDefenseWaveId === null || (string) request('wave_id') === (string) $tourDefenseWaveId)),
+                    ],
+                ]
+                : [
+                    [
+                        'id' => 'mhs-alur-skripsi',
+                        'title' => 'Dashboard & 6 Tahap Skripsi',
+                        'description' => 'Peta alur lengkap dari pengajuan judul hingga Yudisium.',
+                        'url' => route('dashboard'),
+                        'matches' => request()->routeIs('dashboard'),
+                    ],
+                    [
+                        'id' => 'mhs-pengajuan-judul',
+                        'title' => '1. Pengajuan Judul Skripsi',
+                        'description' => $mhsHasThesis
+                            ? 'Tahap selesai — lihat ringkasan status pengajuan judul.'
+                            : 'Ajukan rencana judul & cek kemiripan otomatis.',
+                        'url' => $mhsHasThesis ? route('logbooks.index') : route('theses.create'),
+                        'matches' => $mhsHasThesis ? true : request()->routeIs('theses.create'),
+                    ],
+                    [
+                        'id' => 'mhs-jadwal-bimbingan',
+                        'title' => 'Jadwal & Presensi Bimbingan',
+                        'description' => 'Lihat jadwal dosen, presensi hadir, atau ajukan izin.',
+                        'url' => route('mentoring-sessions.index'),
+                        'matches' => request()->routeIs('mentoring-sessions.*') || request()->routeIs('mentoring.student_index'),
+                    ],
+                    [
+                        'id' => 'mhs-logbook-acc',
+                        'title' => 'Logbook & Status ACC',
+                        'description' => 'Cek jumlah bimbingan P1/P2 dan kesiapan Seminar/Sidang.',
+                        'url' => route('logbooks.index'),
+                        'matches' => request()->routeIs('logbooks.*'),
+                    ],
+                    [
+                        'id' => 'mhs-daftar-seminar',
+                        'title' => '2. Pendaftaran Seminar Proposal',
+                        'description' => 'Syarat kelayakan, unggah dokumen, dan cetak formulir PDF.',
+                        'url' => route('seminar-applications.index'),
+                        'matches' => request()->routeIs('seminar-applications.*'),
+                    ],
+                    [
+                        'id' => 'mhs-revisi-seminar',
+                        'title' => '3. Revisi Hasil Seminar',
+                        'description' => 'Tindak lanjuti catatan penguji & cetak lembar revisi.',
+                        'url' => route('student-seminar-revisions.index'),
+                        'matches' => request()->routeIs('student-seminar-revisions.*'),
+                    ],
+                    [
+                        'id' => 'mhs-daftar-sidang',
+                        'title' => '4. Pendaftaran Sidang Skripsi',
+                        'description' => 'Syarat, berkas fisik (termasuk 4 buku) & formulir PDF.',
+                        'url' => route('thesis-defense-applications.index'),
+                        'matches' => request()->routeIs('thesis-defense-applications.*'),
+                    ],
+                    [
+                        'id' => 'mhs-revisi-sidang',
+                        'title' => '5. Revisi Hasil Sidang',
+                        'description' => 'Perbaiki catatan sidang & pantau ACC dewan penguji.',
+                        'url' => route('student-defense-revisions.index'),
+                        'matches' => request()->routeIs('student-defense-revisions.*'),
+                    ],
+                    [
+                        'id' => 'mhs-yudisium-skl',
+                        'title' => '6. Yudisium & SKL Digital',
+                        'description' => 'Bebas tanggungan, berkas yudisium, dan unduh SKL PDF.',
+                        'url' => route('student.graduation'),
+                        'matches' => request()->routeIs('student.graduation'),
+                    ],
                 ];
-            });
-
-            $tourSeminarWaveId = $tourExaminerWaves['seminar'] ?? null;
-            $tourDefenseWaveId = $tourExaminerWaves['defense'] ?? null;
         }
-
-        $tourCatalog = $tourUserRole === 'dosen'
-            ? [
-                [
-                    'id' => 'dosen-dashboard',
-                    'title' => 'Dashboard & Navigasi Dosen',
-                    'description' => 'Kenali seluruh menu bimbingan, surat tugas, dan ujian.',
-                    'url' => route('dashboard'),
-                    'matches' => request()->routeIs('dashboard'),
-                ],
-                [
-                    'id' => 'dosen-acc-seminar-sidang',
-                    'title' => 'Mahasiswa Bimbingan & ACC',
-                    'description' => 'Filter, pratinjau cepat, logbook & ACC Seminar/Sidang.',
-                    'url' => route('theses.index'),
-                    'matches' => request()->routeIs('theses.index') || request()->routeIs('theses.logbooks'),
-                ],
-                [
-                    'id' => 'dosen-jadwal-bimbingan',
-                    'title' => 'Membuat Jadwal Bimbingan',
-                    'description' => 'Atur jadwal sesi bimbingan individu atau kelompok.',
-                    'url' => route('mentoring-sessions.index'),
-                    'matches' => request()->routeIs('mentoring-sessions.*'),
-                ],
-                [
-                    'id' => 'dosen-surat-tugas',
-                    'title' => 'Surat Tugas Pembimbing (BKD)',
-                    'description' => 'Pilih periode/SK dan cetak PDF untuk BKD atau SISTER.',
-                    'url' => route('advisor-decrees.surat-tugas'),
-                    'matches' => request()->routeIs('advisor-decrees.*'),
-                ],
-                [
-                    'id' => 'dosen-jadwal-seminar',
-                    'title' => 'Jadwal Ujian Seminar',
-                    'description' => 'Cek jadwal, ruangan/Meet, peran, dan ekspor PDF.',
-                    'url' => route('seminar-schedules.index'),
-                    'matches' => request()->routeIs('seminar-schedules.*'),
-                ],
-                [
-                    'id' => 'dosen-jadwal-sidang',
-                    'title' => 'Jadwal Ujian Sidang',
-                    'description' => 'Cek jadwal sidang, dewan penguji, dan berita acara.',
-                    'url' => route('thesis-defense-schedules.index'),
-                    'matches' => request()->routeIs('thesis-defense-schedules.*'),
-                ],
-                [
-                    'id' => 'dosen-penguji-seminar',
-                    'title' => 'Memberikan Revisi Seminar',
-                    'description' => 'Tulis poin revisi, pantau perbaikan, dan ACC revisi seminar.',
-                    'url' => $tourSeminarWaveId ? route('seminar-examiner.index', ['wave_id' => $tourSeminarWaveId]) : route('seminar-examiner.index'),
-                    'matches' => request()->routeIs('seminar-examiner.show') || (request()->routeIs('seminar-examiner.index') && ($tourSeminarWaveId === null || (string) request('wave_id') === (string) $tourSeminarWaveId)),
-                ],
-                [
-                    'id' => 'dosen-nilai-sidang',
-                    'title' => 'Input Nilai Sidang Skripsi',
-                    'description' => 'Buka formulir nilai sidang dan isi 3 komponen penilaian.',
-                    'url' => $tourDefenseWaveId ? route('defense-examiner.index', ['wave_id' => $tourDefenseWaveId]) : route('defense-examiner.index'),
-                    'matches' => request()->routeIs('defense-examiner.grading') || (request()->routeIs('defense-examiner.index') && ($tourDefenseWaveId === null || (string) request('wave_id') === (string) $tourDefenseWaveId)),
-                ],
-                [
-                    'id' => 'dosen-revisi-sidang',
-                    'title' => 'Memberikan Revisi Sidang',
-                    'description' => 'Catat poin revisi pasca-sidang, feedback, dan ACC akhir.',
-                    'url' => $tourDefenseWaveId ? route('defense-examiner.index', ['wave_id' => $tourDefenseWaveId]) : route('defense-examiner.index'),
-                    'matches' => request()->routeIs('defense-examiner.show') || (request()->routeIs('defense-examiner.index') && ($tourDefenseWaveId === null || (string) request('wave_id') === (string) $tourDefenseWaveId)),
-                ],
-            ]
-            : [
-                [
-                    'id' => 'mhs-alur-skripsi',
-                    'title' => 'Dashboard & 6 Tahap Skripsi',
-                    'description' => 'Peta alur lengkap dari pengajuan judul hingga Yudisium.',
-                    'url' => route('dashboard'),
-                    'matches' => request()->routeIs('dashboard'),
-                ],
-                [
-                    'id' => 'mhs-pengajuan-judul',
-                    'title' => '1. Pengajuan Judul Skripsi',
-                    'description' => $mhsHasThesis
-                        ? 'Tahap selesai — lihat ringkasan status pengajuan judul.'
-                        : 'Ajukan rencana judul & cek kemiripan otomatis.',
-                    'url' => $mhsHasThesis ? route('logbooks.index') : route('theses.create'),
-                    'matches' => $mhsHasThesis ? true : request()->routeIs('theses.create'),
-                ],
-                [
-                    'id' => 'mhs-jadwal-bimbingan',
-                    'title' => 'Jadwal & Presensi Bimbingan',
-                    'description' => 'Lihat jadwal dosen, presensi hadir, atau ajukan izin.',
-                    'url' => route('mentoring-sessions.index'),
-                    'matches' => request()->routeIs('mentoring-sessions.*') || request()->routeIs('mentoring.student_index'),
-                ],
-                [
-                    'id' => 'mhs-logbook-acc',
-                    'title' => 'Logbook & Status ACC',
-                    'description' => 'Cek jumlah bimbingan P1/P2 dan kesiapan Seminar/Sidang.',
-                    'url' => route('logbooks.index'),
-                    'matches' => request()->routeIs('logbooks.*'),
-                ],
-                [
-                    'id' => 'mhs-daftar-seminar',
-                    'title' => '2. Pendaftaran Seminar Proposal',
-                    'description' => 'Syarat kelayakan, unggah dokumen, dan cetak formulir PDF.',
-                    'url' => route('seminar-applications.index'),
-                    'matches' => request()->routeIs('seminar-applications.*'),
-                ],
-                [
-                    'id' => 'mhs-revisi-seminar',
-                    'title' => '3. Revisi Hasil Seminar',
-                    'description' => 'Tindak lanjuti catatan penguji & cetak lembar revisi.',
-                    'url' => route('student-seminar-revisions.index'),
-                    'matches' => request()->routeIs('student-seminar-revisions.*'),
-                ],
-                [
-                    'id' => 'mhs-daftar-sidang',
-                    'title' => '4. Pendaftaran Sidang Skripsi',
-                    'description' => 'Syarat, berkas fisik (termasuk 4 buku) & formulir PDF.',
-                    'url' => route('thesis-defense-applications.index'),
-                    'matches' => request()->routeIs('thesis-defense-applications.*'),
-                ],
-                [
-                    'id' => 'mhs-revisi-sidang',
-                    'title' => '5. Revisi Hasil Sidang',
-                    'description' => 'Perbaiki catatan sidang & pantau ACC dewan penguji.',
-                    'url' => route('student-defense-revisions.index'),
-                    'matches' => request()->routeIs('student-defense-revisions.*'),
-                ],
-                [
-                    'id' => 'mhs-yudisium-skl',
-                    'title' => '6. Yudisium & SKL Digital',
-                    'description' => 'Bebas tanggungan, berkas yudisium, dan unduh SKL PDF.',
-                    'url' => route('student.graduation'),
-                    'matches' => request()->routeIs('student.graduation'),
-                ],
-            ];
 
         $currentTourItem = collect($tourCatalog)->first(fn ($item) => $item['matches'] && $item['id'] !== 'mhs-pengajuan-judul')
             ?? collect($tourCatalog)->firstWhere('matches', true);
@@ -245,7 +327,7 @@
                 @click="open = !open; if (open) syncCompleted();"
                 @keydown.escape.window="open = false"
                 :aria-expanded="open"
-                aria-label="Buka Panduan Interaktif Tugas Akhir"
+                aria-label="Buka Panduan Interaktif {{ $tourModuleLabel }}"
                 title="Panduan Interaktif"
                 class="w-10 h-10 rounded-xl flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-orange-600 dark:hover:text-orange-400 hover:bg-orange-50 dark:hover:bg-slate-700 transition-all relative cursor-pointer">
             <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -276,7 +358,7 @@
                         </span>
                     </div>
                     <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                        Tutorial langkah demi langkah modul Tugas Akhir
+                        Tutorial langkah demi langkah modul {{ $tourModuleLabel }}
                     </p>
                 </div>
                 <span class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-bold text-slate-600 dark:text-slate-300 tabular-nums shrink-0"

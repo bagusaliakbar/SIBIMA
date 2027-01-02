@@ -79,7 +79,7 @@
     $hasActiveFilter = $filters['study_program'] !== '' || $filters['entry_year'] !== '' || $filters['advisor_id'] !== '';
 @endphp
 
-<div class="space-y-6" x-data="{ unmappedTab: '{{ count($unmappedStudents) > 0 ? 'unmapped' : 'no_address' }}', showUnmapped: false }">
+<div data-tour="perwalian-map-content" class="space-y-6" x-data="{ unmappedTab: '{{ count($unmappedStudents) > 0 ? 'unmapped' : 'no_address' }}', showUnmapped: false }">
     {{-- Status Alert --}}
     @if(session('status'))
         <div class="rounded-2xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 px-4 py-3 text-sm text-emerald-800 dark:text-emerald-300 flex items-center gap-3">

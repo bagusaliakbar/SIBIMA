@@ -744,6 +744,274 @@ function getTourSteps(tourId) {
                 },
             ];
 
+        // =====================================================
+        // PERWALIAN AKADEMIK — MAHASISWA (4 TUTORIALS)
+        // =====================================================
+        case 'perwalian-mhs-dashboard':
+            return [
+                {
+                    popover: {
+                        title: 'Selamat Datang di Modul Perwalian Akademik',
+                        description: 'Kenali menu Jadwal Perwalian, Perwalian semester berjalan, dan Riwayat Akademik (KRS & IPK) Anda.',
+                    },
+                },
+                {
+                    element: '[data-tour="sidebar-perwalian"]',
+                    popover: {
+                        title: 'Menu Perwalian Mahasiswa',
+                        description: 'Buka Jadwal Perwalian untuk melihat jadwal Dosen PA, menu Perwalian untuk mengisi sesi aktif & mencetak Kartu Kendali PDF, serta Riwayat Akademik untuk memantau KRS/IPS/IPK.',
+                        side: 'right',
+                        align: 'start',
+                    },
+                },
+                {
+                    element: '[data-tour="topbar-help-btn"]',
+                    popover: {
+                        title: 'Pusat Panduan Interaktif (?)',
+                        description: 'Klik ikon tanda tanya kapan saja untuk memulai tutorial halaman aktif atau memilih panduan perwalian lainnya.',
+                        side: 'bottom',
+                        align: 'end',
+                    },
+                },
+            ];
+
+        case 'perwalian-mhs-jadwal':
+            return [
+                {
+                    popover: {
+                        title: 'Tutorial: Jadwal Perwalian Dosen PA',
+                        description: 'Lihat jadwal pelaksanaan perwalian yang telah ditetapkan oleh Program Studi untuk Dosen Pembimbing Akademik (PA) Anda.',
+                    },
+                },
+                {
+                    element: '[data-tour="perwalian-schedule-content"]',
+                    popover: {
+                        title: 'Detail Jadwal Reguler & Karyawan',
+                        description: 'Periksa tanggal, jam, lokasi ruangan atau tautan pertemuan online untuk kelas Reguler maupun Karyawan.',
+                        side: 'top',
+                        align: 'center',
+                    },
+                },
+            ];
+
+        case 'perwalian-mhs-aktif':
+            return [
+                {
+                    popover: {
+                        title: 'Tutorial: Perwalian Semester & Cetak Kartu',
+                        description: 'Pantau status perwalian semester berjalan, lakukan absensi/pengisian perwalian saat jadwal dibuka, dan cetak Kartu Kendali PDF.',
+                    },
+                },
+                {
+                    element: '[data-tour="perwalian-student-status"]',
+                    popover: {
+                        title: 'Status Perwalian, KRS & Dosen PA',
+                        description: 'Cek apakah perwalian semester ini sudah tercatat, status KRS Anda, informasi Dosen PA, serta tombol Isi Perwalian Semester / absensi kehadiran saat periode dibuka.',
+                        side: 'bottom',
+                        align: 'center',
+                    },
+                },
+                {
+                    element: '[data-tour="perwalian-student-card-btn"]',
+                    popover: {
+                        title: 'Cetak Kartu Kendali PDF',
+                        description: 'Klik tombol ini untuk mengunduh Kartu Kendali Perwalian resmi lengkap dengan kode verifikasi QR.',
+                        side: 'bottom',
+                        align: 'end',
+                    },
+                },
+            ];
+
+        case 'perwalian-mhs-riwayat-akademik':
+            return [
+                {
+                    popover: {
+                        title: 'Tutorial: Riwayat Akademik, KRS & IPK',
+                        description: 'Pantau capaian studi Anda lintas semester secara lengkap langsung dari data sinkronisasi Neo Feeder.',
+                    },
+                },
+                {
+                    element: '[data-tour="perwalian-academic-kpi"]',
+                    popover: {
+                        title: 'Ringkasan IPK, IPS & SKS',
+                        description: 'Lihat IPK kumulatif, IPS terakhir, total SKS yang sudah ditempuh, serta status KRS semester aktif.',
+                        side: 'bottom',
+                        align: 'center',
+                    },
+                },
+                {
+                    element: '[data-tour="perwalian-academic-content"]',
+                    popover: {
+                        title: 'Rincian Mata Kuliah & Arsip Perwalian',
+                        description: 'Pilih semester untuk melihat rincian KRS/KHS, grafik perkembangan IPS & IPK, serta arsip catatan Riwayat Perwalian Anda.',
+                        side: 'top',
+                        align: 'center',
+                    },
+                },
+            ];
+
+        // =====================================================
+        // PERWALIAN AKADEMIK — DOSEN PA (6 TUTORIALS)
+        // =====================================================
+        case 'perwalian-dosen-dashboard':
+            return [
+                {
+                    popover: {
+                        title: 'Selamat Datang di Modul Perwalian (Dosen PA)',
+                        description: 'Panduan singkat mengenal seluruh fitur pembimbingan akademik, absensi QR/PIN, riwayat, dan peta sebaran mahasiswa bimbingan Anda.',
+                    },
+                },
+                {
+                    element: '[data-tour="sidebar-perwalian"]',
+                    popover: {
+                        title: 'Menu Perwalian Dosen PA',
+                        description: 'Gunakan menu Jadwal Perwalian, Riwayat Perwalian, Mahasiswa Perwalian (kelola kehadiran, QR/PIN & catatan PA), serta Peta Sebaran domisili mahasiswa.',
+                        side: 'right',
+                        align: 'start',
+                    },
+                },
+                {
+                    element: '[data-tour="topbar-help-btn"]',
+                    popover: {
+                        title: 'Pusat Panduan Interaktif (?)',
+                        description: 'Klik ikon tanda tanya kapan saja untuk memulai tutorial halaman aktif atau berpindah langsung ke panduan fitur lainnya.',
+                        side: 'bottom',
+                        align: 'end',
+                    },
+                },
+            ];
+
+        case 'perwalian-dosen-jadwal':
+            return [
+                {
+                    popover: {
+                        title: 'Tutorial: Jadwal Perwalian Anda',
+                        description: 'Pantau seluruh slot jadwal perwalian yang ditetapkan Kaprodi untuk Anda dan Program Studi.',
+                    },
+                },
+                {
+                    element: '[data-tour="perwalian-schedule-content"]',
+                    popover: {
+                        title: 'Slot Jadwal, Ruangan & Catatan',
+                        description: 'Periksa jadwal per kelas (Reguler/Karyawan), mode pelaksanaan (Offline/Online), serta tambahkan catatan penting bagi mahasiswa bimbingan.',
+                        side: 'top',
+                        align: 'center',
+                    },
+                },
+            ];
+
+        case 'perwalian-dosen-mahasiswa':
+            return [
+                {
+                    popover: {
+                        title: 'Tutorial: Mahasiswa Perwalian & Catatan',
+                        description: 'Kelola daftar mahasiswa bimbingan akademik, pantau status KRS/IPK, catat kehadiran, dan berikan arahan perwalian.',
+                    },
+                },
+                {
+                    element: '[data-tour="perwalian-students-kpi"]',
+                    popover: {
+                        title: 'Ringkasan Kehadiran Mahasiswa PA',
+                        description: 'Pantau total mahasiswa bimbingan beserta jumlah yang sudah dan belum melaksanakan perwalian semester ini.',
+                        side: 'bottom',
+                        align: 'center',
+                    },
+                },
+                {
+                    element: '[data-tour="perwalian-students-qr-btn"]',
+                    popover: {
+                        title: 'Buka Absensi QR / PIN',
+                        description: 'Klik tombol ini saat sesi perwalian dimulai untuk menampilkan QR Code & PIN kehadiran sementara bagi mahasiswa.',
+                        side: 'bottom',
+                        align: 'end',
+                    },
+                },
+                {
+                    element: '[data-tour="perwalian-students-export-btn"]',
+                    popover: {
+                        title: 'Cetak Daftar Hadir & Rekap',
+                        description: 'Unduh Daftar Hadir PDF, Rekap Perwalian PDF, atau laporan Excel sesuai filter aktif.',
+                        side: 'bottom',
+                        align: 'end',
+                    },
+                },
+                {
+                    element: '[data-tour="perwalian-students-content"]',
+                    popover: {
+                        title: 'Tabel Mahasiswa & Catatan PA',
+                        description: 'Filter mahasiswa berdasarkan status atau angkatan, periksa riwayat KRS/IPK tiap mahasiswa, tandai kehadiran, dan tulis catatan arahan perwalian.',
+                        side: 'top',
+                        align: 'center',
+                    },
+                },
+            ];
+
+        case 'perwalian-dosen-absensi-qr':
+            return [
+                {
+                    popover: {
+                        title: 'Tutorial: Membuka Absensi QR / PIN',
+                        description: 'Permudah presensi tatap muka mahasiswa bimbingan menggunakan QR Code dan PIN sesi sementara.',
+                    },
+                },
+                {
+                    element: '[data-tour="perwalian-students-qr-btn"]',
+                    popover: {
+                        title: 'Klik Absensi QR / PIN',
+                        description: 'Klik tombol ini untuk membuka modal sesi absensi, membuat QR Code & PIN sementara, dan memantau mahasiswa yang sudah melakukan check-in secara real-time.',
+                        side: 'bottom',
+                        align: 'end',
+                    },
+                },
+                {
+                    element: '[data-tour="perwalian-students-export-btn"]',
+                    popover: {
+                        title: 'Cetak Daftar Hadir PDF',
+                        description: 'Setelah sesi selesai, buka menu Cetak & Ekspor untuk mengunduh Daftar Hadir PDF resmi.',
+                        side: 'bottom',
+                        align: 'end',
+                    },
+                },
+            ];
+
+        case 'perwalian-dosen-riwayat':
+            return [
+                {
+                    popover: {
+                        title: 'Tutorial: Riwayat Perwalian Lintas Semester',
+                        description: 'Telusuri arsip catatan perwalian seluruh mahasiswa bimbingan akademik Anda dari semester ke semester.',
+                    },
+                },
+                {
+                    element: '[data-tour="perwalian-history-content"]',
+                    popover: {
+                        title: 'Filter, Detail Catatan & Ekspor',
+                        description: 'Saring arsip berdasarkan periode semester, angkatan, atau nama mahasiswa. Buka detail untuk membaca arahan lengkap atau cetak Kartu Kendali PDF.',
+                        side: 'top',
+                        align: 'center',
+                    },
+                },
+            ];
+
+        case 'perwalian-dosen-peta':
+            return [
+                {
+                    popover: {
+                        title: 'Tutorial: Peta Sebaran Domisili Mahasiswa',
+                        description: 'Lihat persebaran geografis alamat domisili mahasiswa bimbingan PA Anda secara interaktif.',
+                    },
+                },
+                {
+                    element: '[data-tour="perwalian-map-content"]',
+                    popover: {
+                        title: 'Eksplorasi Wilayah & Titik Domisili',
+                        description: 'Klik gelembung wilayah pada peta untuk melihat jumlah mahasiswa per kecamatan/kabupaten serta daftar mahasiswa yang belum terpetakan.',
+                        side: 'top',
+                        align: 'center',
+                    },
+                },
+            ];
+
         default:
             return [];
     }

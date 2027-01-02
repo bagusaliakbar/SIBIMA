@@ -68,11 +68,12 @@
     @endphp
 
     <div
+        data-tour="perwalian-academic-content"
         x-data="{ selectedId: @js((string) ($defaultSnapshot?->id ?? '')) }"
         class="w-full space-y-6"
     >
         {{-- 1. Single Top KPI Row --}}
-        <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <section data-tour="perwalian-academic-kpi" class="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
                 <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">IPK Kumulatif</p>
                 <p class="mt-2 text-2xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">

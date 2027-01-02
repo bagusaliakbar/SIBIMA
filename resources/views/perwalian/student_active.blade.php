@@ -27,6 +27,7 @@
                     @endif
                 </a>
                 <a
+                    data-tour="perwalian-student-card-btn"
                     href="{{ route('perwalian.control-card') }}"
                     target="_blank"
                     class="h-10 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 dark:bg-orange-600 dark:hover:bg-orange-500 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-1.5 transition-colors"
@@ -105,7 +106,7 @@
         @endif
 
         {{-- Card 1: Status Perwalian Semester Berjalan & Dosen PA --}}
-        <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+        <section data-tour="perwalian-student-status" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
             <div class="p-5 sm:p-6 space-y-5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="flex flex-wrap items-center gap-2">
