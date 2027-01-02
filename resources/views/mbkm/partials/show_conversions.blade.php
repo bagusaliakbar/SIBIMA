@@ -35,8 +35,8 @@
                             <th class="px-5 py-3 font-bold uppercase text-[11px] text-slate-500 dark:text-slate-400">Kode MK</th>
                             <th class="px-4 py-3 font-bold uppercase text-[11px] text-slate-500 dark:text-slate-400">Mata Kuliah</th>
                             <th class="px-4 py-3 font-bold uppercase text-[11px] text-slate-500 dark:text-slate-400 text-center">SKS</th>
-                            <th class="px-4 py-3 font-bold uppercase text-[11px] text-slate-500 dark:text-slate-400 text-center">P1</th>
-                            <th class="px-4 py-3 font-bold uppercase text-[11px] text-slate-500 dark:text-slate-400 text-center">{{ $isP2Mitra ? 'Mitra' : 'P2' }}</th>
+                            <th class="px-4 py-3 font-bold uppercase text-[11px] text-slate-500 dark:text-slate-400 text-center">Pembimbing 1</th>
+                            <th class="px-4 py-3 font-bold uppercase text-[11px] text-slate-500 dark:text-slate-400 text-center">Pembimbing 2/Mitra</th>
                             <th class="px-4 py-3 font-bold uppercase text-[11px] text-slate-500 dark:text-slate-400 text-center">Penguji 1</th>
                             <th class="px-4 py-3 font-bold uppercase text-[11px] text-slate-500 dark:text-slate-400 text-center">Nilai Akhir</th>
                             @if($isManager)
