@@ -368,10 +368,6 @@
                                         <div class="mt-1 text-[11px] font-semibold {{ $reg->mitra_score !== null ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">
                                             {{ $reg->mitra_score !== null ? 'Nilai Mitra: ' . number_format($reg->mitra_score, 1) : 'Belum Dinilai' }}
                                         </div>
-                                    @elseif($reg->final_grade)
-                                        <div class="mt-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
-                                            Nilai: {{ number_format($reg->final_score, 1) }} ({{ $reg->final_grade }})
-                                        </div>
                                     @endif
                                 </td>
                                 <td class="px-5 py-3.5 text-right whitespace-nowrap">
