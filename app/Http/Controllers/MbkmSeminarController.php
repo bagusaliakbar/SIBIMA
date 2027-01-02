@@ -309,9 +309,15 @@ class MbkmSeminarController extends Controller
 
         $seminar->save();
 
+        $hasScoreInput = array_key_exists('supervisor1_score', $validated)
+            || array_key_exists('supervisor2_score', $validated)
+            || array_key_exists('examiner_score', $validated);
+
         $msg = $seminar->stage === MbkmSeminar::STAGE_UTS
             ? 'Catatan revisi Seminar UTS berhasil disimpan.'
-            : 'Penilaian dan catatan Seminar UAS berhasil disimpan.';
+            : ($hasScoreInput
+                ? 'Penilaian dan catatan Seminar UAS berhasil disimpan.'
+                : 'Catatan revisi Seminar UAS berhasil disimpan.');
 
         return back()->with('success', $msg);
     }

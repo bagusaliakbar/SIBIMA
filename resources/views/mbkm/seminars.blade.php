@@ -522,7 +522,7 @@
                                             <button type="button" @click="openEvaluate({{ \Illuminate\Support\Js::from($evalPayload) }})"
                                                     class="h-8 px-3 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-semibold shadow-2xs inline-flex items-center gap-1.5 cursor-pointer transition-colors">
                                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
-                                                <span>{{ $item->stage === 'uts' ? 'Input Revisi' : 'Nilai & Revisi' }}</span>
+                                                <span>Input Revisi</span>
                                             </button>
                                         @endif
 
@@ -665,7 +665,7 @@
                                     @endif
                                     <button type="button" @click="openEvaluate({{ \Illuminate\Support\Js::from($evalPayload) }})"
                                             class="h-8 px-3 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-semibold cursor-pointer">
-                                        {{ $item->stage === 'uts' ? 'Input Revisi' : 'Nilai & Revisi' }}
+                                        Input Revisi
                                     </button>
                                 @endif
                                 <a href="{{ route('mbkm.seminars.berita-acara-pdf', $item) }}" target="_blank"
@@ -961,7 +961,7 @@
             <div class="w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden my-6">
                 <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
                     <div>
-                        <h3 class="text-base font-bold text-slate-800 dark:text-slate-100" x-text="evalMeta.stage === 'uts' ? 'Input Catatan Revisi Seminar UTS' : 'Penilaian &amp; Revisi Seminar UAS'"></h3>
+                        <h3 class="text-base font-bold text-slate-800 dark:text-slate-100" x-text="evalMeta.stage === 'uts' ? 'Input Catatan Revisi Seminar UTS' : 'Input Catatan Revisi Seminar UAS'"></h3>
                         <p class="text-xs text-slate-500 dark:text-slate-400" x-text="evalMeta.studentName + ' · ' + evalMeta.stageLabel"></p>
                     </div>
                     <button type="button" @click="evalModalOpen = false" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer">
@@ -1018,14 +1018,6 @@
                                     </div>
                                 </div>
 
-                                <template x-if="evalMeta.stage === 'uas'">
-                                    <div>
-                                        <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1" x-text="role.scoreLabel"></label>
-                                        <input type="number" step="0.01" min="0" max="100" :name="role.scoreName" x-model="evalMeta[role.key + 'Score']"
-                                               class="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3">
-                                    </div>
-                                </template>
-
                                 {{-- Hidden compiled notes input --}}
                                 <input type="hidden" :name="role.notesName" :value="compileNotes(role.key)">
 
@@ -1080,7 +1072,7 @@
 
                     <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2.5">
                         <button type="button" @click="evalModalOpen = false" class="h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer">Batal</button>
-                        <button type="submit" class="h-10 px-5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">Simpan Evaluasi</button>
+                        <button type="submit" class="h-10 px-5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm cursor-pointer">Simpan Revisi</button>
                     </div>
                 </form>
             </div>
