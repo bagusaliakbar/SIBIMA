@@ -252,7 +252,7 @@
             </div>
 
             {{-- Connected Summary Strip --}}
-            @php $showFinalScoreCard = $user->role !== 'mahasiswa'; @endphp
+            @php $showFinalScoreCard = ! in_array($user->role, ['mahasiswa', 'mitra'], true); @endphp
             <div data-tour="mbkm-show-summary" class="border-y border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 grid {{ $showFinalScoreCard ? 'grid-cols-2 lg:grid-cols-4' : 'grid-cols-1 sm:grid-cols-3' }}">
                 <button type="button" @click="tab = 'overview'"
                         class="text-left p-3.5 sm:px-5 sm:py-4 {{ $showFinalScoreCard ? 'border-r border-b lg:border-b-0' : 'border-b sm:border-b-0 sm:border-r' }} border-slate-200/70 dark:border-slate-700/70 hover:bg-white/70 dark:hover:bg-slate-800/70 transition-colors cursor-pointer group">
