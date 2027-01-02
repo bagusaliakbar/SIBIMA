@@ -303,10 +303,8 @@ class MbkmRegistration extends Model
     public static function scoreToGrade(float $score): string
     {
         return match (true) {
-            $score >= 85 => 'A',
-            $score >= 80 => 'B+',
-            $score >= 75 => 'B',
-            $score >= 70 => 'C+',
+            $score >= 80 => 'A',
+            $score >= 70 => 'B',
             $score >= 60 => 'C',
             $score >= 50 => 'D',
             default => 'E',

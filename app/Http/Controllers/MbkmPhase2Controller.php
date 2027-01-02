@@ -218,7 +218,7 @@ class MbkmPhase2Controller extends Controller
         $topPartnerCounts = $partnerGroups->values()->all();
 
         // Chart 5: Grade Distribution
-        $grades = ['A', 'B+', 'B', 'C+', 'C', 'D', 'E', 'Belum Dinilai'];
+        $grades = ['A', 'B', 'C', 'D', 'E', 'Belum Dinilai'];
         $gradeCounts = [];
         foreach ($grades as $g) {
             $gradeCounts[] = $g === 'Belum Dinilai'

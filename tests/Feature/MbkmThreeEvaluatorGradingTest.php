@@ -118,13 +118,13 @@ class MbkmThreeEvaluatorGradingTest extends TestCase
             ])
             ->assertRedirect();
 
-        // Verify conv1: 0.30*90 + 0.40*80 + 0.30*80 = 27 + 32 + 24 = 83.00 (B+)
+        // Verify conv1: 0.30*90 + 0.40*80 + 0.30*80 = 27 + 32 + 24 = 83.00 (A)
         $this->assertEqualsWithDelta(83.00, (float) $conv1->fresh()->numeric_score, 0.01);
-        $this->assertSame('B+', $conv1->fresh()->grade_letter);
+        $this->assertSame('A', $conv1->fresh()->grade_letter);
 
-        // Verify conv2: 0.30*70 + 0.40*80 + 0.30*100 = 21 + 32 + 30 = 83.00 (B+)
+        // Verify conv2: 0.30*70 + 0.40*80 + 0.30*100 = 21 + 32 + 30 = 83.00 (A)
         $this->assertEqualsWithDelta(83.00, (float) $conv2->fresh()->numeric_score, 0.01);
-        $this->assertSame('B+', $conv2->fresh()->grade_letter);
+        $this->assertSame('A', $conv2->fresh()->grade_letter);
 
         // Verify registration summary: P1=80, Mitra=80, Examiner=90 => 0.30*80 + 0.40*80 + 0.30*90 = 83.00
         $freshReg = $registration->fresh();
@@ -132,7 +132,7 @@ class MbkmThreeEvaluatorGradingTest extends TestCase
         $this->assertEqualsWithDelta(80.00, (float) $freshReg->mitra_score, 0.01);
         $this->assertEqualsWithDelta(90.00, (float) $freshReg->examiner_score, 0.01);
         $this->assertEqualsWithDelta(83.00, (float) $freshReg->final_score, 0.01);
-        $this->assertSame('B+', $freshReg->final_grade);
+        $this->assertSame('A', $freshReg->final_grade);
 
         // Verify automatic sync to Seminar UAS for Berita Acara PDF
         $freshUas = $uas->fresh();
@@ -140,7 +140,16 @@ class MbkmThreeEvaluatorGradingTest extends TestCase
         $this->assertEqualsWithDelta(80.00, (float) $freshUas->supervisor2_score, 0.01);
         $this->assertEqualsWithDelta(90.00, (float) $freshUas->examiner_score, 0.01);
         $this->assertEqualsWithDelta(83.00, (float) $freshUas->final_score, 0.01);
-        $this->assertSame('B+', $freshUas->final_grade);
+        $this->assertSame('A', $freshUas->final_grade);
+
+        // Verify standard A-E grading scale boundaries (no plus/minus)
+        $this->assertSame('A', MbkmRegistration::scoreToGrade(84.0));
+        $this->assertSame('A', MbkmRegistration::scoreToGrade(80.0));
+        $this->assertSame('B', MbkmRegistration::scoreToGrade(79.99));
+        $this->assertSame('B', MbkmRegistration::scoreToGrade(70.0));
+        $this->assertSame('C', MbkmRegistration::scoreToGrade(60.0));
+        $this->assertSame('D', MbkmRegistration::scoreToGrade(50.0));
+        $this->assertSame('E', MbkmRegistration::scoreToGrade(49.99));
 
         // Verify Berita Acara PDF endpoint responds OK
         $this->actingAs($examiner)
