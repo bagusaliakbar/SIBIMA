@@ -100,11 +100,6 @@
                         <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                             Bobot gabungan: <strong>30% Pembimbing 1</strong>, <strong>40% Pembimbing 2 / Mitra</strong>, dan <strong>30% Penguji</strong>.
                         </p>
-                        @if($uasExaminer)
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-                                Penguji (UAS): <strong class="text-slate-700 dark:text-slate-200">{{ $uasExaminer->name }}</strong>
-                            </p>
-                        @endif
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         @if($isP2Mitra)
