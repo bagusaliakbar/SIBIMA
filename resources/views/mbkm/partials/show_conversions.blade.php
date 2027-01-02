@@ -37,6 +37,7 @@
                             <th class="px-4 py-3 font-bold uppercase text-[11px] text-slate-500 dark:text-slate-400 text-center">SKS</th>
                             <th class="px-4 py-3 font-bold uppercase text-[11px] text-slate-500 dark:text-slate-400 text-center">P1</th>
                             <th class="px-4 py-3 font-bold uppercase text-[11px] text-slate-500 dark:text-slate-400 text-center">{{ $isP2Mitra ? 'Mitra' : 'P2' }}</th>
+                            <th class="px-4 py-3 font-bold uppercase text-[11px] text-slate-500 dark:text-slate-400 text-center">Penguji 1</th>
                             <th class="px-4 py-3 font-bold uppercase text-[11px] text-slate-500 dark:text-slate-400 text-center">Nilai Akhir</th>
                             @if($isManager)
                                 <th class="px-5 py-3 font-bold uppercase text-[11px] text-slate-500 dark:text-slate-400 text-right">Aksi</th>
@@ -51,6 +52,7 @@
                                 <td class="px-4 py-3 text-center tabular-nums">{{ $conv->sks }}</td>
                                 <td class="px-4 py-3 text-center tabular-nums text-slate-600 dark:text-slate-300">{{ $conv->supervisor1_score ?? '-' }}</td>
                                 <td class="px-4 py-3 text-center tabular-nums text-slate-600 dark:text-slate-300">{{ $isP2Mitra ? ($registration->mitra_score ?? '-') : ($conv->supervisor2_score ?? '-') }}</td>
+                                <td class="px-4 py-3 text-center tabular-nums text-slate-600 dark:text-slate-300">{{ $conv->examiner_score ?? '-' }}</td>
                                 <td class="px-4 py-3 text-center font-bold tabular-nums">
                                     @if($isManager)
                                         <form action="{{ route('mbkm.conversions.update', $conv) }}" method="POST" class="inline-flex items-center gap-1.5">
@@ -79,7 +81,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="{{ $isManager ? 7 : 6 }}" class="px-6 py-8 text-center text-xs text-slate-500 dark:text-slate-400">Belum ada mata kuliah konversi SKS.</td>
+                                <td colspan="{{ $isManager ? 8 : 7 }}" class="px-6 py-8 text-center text-xs text-slate-500 dark:text-slate-400">Belum ada mata kuliah konversi SKS.</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -88,7 +90,7 @@
                             <tr>
                                 <td colspan="2" class="px-5 py-3 font-bold text-slate-700 dark:text-slate-200 text-right">Total SKS Diakui</td>
                                 <td class="px-4 py-3 text-center font-bold text-blue-600 dark:text-blue-400 tabular-nums">{{ $totalConvertedSks }}</td>
-                                <td colspan="{{ $isManager ? 4 : 3 }}"></td>
+                                <td colspan="{{ $isManager ? 5 : 4 }}"></td>
                             </tr>
                         </tfoot>
                     @endif
