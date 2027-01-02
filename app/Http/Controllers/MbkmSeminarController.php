@@ -174,6 +174,9 @@ class MbkmSeminarController extends Controller
                     'scheduled_by' => $user->id,
                 ]
             );
+            if ($validated['stage'] === MbkmSeminar::STAGE_UAS) {
+                $registration->syncScoresToUasSeminar();
+            }
             $waNotifier->seminarScheduled($seminar);
             $count++;
         }

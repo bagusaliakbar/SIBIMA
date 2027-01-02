@@ -298,7 +298,7 @@
                             <th class="py-3.5 px-5">Jadwal &amp; Tempat</th>
                             <th class="py-3.5 px-4">Mahasiswa &amp; Program</th>
                             <th class="py-3.5 px-4">Tim Penilai</th>
-                            <th class="py-3.5 px-4">Catatan &amp; Penilaian</th>
+                            <th class="py-3.5 px-4">Catatan Revisi</th>
                             <th class="py-3.5 px-5 text-right">Aksi</th>
                         </tr>
                     </thead>
@@ -447,33 +447,8 @@
                                     </div>
                                 </td>
 
-                                {{-- 4. Catatan & Penilaian --}}
+                                {{-- 4. Catatan Revisi --}}
                                 <td class="py-4 px-4 align-top space-y-2 min-w-[210px]">
-                                    @if($item->stage === 'uas' && $item->final_score !== null)
-                                        <div class="flex flex-wrap items-center gap-2">
-                                            <span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60 tabular-nums">
-                                                Nilai Akhir: {{ number_format($item->final_score, 2) }} &middot; {{ $item->final_grade }}
-                                            </span>
-                                        </div>
-                                    @endif
-
-                                    @if($item->stage === 'uas')
-                                        <div class="grid grid-cols-3 gap-1.5 text-center text-[10.5px] tabular-nums">
-                                            <div class="px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
-                                                <span class="text-slate-400 dark:text-slate-500 block text-[9px] uppercase font-bold">P1</span>
-                                                <strong class="text-slate-800 dark:text-slate-100">{{ $item->supervisor1_score !== null ? number_format($item->supervisor1_score, 1) : '-' }}</strong>
-                                            </div>
-                                            <div class="px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
-                                                <span class="text-slate-400 dark:text-slate-500 block text-[9px] uppercase font-bold">P2</span>
-                                                <strong class="text-slate-800 dark:text-slate-100">{{ $item->supervisor2_score !== null ? number_format($item->supervisor2_score, 1) : '-' }}</strong>
-                                            </div>
-                                            <div class="px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
-                                                <span class="text-slate-400 dark:text-slate-500 block text-[9px] uppercase font-bold">Penguji</span>
-                                                <strong class="text-slate-800 dark:text-slate-100">{{ $item->examiner_score !== null ? number_format($item->examiner_score, 1) : '-' }}</strong>
-                                            </div>
-                                        </div>
-                                    @endif
-
                                     @if($item->supervisor1_notes || ($item->supervisor2_notes && ! $isP2Mitra) || $item->examiner_notes)
                                         <div class="p-2.5 rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/80 text-[11px] text-slate-700 dark:text-slate-200 space-y-2">
                                             @if($item->supervisor1_notes)
@@ -495,7 +470,7 @@
                                                 </div>
                                             @endif
                                         </div>
-                                    @elseif($item->stage === 'uts')
+                                    @else
                                         <p class="text-[11px] text-slate-400 dark:text-slate-500 italic">Belum ada catatan revisi.</p>
                                     @endif
                                 </td>
