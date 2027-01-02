@@ -57,8 +57,36 @@ function findVisibleElement(selector) {
 function getTourSteps(tourId) {
     switch (tourId) {
         // =====================================================
-        // DOSEN TOURS
+        // DOSEN TOURS (8 TUTORIALS — FULL MENU COVERAGE)
         // =====================================================
+        case 'dosen-dashboard':
+            return [
+                {
+                    popover: {
+                        title: 'Selamat Datang di Modul Tugas Akhir (Dosen)',
+                        description: 'Panduan singkat mengenal seluruh menu bimbingan, surat tugas BKD, jadwal ujian, dan tugas penguji di SIBIMA.',
+                    },
+                },
+                {
+                    element: '[data-tour="sidebar-dosen-skripsi"]',
+                    popover: {
+                        title: 'Menu Dokumentasi, Bimbingan & Ujian',
+                        description: 'Akses Mahasiswa Bimbingan (untuk logbook & ACC), Jadwal Bimbingan, Surat Tugas (BKD), Jadwal Ujian Seminar/Sidang, serta Tugas Penguji langsung dari menu ini.',
+                        side: 'right',
+                        align: 'start',
+                    },
+                },
+                {
+                    element: '[data-tour="topbar-help-btn"]',
+                    popover: {
+                        title: 'Pusat Panduan Interaktif (?)',
+                        description: 'Klik ikon tanda tanya kapan saja untuk memulai tutorial halaman aktif atau berpindah langsung ke tutorial fitur dosen lainnya.',
+                        side: 'bottom',
+                        align: 'end',
+                    },
+                },
+            ];
+
         case 'dosen-acc-seminar-sidang': {
             if (document.querySelector('[data-tour="logbook-acc-panel"]')) {
                 return [
@@ -95,15 +123,15 @@ function getTourSteps(tourId) {
             return [
                 {
                     popover: {
-                        title: 'Tutorial: ACC Seminar & Sidang',
-                        description: 'Panduan singkat cara memeriksa progres bimbingan dan memberikan ACC Seminar Proposal atau Sidang Skripsi untuk mahasiswa bimbingan Anda.',
+                        title: 'Tutorial: Mahasiswa Bimbingan & ACC',
+                        description: 'Panduan lengkap memeriksa progres bimbingan, melihat pratinjau cepat riwayat, dan memberikan ACC Seminar Proposal atau Sidang Skripsi.',
                     },
                 },
                 {
                     element: '[data-tour="theses-dosen-filters"]',
                     popover: {
                         title: 'Filter Mahasiswa Bimbingan',
-                        description: 'Gunakan filter peran (Pembimbing 1/2), angkatan, atau status kesiapan untuk cepat menemukan mahasiswa yang siap di-ACC.',
+                        description: 'Gunakan filter peran (Pembimbing 1/2), angkatan, kesehatan bimbingan, atau status kesiapan untuk cepat menemukan mahasiswa yang siap di-ACC.',
                         side: 'bottom',
                         align: 'start',
                     },
@@ -118,10 +146,19 @@ function getTourSteps(tourId) {
                     },
                 },
                 {
+                    element: '[data-tour="theses-preview-btn"]',
+                    popover: {
+                        title: 'Pratinjau Riwayat Cepat',
+                        description: 'Klik tombol Pratinjau untuk melihat 3–5 sesi bimbingan terakhir secara cepat tanpa harus meninggalkan halaman daftar.',
+                        side: 'left',
+                        align: 'center',
+                    },
+                },
+                {
                     element: '[data-tour="theses-logbook-btn"]',
                     popover: {
                         title: 'Buka Logbook untuk Memberi ACC',
-                        description: 'Klik tombol Logbook pada baris mahasiswa. Di bagian atas halaman Logbook terdapat tombol ACC SEMINAR dan ACC SIDANG. (Anda juga dapat memulai ulang tur di halaman Logbook.)',
+                        description: 'Klik tombol Logbook pada baris mahasiswa. Di bagian atas halaman Logbook terdapat tombol ACC SEMINAR dan ACC SIDANG. (Anda juga dapat memutar ulang tur di halaman Logbook.)',
                         side: 'left',
                         align: 'center',
                     },
@@ -190,11 +227,109 @@ function getTourSteps(tourId) {
             ];
         }
 
-        case 'dosen-penguji-seminar':
+        case 'dosen-surat-tugas':
             return [
                 {
                     popover: {
-                        title: 'Tutorial: Penguji Seminar Proposal',
+                        title: 'Tutorial: Surat Tugas Pembimbing (BKD)',
+                        description: 'Gunakan menu ini untuk memeriksa daftar mahasiswa bimbingan per periode/SK dan mengunduh Surat Tugas PDF resmi untuk kebutuhan BKD atau SISTER.',
+                    },
+                },
+                {
+                    element: '[data-tour="surat-tugas-banner"]',
+                    popover: {
+                        title: 'Informasi Dosen & Keperluan BKD',
+                        description: 'Pastikan identitas dosen (Nama & NIDN) sudah sesuai sebelum mencetak dokumen Surat Tugas.',
+                        side: 'bottom',
+                        align: 'center',
+                    },
+                },
+                {
+                    element: '[data-tour="surat-tugas-content"]',
+                    popover: {
+                        title: 'Pilih Periode & Cetak PDF',
+                        description: 'Pilih periode atau SK pembimbing, periksa daftar mahasiswa yang tercantum, lalu klik cetak untuk mengunduh PDF Surat Tugas resmi.',
+                        side: 'top',
+                        align: 'center',
+                    },
+                },
+            ];
+
+        case 'dosen-jadwal-seminar':
+            return [
+                {
+                    popover: {
+                        title: 'Tutorial: Jadwal Ujian Seminar Proposal',
+                        description: 'Pantau seluruh jadwal Seminar Proposal yang melibatkan Anda sebagai Pembimbing maupun Penguji.',
+                    },
+                },
+                {
+                    element: '[data-tour="seminar-schedule-tabs"]',
+                    popover: {
+                        title: 'Filter Status Waktu Jadwal',
+                        description: 'Gunakan tab Mendatang, Hari Ini, atau Riwayat untuk menyaring sesi ujian sesuai kebutuhan Anda.',
+                        side: 'bottom',
+                        align: 'start',
+                    },
+                },
+                {
+                    element: '[data-tour="seminar-schedule-content"]',
+                    popover: {
+                        title: 'Rincian Ruang, Waktu & Ekspor PDF',
+                        description: 'Lihat jam pelaksanaan, ruangan/tautan Google Meet, peran Anda, daftar mahasiswa, serta unduh jadwal/berita acara dalam format PDF.',
+                        side: 'top',
+                        align: 'center',
+                    },
+                },
+            ];
+
+        case 'dosen-jadwal-sidang':
+            return [
+                {
+                    popover: {
+                        title: 'Tutorial: Jadwal Ujian Sidang Skripsi',
+                        description: 'Pantau seluruh jadwal Sidang Skripsi yang melibatkan Anda sebagai Pembimbing maupun Dewan Penguji.',
+                    },
+                },
+                {
+                    element: '[data-tour="defense-schedule-tabs"]',
+                    popover: {
+                        title: 'Filter Status Waktu Jadwal',
+                        description: 'Gunakan tab Mendatang, Hari Ini, atau Riwayat untuk melihat sesi sidang dengan cepat.',
+                        side: 'bottom',
+                        align: 'start',
+                    },
+                },
+                {
+                    element: '[data-tour="defense-schedule-content"]',
+                    popover: {
+                        title: 'Rincian Ruang, Waktu & Ekspor PDF',
+                        description: 'Lihat tanggal, jam, ruangan/tautan Google Meet, peran dewan penguji, serta tombol cetak jadwal atau berita acara PDF.',
+                        side: 'top',
+                        align: 'center',
+                    },
+                },
+            ];
+
+        case 'dosen-penguji-seminar': {
+            if (document.querySelector('[data-tour="examiner-revision-detail"]')) {
+                return [
+                    {
+                        element: '[data-tour="examiner-revision-detail"]',
+                        popover: {
+                            title: 'Kelola Catatan & ACC Revisi Seminar',
+                            description: 'Tambahkan poin revisi terstruktur, tinjau balasan & berkas perbaikan dari mahasiswa, lalu klik setujui (ACC) apabila seluruh perbaikan sudah sesuai.',
+                            side: 'top',
+                            align: 'center',
+                        },
+                    },
+                ];
+            }
+
+            return [
+                {
+                    popover: {
+                        title: 'Tutorial: Tugas Penguji Seminar Proposal',
                         description: 'Kelola penilaian, catatan revisi, berita acara, dan persetujuan revisi mahasiswa pada ujian Seminar Proposal.',
                     },
                 },
@@ -226,12 +361,27 @@ function getTourSteps(tourId) {
                     },
                 },
             ];
+        }
 
-        case 'dosen-penguji-sidang':
+        case 'dosen-penguji-sidang': {
+            if (document.querySelector('[data-tour="examiner-revision-detail"]')) {
+                return [
+                    {
+                        element: '[data-tour="examiner-revision-detail"]',
+                        popover: {
+                            title: 'Kelola Catatan & ACC Revisi Sidang',
+                            description: 'Catat poin perbaikan pasca-sidang, periksa unggahan revisi mahasiswa, berikan tanggapan lanjutan, lalu setujui (ACC) setelah tuntas.',
+                            side: 'top',
+                            align: 'center',
+                        },
+                    },
+                ];
+            }
+
             return [
                 {
                     popover: {
-                        title: 'Tutorial: Penguji Sidang Skripsi',
+                        title: 'Tutorial: Tugas Penguji Sidang Skripsi',
                         description: 'Kelola penilaian akhir, catatan revisi pasca-sidang, berita acara, dan persetujuan revisi mahasiswa.',
                     },
                 },
@@ -263,9 +413,10 @@ function getTourSteps(tourId) {
                     },
                 },
             ];
+        }
 
         // =====================================================
-        // MAHASISWA TOURS
+        // MAHASISWA TOURS (9 TUTORIALS — FULL MENU COVERAGE)
         // =====================================================
         case 'mhs-alur-skripsi':
             return [
@@ -303,6 +454,37 @@ function getTourSteps(tourId) {
                     },
                 },
             ];
+
+        case 'mhs-pengajuan-judul': {
+            if (document.querySelector('[data-tour="thesis-create-form"]')) {
+                return [
+                    {
+                        popover: {
+                            title: 'Tutorial: 1. Pengajuan Judul Skripsi',
+                            description: 'Tahap pertama adalah mengajukan rencana judul skripsi Anda agar dapat diverifikasi dan ditetapkan dosen pembimbingnya oleh Kaprodi.',
+                        },
+                    },
+                    {
+                        element: '[data-tour="thesis-create-form"]',
+                        popover: {
+                            title: 'Form Pengajuan & Cek Kemiripan Otomatis',
+                            description: 'Isi judul rencana skripsi Anda — sistem akan otomatis memeriksa kemiripan dengan judul yang sudah ada. Lengkapi bidang/topik lalu kirim pengajuan.',
+                            side: 'top',
+                            align: 'center',
+                        },
+                    },
+                ];
+            }
+
+            return [
+                {
+                    popover: {
+                        title: 'Tahap 1: Pengajuan Judul (Sudah Selesai)',
+                        description: 'Anda sudah mengajukan judul skripsi. Judul aktif, bidang penelitian, serta nama Pembimbing 1 & 2 dapat dipantau langsung melalui Dashboard atau halaman Logbook Bimbingan. Lanjutkan ke menu Jadwal & Logbook untuk memulai bimbingan.',
+                    },
+                },
+            ];
+        }
 
         case 'mhs-jadwal-bimbingan':
             return [
@@ -346,7 +528,7 @@ function getTourSteps(tourId) {
             return [
                 {
                     popover: {
-                        title: 'Tutorial: Pendaftaran Seminar Proposal',
+                        title: 'Tutorial: 2. Pendaftaran Seminar Proposal',
                         description: 'Cek seluruh syarat kelayakan Seminar Proposal (judul, minimal bimbingan, ACC P1 & P2, dan gelombang aktif) lalu unggah berkas pendaftaran.',
                     },
                 },
@@ -361,19 +543,94 @@ function getTourSteps(tourId) {
                 },
             ];
 
+        case 'mhs-revisi-seminar':
+            return [
+                {
+                    popover: {
+                        title: 'Tutorial: 3. Revisi Hasil Seminar',
+                        description: 'Setelah Seminar Proposal dilaksanakan, selesaikan seluruh catatan perbaikan dari Penguji 1 dan Penguji 2 sebelum mendaftar Sidang Skripsi.',
+                    },
+                },
+                {
+                    element: '[data-tour="student-seminar-revision-header"]',
+                    popover: {
+                        title: 'Ringkasan Progres ACC Revisi',
+                        description: 'Pantau jadwal seminar dan persentase persetujuan (ACC) dari kedua penguji pada kartu ringkasan ini.',
+                        side: 'bottom',
+                        align: 'center',
+                    },
+                },
+                {
+                    element: '[data-tour="student-seminar-revision-content"]',
+                    popover: {
+                        title: 'Balas Revisi & Cetak Lembar Persetujuan',
+                        description: 'Buka detail setiap penguji untuk membaca catatan perbaikan, mengirim balasan/tautan revisi, dan mencetak lembar revisi PDF setelah disetujui.',
+                        side: 'top',
+                        align: 'center',
+                    },
+                },
+            ];
+
         case 'mhs-daftar-sidang':
             return [
                 {
                     popover: {
-                        title: 'Tutorial: Pendaftaran Sidang Skripsi',
+                        title: 'Tutorial: 4. Pendaftaran Sidang Skripsi',
                         description: 'Pastikan Anda sudah menyelesaikan revisi Seminar, memenuhi jumlah bimbingan, dan mendapat ACC Sidang dari kedua pembimbing.',
                     },
                 },
                 {
                     element: '[data-tour="student-defense-content"]',
                     popover: {
-                        title: 'Formulir & Persyaratan Sidang',
-                        description: 'Periksa daftar kelayakan, lengkapi biodata serta seluruh tautan berkas wajib, lalu cetak Formulir PDF bermaterai untuk diserahkan ke BAAK bersama berkas fisik lainnya.',
+                        title: 'Formulir & Berkas Fisik Sidang',
+                        description: 'Periksa daftar kelayakan dan lengkapi tautan berkas wajib. Jangan lupa persyaratan fisik: Formulir PDF bermaterai 10.000, Pas Photo, Map, dan Sumbangan 4 Buku (2 Perpustakaan Fakultas & 2 Perpustakaan Universitas).',
+                        side: 'top',
+                        align: 'center',
+                    },
+                },
+            ];
+
+        case 'mhs-revisi-sidang':
+            return [
+                {
+                    popover: {
+                        title: 'Tutorial: 5. Revisi Hasil Sidang',
+                        description: 'Tindak lanjuti seluruh catatan perbaikan naskah skripsi dari dewan penguji dan pembimbing pasca-sidang.',
+                    },
+                },
+                {
+                    element: '[data-tour="student-defense-revision-header"]',
+                    popover: {
+                        title: 'Ringkasan Progres ACC Sidang',
+                        description: 'Pantau status dan persentase persetujuan revisi dari dewan penguji sebelum melanjutkan ke tahap Yudisium.',
+                        side: 'bottom',
+                        align: 'center',
+                    },
+                },
+                {
+                    element: '[data-tour="student-defense-revision-content"]',
+                    popover: {
+                        title: 'Unggah Perbaikan & Cetak Lembar Revisi',
+                        description: 'Buka detail catatan tiap penguji, kirim perbaikan/balasan, dan unduh PDF bukti revisi setelah seluruh penguji memberikan ACC.',
+                        side: 'top',
+                        align: 'center',
+                    },
+                },
+            ];
+
+        case 'mhs-yudisium-skl':
+            return [
+                {
+                    popover: {
+                        title: 'Tutorial: 6. Yudisium & SKL Digital',
+                        description: 'Tahap akhir sebelum kelulusan: lengkapi syarat bebas tanggungan, berkas fisik, dan pengajuan yudisium untuk memperoleh SKL Digital.',
+                    },
+                },
+                {
+                    element: '[data-tour="student-graduation-content"]',
+                    popover: {
+                        title: 'Syarat Kelayakan, Berkas & Unduh SKL',
+                        description: 'Periksa status kelayakan yudisium, serahkan berkas fisik (Hardcover, Surat Bebas Perpustakaan & Lab, CD Program), unggah dokumen digital, lalu unduh SKL PDF setelah disetujui.',
                         side: 'top',
                         align: 'center',
                     },

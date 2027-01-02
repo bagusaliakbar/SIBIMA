@@ -22,7 +22,7 @@
                 </div>
             @endif
 
-            <form action="{{ route('theses.store') }}" method="POST" class="space-y-6" 
+            <form data-tour="thesis-create-form" action="{{ route('theses.store') }}" method="POST" class="space-y-6" 
                   x-data="{ 
                       title: @js(old('title', '')), 
                       similarTitles: [], 

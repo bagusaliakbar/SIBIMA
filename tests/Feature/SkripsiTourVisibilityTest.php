@@ -21,13 +21,21 @@ class SkripsiTourVisibilityTest extends TestCase
             ->get(route('dashboard'))
             ->assertOk()
             ->assertSee('data-tour="topbar-help-btn"', false)
-            ->assertSee('mhs-alur-skripsi', false);
+            ->assertSee('mhs-alur-skripsi', false)
+            ->assertSee('mhs-pengajuan-judul', false)
+            ->assertSee('mhs-revisi-seminar', false)
+            ->assertSee('mhs-revisi-sidang', false)
+            ->assertSee('mhs-yudisium-skl', false);
 
         $this->actingAs($dosen)
             ->get(route('dashboard'))
             ->assertOk()
             ->assertSee('data-tour="topbar-help-btn"', false)
-            ->assertSee('dosen-acc-seminar-sidang', false);
+            ->assertSee('dosen-dashboard', false)
+            ->assertSee('dosen-acc-seminar-sidang', false)
+            ->assertSee('dosen-surat-tugas', false)
+            ->assertSee('dosen-jadwal-seminar', false)
+            ->assertSee('dosen-jadwal-sidang', false);
 
         $this->actingAs($kaprodi)
             ->get(route('dashboard'))

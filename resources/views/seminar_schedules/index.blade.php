@@ -5,7 +5,7 @@
         ]" />
     </x-slot>
 
-    <div class="w-full space-y-6" x-data="{ allOpen: true, openImportModal: false }">
+    <div data-tour="seminar-schedule-content" class="w-full space-y-6" x-data="{ allOpen: true, openImportModal: false }">
         @if(session('success'))
             <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 text-xs font-bold flex items-center border border-emerald-100 dark:border-emerald-800/50 shadow-sm">
                 <svg aria-hidden="true" class="w-5 h-5 mr-3 text-emerald-600 dark:text-emerald-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -47,7 +47,7 @@
 
         @if(Auth::user()->role === 'dosen')
             <!-- DOSEN VIEW: Standard Top Status Tabs -->
-            <div class="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-700 pb-px overflow-x-auto custom-scrollbar">
+            <div data-tour="seminar-schedule-tabs" class="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-700 pb-px overflow-x-auto custom-scrollbar">
                 <div class="flex items-center gap-1 shrink-0">
                     <!-- Upcoming Tab -->
                     <a href="{{ route('seminar-schedules.index', array_merge(request()->except(['page', 'filter_date', 'date', 'date_from', 'date_to']), ['filter_date' => 'upcoming', 'wave_id' => $selectedWaveId])) }}"

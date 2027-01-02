@@ -407,6 +407,7 @@
                                     <div class="inline-flex items-center gap-1.5 justify-end">
                                         <!-- Tombol Pintasan Pratinjau Riwayat (Quick Preview) -->
                                         <button type="button" 
+                                                @if($loop->first) data-tour="theses-preview-btn" @endif
                                                 @click="$dispatch('open-logbook-preview', { thesisId: {{ $thesis->id }} })"
                                                 class="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-50 hover:bg-orange-50 hover:text-orange-600 dark:bg-slate-800 dark:hover:bg-orange-950/40 dark:hover:text-orange-400 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 rounded-xl text-xs font-bold transition-all shadow-2xs hover:shadow-xs group/btn cursor-pointer"
                                                 title="Pratinjau Riwayat Bimbingan Terakhir (3-5 Sesi)">

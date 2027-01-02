@@ -27,9 +27,9 @@
         $thesisData = $thesis ?? $scheduleDetail?->thesis ?? $revisions->first()?->detail?->thesis;
     @endphp
 
-    <div class="space-y-6 pb-12">
+    <div data-tour="student-defense-revision-content" class="space-y-6 pb-12">
         <!-- Top Context Card -->
-        <div class="bg-white dark:bg-slate-800/80 rounded-2xl p-5 sm:p-6 border border-slate-200/90 dark:border-slate-700/80 shadow-2xs">
+        <div data-tour="student-defense-revision-header" class="bg-white dark:bg-slate-800/80 rounded-2xl p-5 sm:p-6 border border-slate-200/90 dark:border-slate-700/80 shadow-2xs">
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
                 <div class="space-y-2 min-w-0 flex-1">
                     <div class="flex flex-wrap items-center gap-2">

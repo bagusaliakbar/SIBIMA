@@ -41,7 +41,7 @@
         </div>
     </x-slot>
 
-    <div x-data="{
+    <div data-tour="examiner-revision-detail" x-data="{
         mode: 'points',
         points: [''],
         additionalNotes: '',

@@ -6,12 +6,23 @@
 
 @if($showSkripsiTourWidget)
     @php
+        $mhsHasThesis = $tourUserRole === 'mahasiswa'
+            ? (bool) cache()->remember('u_' . Auth::id() . '_thesis_sidebar', 30, fn () => \App\Models\Thesis::where('student_id', Auth::id())->first())
+            : false;
+
         $tourCatalog = $tourUserRole === 'dosen'
             ? [
                 [
+                    'id' => 'dosen-dashboard',
+                    'title' => 'Dashboard & Navigasi Dosen',
+                    'description' => 'Kenali seluruh menu bimbingan, surat tugas, dan ujian.',
+                    'url' => route('dashboard'),
+                    'matches' => request()->routeIs('dashboard'),
+                ],
+                [
                     'id' => 'dosen-acc-seminar-sidang',
-                    'title' => 'ACC Seminar & Sidang',
-                    'description' => 'Cara memantau progres dan memberi ACC Seminar / Sidang.',
+                    'title' => 'Mahasiswa Bimbingan & ACC',
+                    'description' => 'Filter, pratinjau cepat, logbook & ACC Seminar/Sidang.',
                     'url' => route('theses.index'),
                     'matches' => request()->routeIs('theses.index') || request()->routeIs('theses.logbooks'),
                 ],
@@ -23,9 +34,30 @@
                     'matches' => request()->routeIs('mentoring-sessions.*'),
                 ],
                 [
+                    'id' => 'dosen-surat-tugas',
+                    'title' => 'Surat Tugas Pembimbing (BKD)',
+                    'description' => 'Pilih periode/SK dan cetak PDF untuk BKD atau SISTER.',
+                    'url' => route('advisor-decrees.surat-tugas'),
+                    'matches' => request()->routeIs('advisor-decrees.*'),
+                ],
+                [
+                    'id' => 'dosen-jadwal-seminar',
+                    'title' => 'Jadwal Ujian Seminar',
+                    'description' => 'Cek jadwal, ruangan/Meet, peran, dan ekspor PDF.',
+                    'url' => route('seminar-schedules.index'),
+                    'matches' => request()->routeIs('seminar-schedules.*'),
+                ],
+                [
+                    'id' => 'dosen-jadwal-sidang',
+                    'title' => 'Jadwal Ujian Sidang',
+                    'description' => 'Cek jadwal sidang, dewan penguji, dan berita acara.',
+                    'url' => route('thesis-defense-schedules.index'),
+                    'matches' => request()->routeIs('thesis-defense-schedules.*'),
+                ],
+                [
                     'id' => 'dosen-penguji-seminar',
                     'title' => 'Tugas Penguji Seminar',
-                    'description' => 'Filter gelombang, input nilai, dan kelola revisi seminar.',
+                    'description' => 'Filter gelombang, input nilai, dan ACC revisi seminar.',
                     'url' => route('seminar-examiner.index'),
                     'matches' => request()->routeIs('seminar-examiner.*'),
                 ],
@@ -40,42 +72,73 @@
             : [
                 [
                     'id' => 'mhs-alur-skripsi',
-                    'title' => 'Pengenalan 6 Tahap Skripsi',
-                    'description' => 'Peta alur lengkap dari pengajuan judul hingga Yudisium & SKL.',
+                    'title' => 'Dashboard & 6 Tahap Skripsi',
+                    'description' => 'Peta alur lengkap dari pengajuan judul hingga Yudisium.',
                     'url' => route('dashboard'),
                     'matches' => request()->routeIs('dashboard'),
                 ],
                 [
+                    'id' => 'mhs-pengajuan-judul',
+                    'title' => '1. Pengajuan Judul Skripsi',
+                    'description' => $mhsHasThesis
+                        ? 'Tahap selesai — lihat ringkasan status pengajuan judul.'
+                        : 'Ajukan rencana judul & cek kemiripan otomatis.',
+                    'url' => $mhsHasThesis ? route('logbooks.index') : route('theses.create'),
+                    'matches' => $mhsHasThesis ? true : request()->routeIs('theses.create'),
+                ],
+                [
                     'id' => 'mhs-jadwal-bimbingan',
-                    'title' => 'Konfirmasi Jadwal Bimbingan',
+                    'title' => 'Jadwal & Presensi Bimbingan',
                     'description' => 'Lihat jadwal dosen, presensi hadir, atau ajukan izin.',
-                    'url' => route('mentoring-sessions.index') . '',
+                    'url' => route('mentoring-sessions.index'),
                     'matches' => request()->routeIs('mentoring-sessions.*') || request()->routeIs('mentoring.student_index'),
                 ],
                 [
                     'id' => 'mhs-logbook-acc',
-                    'title' => 'Pantau Logbook & Status ACC',
+                    'title' => 'Logbook & Status ACC',
                     'description' => 'Cek jumlah bimbingan P1/P2 dan kesiapan Seminar/Sidang.',
                     'url' => route('logbooks.index'),
                     'matches' => request()->routeIs('logbooks.*'),
                 ],
                 [
                     'id' => 'mhs-daftar-seminar',
-                    'title' => 'Pendaftaran Seminar Proposal',
+                    'title' => '2. Pendaftaran Seminar Proposal',
                     'description' => 'Syarat kelayakan, unggah dokumen, dan cetak formulir PDF.',
                     'url' => route('seminar-applications.index'),
                     'matches' => request()->routeIs('seminar-applications.*'),
                 ],
                 [
+                    'id' => 'mhs-revisi-seminar',
+                    'title' => '3. Revisi Hasil Seminar',
+                    'description' => 'Tindak lanjuti catatan penguji & cetak lembar revisi.',
+                    'url' => route('student-seminar-revisions.index'),
+                    'matches' => request()->routeIs('student-seminar-revisions.*'),
+                ],
+                [
                     'id' => 'mhs-daftar-sidang',
-                    'title' => 'Pendaftaran Sidang Skripsi',
-                    'description' => 'Lengkapi syarat, berkas wajib, dan cetak formulir sidang.',
+                    'title' => '4. Pendaftaran Sidang Skripsi',
+                    'description' => 'Syarat, berkas fisik (termasuk 4 buku) & formulir PDF.',
                     'url' => route('thesis-defense-applications.index'),
                     'matches' => request()->routeIs('thesis-defense-applications.*'),
                 ],
+                [
+                    'id' => 'mhs-revisi-sidang',
+                    'title' => '5. Revisi Hasil Sidang',
+                    'description' => 'Perbaiki catatan sidang & pantau ACC dewan penguji.',
+                    'url' => route('student-defense-revisions.index'),
+                    'matches' => request()->routeIs('student-defense-revisions.*'),
+                ],
+                [
+                    'id' => 'mhs-yudisium-skl',
+                    'title' => '6. Yudisium & SKL Digital',
+                    'description' => 'Bebas tanggungan, berkas yudisium, dan unduh SKL PDF.',
+                    'url' => route('student.graduation'),
+                    'matches' => request()->routeIs('student.graduation'),
+                ],
             ];
 
-        $currentTourItem = collect($tourCatalog)->firstWhere('matches', true);
+        $currentTourItem = collect($tourCatalog)->first(fn ($item) => $item['matches'] && $item['id'] !== 'mhs-pengajuan-judul')
+            ?? collect($tourCatalog)->firstWhere('matches', true);
     @endphp
 
     <div class="relative"
@@ -184,7 +247,7 @@
                     <button type="button"
                             @click="launch(item)"
                             class="w-full text-left px-2.5 py-2 rounded-xl flex items-start gap-2.5 transition-colors cursor-pointer"
-                            :class="item.matches ? 'bg-slate-50 dark:bg-slate-800/80' : 'hover:bg-slate-50 dark:hover:bg-slate-800'">
+                            :class="item.matches && item.id !== 'mhs-pengajuan-judul' ? 'bg-slate-50 dark:bg-slate-800/80' : 'hover:bg-slate-50 dark:hover:bg-slate-800'">
                         <span class="w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5 border transition-colors"
                               :class="isDone(item.id) ? 'bg-emerald-50 border-emerald-200 text-emerald-600 dark:bg-emerald-950/50 dark:border-emerald-800 dark:text-emerald-400' : 'bg-white border-slate-200 text-slate-400 dark:bg-slate-900 dark:border-slate-700 dark:text-slate-500'">
                             <template x-if="isDone(item.id)">
@@ -201,7 +264,7 @@
                         <div class="min-w-0 flex-1">
                             <div class="flex items-center justify-between gap-2">
                                 <span class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate" x-text="item.title"></span>
-                                <span x-show="item.matches"
+                                <span x-show="item.matches && item.id !== 'mhs-pengajuan-judul'"
                                       class="text-[10px] font-semibold text-orange-600 dark:text-orange-400 shrink-0">Halaman ini</span>
                             </div>
                             <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-snug mt-0.5" x-text="item.description"></p>

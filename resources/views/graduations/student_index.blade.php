@@ -5,7 +5,7 @@
         ]" />
     </x-slot>
 
-    <div class="w-full">
+    <div data-tour="student-graduation-content" class="w-full">
         @if($isEligible)
             <!-- Physical Documents Notice -->
             <div class="bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800 rounded-md p-6 mb-6">

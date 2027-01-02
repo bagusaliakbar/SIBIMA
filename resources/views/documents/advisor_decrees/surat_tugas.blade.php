@@ -17,7 +17,7 @@
         </div>
     </x-slot>
 
-    <div class="w-full space-y-6" x-data="suratTugasManager()">
+    <div data-tour="surat-tugas-content" class="w-full space-y-6" x-data="suratTugasManager()">
         @if(session('success'))
             <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs font-semibold flex items-center justify-between shadow-xs">
                 <div class="flex items-center gap-2">
@@ -42,7 +42,7 @@
         @endif
 
         <!-- Banner Info BKD (Solid White Theme) -->
-        <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200/80 dark:border-slate-800 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div data-tour="surat-tugas-banner" class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200/80 dark:border-slate-800 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
             <div class="space-y-1.5 max-w-2xl">
                 <h2 class="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white">
                     Surat Tugas Pembimbing Skripsi
