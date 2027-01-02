@@ -199,7 +199,7 @@ class SkripsiTourVisibilityTest extends TestCase
             ->assertSee('data-tour="topbar-help-btn"', false)
             ->assertSee('mbkm-mitra-dashboard', false)
             ->assertSee('mbkm-mitra-peserta', false)
-            ->assertSee('mbkm-mitra-seminar', false)
+            ->assertDontSee('mbkm-mitra-seminar', false)
             ->assertSee('mbkm-mitra-absensi', false);
 
         $this->actingAs($kaprodi)

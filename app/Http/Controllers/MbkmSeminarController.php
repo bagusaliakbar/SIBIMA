@@ -24,6 +24,10 @@ class MbkmSeminarController extends Controller
         session(['active_module' => 'mbkm']);
 
         $user = Auth::user();
+        if ($user->role === 'mitra') {
+            return redirect()->route('mbkm.students.index');
+        }
+
         $periods = AcademicPeriod::orderByDesc('code')->get();
         $activePeriod = $periods->firstWhere('is_active', true) ?? $periods->first();
         $selectedPeriodId = $request->filled('period_id')
@@ -279,7 +283,9 @@ class MbkmSeminarController extends Controller
         }
 
         if ($roles['p2']) {
-            if (array_key_exists('supervisor2_notes', $validated)) {
+            if ($registration->isSupervisor2Mitra()) {
+                $seminar->supervisor2_notes = null;
+            } elseif (array_key_exists('supervisor2_notes', $validated)) {
                 $seminar->supervisor2_notes = $validated['supervisor2_notes'];
             }
             if ($seminar->stage === MbkmSeminar::STAGE_UAS && array_key_exists('supervisor2_score', $validated)) {
@@ -632,6 +638,10 @@ class MbkmSeminarController extends Controller
 
     private function resolveEvaluatorRoles(MbkmSeminar $seminar, MbkmRegistration $registration, User $user): array
     {
+        if ($user->role === 'mitra') {
+            return [];
+        }
+
         if (in_array($user->role, ['admin', 'kaprodi'], true)) {
             return ['p1' => true, 'p2' => true, 'examiner' => true];
         }

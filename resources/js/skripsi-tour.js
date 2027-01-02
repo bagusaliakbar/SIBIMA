@@ -1302,21 +1302,21 @@ function getTourSteps(tourId) {
             ];
 
         // =====================================================
-        // MBKM — MITRA (4 TUTORIALS)
+        // MBKM — MITRA (3 TUTORIALS)
         // =====================================================
         case 'mbkm-mitra-dashboard':
             return [
                 {
                     popover: {
                         title: 'Selamat Datang di Modul MBKM (Mitra)',
-                        description: 'Panduan singkat bagi DPL Mitra untuk memantau peserta magang/MBKM, memverifikasi absensi, menilai kinerja, dan mengikuti Seminar UTS/UAS.',
+                        description: 'Panduan singkat bagi DPL Mitra untuk memantau peserta magang/MBKM, memverifikasi absensi harian, dan menilai kinerja peserta.',
                     },
                 },
                 {
                     element: '[data-tour="sidebar-mbkm"]',
                     popover: {
                         title: 'Menu Mitra MBKM',
-                        description: 'Buka Peserta MBKM untuk logbook & penilaian mitra, Seminar MBKM untuk jadwal UTS/UAS, serta Absensi MBKM untuk verifikasi kehadiran harian peserta.',
+                        description: 'Buka Peserta MBKM untuk logbook & penilaian mitra, serta Absensi MBKM untuk verifikasi kehadiran harian peserta.',
                         side: 'right',
                         align: 'start',
                     },
@@ -1374,25 +1374,6 @@ function getTourSteps(tourId) {
                 },
             ];
         }
-
-        case 'mbkm-mitra-seminar':
-            return [
-                {
-                    popover: {
-                        title: 'Tutorial: Seminar MBKM (UTS & UAS)',
-                        description: 'Lihat jadwal Seminar Kemajuan (UTS) dan Seminar Hasil (UAS) peserta magang/MBKM di instansi Anda.',
-                    },
-                },
-                {
-                    element: '[data-tour="mbkm-seminars-content"]',
-                    popover: {
-                        title: 'Jadwal, Presentasi & Evaluasi Seminar',
-                        description: 'Periksa waktu pelaksanaan, ruangan/tautan online, slide presentasi peserta, serta berikan catatan revisi UTS atau nilai/revisi UAS sesuai peran Anda.',
-                        side: 'top',
-                        align: 'center',
-                    },
-                },
-            ];
 
         case 'mbkm-mitra-absensi':
             return [

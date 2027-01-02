@@ -62,7 +62,7 @@
             evalActionUrl: '',
             evalRoles: [
                 { key: 'p1', title: 'Pembimbing 1 (Dosen Prodi)', scoreLabel: 'Nilai Pembimbing 1 (0–100)', scoreName: 'supervisor1_score', notesName: 'supervisor1_notes', canKey: 'canP1' },
-                { key: 'p2', title: 'Pembimbing 2 (Dosen / Mitra)', scoreLabel: 'Nilai Pembimbing 2 (0–100)', scoreName: 'supervisor2_score', notesName: 'supervisor2_notes', canKey: 'canP2' },
+                { key: 'p2', title: 'Pembimbing 2 (Dosen)', scoreLabel: 'Nilai Pembimbing 2 (0–100)', scoreName: 'supervisor2_score', notesName: 'supervisor2_notes', canKey: 'canP2' },
                 { key: 'ex', title: 'Dosen Penguji', scoreLabel: 'Nilai Penguji (0–100)', scoreName: 'examiner_score', notesName: 'examiner_notes', canKey: 'canExaminer' }
             ],
             evalMeta: {
@@ -305,8 +305,9 @@
                             @php
                                 $reg = $item->registration;
                                 $sBadge = $item->status_badge;
+                                $isP2Mitra = $reg?->isSupervisor2Mitra() ?? false;
                                 $canP1 = $isManager || ($user->role === 'dosen' && (int) $reg?->supervisor_id === (int) $user->id);
-                                $canP2 = $isManager || ((int) $reg?->supervisor2_id === (int) $user->id || (int) $reg?->mitra_user_id === (int) $user->id);
+                                $canP2 = ! $isP2Mitra && ($isManager || ($user->role === 'dosen' && (int) $reg?->supervisor2_id === (int) $user->id));
                                 $canEx = $isManager || ($user->role === 'dosen' && (int) $item->examiner_id === (int) $user->id);
                                 $canEvaluate = $canP1 || $canP2 || $canEx;
                                 $isOnlineUrl = $item->room_or_link && preg_match('#^https?://#i', $item->room_or_link);
@@ -471,7 +472,7 @@
                                         </div>
                                     @endif
 
-                                    @if($item->supervisor1_notes || $item->supervisor2_notes || $item->examiner_notes)
+                                    @if($item->supervisor1_notes || ($item->supervisor2_notes && ! $isP2Mitra) || $item->examiner_notes)
                                         <div class="p-2.5 rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/80 text-[11px] text-slate-700 dark:text-slate-200 space-y-2">
                                             @if($item->supervisor1_notes)
                                                 <div>
@@ -479,7 +480,7 @@
                                                     <x-revision-message-content :message="$item->supervisor1_notes" :is-me="false" theme="orange" />
                                                 </div>
                                             @endif
-                                            @if($item->supervisor2_notes)
+                                            @if($item->supervisor2_notes && ! $isP2Mitra)
                                                 <div>
                                                     <p class="font-bold text-emerald-700 dark:text-emerald-300 mb-1">Pembimbing 2</p>
                                                     <x-revision-message-content :message="$item->supervisor2_notes" :is-me="false" theme="orange" />
@@ -563,8 +564,9 @@
                     @php
                         $reg = $item->registration;
                         $sBadge = $item->status_badge;
+                        $isP2Mitra = $reg?->isSupervisor2Mitra() ?? false;
                         $canP1 = $isManager || ($user->role === 'dosen' && (int) $reg?->supervisor_id === (int) $user->id);
-                        $canP2 = $isManager || ((int) $reg?->supervisor2_id === (int) $user->id || (int) $reg?->mitra_user_id === (int) $user->id);
+                        $canP2 = ! $isP2Mitra && ($isManager || ($user->role === 'dosen' && (int) $reg?->supervisor2_id === (int) $user->id));
                         $canEx = $isManager || ($user->role === 'dosen' && (int) $item->examiner_id === (int) $user->id);
                         $canEvaluate = $canP1 || $canP2 || $canEx;
                         $isOnlineUrl = $item->room_or_link && preg_match('#^https?://#i', $item->room_or_link);

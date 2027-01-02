@@ -68,6 +68,7 @@
         <tr><td class="label">Tanggal &amp; Waktu</td><td>: {{ $seminar->seminar_date?->locale('id')->translatedFormat('l, d F Y') ?? '-' }} {{ $seminar->start_time ? '(' . $seminar->start_time . ($seminar->end_time ? ' - ' . $seminar->end_time : '') . ' WIB)' : '' }}</td></tr>
     </table>
 
+    @php $isP2Mitra = $registration?->isSupervisor2Mitra() ?? false; @endphp
     <table class="data">
         <thead>
             <tr>
@@ -88,14 +89,16 @@
                 @endif
                 <td>{!! nl2br(e($seminar->supervisor1_notes ?: '-')) !!}</td>
             </tr>
+            @if(! $isP2Mitra || $seminar->stage === 'uas')
             <tr>
                 <td>Pembimbing 2 (Dosen/Mitra — 40%)</td>
                 <td>{{ $registration?->second_supervisor_name ?? '-' }}</td>
                 @if($seminar->stage === 'uas')
                     <td class="text-center">{{ $seminar->supervisor2_score !== null ? number_format($seminar->supervisor2_score, 2) : '-' }}</td>
                 @endif
-                <td>{!! nl2br(e($seminar->supervisor2_notes ?: '-')) !!}</td>
+                <td>{!! $isP2Mitra ? '-' : nl2br(e($seminar->supervisor2_notes ?: '-')) !!}</td>
             </tr>
+            @endif
             <tr>
                 <td>Dosen Penguji (30%)</td>
                 <td>{{ $seminar->examiner?->name ?? '-' }}</td>

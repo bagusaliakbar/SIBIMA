@@ -28,7 +28,7 @@
                     [
                         'id' => 'mbkm-mitra-dashboard',
                         'title' => 'Dashboard & Menu Mitra MBKM',
-                        'description' => 'Kenali menu peserta, seminar UTS/UAS, dan verifikasi absensi.',
+                        'description' => 'Kenali menu peserta MBKM dan verifikasi absensi harian.',
                         'url' => route('mbkm.index'),
                         'matches' => request()->routeIs('mbkm.index'),
                     ],
@@ -38,13 +38,6 @@
                         'description' => 'Validasi logbook harian dan isi penilaian DPL Mitra.',
                         'url' => route('mbkm.students.index'),
                         'matches' => request()->routeIs('mbkm.students.*') || request()->routeIs('mbkm.registrations.*'),
-                    ],
-                    [
-                        'id' => 'mbkm-mitra-seminar',
-                        'title' => 'Seminar MBKM (UTS & UAS)',
-                        'description' => 'Lihat jadwal, slide presentasi, revisi, dan evaluasi seminar.',
-                        'url' => route('mbkm.seminars.index'),
-                        'matches' => request()->routeIs('mbkm.seminars.*'),
                     ],
                     [
                         'id' => 'mbkm-mitra-absensi',
