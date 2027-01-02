@@ -92,17 +92,17 @@
                 $savedMitraCriteria = is_array($registration->mitra_evaluation_criteria) ? $registration->mitra_evaluation_criteria : [];
             @endphp
             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-5">
-                <div class="border-b border-slate-100 dark:border-slate-800 pb-3 flex flex-wrap items-center justify-between gap-2">
-                    <div>
+                <div class="border-b border-slate-100 dark:border-slate-800 pb-4 flex flex-wrap items-start justify-between gap-3">
+                    <div class="min-w-0">
                         <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">
-                            {{ $isP2Mitra ? 'Penilaian Pembimbing 1, Mitra & Penguji 1' : 'Penilaian Pembimbing 1, Pembimbing 2 & Penguji 1' }}
+                            Penilaian Pembimbing 1, Pembimbing 2 / Mitra &amp; Penguji
                         </h2>
                         <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                            Bobot gabungan: <strong>30% Pembimbing 1</strong>, <strong>40% {{ $isP2Mitra ? 'Mitra (5 Kriteria)' : 'Pembimbing 2' }}</strong>, dan <strong>30% Penguji 1</strong> (otomatis tersinkron ke Berita Acara Seminar UAS).
+                            Bobot gabungan: <strong>30% Pembimbing 1</strong>, <strong>40% Pembimbing 2 / Mitra</strong>, dan <strong>30% Penguji</strong>.
                         </p>
                         @if($uasExaminer)
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                                Penguji 1 (UAS): <strong class="text-slate-700 dark:text-slate-200">{{ $uasExaminer->name }}</strong>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                                Penguji (UAS): <strong class="text-slate-700 dark:text-slate-200">{{ $uasExaminer->name }}</strong>
                             </p>
                         @endif
                     </div>
