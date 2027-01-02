@@ -312,15 +312,56 @@ function getTourSteps(tourId) {
             ];
 
         case 'dosen-penguji-seminar': {
+            if (document.querySelector('[data-tour="examiner-grading-form"]')) {
+                return [
+                    {
+                        element: '[data-tour="examiner-workflow-tabs"]',
+                        popover: {
+                            title: 'Navigasi Revisi & Penilaian Seminar',
+                            description: 'Berpindah cepat antara tab Catatan & Lembar Revisi dan Formulir Penilaian Seminar untuk mahasiswa ini.',
+                            side: 'bottom',
+                            align: 'start',
+                        },
+                    },
+                    {
+                        element: '[data-tour="examiner-grading-form"]',
+                        popover: {
+                            title: 'Formulir Penilaian Seminar',
+                            description: 'Isi 3 komponen nilai: Presentasi (25%), Penguasaan/Penjelasan (40%), dan Penulisan (35%). Anda bisa memakai tombol preset angka cepat — nilai akhir terhitung otomatis sebelum disimpan.',
+                            side: 'top',
+                            align: 'center',
+                        },
+                    },
+                ];
+            }
+
             if (document.querySelector('[data-tour="examiner-revision-detail"]')) {
                 return [
                     {
-                        element: '[data-tour="examiner-revision-detail"]',
+                        element: '#revision-messages-container',
                         popover: {
-                            title: 'Kelola Catatan & ACC Revisi Seminar',
-                            description: 'Tambahkan poin revisi terstruktur, tinjau balasan & berkas perbaikan dari mahasiswa, lalu klik setujui (ACC) apabila seluruh perbaikan sudah sesuai.',
+                            title: 'Thread Catatan & Perbaikan Mahasiswa',
+                            description: 'Pantau seluruh riwayat catatan revisi yang Anda berikan beserta balasan dan tautan perbaikan dari mahasiswa di area ini.',
                             side: 'top',
                             align: 'center',
+                        },
+                    },
+                    {
+                        element: '[data-tour="examiner-revision-form"]',
+                        popover: {
+                            title: 'Tulis Catatan Revisi (Poin / Paragraf)',
+                            description: 'Pilih mode Poin (daftar berurutan) atau Paragraf bebas, tambahkan tautan file/Google Drive jika perlu, lalu klik Kirim Feedback.',
+                            side: 'top',
+                            align: 'center',
+                        },
+                    },
+                    {
+                        element: '[data-tour="examiner-revision-actions"]',
+                        popover: {
+                            title: 'Kirim Feedback atau ACC Revisi Final',
+                            description: 'Gunakan tombol Kirim Feedback untuk mengirim catatan perbaikan, atau klik Revisi Selesai / Setujui Tanpa Revisi apabila perbaikan mahasiswa sudah sesuai (ACC final).',
+                            side: 'top',
+                            align: 'end',
                         },
                     },
                 ];
@@ -329,8 +370,8 @@ function getTourSteps(tourId) {
             return [
                 {
                     popover: {
-                        title: 'Tutorial: Tugas Penguji Seminar Proposal',
-                        description: 'Kelola penilaian, catatan revisi, berita acara, dan persetujuan revisi mahasiswa pada ujian Seminar Proposal.',
+                        title: 'Tutorial: Memberikan Revisi & Nilai Seminar',
+                        description: 'Panduan langkah demi langkah untuk memilih mahasiswa seminar, memberikan catatan revisi, menyetujui revisi (ACC), serta menginput nilai seminar.',
                     },
                 },
                 {
@@ -352,25 +393,34 @@ function getTourSteps(tourId) {
                     },
                 },
                 {
-                    element: '[data-tour="examiner-list"]',
+                    element: '[data-tour="examiner-revision-btn"]',
                     popover: {
-                        title: 'Daftar Mahasiswa Ujian',
-                        description: 'Pada setiap baris/kartu mahasiswa, Anda dapat membuka berkas skripsi, mengisi nilai, memberi catatan revisi, dan menyetujui revisi (ACC) hingga selesai.',
-                        side: 'top',
+                        title: 'Klik Catatan Revisi',
+                        description: 'Klik tombol Catatan Revisi untuk membuka halaman detail tempat Anda menulis poin revisi, memberi ACC revisi, maupun beralih ke Formulir Penilaian.',
+                        side: 'left',
                         align: 'center',
                     },
                 },
             ];
         }
 
-        case 'dosen-penguji-sidang': {
-            if (document.querySelector('[data-tour="examiner-revision-detail"]')) {
+        case 'dosen-nilai-sidang': {
+            if (document.querySelector('[data-tour="examiner-grading-form"]')) {
                 return [
                     {
-                        element: '[data-tour="examiner-revision-detail"]',
+                        element: '[data-tour="examiner-workflow-tabs"]',
                         popover: {
-                            title: 'Kelola Catatan & ACC Revisi Sidang',
-                            description: 'Catat poin perbaikan pasca-sidang, periksa unggahan revisi mahasiswa, berikan tanggapan lanjutan, lalu setujui (ACC) setelah tuntas.',
+                            title: 'Navigasi Penilaian & Revisi Sidang',
+                            description: 'Gunakan tab ini untuk berpindah cepat antara Formulir Penilaian dan Catatan & Lembar Revisi mahasiswa.',
+                            side: 'bottom',
+                            align: 'start',
+                        },
+                    },
+                    {
+                        element: '[data-tour="examiner-grading-form"]',
+                        popover: {
+                            title: 'Input Nilai Sidang Skripsi',
+                            description: 'Masukkan 3 komponen nilai: Presentasi (25%), Penguasaan/Penjelasan (40%), dan Penulisan (35%) menggunakan input manual atau preset angka cepat. Total nilai dan huruf mutu dihitung otomatis — klik simpan saat selesai.',
                             side: 'top',
                             align: 'center',
                         },
@@ -381,8 +431,88 @@ function getTourSteps(tourId) {
             return [
                 {
                     popover: {
-                        title: 'Tutorial: Tugas Penguji Sidang Skripsi',
-                        description: 'Kelola penilaian akhir, catatan revisi pasca-sidang, berita acara, dan persetujuan revisi mahasiswa.',
+                        title: 'Tutorial: Input Nilai Sidang Skripsi',
+                        description: 'Panduan cepat menemukan mahasiswa sidang yang Anda uji dan mengisi nilai Sidang Skripsi.',
+                    },
+                },
+                {
+                    element: '[data-tour="examiner-wave-filter"]',
+                    popover: {
+                        title: 'Filter Gelombang Sidang',
+                        description: 'Pilih gelombang sidang aktif atau riwayat gelombang sebelumnya.',
+                        side: 'bottom',
+                        align: 'end',
+                    },
+                },
+                {
+                    element: '[data-tour="examiner-search"]',
+                    popover: {
+                        title: 'Cari Mahasiswa Sidang',
+                        description: 'Cari mahasiswa berdasarkan nama, NPM, atau judul skripsi.',
+                        side: 'bottom',
+                        align: 'start',
+                    },
+                },
+                {
+                    element: '[data-tour="examiner-grading-btn"]',
+                    popover: {
+                        title: 'Klik Tombol Input Nilai',
+                        description: 'Klik tombol Input Nilai pada baris mahasiswa untuk membuka formulir penilaian 3 komponen (Presentasi, Penguasaan, Penulisan).',
+                        side: 'left',
+                        align: 'center',
+                    },
+                },
+            ];
+        }
+
+        case 'dosen-revisi-sidang':
+        case 'dosen-penguji-sidang': {
+            if (document.querySelector('[data-tour="examiner-revision-detail"]')) {
+                return [
+                    {
+                        element: '[data-tour="examiner-workflow-tabs"]',
+                        popover: {
+                            title: 'Navigasi Revisi & Penilaian Sidang',
+                            description: 'Beralih cepat antara Catatan & Lembar Revisi dan Formulir Penilaian Sidang dari tab ini.',
+                            side: 'bottom',
+                            align: 'start',
+                        },
+                    },
+                    {
+                        element: '#revision-messages-container',
+                        popover: {
+                            title: 'Thread Catatan & Balasan Revisi',
+                            description: 'Tinjau seluruh poin revisi pasca-sidang dan balasan/tautan perbaikan yang dikirim mahasiswa.',
+                            side: 'top',
+                            align: 'center',
+                        },
+                    },
+                    {
+                        element: '[data-tour="examiner-revision-form"]',
+                        popover: {
+                            title: 'Tulis Catatan Revisi Sidang',
+                            description: 'Pilih mode Poin atau Paragraf untuk menuliskan perbaikan naskah skripsi, lalu lampirkan link berkas bila diperlukan.',
+                            side: 'top',
+                            align: 'center',
+                        },
+                    },
+                    {
+                        element: '[data-tour="examiner-revision-actions"]',
+                        popover: {
+                            title: 'Kirim Feedback atau ACC Revisi Final',
+                            description: 'Klik Kirim Feedback untuk mengirim catatan, atau klik Revisi Selesai / Setujui Tanpa Revisi jika seluruh perbaikan pasca-sidang sudah tuntas.',
+                            side: 'top',
+                            align: 'end',
+                        },
+                    },
+                ];
+            }
+
+            return [
+                {
+                    popover: {
+                        title: 'Tutorial: Memberikan Revisi Sidang',
+                        description: 'Panduan lengkap memberikan catatan revisi pasca-sidang, memantau balasan perbaikan mahasiswa, dan memberikan ACC revisi akhir.',
                     },
                 },
                 {
@@ -404,11 +534,11 @@ function getTourSteps(tourId) {
                     },
                 },
                 {
-                    element: '[data-tour="examiner-list"]',
+                    element: '[data-tour="examiner-revision-btn"]',
                     popover: {
-                        title: 'Daftar Mahasiswa Sidang',
-                        description: 'Buka dokumen naskah, input nilai sidang, kelola tanya-jawab revisi, dan berikan ACC revisi akhir dari daftar ini.',
-                        side: 'top',
+                        title: 'Klik Tombol Revisi',
+                        description: 'Klik tombol Revisi pada baris mahasiswa untuk membuka thread catatan perbaikan, mengirim feedback, dan menyetujui revisi akhir.',
+                        side: 'left',
                         align: 'center',
                     },
                 },

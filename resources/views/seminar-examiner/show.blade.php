@@ -536,7 +536,7 @@
                                 @endif
                             </div>
                         @else
-                            <form action="{{ route('seminar-examiner.store-revision', $detail->id) }}" 
+                            <form data-tour="examiner-revision-form" action="{{ route('seminar-examiner.store-revision', $detail->id) }}" 
                                   method="POST" 
                                   @submit="prepareSubmit($event)"
                                   class="space-y-4">
@@ -676,7 +676,7 @@
                                     <div class="relative w-full md:w-64">
                                         <input type="url" name="revision_link" id="revision_link" class="block w-full rounded-xl border-slate-200 dark:border-slate-700 dark:bg-slate-900/50 dark:text-slate-200 focus:border-orange-500 focus:ring-orange-500 text-xs font-medium transition-all" placeholder="Link File / Google Drive (Opsional)">
                                     </div>
-                                    <div class="flex items-center gap-3">
+                                    <div data-tour="examiner-revision-actions" class="flex items-center gap-3">
                                         @if($myRevision && $myRevision->status !== 'approved')
                                             <button type="button"
                                                     data-confirm-target="approve-form"

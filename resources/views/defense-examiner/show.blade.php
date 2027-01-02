@@ -239,7 +239,7 @@
     })" class="space-y-6">
 
         {{-- Integrated Workflow Navigation Tabs --}}
-        <div class="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-800/60 p-2.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/60 shadow-xs">
+        <div data-tour="examiner-workflow-tabs" class="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-800/60 p-2.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/60 shadow-xs">
             <div class="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-900/60 rounded-xl border border-slate-200/60 dark:border-slate-800">
                 <a href="{{ route('defense-examiner.show', ['detail' => $detail->id, 'target_examiner_id' => request('target_examiner_id'), 'redirect_to' => request('redirect_to')]) }}"
                    class="inline-flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-800 text-emerald-700 dark:text-emerald-400 font-black text-xs rounded-lg shadow-xs border border-emerald-500/20">
@@ -552,7 +552,7 @@
                                 @endif
                             </div>
                         @else
-                            <form action="{{ route('defense-examiner.store-revision', $detail->id) }}" 
+                            <form data-tour="examiner-revision-form" action="{{ route('defense-examiner.store-revision', $detail->id) }}" 
                                   method="POST" 
                                   @submit="prepareSubmit($event)"
                                   class="space-y-4">
@@ -692,7 +692,7 @@
                                     <div class="relative w-full md:w-64">
                                         <input type="url" name="revision_link" id="revision_link" class="block w-full rounded-xl border-slate-200 dark:border-slate-700 dark:bg-slate-900/50 dark:text-slate-200 focus:border-orange-500 focus:ring-orange-500 text-xs font-medium transition-all" placeholder="Link File / Google Drive (Opsional)">
                                     </div>
-                                    <div class="flex items-center gap-3">
+                                    <div data-tour="examiner-revision-actions" class="flex items-center gap-3">
                                         @if($myRevision && $myRevision->status !== 'approved')
                                             <button type="button"
                                                     data-confirm-target="approve-form"

@@ -35,7 +35,10 @@ class SkripsiTourVisibilityTest extends TestCase
             ->assertSee('dosen-acc-seminar-sidang', false)
             ->assertSee('dosen-surat-tugas', false)
             ->assertSee('dosen-jadwal-seminar', false)
-            ->assertSee('dosen-jadwal-sidang', false);
+            ->assertSee('dosen-jadwal-sidang', false)
+            ->assertSee('dosen-penguji-seminar', false)
+            ->assertSee('dosen-nilai-sidang', false)
+            ->assertSee('dosen-revisi-sidang', false);
 
         $this->actingAs($kaprodi)
             ->get(route('dashboard'))

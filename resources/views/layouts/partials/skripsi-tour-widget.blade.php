@@ -56,17 +56,24 @@
                 ],
                 [
                     'id' => 'dosen-penguji-seminar',
-                    'title' => 'Tugas Penguji Seminar',
-                    'description' => 'Filter gelombang, input nilai, dan ACC revisi seminar.',
+                    'title' => 'Memberikan Revisi & Nilai Seminar',
+                    'description' => 'Tulis poin revisi, ACC revisi, dan input nilai seminar.',
                     'url' => route('seminar-examiner.index'),
                     'matches' => request()->routeIs('seminar-examiner.*'),
                 ],
                 [
-                    'id' => 'dosen-penguji-sidang',
-                    'title' => 'Tugas Penguji Sidang',
-                    'description' => 'Input nilai akhir, revisi, dan ACC pasca-sidang.',
+                    'id' => 'dosen-nilai-sidang',
+                    'title' => 'Input Nilai Sidang Skripsi',
+                    'description' => 'Buka formulir nilai sidang dan isi 3 komponen penilaian.',
                     'url' => route('defense-examiner.index'),
-                    'matches' => request()->routeIs('defense-examiner.*'),
+                    'matches' => request()->routeIs('defense-examiner.index') || request()->routeIs('defense-examiner.grading'),
+                ],
+                [
+                    'id' => 'dosen-revisi-sidang',
+                    'title' => 'Memberikan Revisi Sidang',
+                    'description' => 'Catat poin revisi pasca-sidang, feedback, dan ACC akhir.',
+                    'url' => route('defense-examiner.index'),
+                    'matches' => request()->routeIs('defense-examiner.index') || request()->routeIs('defense-examiner.show'),
                 ],
             ]
             : [

@@ -44,7 +44,7 @@
     <div class="w-full space-y-6">
 
         {{-- Integrated Workflow Navigation Tabs --}}
-        <div class="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-800/60 p-2.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/60 shadow-xs">
+        <div data-tour="examiner-workflow-tabs" class="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-800/60 p-2.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/60 shadow-xs">
             <div class="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-900/60 rounded-xl border border-slate-200/60 dark:border-slate-800">
                 <a href="{{ route('seminar-examiner.show', ['detail' => $detail->id, 'target_examiner_id' => request('target_examiner_id'), 'redirect_to' => request('redirect_to')]) }}"
                    class="inline-flex items-center gap-2 px-4 py-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-bold text-xs rounded-lg transition-colors">
@@ -200,7 +200,7 @@
                 }
             </style>
 
-            <form action="{{ route('seminar-examiner.store-grading', $detail->id) }}" method="POST" class="p-4 sm:p-6 space-y-6" x-data="{
+            <form data-tour="examiner-grading-form" action="{{ route('seminar-examiner.store-grading', $detail->id) }}" method="POST" class="p-4 sm:p-6 space-y-6" x-data="{
                 scores: {
                     presentation: '{{ old('score_presentation', $myRevision->score_presentation ?? '') }}',
                     explanation: '{{ old('score_explanation', $myRevision->score_explanation ?? '') }}',

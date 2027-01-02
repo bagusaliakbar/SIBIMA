@@ -371,13 +371,13 @@
                             <!-- Aksi -->
                             <td class="px-6 py-5 text-right">
                                 <div class="flex items-center justify-end gap-2">
-                                    <a href="{{ route('defense-examiner.grading', $exam->id) }}" 
+                                    <a @if($loop->first) data-tour="examiner-grading-btn" @endif href="{{ route('defense-examiner.grading', $exam->id) }}" 
                                        class="inline-flex items-center gap-1 px-3.5 py-2 bg-orange-600 hover:bg-orange-700 dark:bg-orange-600 dark:hover:bg-orange-500 text-white rounded-xl text-xs font-bold transition-colors shadow-sm"
                                        title="Buka Lembar Penilaian Sidang">
                                         Input Nilai
                                     </a>
                                     @if($isExaminer || $isStaff)
-                                        <a href="{{ route('defense-examiner.show', $exam->id) }}" 
+                                        <a @if($loop->first) data-tour="examiner-revision-btn" @endif href="{{ route('defense-examiner.show', $exam->id) }}" 
                                            class="inline-flex items-center px-3 py-2 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-orange-600 dark:hover:text-orange-400 hover:border-orange-300 dark:hover:border-orange-600/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold transition-all shadow-2xs hover:shadow-xs active:scale-95"
                                            title="Buka Catatan & Thread Revisi">
                                             Revisi
