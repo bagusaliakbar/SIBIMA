@@ -153,6 +153,9 @@
             \App\Models\MbkmRegistration::STATUS_REJECTED => 'Pengajuan tidak disetujui. Silakan tinjau catatan verifikasi.',
             default => 'Menunggu pemeriksaan dan persetujuan dari Kaprodi.',
         };
+        $allowedTabs = $user->role === 'mitra'
+            ? ['overview', 'logbooks', 'attendances', 'documents', 'evaluation']
+            : ['overview', 'logbooks', 'attendances', 'evaluation', 'conversions'];
     @endphp
 
     <div class="space-y-5 sm:space-y-6 pb-12"
@@ -163,7 +166,7 @@
                 const params = new URLSearchParams(window.location.search);
                 const fromQuery = params.get('tab');
                 const fromHash = window.location.hash ? window.location.hash.replace('#', '') : '';
-                const allowed = ['overview', 'logbooks', 'attendances', 'evaluation', 'conversions'];
+                const allowed = {{ \Illuminate\Support\Js::from($allowedTabs) }};
                 if (fromQuery && allowed.includes(fromQuery)) {
                     this.tab = fromQuery;
                 } else if (fromHash && allowed.includes(fromHash)) {
@@ -252,8 +255,11 @@
             </div>
 
             {{-- Connected Summary Strip --}}
-            @php $showFinalScoreCard = ! in_array($user->role, ['mahasiswa', 'mitra'], true); @endphp
-            <div data-tour="mbkm-show-summary" class="border-y border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 grid {{ $showFinalScoreCard ? 'grid-cols-2 lg:grid-cols-4' : 'grid-cols-1 sm:grid-cols-3' }}">
+            @php
+                $showFinalScoreCard = ! in_array($user->role, ['mahasiswa', 'mitra'], true);
+                $showConversionsTab = $user->role !== 'mitra';
+            @endphp
+            <div data-tour="mbkm-show-summary" class="border-y border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 grid {{ $showFinalScoreCard ? 'grid-cols-2 lg:grid-cols-4' : ($showConversionsTab ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-1 sm:grid-cols-2') }}">
                 <button type="button" @click="tab = 'overview'"
                         class="text-left p-3.5 sm:px-5 sm:py-4 {{ $showFinalScoreCard ? 'border-r border-b lg:border-b-0' : 'border-b sm:border-b-0 sm:border-r' }} border-slate-200/70 dark:border-slate-700/70 hover:bg-white/70 dark:hover:bg-slate-800/70 transition-colors cursor-pointer group">
                     <div class="flex items-center gap-2">
@@ -267,7 +273,7 @@
                 </button>
 
                 <button type="button" @click="tab = 'logbooks'"
-                        class="text-left p-3.5 sm:px-5 sm:py-4 {{ $showFinalScoreCard ? 'border-b lg:border-b-0 lg:border-r' : 'border-b sm:border-b-0 sm:border-r' }} border-slate-200/70 dark:border-slate-700/70 hover:bg-white/70 dark:hover:bg-slate-800/70 transition-colors cursor-pointer group">
+                        class="text-left p-3.5 sm:px-5 sm:py-4 {{ $showFinalScoreCard ? 'border-b lg:border-b-0 lg:border-r' : ($showConversionsTab ? 'border-b sm:border-b-0 sm:border-r' : '') }} border-slate-200/70 dark:border-slate-700/70 hover:bg-white/70 dark:hover:bg-slate-800/70 transition-colors cursor-pointer group">
                     <div class="flex items-center gap-2">
                         <span class="w-7 h-7 rounded-lg bg-amber-100/80 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
@@ -299,6 +305,7 @@
                 </button>
                 @endif
 
+                @if($showConversionsTab)
                 <button type="button" @click="tab = 'conversions'"
                         class="text-left p-3.5 sm:px-5 sm:py-4 hover:bg-white/70 dark:hover:bg-slate-800/70 transition-colors cursor-pointer group">
                     <div class="flex items-center gap-2">
@@ -310,6 +317,7 @@
                     <p class="text-xs sm:text-[13px] font-bold text-blue-600 dark:text-blue-400 mt-2 tabular-nums">{{ $totalConvertedSks }} SKS</p>
                     <p class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">{{ $registration->conversions->count() }} mata kuliah</p>
                 </button>
+                @endif
             </div>
 
             {{-- Integrated Underline Tabs --}}
@@ -339,14 +347,31 @@
                           class="px-1.5 py-0.5 rounded-md text-[10px] font-bold tabular-nums">{{ $registration->attendances->count() }}</span>
                 </button>
 
-                <button type="button" @click="tab = 'evaluation'"
-                        :class="tab === 'evaluation' ? 'border-orange-600 text-orange-600 dark:text-orange-400 font-bold' : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-semibold'"
-                        class="min-h-[44px] px-2.5 sm:px-1 py-3 border-b-2 text-xs inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer">
-                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                    <span class="sm:hidden">{{ $user->role === 'mahasiswa' ? 'Berkas Akhir' : 'Berkas & Nilai' }}</span>
-                    <span class="hidden sm:inline">{{ $user->role === 'mahasiswa' ? 'Pengumpulan Berkas' : 'Pengumpulan Berkas & Penilaian' }}</span>
-                </button>
+                @if($user->role === 'mitra')
+                    <button type="button" @click="tab = 'documents'"
+                            :class="tab === 'documents' ? 'border-orange-600 text-orange-600 dark:text-orange-400 font-bold' : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-semibold'"
+                            class="min-h-[44px] px-2.5 sm:px-1 py-3 border-b-2 text-xs inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
+                        <span>Pengumpulan Berkas</span>
+                    </button>
 
+                    <button type="button" @click="tab = 'evaluation'"
+                            :class="tab === 'evaluation' ? 'border-orange-600 text-orange-600 dark:text-orange-400 font-bold' : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-semibold'"
+                            class="min-h-[44px] px-2.5 sm:px-1 py-3 border-b-2 text-xs inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                        <span>Penilaian</span>
+                    </button>
+                @else
+                    <button type="button" @click="tab = 'evaluation'"
+                            :class="tab === 'evaluation' ? 'border-orange-600 text-orange-600 dark:text-orange-400 font-bold' : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-semibold'"
+                            class="min-h-[44px] px-2.5 sm:px-1 py-3 border-b-2 text-xs inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                        <span class="sm:hidden">{{ $user->role === 'mahasiswa' ? 'Berkas Akhir' : 'Berkas & Nilai' }}</span>
+                        <span class="hidden sm:inline">{{ $user->role === 'mahasiswa' ? 'Pengumpulan Berkas' : 'Pengumpulan Berkas & Penilaian' }}</span>
+                    </button>
+                @endif
+
+                @if($showConversionsTab)
                 <button type="button" @click="tab = 'conversions'"
                         :class="tab === 'conversions' ? 'border-orange-600 text-orange-600 dark:text-orange-400 font-bold' : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-semibold'"
                         class="min-h-[44px] px-2.5 sm:px-1 py-3 border-b-2 text-xs inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer">
@@ -355,13 +380,16 @@
                     <span :class="tab === 'conversions' ? 'bg-orange-50 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'"
                           class="px-1.5 py-0.5 rounded-md text-[10px] font-bold tabular-nums">{{ $totalConvertedSks }} SKS</span>
                 </button>
+                @endif
             </div>
         </section>
 
         @include('mbkm.partials.show_overview')
         @include('mbkm.partials.show_logbooks')
         @include('mbkm.partials.show_evaluation')
-        @include('mbkm.partials.show_conversions')
+        @if($showConversionsTab)
+            @include('mbkm.partials.show_conversions')
+        @endif
         @include('mbkm.partials.show_attendances')
 
         @if($isManager)

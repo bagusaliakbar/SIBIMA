@@ -1,6 +1,7 @@
         {{-- Tab 3: Final Report & Evaluation --}}
-        <section x-show="tab === 'evaluation'" x-cloak class="grid grid-cols-1 {{ $user->role === 'mahasiswa' ? '' : 'lg:grid-cols-2' }} gap-6">
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-4">
+        @php $isMitraSplitTabs = $user->role === 'mitra'; @endphp
+        <section x-show="{{ $isMitraSplitTabs ? "tab === 'documents' || tab === 'evaluation'" : "tab === 'evaluation'" }}" x-cloak class="grid grid-cols-1 {{ in_array($user->role, ['mahasiswa', 'mitra'], true) ? '' : 'lg:grid-cols-2' }} gap-6">
+            <div @if($isMitraSplitTabs) x-show="tab === 'documents'" x-cloak @endif class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-4">
                 <div class="border-b border-slate-100 dark:border-slate-800 pb-3">
                     <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Dokumen Laporan Akhir &amp; Luaran MBKM (Link Google Drive)</h2>
                     <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Pastikan akses tautan Google Drive diatur agar dapat dilihat oleh dosen pembimbing &amp; kaprodi.</p>
@@ -91,7 +92,7 @@
                 $mitraCriteriaMap = \App\Models\MbkmRegistration::MITRA_EVALUATION_CRITERIA;
                 $savedMitraCriteria = is_array($registration->mitra_evaluation_criteria) ? $registration->mitra_evaluation_criteria : [];
             @endphp
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-5">
+            <div @if($isMitraSplitTabs) x-show="tab === 'evaluation'" x-cloak @endif class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-5">
                 <div class="border-b border-slate-100 dark:border-slate-800 pb-4 flex flex-wrap items-start justify-between gap-3">
                     <div class="min-w-0">
                         <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">
