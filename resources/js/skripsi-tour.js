@@ -312,29 +312,6 @@ function getTourSteps(tourId) {
             ];
 
         case 'dosen-penguji-seminar': {
-            if (document.querySelector('[data-tour="examiner-grading-form"]')) {
-                return [
-                    {
-                        element: '[data-tour="examiner-workflow-tabs"]',
-                        popover: {
-                            title: 'Navigasi Revisi & Penilaian Seminar',
-                            description: 'Berpindah cepat antara tab Catatan & Lembar Revisi dan Formulir Penilaian Seminar untuk mahasiswa ini.',
-                            side: 'bottom',
-                            align: 'start',
-                        },
-                    },
-                    {
-                        element: '[data-tour="examiner-grading-form"]',
-                        popover: {
-                            title: 'Formulir Penilaian Seminar',
-                            description: 'Isi 3 komponen nilai: Presentasi (25%), Penguasaan/Penjelasan (40%), dan Penulisan (35%). Anda bisa memakai tombol preset angka cepat — nilai akhir terhitung otomatis sebelum disimpan.',
-                            side: 'top',
-                            align: 'center',
-                        },
-                    },
-                ];
-            }
-
             if (document.querySelector('[data-tour="examiner-revision-detail"]')) {
                 return [
                     {
@@ -370,8 +347,8 @@ function getTourSteps(tourId) {
             return [
                 {
                     popover: {
-                        title: 'Tutorial: Memberikan Revisi & Nilai Seminar',
-                        description: 'Panduan langkah demi langkah untuk memilih mahasiswa seminar, memberikan catatan revisi, menyetujui revisi (ACC), serta menginput nilai seminar.',
+                        title: 'Tutorial: Memberikan Revisi Seminar',
+                        description: 'Panduan langkah demi langkah untuk memilih mahasiswa seminar, memberikan catatan revisi, dan menyetujui revisi (ACC).',
                     },
                 },
                 {
@@ -396,7 +373,7 @@ function getTourSteps(tourId) {
                     element: '[data-tour="examiner-revision-btn"]',
                     popover: {
                         title: 'Klik Catatan Revisi',
-                        description: 'Klik tombol Catatan Revisi untuk membuka halaman detail tempat Anda menulis poin revisi, memberi ACC revisi, maupun beralih ke Formulir Penilaian.',
+                        description: 'Klik tombol Catatan Revisi untuk membuka halaman detail tempat Anda menulis poin revisi, memantau perbaikan mahasiswa, dan memberi ACC revisi.',
                         side: 'left',
                         align: 'center',
                     },

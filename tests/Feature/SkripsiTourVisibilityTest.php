@@ -2,8 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Models\SeminarSchedule;
+use App\Models\SeminarScheduleDetail;
+use App\Models\Thesis;
+use App\Models\ThesisDefenseSchedule;
+use App\Models\ThesisDefenseScheduleDetail;
 use App\Models\User;
+use App\Models\Wave;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
 class SkripsiTourVisibilityTest extends TestCase
@@ -37,6 +44,8 @@ class SkripsiTourVisibilityTest extends TestCase
             ->assertSee('dosen-jadwal-seminar', false)
             ->assertSee('dosen-jadwal-sidang', false)
             ->assertSee('dosen-penguji-seminar', false)
+            ->assertSee('Memberikan Revisi Seminar', false)
+            ->assertDontSee('Nilai Seminar', false)
             ->assertSee('dosen-nilai-sidang', false)
             ->assertSee('dosen-revisi-sidang', false);
 
@@ -49,5 +58,72 @@ class SkripsiTourVisibilityTest extends TestCase
             ->get(route('dashboard'))
             ->assertOk()
             ->assertDontSee('data-tour="topbar-help-btn"', false);
+    }
+
+    public function test_dosen_examiner_tour_falls_back_to_previous_populated_wave(): void
+    {
+        $dosen = User::factory()->create(['role' => 'dosen', 'is_active' => true]);
+        $student = User::factory()->create(['role' => 'mahasiswa', 'is_active' => true]);
+
+        $previousWave = Wave::create([
+            'name' => 'Gelombang Lalu',
+            'is_active' => false,
+            'start_date' => now()->subMonths(2)->toDateString(),
+            'end_date' => now()->subMonth()->toDateString(),
+        ]);
+
+        Wave::create([
+            'name' => 'Gelombang Sekarang Kosong',
+            'is_active' => true,
+            'start_date' => now()->subDays(5)->toDateString(),
+            'end_date' => now()->addMonth()->toDateString(),
+        ]);
+
+        $thesis = Thesis::create([
+            'student_id' => $student->id,
+            'title' => 'Judul Skripsi Uji Tour',
+            'status' => 'active',
+            'pembimbing1_id' => $dosen->id,
+        ]);
+
+        $seminarSchedule = SeminarSchedule::create([
+            'title' => 'Seminar Gelombang Lalu',
+            'date' => now()->subMonth()->toDateString(),
+            'location' => 'Ruang A',
+            'created_by' => $dosen->id,
+            'wave_id' => $previousWave->id,
+        ]);
+        SeminarScheduleDetail::create([
+            'seminar_schedule_id' => $seminarSchedule->id,
+            'thesis_id' => $thesis->id,
+            'examiner1_id' => $dosen->id,
+            'start_time' => '08:00:00',
+            'end_time' => '09:00:00',
+            'order' => 1,
+        ]);
+
+        $defenseSchedule = ThesisDefenseSchedule::create([
+            'title' => 'Sidang Gelombang Lalu',
+            'date' => now()->subMonth()->toDateString(),
+            'location' => 'Ruang B',
+            'created_by' => $dosen->id,
+            'wave_id' => $previousWave->id,
+        ]);
+        ThesisDefenseScheduleDetail::create([
+            'thesis_defense_schedule_id' => $defenseSchedule->id,
+            'thesis_id' => $thesis->id,
+            'examiner1_id' => $dosen->id,
+            'start_time' => '10:00:00',
+            'end_time' => '11:00:00',
+            'order' => 1,
+        ]);
+
+        Cache::forget('u_' . $dosen->id . '_tour_examiner_waves');
+
+        $this->actingAs($dosen)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('seminar-examiner?wave_id=' . $previousWave->id, false)
+            ->assertSee('defense-examiner?wave_id=' . $previousWave->id, false);
     }
 }

@@ -10,6 +10,66 @@
             ? (bool) cache()->remember('u_' . Auth::id() . '_thesis_sidebar', 30, fn () => \App\Models\Thesis::where('student_id', Auth::id())->first())
             : false;
 
+        $tourSeminarWaveId = null;
+        $tourDefenseWaveId = null;
+        if ($tourUserRole === 'dosen' && Auth::id()) {
+            $tourExaminerWaves = cache()->remember('u_' . Auth::id() . '_tour_examiner_waves', 60, function () {
+                $uid = Auth::id();
+                $seminarWaveId = null;
+                $defenseWaveId = null;
+
+                try {
+                    $activeWaveId = \App\Models\Wave::getCurrentActive()?->id;
+
+                    $seminarBase = fn () => \App\Models\SeminarScheduleDetail::has('thesis.student')
+                        ->join('seminar_schedules', 'seminar_schedule_details.seminar_schedule_id', '=', 'seminar_schedules.id')
+                        ->where(function ($q) use ($uid) {
+                            $q->where('seminar_schedule_details.examiner1_id', $uid)
+                                ->orWhere('seminar_schedule_details.examiner2_id', $uid);
+                        });
+
+                    if ($activeWaveId && $seminarBase()->where('seminar_schedules.wave_id', $activeWaveId)->exists()) {
+                        $seminarWaveId = $activeWaveId;
+                    } else {
+                        $seminarWaveId = $seminarBase()
+                            ->whereNotNull('seminar_schedules.wave_id')
+                            ->orderByDesc('seminar_schedules.date')
+                            ->value('seminar_schedules.wave_id');
+                    }
+
+                    $defenseBase = fn () => \App\Models\ThesisDefenseScheduleDetail::has('thesis.student')
+                        ->join('thesis_defense_schedules', 'thesis_defense_schedule_details.thesis_defense_schedule_id', '=', 'thesis_defense_schedules.id')
+                        ->where(function ($q) use ($uid) {
+                            $q->where('thesis_defense_schedule_details.examiner1_id', $uid)
+                                ->orWhere('thesis_defense_schedule_details.examiner2_id', $uid)
+                                ->orWhereHas('thesis', function ($t) use ($uid) {
+                                    $t->where('pembimbing1_id', $uid);
+                                });
+                        });
+
+                    if ($activeWaveId && $defenseBase()->where('thesis_defense_schedules.wave_id', $activeWaveId)->exists()) {
+                        $defenseWaveId = $activeWaveId;
+                    } else {
+                        $defenseWaveId = $defenseBase()
+                            ->whereNotNull('thesis_defense_schedules.wave_id')
+                            ->orderByDesc('thesis_defense_schedules.date')
+                            ->value('thesis_defense_schedules.wave_id');
+                    }
+                } catch (\Throwable $e) {
+                    $seminarWaveId = null;
+                    $defenseWaveId = null;
+                }
+
+                return [
+                    'seminar' => $seminarWaveId,
+                    'defense' => $defenseWaveId,
+                ];
+            });
+
+            $tourSeminarWaveId = $tourExaminerWaves['seminar'] ?? null;
+            $tourDefenseWaveId = $tourExaminerWaves['defense'] ?? null;
+        }
+
         $tourCatalog = $tourUserRole === 'dosen'
             ? [
                 [
@@ -56,24 +116,24 @@
                 ],
                 [
                     'id' => 'dosen-penguji-seminar',
-                    'title' => 'Memberikan Revisi & Nilai Seminar',
-                    'description' => 'Tulis poin revisi, ACC revisi, dan input nilai seminar.',
-                    'url' => route('seminar-examiner.index'),
-                    'matches' => request()->routeIs('seminar-examiner.*'),
+                    'title' => 'Memberikan Revisi Seminar',
+                    'description' => 'Tulis poin revisi, pantau perbaikan, dan ACC revisi seminar.',
+                    'url' => $tourSeminarWaveId ? route('seminar-examiner.index', ['wave_id' => $tourSeminarWaveId]) : route('seminar-examiner.index'),
+                    'matches' => request()->routeIs('seminar-examiner.show') || (request()->routeIs('seminar-examiner.index') && ($tourSeminarWaveId === null || (string) request('wave_id') === (string) $tourSeminarWaveId)),
                 ],
                 [
                     'id' => 'dosen-nilai-sidang',
                     'title' => 'Input Nilai Sidang Skripsi',
                     'description' => 'Buka formulir nilai sidang dan isi 3 komponen penilaian.',
-                    'url' => route('defense-examiner.index'),
-                    'matches' => request()->routeIs('defense-examiner.index') || request()->routeIs('defense-examiner.grading'),
+                    'url' => $tourDefenseWaveId ? route('defense-examiner.index', ['wave_id' => $tourDefenseWaveId]) : route('defense-examiner.index'),
+                    'matches' => request()->routeIs('defense-examiner.grading') || (request()->routeIs('defense-examiner.index') && ($tourDefenseWaveId === null || (string) request('wave_id') === (string) $tourDefenseWaveId)),
                 ],
                 [
                     'id' => 'dosen-revisi-sidang',
                     'title' => 'Memberikan Revisi Sidang',
                     'description' => 'Catat poin revisi pasca-sidang, feedback, dan ACC akhir.',
-                    'url' => route('defense-examiner.index'),
-                    'matches' => request()->routeIs('defense-examiner.index') || request()->routeIs('defense-examiner.show'),
+                    'url' => $tourDefenseWaveId ? route('defense-examiner.index', ['wave_id' => $tourDefenseWaveId]) : route('defense-examiner.index'),
+                    'matches' => request()->routeIs('defense-examiner.show') || (request()->routeIs('defense-examiner.index') && ($tourDefenseWaveId === null || (string) request('wave_id') === (string) $tourDefenseWaveId)),
                 ],
             ]
             : [
