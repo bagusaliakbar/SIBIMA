@@ -1183,7 +1183,7 @@ class NeoFeederService
         }
 
         $lower = mb_strtolower($raw);
-        $exitKeywords = ['lulus', 'dikeluarkan', 'mengundurkan', 'drop', 'wafat', 'meninggal', 'mutasi', 'putus', 'hilang'];
+        $exitKeywords = ['lulus', 'dikeluarkan', 'mengundurkan', 'pengunduran', 'drop', 'wafat', 'meninggal', 'mutasi', 'putus', 'hilang'];
         $isExitStatus = false;
         foreach ($exitKeywords as $kw) {
             if (str_contains($lower, $kw)) {

@@ -73,22 +73,26 @@ class User extends Authenticatable
         'keluar',
         'putus',
         'mengundurkan',
+        'pengunduran',
         'dikeluarkan',
         'wafat',
         'meninggal',
         'mutasi',
         'drop out',
+        'hilang',
     ];
 
     public const NON_ACTIVE_PDDIKTI_KEYWORDS = [
         'keluar',
         'putus',
         'mengundurkan',
+        'pengunduran',
         'dikeluarkan',
         'wafat',
         'meninggal',
         'mutasi',
         'drop out',
+        'hilang',
         'lulus',
         'non-aktif',
         'non aktif',
@@ -581,6 +585,7 @@ class User extends Authenticatable
         } elseif (
             str_contains($lower, 'dikeluarkan')
             || str_contains($lower, 'mengundurkan')
+            || str_contains($lower, 'pengunduran')
             || str_contains($lower, 'drop out')
             || str_contains($lower, 'putus')
             || str_contains($lower, 'wafat')

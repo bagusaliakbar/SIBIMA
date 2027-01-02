@@ -162,9 +162,21 @@ class BirthdayGreetingsFilterAndPacingTest extends TestCase
             'phone_number' => '081200000099',
         ]);
 
+        $pendingResign = User::factory()->create([
+            'name' => 'Mhs Mengajukan Pengunduran',
+            'role' => 'mahasiswa',
+            'is_active' => true,
+            'pddikti_status' => 'Mengajukan Pengunduran Diri',
+            'birth_date' => $today,
+            'phone_number' => '081200000098',
+        ]);
+
+        $this->assertSame('rose', $pendingResign->pddikti_status_badge['type']);
+
         $this->artisan('app:send-birthday-greetings')->assertSuccessful();
 
         Notification::assertNotSentTo($withdrawn, BirthdayNotification::class);
+        Notification::assertNotSentTo($pendingResign, BirthdayNotification::class);
 
         $timestamps = [];
         foreach ($activeStudents as $s) {
@@ -213,5 +225,43 @@ class BirthdayGreetingsFilterAndPacingTest extends TestCase
         $this->artisan('app:send-birthday-greetings')->assertSuccessful();
 
         Notification::assertNotSentTo($alumni, BirthdayNotification::class);
+    }
+
+    public function test_mengajukan_pengunduran_diri_is_excluded_from_birthday_scopes_and_portal(): void
+    {
+        $today = now()->subYears(21)->toDateString();
+
+        $activeStudent = User::factory()->create([
+            'name' => 'Budi Aktif Pengunduran Test',
+            'role' => 'mahasiswa',
+            'is_active' => true,
+            'pddikti_status' => 'Aktif',
+            'birth_date' => $today,
+            'phone_number' => '081234567811',
+        ]);
+
+        $pendingResign = User::factory()->create([
+            'name' => 'Sinta Pengunduran',
+            'role' => 'mahasiswa',
+            'is_active' => true,
+            'pddikti_status' => 'Mengajukan Pengunduran Diri',
+            'birth_date' => $today,
+            'phone_number' => '081234567812',
+        ]);
+
+        $activeLecturer = User::factory()->create([
+            'role' => 'dosen',
+            'is_active' => true,
+        ]);
+
+        $this->assertTrue(User::activeBirthdayCelebrants()->pluck('id')->contains($activeStudent->id));
+        $this->assertFalse(User::activeBirthdayCelebrants()->pluck('id')->contains($pendingResign->id));
+        $this->assertFalse(User::graduatedAlumniBirthdayCelebrants()->pluck('id')->contains($pendingResign->id));
+        $this->assertSame('rose', $pendingResign->pddikti_status_badge['type']);
+
+        $response = $this->actingAs($activeLecturer)->get(route('portal.index'));
+        $response->assertOk();
+        $response->assertSee($activeStudent->name);
+        $response->assertDontSee($pendingResign->name);
     }
 }
