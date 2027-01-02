@@ -181,15 +181,15 @@
                 {{-- Score Summary Strip --}}
                 <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 text-center text-xs">
                     <div>
-                        <p class="text-[10px] font-medium text-slate-500 dark:text-slate-400">P1 (30%)</p>
+                        <p class="text-[10px] font-medium text-slate-500 dark:text-slate-400">Pembimbing 1 (30%)</p>
                         <p class="font-bold text-slate-800 dark:text-slate-100 tabular-nums mt-0.5">{{ $registration->supervisor_score ?? '-' }}</p>
                     </div>
                     <div>
-                        <p class="text-[10px] font-medium text-slate-500 dark:text-slate-400">{{ $isP2Mitra ? 'Mitra (40%)' : 'P2 (40%)' }}</p>
+                        <p class="text-[10px] font-medium text-slate-500 dark:text-slate-400">Pembimbing 2 / Mitra (40%)</p>
                         <p class="font-bold text-slate-800 dark:text-slate-100 tabular-nums mt-0.5">{{ $registration->mitra_score ?? '-' }}</p>
                     </div>
                     <div>
-                        <p class="text-[10px] font-medium text-slate-500 dark:text-slate-400">Penguji 1 (30%)</p>
+                        <p class="text-[10px] font-medium text-slate-500 dark:text-slate-400">Penguji (30%)</p>
                         <p class="font-bold text-slate-800 dark:text-slate-100 tabular-nums mt-0.5">{{ $registration->examiner_score ?? '-' }}</p>
                     </div>
                     <div>
