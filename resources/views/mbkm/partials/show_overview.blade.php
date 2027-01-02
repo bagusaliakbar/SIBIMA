@@ -265,44 +265,6 @@
                                 <p class="text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-line">{{ $registration->review_notes }}</p>
                             </div>
                         @endif
-
-                        {{-- Milestone Timeline --}}
-                        <div class="pt-1 space-y-2.5">
-                            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Tahapan Kegiatan</p>
-                            <ol class="relative border-l border-slate-200 dark:border-slate-700 ml-2.5 space-y-3.5 text-xs">
-                                <li class="pl-5 relative">
-                                    <span class="absolute -left-[7px] top-0.5 w-3.5 h-3.5 rounded-full bg-emerald-500 ring-4 ring-white dark:ring-slate-900"></span>
-                                    <p class="font-semibold text-slate-800 dark:text-slate-100">Pendaftaran Diajukan</p>
-                                    <p class="text-[11px] text-slate-500 dark:text-slate-400">{{ $registration->created_at ? $registration->created_at->translatedFormat('d M Y') : '-' }}</p>
-                                </li>
-                                <li class="pl-5 relative">
-                                    <span class="absolute -left-[7px] top-0.5 w-3.5 h-3.5 rounded-full {{ $isVerified ? 'bg-emerald-500' : ($isRejectedOrRev ? 'bg-rose-500' : 'bg-amber-400') }} ring-4 ring-white dark:ring-slate-900"></span>
-                                    <p class="font-semibold text-slate-800 dark:text-slate-100">Verifikasi &amp; Penetapan Pembimbing</p>
-                                    <p class="text-[11px] text-slate-500 dark:text-slate-400">
-                                        @if($p1Name && $p2Name)
-                                            P1 &amp; P2 telah ditetapkan
-                                        @elseif($p1Name || $p2Name)
-                                            Sebagian pembimbing ditetapkan
-                                        @else
-                                            Menunggu penetapan pembimbing
-                                        @endif
-                                    </p>
-                                </li>
-                                <li class="pl-5 relative">
-                                    <span class="absolute -left-[7px] top-0.5 w-3.5 h-3.5 rounded-full {{ $registration->logbooks->count() > 0 ? ($registration->status === \App\Models\MbkmRegistration::STATUS_COMPLETED ? 'bg-emerald-500' : 'bg-orange-500') : 'bg-slate-300 dark:bg-slate-600' }} ring-4 ring-white dark:ring-slate-900"></span>
-                                    <p class="font-semibold text-slate-800 dark:text-slate-100">Pelaksanaan &amp; Logbook</p>
-                                    <p class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">{{ $registration->logbooks->count() }} logbook &middot; {{ number_format($totalLogbookHours, 1) }} jam tercatat</p>
-                                </li>
-                                <li class="pl-5 relative">
-                                    <span class="absolute -left-[7px] top-0.5 w-3.5 h-3.5 rounded-full {{ $registration->final_score !== null ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600' }} ring-4 ring-white dark:ring-slate-900"></span>
-                                    <p class="font-semibold text-slate-800 dark:text-slate-100">Penilaian &amp; Konversi SKS</p>
-                                    <p class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-                                        {{ $registration->final_score !== null ? 'Nilai ' . number_format($registration->final_score, 2) . ' (' . $registration->final_grade . ')' : 'Menunggu penilaian' }}
-                                        &middot; {{ $totalConvertedSks }} SKS
-                                    </p>
-                                </li>
-                            </ol>
-                        </div>
                     @endif
                 </div>
             </div>
