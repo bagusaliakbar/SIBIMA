@@ -251,10 +251,11 @@
                 </div>
             </div>
 
-            {{-- Connected 4-Column Summary Strip --}}
-            <div data-tour="mbkm-show-summary" class="border-y border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 grid grid-cols-2 lg:grid-cols-4">
+            {{-- Connected Summary Strip --}}
+            @php $showFinalScoreCard = $user->role !== 'mahasiswa'; @endphp
+            <div data-tour="mbkm-show-summary" class="border-y border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 grid {{ $showFinalScoreCard ? 'grid-cols-2 lg:grid-cols-4' : 'grid-cols-1 sm:grid-cols-3' }}">
                 <button type="button" @click="tab = 'overview'"
-                        class="text-left p-3.5 sm:px-5 sm:py-4 border-r border-b lg:border-b-0 border-slate-200/70 dark:border-slate-700/70 hover:bg-white/70 dark:hover:bg-slate-800/70 transition-colors cursor-pointer group">
+                        class="text-left p-3.5 sm:px-5 sm:py-4 {{ $showFinalScoreCard ? 'border-r border-b lg:border-b-0' : 'border-b sm:border-b-0 sm:border-r' }} border-slate-200/70 dark:border-slate-700/70 hover:bg-white/70 dark:hover:bg-slate-800/70 transition-colors cursor-pointer group">
                     <div class="flex items-center gap-2">
                         <span class="w-7 h-7 rounded-lg bg-slate-200/70 dark:bg-slate-700/70 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
@@ -266,7 +267,7 @@
                 </button>
 
                 <button type="button" @click="tab = 'logbooks'"
-                        class="text-left p-3.5 sm:px-5 sm:py-4 border-b lg:border-b-0 lg:border-r border-slate-200/70 dark:border-slate-700/70 hover:bg-white/70 dark:hover:bg-slate-800/70 transition-colors cursor-pointer group">
+                        class="text-left p-3.5 sm:px-5 sm:py-4 {{ $showFinalScoreCard ? 'border-b lg:border-b-0 lg:border-r' : 'border-b sm:border-b-0 sm:border-r' }} border-slate-200/70 dark:border-slate-700/70 hover:bg-white/70 dark:hover:bg-slate-800/70 transition-colors cursor-pointer group">
                     <div class="flex items-center gap-2">
                         <span class="w-7 h-7 rounded-lg bg-amber-100/80 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
@@ -280,6 +281,7 @@
                     <p class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">Total {{ number_format($totalLogbookHours, 1) }} jam</p>
                 </button>
 
+                @if($showFinalScoreCard)
                 <button type="button" @click="tab = 'evaluation'"
                         class="text-left p-3.5 sm:px-5 sm:py-4 border-r border-slate-200/70 dark:border-slate-700/70 hover:bg-white/70 dark:hover:bg-slate-800/70 transition-colors cursor-pointer group">
                     <div class="flex items-center gap-2">
@@ -295,6 +297,7 @@
                         P1: {{ $registration->supervisor_score ?? '-' }} &middot; P2: {{ $registration->mitra_score ?? '-' }}@if($registration->examiner_score !== null || $registration->uasSeminar?->examiner_id) &middot; Penguji: {{ $registration->examiner_score ?? '-' }}@endif
                     </p>
                 </button>
+                @endif
 
                 <button type="button" @click="tab = 'conversions'"
                         class="text-left p-3.5 sm:px-5 sm:py-4 hover:bg-white/70 dark:hover:bg-slate-800/70 transition-colors cursor-pointer group">
