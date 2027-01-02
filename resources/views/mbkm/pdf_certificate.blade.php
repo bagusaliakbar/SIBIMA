@@ -496,9 +496,9 @@
                         <td>{{ $conv->course_name }}</td>
                         <td style="text-align: center;">{{ (int) $conv->sks }}</td>
                         <td style="text-align: center;">
-                            {{ $conv->final_score !== null ? number_format((float) $conv->final_score, 1, ',', '.') : '-' }}
+                            {{ $conv->numeric_score !== null ? number_format((float) $conv->numeric_score, 1, ',', '.') : '-' }}
                         </td>
-                        <td style="text-align: center; font-weight: 700;">{{ $conv->letter_grade ?: '-' }}</td>
+                        <td style="text-align: center; font-weight: 700;">{{ $conv->grade_letter ?: '-' }}</td>
                     </tr>
                 @empty
                     <tr>

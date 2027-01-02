@@ -77,7 +77,7 @@
                                             <td class="px-4 py-2 font-mono">{{ $conv->course_code }}</td>
                                             <td class="px-4 py-2 font-semibold text-slate-800">{{ $conv->course_name }}</td>
                                             <td class="px-4 py-2 text-center tabular-nums">{{ (int) $conv->sks }}</td>
-                                            <td class="px-4 py-2 text-center font-bold">{{ $conv->letter_grade ?: '-' }}</td>
+                                            <td class="px-4 py-2 text-center font-bold">{{ $conv->grade_letter ?: '-' }}</td>
                                         </tr>
                                     @endforeach
                                 </tbody>
