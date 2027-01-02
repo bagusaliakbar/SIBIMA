@@ -174,28 +174,30 @@
                 </div>
 
                 {{-- Score Summary Strip --}}
-                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 text-center text-xs">
-                    <div>
-                        <p class="text-[10px] font-medium text-slate-500 dark:text-slate-400">Pembimbing 1 (30%)</p>
-                        <p class="font-bold text-slate-800 dark:text-slate-100 tabular-nums mt-0.5">{{ $registration->supervisor_score ?? '-' }}</p>
+                @if($user->role !== 'mitra')
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 text-center text-xs">
+                        <div>
+                            <p class="text-[10px] font-medium text-slate-500 dark:text-slate-400">Pembimbing 1 (30%)</p>
+                            <p class="font-bold text-slate-800 dark:text-slate-100 tabular-nums mt-0.5">{{ $registration->supervisor_score ?? '-' }}</p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-medium text-slate-500 dark:text-slate-400">Pembimbing 2 / Mitra (40%)</p>
+                            <p class="font-bold text-slate-800 dark:text-slate-100 tabular-nums mt-0.5">{{ $registration->mitra_score ?? '-' }}</p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-medium text-slate-500 dark:text-slate-400">Penguji (30%)</p>
+                            <p class="font-bold text-slate-800 dark:text-slate-100 tabular-nums mt-0.5">{{ $registration->examiner_score ?? '-' }}</p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-medium text-slate-500 dark:text-slate-400">Nilai Akhir</p>
+                            <p class="font-bold text-emerald-600 dark:text-emerald-400 tabular-nums mt-0.5">{{ $registration->final_score !== null ? number_format($registration->final_score, 2) : '-' }}</p>
+                        </div>
+                        <div class="col-span-2 sm:col-span-1">
+                            <p class="text-[10px] font-medium text-slate-500 dark:text-slate-400">Huruf</p>
+                            <p class="font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">{{ $registration->final_grade ?? '-' }}</p>
+                        </div>
                     </div>
-                    <div>
-                        <p class="text-[10px] font-medium text-slate-500 dark:text-slate-400">Pembimbing 2 / Mitra (40%)</p>
-                        <p class="font-bold text-slate-800 dark:text-slate-100 tabular-nums mt-0.5">{{ $registration->mitra_score ?? '-' }}</p>
-                    </div>
-                    <div>
-                        <p class="text-[10px] font-medium text-slate-500 dark:text-slate-400">Penguji (30%)</p>
-                        <p class="font-bold text-slate-800 dark:text-slate-100 tabular-nums mt-0.5">{{ $registration->examiner_score ?? '-' }}</p>
-                    </div>
-                    <div>
-                        <p class="text-[10px] font-medium text-slate-500 dark:text-slate-400">Nilai Akhir</p>
-                        <p class="font-bold text-emerald-600 dark:text-emerald-400 tabular-nums mt-0.5">{{ $registration->final_score !== null ? number_format($registration->final_score, 2) : '-' }}</p>
-                    </div>
-                    <div class="col-span-2 sm:col-span-1">
-                        <p class="text-[10px] font-medium text-slate-500 dark:text-slate-400">Huruf</p>
-                        <p class="font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">{{ $registration->final_grade ?? '-' }}</p>
-                    </div>
-                </div>
+                @endif
 
                 @if(in_array($user->role, ['admin', 'kaprodi', 'dosen', 'mitra'], true))
                     <form action="{{ route('mbkm.registrations.evaluate', $registration) }}" method="POST" class="space-y-5">
