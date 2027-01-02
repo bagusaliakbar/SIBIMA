@@ -1304,9 +1304,11 @@ class MbkmController extends Controller
 
         $validated = $request->validate([
             'scope' => ['nullable', Rule::in(['all', 'p1', 'mitra', 'examiner'])],
+            'redirect_tab' => ['nullable', Rule::in(['evaluation', 'conversions'])],
         ]);
 
         $scope = $validated['scope'] ?? 'all';
+        $redirectTab = $validated['redirect_tab'] ?? 'evaluation';
         $registration->load(['conversions', 'student']);
 
         $isP2Mitra = $registration->isSupervisor2Mitra();
@@ -1361,7 +1363,7 @@ class MbkmController extends Controller
             $registration
         );
 
-        return redirect()->route('mbkm.registrations.show', ['registration' => $registration, 'tab' => 'evaluation'])
+        return redirect()->route('mbkm.registrations.show', ['registration' => $registration, 'tab' => $redirectTab])
             ->with('success', "{$scopeLabel} berhasil direset.");
     }
 

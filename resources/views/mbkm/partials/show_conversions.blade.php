@@ -6,10 +6,75 @@
                     <p class="text-[11px] text-slate-500 dark:text-slate-400">Total {{ $registration->conversions->count() }} mata kuliah &middot; {{ $totalConvertedSks }} SKS diakui</p>
                 </div>
                 @if($isManager)
-                    <a href="{{ route('mbkm.registrations.conversion-pdf', $registration) }}" target="_blank"
-                       class="h-9 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 w-fit">
-                        <span>Cetak Lembar Konversi PDF</span>
-                    </a>
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <a href="{{ route('mbkm.registrations.conversion-pdf', $registration) }}" target="_blank"
+                           class="h-9 px-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 w-fit">
+                            <span>Cetak Lembar Konversi PDF</span>
+                        </a>
+
+                        <div class="relative" x-data="{ resetMenuOpen: false }" @click.outside="resetMenuOpen = false">
+                            <button type="button" @click="resetMenuOpen = !resetMenuOpen"
+                                    class="h-9 px-3.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 dark:text-rose-300 dark:border-rose-800/60 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer">
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                                <span>Reset Nilai</span>
+                                <svg class="w-3.5 h-3.5 opacity-70 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+                            </button>
+
+                            <div x-show="resetMenuOpen" x-cloak x-transition.origin.top.right
+                                 class="absolute right-0 mt-1.5 w-60 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg py-1.5 z-30">
+                                <p class="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Pilih Cakupan Reset</p>
+                                <form method="POST" action="{{ route('mbkm.registrations.reset-evaluation', $registration) }}"
+                                      data-confirm="Reset seluruh nilai Pembimbing 1 pada mata kuliah konversi dan hitung ulang nilai akhir?"
+                                      data-confirm-title="Reset Nilai MBKM"
+                                      data-confirm-type="danger"
+                                      data-confirm-button="Ya, Reset">
+                                    @csrf
+                                    <input type="hidden" name="scope" value="p1">
+                                    <input type="hidden" name="redirect_tab" value="conversions">
+                                    <button type="submit" class="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer transition-colors">
+                                        Reset Nilai Pembimbing 1
+                                    </button>
+                                </form>
+                                <form method="POST" action="{{ route('mbkm.registrations.reset-evaluation', $registration) }}"
+                                      data-confirm="Reset nilai {{ $isP2Mitra ? 'Mitra (termasuk 5 kriteria & saran)' : 'Pembimbing 2' }} dan hitung ulang nilai akhir?"
+                                      data-confirm-title="Reset Nilai MBKM"
+                                      data-confirm-type="danger"
+                                      data-confirm-button="Ya, Reset">
+                                    @csrf
+                                    <input type="hidden" name="scope" value="mitra">
+                                    <input type="hidden" name="redirect_tab" value="conversions">
+                                    <button type="submit" class="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer transition-colors">
+                                        Reset Nilai {{ $isP2Mitra ? 'Mitra' : 'Pembimbing 2' }}
+                                    </button>
+                                </form>
+                                <form method="POST" action="{{ route('mbkm.registrations.reset-evaluation', $registration) }}"
+                                      data-confirm="Reset seluruh nilai Penguji 1 pada mata kuliah konversi dan hitung ulang nilai akhir?"
+                                      data-confirm-title="Reset Nilai MBKM"
+                                      data-confirm-type="danger"
+                                      data-confirm-button="Ya, Reset">
+                                    @csrf
+                                    <input type="hidden" name="scope" value="examiner">
+                                    <input type="hidden" name="redirect_tab" value="conversions">
+                                    <button type="submit" class="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer transition-colors">
+                                        Reset Nilai Penguji 1
+                                    </button>
+                                </form>
+                                <div class="my-1 border-t border-slate-100 dark:border-slate-800"></div>
+                                <form method="POST" action="{{ route('mbkm.registrations.reset-evaluation', $registration) }}"
+                                      data-confirm="Reset SEMUA nilai (Pembimbing 1, {{ $isP2Mitra ? 'Mitra' : 'Pembimbing 2' }}, Penguji 1), rubrik mitra, catatan evaluasi, nilai konversi SKS, dan nilai Seminar UAS?"
+                                      data-confirm-title="Reset Nilai MBKM"
+                                      data-confirm-type="danger"
+                                      data-confirm-button="Ya, Reset">
+                                    @csrf
+                                    <input type="hidden" name="scope" value="all">
+                                    <input type="hidden" name="redirect_tab" value="conversions">
+                                    <button type="submit" class="w-full text-left px-3 py-2 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer transition-colors">
+                                        Reset Semua Nilai
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
                 @endif
             </div>
 
@@ -70,11 +135,15 @@
                                     @endif
                                 </td>
                                 @if($isManager)
-                                    <td class="px-5 py-3 text-right">
-                                        <form action="{{ route('mbkm.conversions.destroy', $conv) }}" method="POST" class="inline">
+                                    <td class="px-5 py-3 text-right whitespace-nowrap">
+                                        <form action="{{ route('mbkm.conversions.destroy', $conv) }}" method="POST" class="inline"
+                                              data-confirm="Hapus mata kuliah {{ $conv->course_code }} ({{ $conv->course_name }}) dari daftar konversi SKS?"
+                                              data-confirm-title="Hapus Mata Kuliah Konversi"
+                                              data-confirm-type="danger"
+                                              data-confirm-button="Ya, Hapus MK">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="text-rose-600 hover:text-rose-700 text-xs font-semibold cursor-pointer">Hapus</button>
+                                            <button type="submit" class="text-rose-600 hover:text-rose-700 text-xs font-semibold cursor-pointer">Hapus MK</button>
                                         </form>
                                     </td>
                                 @endif
