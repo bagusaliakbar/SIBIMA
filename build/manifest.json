@@ -18,7 +18,7 @@
     "isDynamicEntry": true
   },
   "resources/css/app.css": {
-    "file": "assets/app-C5YbkqBa.css",
+    "file": "assets/app-Bx37fn3s.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -27,13 +27,16 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-l2BtoMyI.js",
+    "file": "assets/app-BsK_l8MA.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
     "dynamicImports": [
       "node_modules/laravel-echo/dist/echo.js",
       "_pusher-9heKzVct.js"
+    ],
+    "css": [
+      "assets/app-DfhhbCy_.css"
     ]
   },
   "resources/js/capstone-report-editor.js": {

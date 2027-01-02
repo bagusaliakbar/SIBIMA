@@ -129,6 +129,7 @@
 
                     <div class="flex items-center space-x-1 sm:space-x-5">
                         <div class="flex items-center space-x-0.5 sm:space-x-2">
+                            @include('layouts.partials.skripsi-tour-widget')
                             <!-- Quick Search Trigger (Icon-only, left of Dark/Light Mode) -->
                             <button type="button" @click="$dispatch('sibima-open-search')" aria-label="Buka Pencarian Cepat (Ctrl+K)" class="w-10 h-10 rounded-xl flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-orange-600 dark:hover:text-orange-400 hover:bg-orange-50 dark:hover:bg-slate-700 transition-all cursor-pointer" title="Cari Cepat (Ctrl+K)">
                                 <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>

@@ -16,7 +16,7 @@
             <x-slot name="headerActions">
                 <div class="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
                     <!-- View Mode Toggle (Table vs Cards) -->
-                    <div class="h-10 inline-flex items-center p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-2xs">
+                    <div data-tour="mentoring-view-toggle" class="h-10 inline-flex items-center p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-2xs">
                         <!-- 1. Mode Tabel -->
                         <button type="button" 
                                 @click="switchView('table')" 
@@ -55,15 +55,18 @@
                         </form>
                     @endif
 
-                    <x-search-input 
-                        name="search" 
-                        :value="$search ?? ''" 
-                        placeholder="Cari nama atau topik..." 
-                        route="mentoring-sessions.index"
-                        :params="['tab' => $activeTab, 'dosen_id' => $dosenId ?? '']" />
+                    <div data-tour="mentoring-search">
+                        <x-search-input 
+                            name="search" 
+                            :value="$search ?? ''" 
+                            placeholder="Cari nama atau topik..." 
+                            route="mentoring-sessions.index"
+                            :params="['tab' => $activeTab, 'dosen_id' => $dosenId ?? '']" />
+                    </div>
 
                     <!-- Tombol Panduan Penggunaan Menu Bimbingan -->
                     <button type="button" 
+                            data-tour="mentoring-guide-btn"
                             @click="openGuideModal = true"
                             class="h-10 inline-flex items-center gap-1.5 px-3.5 bg-amber-50 hover:bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:hover:bg-amber-900/60 dark:text-amber-300 border border-amber-200/90 dark:border-amber-800/60 text-xs font-bold rounded-xl transition-all shadow-2xs hover:shadow-xs cursor-pointer whitespace-nowrap group"
                             title="Buka Panduan Penggunaan Jadwal Bimbingan">
@@ -72,7 +75,7 @@
                     </button>
 
                     @if(in_array(Auth::user()->role, ['dosen', 'admin', 'kaprodi']))
-                        <a href="{{ route('mentoring-sessions.create') }}" class="h-10 inline-flex items-center gap-1.5 px-4 bg-orange-600 hover:bg-orange-700 dark:bg-orange-600 dark:hover:bg-orange-500 text-white text-xs font-bold rounded-xl transition-all shadow-sm whitespace-nowrap">
+                        <a data-tour="mentoring-create-btn" href="{{ route('mentoring-sessions.create') }}" class="h-10 inline-flex items-center gap-1.5 px-4 bg-orange-600 hover:bg-orange-700 dark:bg-orange-600 dark:hover:bg-orange-500 text-white text-xs font-bold rounded-xl transition-all shadow-sm whitespace-nowrap">
                             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>
                             <span>Tambah Jadwal</span>
                         </a>

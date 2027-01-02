@@ -44,7 +44,7 @@
                 </div>
             @endif
             
-            <form x-ref="mentoringForm" action="{{ route('mentoring-sessions.store') }}" method="POST" class="space-y-6" x-data="{
+            <form data-tour="mentoring-form" x-ref="mentoringForm" action="{{ route('mentoring-sessions.store') }}" method="POST" class="space-y-6" x-data="{
                 type: '{{ old('type', 'offline') }}',
                 location: '{{ old('location', '') }}',
                 topic: '{{ old('topic', '') }}',

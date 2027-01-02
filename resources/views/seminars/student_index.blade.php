@@ -11,7 +11,7 @@
         $studyProgramFixed = \App\Models\SeminarApplication::DEFAULT_STUDY_PROGRAM;
     @endphp
 
-    <div class="w-full">
+    <div data-tour="student-seminar-content" class="w-full">
         @if($isEligible)
             <!-- Physical Documents Notice (Collapsible: compact during form entry, expanded after submission) -->
             <div x-data="{ openBaak: @js((bool) $application) }"

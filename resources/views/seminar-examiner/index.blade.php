@@ -9,23 +9,25 @@
         </div>
     </x-slot>
 
-    <div class="space-y-6">
+    <div data-tour="examiner-list" class="space-y-6">
         <x-table-card 
             title="Daftar Mahasiswa Seminar"
             :footer="$examinations->hasPages() ? $examinations->links() : null">
             
             <x-slot name="headerActions">
                 <div class="flex flex-col sm:flex-row items-center gap-3">
-                    <x-search-input 
-                        name="search" 
-                        :value="$search ?? ''" 
-                        placeholder="Cari nama, NPM, atau judul..." 
-                        route="seminar-examiner.index"
-                        :params="[
-                            'wave_id' => $selectedWaveId ?? ''
-                        ]" />
+                    <div data-tour="examiner-search">
+                        <x-search-input 
+                            name="search" 
+                            :value="$search ?? ''" 
+                            placeholder="Cari nama, NPM, atau judul..." 
+                            route="seminar-examiner.index"
+                            :params="[
+                                'wave_id' => $selectedWaveId ?? ''
+                            ]" />
+                    </div>
 
-                    <form action="{{ route('seminar-examiner.index') }}" method="GET" class="relative group m-0 p-0 flex items-center">
+                    <form data-tour="examiner-wave-filter" action="{{ route('seminar-examiner.index') }}" method="GET" class="relative group m-0 p-0 flex items-center">
                         @if(!empty($search))
                             <input type="hidden" name="search" value="{{ $search }}">
                         @endif

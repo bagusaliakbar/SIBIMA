@@ -10,7 +10,7 @@
         window.__sibimaPeerArrivalDetails = @json($peerArrivalDetails ?? []);
     </script>
 
-    <div class="w-full">
+    <div data-tour="student-mentoring-content" class="w-full">
         <div x-data="{ 
             permissionModalOpen: false, 
             activeSessionId: null, 

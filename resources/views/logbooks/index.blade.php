@@ -8,7 +8,7 @@
     <div class="w-full space-y-6">
         <!-- 1. KARTU INFORMASI SKRIPSI & PROGRESS BIMBINGAN (BANNER ATAS) -->
         @if($thesis)
-            <div class="bg-white dark:bg-slate-800 rounded-3xl p-5 sm:p-7 border border-slate-200/90 dark:border-slate-700 shadow-xs space-y-6">
+            <div data-tour="student-logbook-summary" class="bg-white dark:bg-slate-800 rounded-3xl p-5 sm:p-7 border border-slate-200/90 dark:border-slate-700 shadow-xs space-y-6">
                 <!-- Top Row: Tag & Status Skripsi -->
                 <div class="flex items-center justify-between gap-3 pb-3.5 sm:pb-4 border-b border-slate-100 dark:border-slate-700">
                     <div class="flex items-center gap-2.5 min-w-0">

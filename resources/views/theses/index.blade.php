@@ -52,7 +52,13 @@
 
         @include('theses.partials.status-tabs')
 
-        @include('theses.partials.dosen-filters')
+        @if(Auth::user()->role === 'dosen')
+            <div data-tour="theses-dosen-filters">
+                @include('theses.partials.dosen-filters')
+            </div>
+        @else
+            @include('theses.partials.dosen-filters')
+        @endif
 
         <x-table-card 
             title="{{ Auth::user()->role === 'dosen' ? 'Daftar Mahasiswa Bimbingan' : 'Daftar Pengajuan Skripsi' }}"

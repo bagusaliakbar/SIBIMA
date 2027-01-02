@@ -298,7 +298,7 @@
             @endphp
 
             <!-- Integrated ACC & Exam Readiness Bar -->
-            <div class="pt-5 border-t border-slate-100 dark:border-slate-700 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div data-tour="logbook-acc-panel" class="pt-5 border-t border-slate-100 dark:border-slate-700 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div class="flex items-center gap-3">
                     <div>
                         <div class="flex items-center gap-2">
@@ -325,7 +325,7 @@
 
                 <div class="flex flex-wrap items-center gap-3">
                     {{-- ACC SEMINAR (UP) GROUP --}}
-                    <div class="inline-flex items-center gap-2 bg-slate-50 dark:bg-slate-900/60 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xs">
+                    <div data-tour="logbook-acc-seminar" class="inline-flex items-center gap-2 bg-slate-50 dark:bg-slate-900/60 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xs">
                         @if($canToggleAcc)
                             <form action="{{ route('theses.toggle-acc', [$thesis->id, 'up']) }}" method="POST" class="m-0 p-0 inline-flex items-center"
                                 data-confirm="Apakah Anda yakin ingin {{ $hasAccUp ? 'membatalkan' : 'memberikan' }} ACC Seminar Proposal untuk {{ addslashes($thesis->student->name) }}?"
@@ -395,7 +395,7 @@
                     </div>
 
                     {{-- ACC SIDANG GROUP --}}
-                    <div class="inline-flex items-center gap-2 bg-slate-50 dark:bg-slate-900/60 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xs">
+                    <div data-tour="logbook-acc-sidang" class="inline-flex items-center gap-2 bg-slate-50 dark:bg-slate-900/60 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xs">
                         @if($canToggleAcc)
                             <form action="{{ route('theses.toggle-acc', [$thesis->id, 'sidang']) }}" method="POST" class="m-0 p-0 inline-flex items-center"
                                 data-confirm="Apakah Anda yakin ingin {{ $hasAccSidang ? 'membatalkan' : 'memberikan' }} ACC Sidang Akhir untuk {{ addslashes($thesis->student->name) }}?"

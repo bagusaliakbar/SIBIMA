@@ -242,7 +242,7 @@
                                         </div>
 
                                         <!-- 2. Milestone Stepper: Seminar & Sidang Tracker -->
-                                        <div class="w-full inline-flex items-center justify-between p-1 bg-slate-100/80 dark:bg-slate-800/80 rounded-xl border border-slate-200/60 dark:border-slate-700/60 text-[11px]">
+                                        <div @if($loop->first) data-tour="theses-acc-progress" @endif class="w-full inline-flex items-center justify-between p-1 bg-slate-100/80 dark:bg-slate-800/80 rounded-xl border border-slate-200/60 dark:border-slate-700/60 text-[11px]">
                                             <!-- Seminar Milestone -->
                                             @if($hasSeminar)
                                                 <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg font-bold bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 border border-teal-200/60 dark:border-teal-800/60 shrink-0 shadow-2xs" title="Seminar Proposal: Selesai">
@@ -418,7 +418,7 @@
                                         </button>
 
                                         <!-- Tombol Lihat Logbook Lengkap -->
-                                        <a href="{{ route('theses.logbooks', $thesis->id) }}" 
+                                        <a @if($loop->first) data-tour="theses-logbook-btn" @endif href="{{ route('theses.logbooks', $thesis->id) }}" 
                                            class="inline-flex items-center gap-2 pl-4 pr-3.5 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-orange-50 hover:text-orange-600 hover:border-orange-300 dark:hover:bg-orange-950/40 dark:hover:text-orange-400 dark:hover:border-orange-800 rounded-xl text-xs font-bold transition-all shadow-2xs hover:shadow-xs group/btn whitespace-nowrap"
                                            title="Buka Catatan Logbook Lengkap">
                                             <span>Logbook</span>
