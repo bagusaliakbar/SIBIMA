@@ -1,5 +1,5 @@
         {{-- Tab 3: Final Report & Evaluation --}}
-        <section x-show="tab === 'evaluation'" x-cloak class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <section x-show="tab === 'evaluation'" x-cloak class="grid grid-cols-1 {{ $user->role === 'mahasiswa' ? '' : 'lg:grid-cols-2' }} gap-6">
             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-4">
                 <div class="border-b border-slate-100 dark:border-slate-800 pb-3">
                     <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Dokumen Laporan Akhir &amp; Luaran MBKM (Link Google Drive)</h2>
@@ -81,6 +81,7 @@
                 </div>
             </div>
 
+            @if($user->role !== 'mahasiswa')
             @php
                 $isP2Mitra = $registration->isSupervisor2Mitra();
                 $uasExaminer = $registration->uasSeminar?->examiner;
@@ -355,4 +356,5 @@
                     </p>
                 @endif
             </div>
+            @endif
         </section>

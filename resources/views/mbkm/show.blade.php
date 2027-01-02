@@ -343,8 +343,8 @@
                         :class="tab === 'evaluation' ? 'border-orange-600 text-orange-600 dark:text-orange-400 font-bold' : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-semibold'"
                         class="min-h-[44px] px-2.5 sm:px-1 py-3 border-b-2 text-xs inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer">
                     <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                    <span class="sm:hidden">Berkas &amp; Nilai</span>
-                    <span class="hidden sm:inline">Pengumpulan Berkas &amp; Penilaian</span>
+                    <span class="sm:hidden">{{ $user->role === 'mahasiswa' ? 'Berkas Akhir' : 'Berkas & Nilai' }}</span>
+                    <span class="hidden sm:inline">{{ $user->role === 'mahasiswa' ? 'Pengumpulan Berkas' : 'Pengumpulan Berkas & Penilaian' }}</span>
                 </button>
 
                 <button type="button" @click="tab = 'conversions'"
