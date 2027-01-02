@@ -502,7 +502,7 @@
                                             </button>
                                         @endif
 
-                                        @if($user->role !== 'mahasiswa')
+                                        @if($isManager)
                                             <a href="{{ route('mbkm.seminars.berita-acara-pdf', $item) }}" target="_blank" title="Cetak Berita Acara PDF"
                                                class="h-8 px-3 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors">
                                                 <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
@@ -645,10 +645,12 @@
                                         Input Revisi
                                     </button>
                                 @endif
-                                <a href="{{ route('mbkm.seminars.berita-acara-pdf', $item) }}" target="_blank"
-                                   class="h-8 px-3 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold inline-flex items-center">
-                                    Berita Acara
-                                </a>
+                                @if($isManager)
+                                    <a href="{{ route('mbkm.seminars.berita-acara-pdf', $item) }}" target="_blank"
+                                       class="h-8 px-3 rounded-lg bg-white hover:bg-slate-50 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold inline-flex items-center">
+                                        Berita Acara
+                                    </a>
+                                @endif
                             </div>
                         </div>
 
