@@ -455,8 +455,39 @@ class User extends Authenticatable
      * @param  \Illuminate\Notifications\Notification  $notification
      * @return string|null
      */
+    /**
+     * Determine whether this student has a withdrawn/exited PDDIKTI status (excluding normal graduation).
+     */
+    public function isWithdrawnPddiktiStatus(): bool
+    {
+        if ($this->role !== 'mahasiswa') {
+            return false;
+        }
+
+        $lower = mb_strtolower(trim((string) ($this->pddikti_status ?? '')));
+        if ($lower === '') {
+            return false;
+        }
+
+        if ($lower === 'do') {
+            return true;
+        }
+
+        foreach (self::WITHDRAWN_PDDIKTI_KEYWORDS as $kw) {
+            if (str_contains($lower, $kw)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function routeNotificationForFonnte($notification)
     {
+        if ($this->isWithdrawnPddiktiStatus()) {
+            return null;
+        }
+
         return \App\Helpers\PhoneHelper::formatForWhatsApp($this->phone_number);
     }
 

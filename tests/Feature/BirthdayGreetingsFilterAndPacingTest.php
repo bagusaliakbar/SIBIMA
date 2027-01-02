@@ -264,4 +264,53 @@ class BirthdayGreetingsFilterAndPacingTest extends TestCase
         $response->assertSee($activeStudent->name);
         $response->assertDontSee($pendingResign->name);
     }
+
+    public function test_withdrawn_pddikti_student_is_blocked_from_whatsapp_and_deactivated_by_migration(): void
+    {
+        $activeStudent = User::factory()->create([
+            'role' => 'mahasiswa',
+            'is_active' => true,
+            'pddikti_status' => 'Aktif',
+            'phone_number' => '081234567821',
+        ]);
+
+        $pendingResign = User::factory()->create([
+            'role' => 'mahasiswa',
+            'is_active' => true,
+            'pddikti_status' => 'Mengajukan Pengunduran Diri',
+            'phone_number' => '081234567822',
+        ]);
+
+        $droppedOut = User::factory()->create([
+            'role' => 'mahasiswa',
+            'is_active' => true,
+            'pddikti_status' => 'DO',
+            'phone_number' => '081234567823',
+        ]);
+
+        $alumni = User::factory()->create([
+            'role' => 'mahasiswa',
+            'is_active' => false,
+            'pddikti_status' => 'Lulus',
+            'phone_number' => '081234567824',
+        ]);
+
+        $this->assertTrue($pendingResign->isWithdrawnPddiktiStatus());
+        $this->assertTrue($droppedOut->isWithdrawnPddiktiStatus());
+        $this->assertFalse($activeStudent->isWithdrawnPddiktiStatus());
+        $this->assertFalse($alumni->isWithdrawnPddiktiStatus());
+
+        $this->assertNull($pendingResign->routeNotificationForFonnte(new BirthdayNotification('student')));
+        $this->assertNull($droppedOut->routeNotificationForFonnte(new BirthdayNotification('student')));
+        $this->assertNotNull($activeStudent->routeNotificationForFonnte(new BirthdayNotification('student')));
+        $this->assertNotNull($alumni->routeNotificationForFonnte(new BirthdayNotification('alumni')));
+
+        $migration = require database_path('migrations/2027_01_02_095000_deactivate_withdrawn_pddikti_students.php');
+        $migration->up();
+
+        $this->assertFalse((bool) $pendingResign->fresh()->is_active);
+        $this->assertFalse((bool) $droppedOut->fresh()->is_active);
+        $this->assertTrue((bool) $activeStudent->fresh()->is_active);
+        $this->assertFalse((bool) $alumni->fresh()->is_active);
+    }
 }
