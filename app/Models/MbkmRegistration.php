@@ -69,6 +69,7 @@ class MbkmRegistration extends Model
         'reviewed_at',
         'supervisor_score',
         'mitra_score',
+        'examiner_score',
         'mitra_evaluation_criteria',
         'mitra_suggestion',
         'final_score',
@@ -84,6 +85,7 @@ class MbkmRegistration extends Model
         'completed_at' => 'datetime',
         'supervisor_score' => 'float',
         'mitra_score' => 'float',
+        'examiner_score' => 'float',
         'mitra_evaluation_criteria' => 'array',
         'final_score' => 'float',
     ];
@@ -153,6 +155,59 @@ class MbkmRegistration extends Model
         return $this->hasMany(MbkmSeminar::class, 'mbkm_registration_id')->orderBy('stage');
     }
 
+    public function uasSeminar()
+    {
+        return $this->hasOne(MbkmSeminar::class, 'mbkm_registration_id')
+            ->where('stage', MbkmSeminar::STAGE_UAS)
+            ->latestOfMany();
+    }
+
+    public function isUasExaminer(User $user): bool
+    {
+        if (! in_array($user->role, ['dosen', 'kaprodi', 'admin'], true)) {
+            return false;
+        }
+
+        if ($this->relationLoaded('uasSeminar')) {
+            return (int) ($this->uasSeminar?->examiner_id ?? 0) === (int) $user->id;
+        }
+
+        return $this->seminars()
+            ->where('stage', MbkmSeminar::STAGE_UAS)
+            ->where('examiner_id', $user->id)
+            ->exists();
+    }
+
+    /**
+     * Compute weighted score for 3 evaluators:
+     * 30% Pembimbing 1 + 40% Mitra / Pembimbing 2 + 30% Penguji 1.
+     * Proportionally normalizes weights when some scores are still null.
+     */
+    public static function computeWeightedScore(?float $p1, ?float $p2, ?float $examiner = null): ?float
+    {
+        $weightedSum = 0.0;
+        $totalWeight = 0.0;
+
+        if ($p1 !== null) {
+            $weightedSum += ((float) $p1) * 0.30;
+            $totalWeight += 0.30;
+        }
+        if ($p2 !== null) {
+            $weightedSum += ((float) $p2) * 0.40;
+            $totalWeight += 0.40;
+        }
+        if ($examiner !== null) {
+            $weightedSum += ((float) $examiner) * 0.30;
+            $totalWeight += 0.30;
+        }
+
+        if ($totalWeight <= 0.0) {
+            return null;
+        }
+
+        return round($weightedSum / $totalWeight, 2);
+    }
+
     public function getProgramLabelAttribute(): string
     {
         $programs = collect(config('modules.mbkm_programs', []))->keyBy('code');
@@ -173,16 +228,13 @@ class MbkmRegistration extends Model
 
     public function recalculateFinalScore(): void
     {
-        $sup = $this->supervisor_score;
-        $mitra = $this->mitra_score;
+        $final = self::computeWeightedScore(
+            $this->supervisor_score,
+            $this->mitra_score,
+            $this->examiner_score
+        );
 
-        if ($sup !== null && $mitra !== null) {
-            $final = round(($sup * 0.5) + ($mitra * 0.5), 2);
-        } elseif ($sup !== null) {
-            $final = round($sup, 2);
-        } elseif ($mitra !== null) {
-            $final = round($mitra, 2);
-        } else {
+        if ($final === null) {
             $this->final_score = null;
             $this->final_grade = null;
             return;
@@ -190,6 +242,41 @@ class MbkmRegistration extends Model
 
         $this->final_score = $final;
         $this->final_grade = self::scoreToGrade($final);
+    }
+
+    /**
+     * Mirror average P1, P2/Mitra, and Penguji 1 scores to the latest UAS seminar record
+     * so Berita Acara Seminar UAS (PDF) stays automatically in sync without double-entry.
+     */
+    public function syncScoresToUasSeminar(): void
+    {
+        $uas = $this->seminars()
+            ->where('stage', MbkmSeminar::STAGE_UAS)
+            ->orderByDesc('id')
+            ->first();
+
+        if (! $uas) {
+            return;
+        }
+
+        $changed = false;
+        if ($this->supervisor_score !== null && (float) ($uas->supervisor1_score ?? -1) !== (float) $this->supervisor_score) {
+            $uas->supervisor1_score = round((float) $this->supervisor_score, 2);
+            $changed = true;
+        }
+        if ($this->mitra_score !== null && (float) ($uas->supervisor2_score ?? -1) !== (float) $this->mitra_score) {
+            $uas->supervisor2_score = round((float) $this->mitra_score, 2);
+            $changed = true;
+        }
+        if ($this->examiner_score !== null && (float) ($uas->examiner_score ?? -1) !== (float) $this->examiner_score) {
+            $uas->examiner_score = round((float) $this->examiner_score, 2);
+            $changed = true;
+        }
+
+        if ($changed) {
+            $uas->recalculateScore();
+            $uas->save();
+        }
     }
 
     public function isSupervisor2Mitra(): bool

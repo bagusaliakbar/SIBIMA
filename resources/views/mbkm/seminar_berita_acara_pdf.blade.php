@@ -81,7 +81,7 @@
         </thead>
         <tbody>
             <tr>
-                <td>Pembimbing 1 (Dosen Prodi)</td>
+                <td>Pembimbing 1 (Dosen Prodi — 30%)</td>
                 <td>{{ $registration?->supervisor?->name ?? '-' }}</td>
                 @if($seminar->stage === 'uas')
                     <td class="text-center">{{ $seminar->supervisor1_score !== null ? number_format($seminar->supervisor1_score, 2) : '-' }}</td>
@@ -89,7 +89,7 @@
                 <td>{!! nl2br(e($seminar->supervisor1_notes ?: '-')) !!}</td>
             </tr>
             <tr>
-                <td>Pembimbing 2 (Dosen/Mitra)</td>
+                <td>Pembimbing 2 (Dosen/Mitra — 40%)</td>
                 <td>{{ $registration?->second_supervisor_name ?? '-' }}</td>
                 @if($seminar->stage === 'uas')
                     <td class="text-center">{{ $seminar->supervisor2_score !== null ? number_format($seminar->supervisor2_score, 2) : '-' }}</td>
@@ -97,7 +97,7 @@
                 <td>{!! nl2br(e($seminar->supervisor2_notes ?: '-')) !!}</td>
             </tr>
             <tr>
-                <td>Dosen Penguji</td>
+                <td>Dosen Penguji (30%)</td>
                 <td>{{ $seminar->examiner?->name ?? '-' }}</td>
                 @if($seminar->stage === 'uas')
                     <td class="text-center">{{ $seminar->examiner_score !== null ? number_format($seminar->examiner_score, 2) : '-' }}</td>
@@ -106,7 +106,7 @@
             </tr>
             @if($seminar->stage === 'uas')
                 <tr>
-                    <td colspan="2" style="text-align: right;"><strong>Nilai Akhir Seminar UAS</strong></td>
+                    <td colspan="2" style="text-align: right;"><strong>Nilai Akhir Seminar UAS (30% P1 + 40% P2/Mitra + 30% Penguji)</strong></td>
                     <td class="text-center"><strong>{{ $seminar->final_score !== null ? number_format($seminar->final_score, 2) . ' (' . $seminar->final_grade . ')' : '-' }}</strong></td>
                     <td></td>
                 </tr>

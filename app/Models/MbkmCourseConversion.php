@@ -13,6 +13,7 @@ class MbkmCourseConversion extends Model
         'sks',
         'supervisor1_score',
         'supervisor2_score',
+        'examiner_score',
         'numeric_score',
         'grade_letter',
         'notes',
@@ -23,6 +24,7 @@ class MbkmCourseConversion extends Model
         'sks' => 'integer',
         'supervisor1_score' => 'float',
         'supervisor2_score' => 'float',
+        'examiner_score' => 'float',
         'numeric_score' => 'float',
     ];
 
@@ -40,14 +42,10 @@ class MbkmCourseConversion extends Model
     {
         $p1 = $this->supervisor1_score;
         $p2 = $registration->isSupervisor2Mitra() ? $registration->mitra_score : $this->supervisor2_score;
+        $examiner = $this->examiner_score;
 
-        if ($p1 !== null && $p2 !== null) {
-            $final = round(($p1 * 0.5) + ($p2 * 0.5), 2);
-        } elseif ($p1 !== null) {
-            $final = round($p1, 2);
-        } elseif ($p2 !== null) {
-            $final = round($p2, 2);
-        } else {
+        $final = MbkmRegistration::computeWeightedScore($p1, $p2, $examiner);
+        if ($final === null) {
             return;
         }
 

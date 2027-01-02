@@ -113,21 +113,20 @@ class MbkmSeminar extends Model
             return;
         }
 
-        $scores = collect([
-            $this->supervisor1_score,
-            $this->supervisor2_score,
-            $this->examiner_score,
-        ])->filter(fn ($v) => $v !== null)->map(fn ($v) => (float) $v);
+        $final = MbkmRegistration::computeWeightedScore(
+            $this->supervisor1_score !== null ? (float) $this->supervisor1_score : null,
+            $this->supervisor2_score !== null ? (float) $this->supervisor2_score : null,
+            $this->examiner_score !== null ? (float) $this->examiner_score : null
+        );
 
-        if ($scores->isEmpty()) {
+        if ($final === null) {
             $this->final_score = null;
             $this->final_grade = null;
 
             return;
         }
 
-        $avg = round($scores->avg(), 2);
-        $this->final_score = $avg;
-        $this->final_grade = MbkmRegistration::scoreToGrade($avg);
+        $this->final_score = $final;
+        $this->final_grade = MbkmRegistration::scoreToGrade($final);
     }
 }

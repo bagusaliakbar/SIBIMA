@@ -83,8 +83,10 @@
 
             @php
                 $isP2Mitra = $registration->isSupervisor2Mitra();
+                $uasExaminer = $registration->uasSeminar?->examiner;
                 $canEditP1 = $isManager || (int) $registration->supervisor_id === (int) $user->id;
                 $canEditP2 = $isManager || (int) $registration->supervisor2_id === (int) $user->id || (int) $registration->mitra_user_id === (int) $user->id;
+                $canEditExaminer = $isManager || $registration->isUasExaminer($user);
                 $mitraCriteriaMap = \App\Models\MbkmRegistration::MITRA_EVALUATION_CRITERIA;
                 $savedMitraCriteria = is_array($registration->mitra_evaluation_criteria) ? $registration->mitra_evaluation_criteria : [];
             @endphp
@@ -92,11 +94,16 @@
                 <div class="border-b border-slate-100 dark:border-slate-800 pb-3 flex flex-wrap items-center justify-between gap-2">
                     <div>
                         <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">
-                            {{ $isP2Mitra ? 'Penilaian Dosen Pembimbing 1 & Pembimbing Lapangan (Mitra)' : 'Penilaian Dosen Pembimbing 1 & Pembimbing 2' }}
+                            {{ $isP2Mitra ? 'Penilaian Pembimbing 1, Mitra & Penguji 1' : 'Penilaian Pembimbing 1, Pembimbing 2 & Penguji 1' }}
                         </h2>
                         <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                            Bobot penilaian gabungan 50% Pembimbing 1 dan 50% {{ $isP2Mitra ? 'Mitra (5 Kriteria)' : 'Pembimbing 2 (Dosen Prodi)' }}.
+                            Bobot gabungan: <strong>30% Pembimbing 1</strong>, <strong>40% {{ $isP2Mitra ? 'Mitra (5 Kriteria)' : 'Pembimbing 2' }}</strong>, dan <strong>30% Penguji 1</strong> (otomatis tersinkron ke Berita Acara Seminar UAS).
                         </p>
+                        @if($uasExaminer)
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                                Penguji 1 (UAS): <strong class="text-slate-700 dark:text-slate-200">{{ $uasExaminer->name }}</strong>
+                            </p>
+                        @endif
                     </div>
                     @if($isP2Mitra)
                         <a href="{{ route('mbkm.registrations.mitra-evaluation-pdf', $registration) }}" target="_blank"
@@ -108,20 +115,24 @@
                 </div>
 
                 {{-- Score Summary Strip --}}
-                <div class="grid grid-cols-4 gap-2 p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 text-center text-xs">
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 text-center text-xs">
                     <div>
-                        <p class="text-[10px] font-medium text-slate-500 dark:text-slate-400">Nilai P1 (Dosen)</p>
+                        <p class="text-[10px] font-medium text-slate-500 dark:text-slate-400">P1 (30%)</p>
                         <p class="font-bold text-slate-800 dark:text-slate-100 tabular-nums mt-0.5">{{ $registration->supervisor_score ?? '-' }}</p>
                     </div>
                     <div>
-                        <p class="text-[10px] font-medium text-slate-500 dark:text-slate-400">{{ $isP2Mitra ? 'Nilai Mitra' : 'Nilai P2 (Dosen)' }}</p>
+                        <p class="text-[10px] font-medium text-slate-500 dark:text-slate-400">{{ $isP2Mitra ? 'Mitra (40%)' : 'P2 (40%)' }}</p>
                         <p class="font-bold text-slate-800 dark:text-slate-100 tabular-nums mt-0.5">{{ $registration->mitra_score ?? '-' }}</p>
+                    </div>
+                    <div>
+                        <p class="text-[10px] font-medium text-slate-500 dark:text-slate-400">Penguji 1 (30%)</p>
+                        <p class="font-bold text-slate-800 dark:text-slate-100 tabular-nums mt-0.5">{{ $registration->examiner_score ?? '-' }}</p>
                     </div>
                     <div>
                         <p class="text-[10px] font-medium text-slate-500 dark:text-slate-400">Nilai Akhir</p>
                         <p class="font-bold text-emerald-600 dark:text-emerald-400 tabular-nums mt-0.5">{{ $registration->final_score !== null ? number_format($registration->final_score, 2) : '-' }}</p>
                     </div>
-                    <div>
+                    <div class="col-span-2 sm:col-span-1">
                         <p class="text-[10px] font-medium text-slate-500 dark:text-slate-400">Huruf</p>
                         <p class="font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">{{ $registration->final_grade ?? '-' }}</p>
                     </div>
@@ -204,15 +215,15 @@
                             </div>
                         @endif
 
-                        {{-- B. PENILAIAN DOSEN PRODI BERDASARKAN MATA KULIAH KONVERSI --}}
-                        @if($canEditP1 || ($canEditP2 && ! $isP2Mitra))
+                        {{-- B. PENILAIAN DOSEN PRODI & PENGUJI 1 BERDASARKAN MATA KULIAH KONVERSI --}}
+                        @if($canEditP1 || ($canEditP2 && ! $isP2Mitra) || $canEditExaminer)
                             @if($registration->conversions->isNotEmpty())
                                 <div class="rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
                                     <div class="px-4 py-3 bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
                                         <div>
-                                            <h3 class="text-xs font-bold text-slate-800 dark:text-slate-100">Penilaian Dosen Prodi per Mata Kuliah Konversi</h3>
+                                            <h3 class="text-xs font-bold text-slate-800 dark:text-slate-100">Penilaian per Mata Kuliah Konversi</h3>
                                             <p class="text-[11px] text-slate-500 dark:text-slate-400">
-                                                Nilai Akhir tiap MK otomatis dihitung 50% P1 + 50% {{ $isP2Mitra ? 'Mitra' : 'P2' }}.
+                                                Nilai Akhir tiap MK otomatis dihitung <strong>30% P1 + 40% {{ $isP2Mitra ? 'Mitra' : 'P2' }} + 30% Penguji 1</strong>.
                                                 @if($isManager) Kaprodi/Admin dapat menyesuaikan nilai akhir tiap MK secara manual. @endif
                                             </p>
                                         </div>
@@ -222,10 +233,11 @@
                                             <thead class="bg-slate-50/60 dark:bg-slate-800/40 text-slate-500 dark:text-slate-400">
                                                 <tr>
                                                     <th class="px-4 py-2.5 text-left font-bold">Mata Kuliah Konversi</th>
-                                                    <th class="px-3 py-2.5 text-center font-bold w-16">SKS</th>
-                                                    <th class="px-3 py-2.5 text-center font-bold w-32">Nilai P1 (50%)</th>
-                                                    <th class="px-3 py-2.5 text-center font-bold w-32">{{ $isP2Mitra ? 'Nilai Mitra (50%)' : 'Nilai P2 (50%)' }}</th>
-                                                    <th class="px-4 py-2.5 text-center font-bold w-36">Nilai Akhir MK</th>
+                                                    <th class="px-3 py-2.5 text-center font-bold w-14">SKS</th>
+                                                    <th class="px-2.5 py-2.5 text-center font-bold w-24">P1 (30%)</th>
+                                                    <th class="px-2.5 py-2.5 text-center font-bold w-24">{{ $isP2Mitra ? 'Mitra (40%)' : 'P2 (40%)' }}</th>
+                                                    <th class="px-2.5 py-2.5 text-center font-bold w-28">Penguji 1 (30%)</th>
+                                                    <th class="px-3 py-2.5 text-center font-bold w-32">Nilai Akhir MK</th>
                                                 </tr>
                                             </thead>
                                             <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -236,37 +248,48 @@
                                                             <div class="font-semibold text-slate-800 dark:text-slate-100">{{ $conv->course_name }}</div>
                                                         </td>
                                                         <td class="px-3 py-2.5 text-center tabular-nums">{{ $conv->sks }}</td>
-                                                        <td class="px-3 py-2.5 text-center">
+                                                        <td class="px-2.5 py-2.5 text-center">
                                                             @if($canEditP1)
                                                                 <input type="number" step="0.01" min="0" max="100"
                                                                        name="conversion_p1[{{ $conv->id }}]"
                                                                        value="{{ old('conversion_p1.' . $conv->id, $conv->supervisor1_score) }}"
                                                                        placeholder="0–100"
-                                                                       class="w-24 h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-center font-semibold tabular-nums px-2">
+                                                                       class="w-20 h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-center font-semibold tabular-nums px-2">
                                                             @else
                                                                 <span class="font-semibold tabular-nums">{{ $conv->supervisor1_score ?? '-' }}</span>
                                                             @endif
                                                         </td>
-                                                        <td class="px-3 py-2.5 text-center">
+                                                        <td class="px-2.5 py-2.5 text-center">
                                                             @if(! $isP2Mitra && $canEditP2)
                                                                 <input type="number" step="0.01" min="0" max="100"
                                                                        name="conversion_p2[{{ $conv->id }}]"
                                                                        value="{{ old('conversion_p2.' . $conv->id, $conv->supervisor2_score) }}"
                                                                        placeholder="0–100"
-                                                                       class="w-24 h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-center font-semibold tabular-nums px-2">
+                                                                       class="w-20 h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-center font-semibold tabular-nums px-2">
                                                             @elseif($isP2Mitra)
                                                                 <span class="font-semibold text-blue-700 dark:text-blue-300 tabular-nums">{{ $registration->mitra_score ?? '-' }}</span>
                                                             @else
                                                                 <span class="font-semibold tabular-nums">{{ $conv->supervisor2_score ?? '-' }}</span>
                                                             @endif
                                                         </td>
-                                                        <td class="px-4 py-2.5 text-center">
+                                                        <td class="px-2.5 py-2.5 text-center">
+                                                            @if($canEditExaminer)
+                                                                <input type="number" step="0.01" min="0" max="100"
+                                                                       name="conversion_examiner[{{ $conv->id }}]"
+                                                                       value="{{ old('conversion_examiner.' . $conv->id, $conv->examiner_score) }}"
+                                                                       placeholder="0–100"
+                                                                       class="w-20 h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-center font-semibold tabular-nums px-2">
+                                                            @else
+                                                                <span class="font-semibold tabular-nums">{{ $conv->examiner_score ?? '-' }}</span>
+                                                            @endif
+                                                        </td>
+                                                        <td class="px-3 py-2.5 text-center">
                                                             @if($isManager)
                                                                 <div class="inline-flex items-center gap-1.5">
                                                                     <input type="number" step="0.01" min="0" max="100"
                                                                            name="conversion_final[{{ $conv->id }}]"
                                                                            value="{{ old('conversion_final.' . $conv->id, $conv->numeric_score) }}"
-                                                                           title="Kosongkan untuk hitung otomatis 50%+50%, atau isi untuk penyesuaian Kaprodi"
+                                                                           title="Kosongkan untuk hitung otomatis 30%+40%+30%, atau isi untuk penyesuaian Kaprodi"
                                                                            class="w-20 h-9 rounded-lg border border-orange-200 dark:border-orange-800/60 bg-orange-50/40 dark:bg-orange-950/20 text-xs text-center font-bold tabular-nums px-2">
                                                                     <span class="font-bold text-emerald-700 dark:text-emerald-300">{{ $conv->grade_letter ?? '-' }}</span>
                                                                 </div>
@@ -283,18 +306,25 @@
                                     </div>
                                 </div>
                             @else
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                     @if($canEditP1)
                                         <div>
-                                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Nilai Pembimbing 1 (0–100)</label>
+                                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Nilai Pembimbing 1 (30%)</label>
                                             <input type="number" step="0.01" min="0" max="100" name="supervisor_score" value="{{ old('supervisor_score', $registration->supervisor_score) }}"
                                                    class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3.5">
                                         </div>
                                     @endif
                                     @if(! $isP2Mitra && $canEditP2)
                                         <div>
-                                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Nilai Pembimbing 2 (0–100)</label>
+                                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Nilai Pembimbing 2 (40%)</label>
                                             <input type="number" step="0.01" min="0" max="100" name="mitra_score" value="{{ old('mitra_score', $registration->mitra_score) }}"
+                                                   class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3.5">
+                                        </div>
+                                    @endif
+                                    @if($canEditExaminer)
+                                        <div>
+                                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Nilai Penguji 1 (30%)</label>
+                                            <input type="number" step="0.01" min="0" max="100" name="examiner_score" value="{{ old('examiner_score', $registration->examiner_score) }}"
                                                    class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs px-3.5">
                                         </div>
                                     @endif

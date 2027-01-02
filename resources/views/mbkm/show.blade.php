@@ -291,7 +291,9 @@
                     <p class="text-xs sm:text-[13px] font-bold {{ $registration->final_score !== null ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-700 dark:text-slate-200' }} mt-2 tabular-nums">
                         {{ $registration->final_score !== null ? number_format($registration->final_score, 2) . ' (' . $registration->final_grade . ')' : 'Belum dinilai' }}
                     </p>
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">P1: {{ $registration->supervisor_score ?? '-' }} &middot; P2: {{ $registration->mitra_score ?? '-' }}</p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
+                        P1: {{ $registration->supervisor_score ?? '-' }} &middot; P2: {{ $registration->mitra_score ?? '-' }}@if($registration->examiner_score !== null || $registration->uasSeminar?->examiner_id) &middot; Penguji: {{ $registration->examiner_score ?? '-' }}@endif
+                    </p>
                 </button>
 
                 <button type="button" @click="tab = 'conversions'"

@@ -656,6 +656,7 @@ class MbkmController extends Controller
             'logbooks.supervisor2Reviewer:id,name',
             'attendances.verifier:id,name',
             'conversions.approver:id,name',
+            'uasSeminar.examiner:id,name,identifier',
         ]);
 
         $isManager = in_array($user->role, ['admin', 'kaprodi'], true);
@@ -1162,6 +1163,7 @@ class MbkmController extends Controller
         $validated = $request->validate([
             'supervisor_score' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'mitra_score' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'examiner_score' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'mitra_criteria' => ['nullable', 'array'],
             'mitra_criteria.*' => ['nullable', 'numeric', 'min:1', 'max:100'],
             'mitra_suggestion' => ['nullable', 'string', 'max:2000'],
@@ -1169,18 +1171,21 @@ class MbkmController extends Controller
             'conversion_p1.*' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'conversion_p2' => ['nullable', 'array'],
             'conversion_p2.*' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'conversion_examiner' => ['nullable', 'array'],
+            'conversion_examiner.*' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'conversion_final' => ['nullable', 'array'],
             'conversion_final.*' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'evaluation_notes' => ['nullable', 'string', 'max:2000'],
             'mark_completed' => ['nullable', 'boolean'],
         ]);
 
-        $registration->load(['supervisor2:id,role', 'conversions']);
+        $registration->load(['supervisor2:id,role', 'conversions', 'uasSeminar']);
 
         $isManager = in_array($user->role, ['admin', 'kaprodi'], true);
         $isSup1 = (int) $registration->supervisor_id === (int) $user->id;
         $isSup2 = (int) $registration->supervisor2_id === (int) $user->id
             || (int) $registration->mitra_user_id === (int) $user->id;
+        $isExaminer = $registration->isUasExaminer($user);
         $isP2Mitra = $registration->isSupervisor2Mitra() || $user->role === 'mitra';
 
         if (($isManager || $isSup1) && array_key_exists('supervisor_score', $validated) && $validated['supervisor_score'] !== null) {
@@ -1189,6 +1194,10 @@ class MbkmController extends Controller
 
         if (($isManager || $isSup2) && array_key_exists('mitra_score', $validated) && $validated['mitra_score'] !== null) {
             $registration->mitra_score = (float) $validated['mitra_score'];
+        }
+
+        if (($isManager || $isExaminer) && array_key_exists('examiner_score', $validated) && $validated['examiner_score'] !== null) {
+            $registration->examiner_score = (float) $validated['examiner_score'];
         }
 
         if (($isManager || $isSup2) && $isP2Mitra) {
@@ -1237,6 +1246,19 @@ class MbkmController extends Controller
                 }
             }
 
+            if (($isManager || $isExaminer) && ! empty($validated['conversion_examiner']) && is_array($validated['conversion_examiner'])) {
+                foreach ($registration->conversions as $conv) {
+                    $raw = $validated['conversion_examiner'][$conv->id] ?? null;
+                    if ($raw !== null && $raw !== '') {
+                        $conv->examiner_score = round((float) $raw, 2);
+                    }
+                }
+                $exScores = $registration->conversions->pluck('examiner_score')->filter(fn ($v) => $v !== null);
+                if ($exScores->isNotEmpty()) {
+                    $registration->examiner_score = round((float) $exScores->avg(), 2);
+                }
+            }
+
             foreach ($registration->conversions as $conv) {
                 $conv->recalculateScore($registration);
                 if ($isManager && isset($validated['conversion_final'][$conv->id]) && $validated['conversion_final'][$conv->id] !== null && $validated['conversion_final'][$conv->id] !== '') {
@@ -1260,6 +1282,7 @@ class MbkmController extends Controller
         }
 
         $registration->save();
+        $registration->syncScoresToUasSeminar();
 
         ActivityLog::log(
             'Penilaian MBKM',
@@ -1623,7 +1646,7 @@ class MbkmController extends Controller
         if ($user->role === 'mahasiswa' && (int) $registration->student_id === (int) $user->id) {
             return;
         }
-        if ($user->role === 'dosen' && ((int) $registration->supervisor_id === (int) $user->id || (int) $registration->supervisor2_id === (int) $user->id)) {
+        if ($user->role === 'dosen' && ((int) $registration->supervisor_id === (int) $user->id || (int) $registration->supervisor2_id === (int) $user->id || $registration->isUasExaminer($user))) {
             return;
         }
         if ($user->role === 'mitra' && ((int) $registration->supervisor2_id === (int) $user->id || (int) $registration->mitra_user_id === (int) $user->id)) {
@@ -1638,7 +1661,7 @@ class MbkmController extends Controller
         if (in_array($user->role, ['admin', 'kaprodi'], true)) {
             return true;
         }
-        if ($user->role === 'dosen' && ((int) $registration->supervisor_id === (int) $user->id || (int) $registration->supervisor2_id === (int) $user->id)) {
+        if ($user->role === 'dosen' && ((int) $registration->supervisor_id === (int) $user->id || (int) $registration->supervisor2_id === (int) $user->id || $registration->isUasExaminer($user))) {
             return true;
         }
         if ($user->role === 'mitra' && ((int) $registration->supervisor2_id === (int) $user->id || (int) $registration->mitra_user_id === (int) $user->id)) {
