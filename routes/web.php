@@ -109,6 +109,9 @@ Route::middleware('auth')->group(function () {
         ->name('mbkm.logbooks.bulk-unapprove');
     Route::post('/mbkm/registrations/{registration}/final-submission', [App\Http\Controllers\MbkmController::class, 'submitFinal'])->name('mbkm.registrations.final-submission');
     Route::post('/mbkm/registrations/{registration}/evaluate', [App\Http\Controllers\MbkmController::class, 'evaluate'])->name('mbkm.registrations.evaluate');
+    Route::post('/mbkm/registrations/{registration}/reset-evaluation', [App\Http\Controllers\MbkmController::class, 'resetEvaluation'])
+        ->middleware('role:admin,kaprodi')
+        ->name('mbkm.registrations.reset-evaluation');
     Route::post('/mbkm/registrations/{registration}/conversions', [App\Http\Controllers\MbkmController::class, 'storeConversion'])->name('mbkm.conversions.store');
     Route::put('/mbkm/conversions/{conversion}', [App\Http\Controllers\MbkmController::class, 'updateConversion'])
         ->middleware('role:admin,kaprodi')

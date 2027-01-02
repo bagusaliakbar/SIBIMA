@@ -1295,6 +1295,76 @@ class MbkmController extends Controller
             ->with('success', 'Nilai evaluasi MBKM berhasil disimpan.');
     }
 
+    public function resetEvaluation(Request $request, MbkmRegistration $registration): RedirectResponse
+    {
+        $user = Auth::user();
+        if (! $user || ! in_array($user->role, ['admin', 'kaprodi'], true)) {
+            abort(403, 'Hanya Admin atau Kaprodi yang dapat mereset nilai MBKM.');
+        }
+
+        $validated = $request->validate([
+            'scope' => ['nullable', Rule::in(['all', 'p1', 'mitra', 'examiner'])],
+        ]);
+
+        $scope = $validated['scope'] ?? 'all';
+        $registration->load(['conversions', 'student']);
+
+        $isP2Mitra = $registration->isSupervisor2Mitra();
+
+        if ($scope === 'all' || $scope === 'p1') {
+            $registration->supervisor_score = null;
+            foreach ($registration->conversions as $conv) {
+                $conv->supervisor1_score = null;
+            }
+        }
+
+        if ($scope === 'all' || $scope === 'mitra') {
+            $registration->mitra_score = null;
+            $registration->mitra_evaluation_criteria = null;
+            $registration->mitra_suggestion = null;
+            foreach ($registration->conversions as $conv) {
+                $conv->supervisor2_score = null;
+            }
+        }
+
+        if ($scope === 'all' || $scope === 'examiner') {
+            $registration->examiner_score = null;
+            foreach ($registration->conversions as $conv) {
+                $conv->examiner_score = null;
+            }
+        }
+
+        if ($scope === 'all') {
+            $registration->evaluation_notes = null;
+        }
+
+        foreach ($registration->conversions as $conv) {
+            $conv->recalculateScore($registration, true);
+            $conv->save();
+        }
+
+        $registration->recalculateFinalScore();
+        $registration->save();
+        $registration->syncScoresToUasSeminar(true);
+
+        $scopeLabel = match ($scope) {
+            'p1' => 'Nilai Pembimbing 1',
+            'mitra' => $isP2Mitra ? 'Nilai Mitra' : 'Nilai Pembimbing 2',
+            'examiner' => 'Nilai Penguji 1',
+            default => 'Seluruh nilai evaluasi MBKM',
+        };
+
+        ActivityLog::log(
+            'Reset Nilai MBKM',
+            "{$scopeLabel} untuk mahasiswa {$registration->student?->name} direset oleh {$user->name}.",
+            'MBKM',
+            $registration
+        );
+
+        return redirect()->route('mbkm.registrations.show', ['registration' => $registration, 'tab' => 'evaluation'])
+            ->with('success', "{$scopeLabel} berhasil direset.");
+    }
+
     public function storeConversion(Request $request, MbkmRegistration $registration): RedirectResponse
     {
         $user = Auth::user();

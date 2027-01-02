@@ -156,4 +156,124 @@ class MbkmThreeEvaluatorGradingTest extends TestCase
             ->get(route('mbkm.seminars.berita-acara-pdf', $uas))
             ->assertOk();
     }
+
+    public function test_kaprodi_and_admin_can_reset_mbkm_evaluation_scores_by_scope_and_non_managers_are_forbidden(): void
+    {
+        $period = AcademicPeriod::create([
+            'code' => '20262',
+            'name' => '2026/2027 Genap',
+            'academic_year' => '2026/2027',
+            'semester' => 'genap',
+            'start_date' => now()->subMonth()->toDateString(),
+            'end_date' => now()->addMonths(4)->toDateString(),
+            'is_active' => true,
+        ]);
+
+        $student = User::factory()->create(['role' => 'mahasiswa', 'is_active' => true]);
+        $p1 = User::factory()->create(['role' => 'dosen', 'is_active' => true]);
+        $mitra = User::factory()->create(['role' => 'mitra', 'is_active' => true]);
+        $examiner = User::factory()->create(['role' => 'dosen', 'is_active' => true]);
+        $kaprodi = User::factory()->create(['role' => 'kaprodi', 'is_active' => true]);
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+
+        $registration = MbkmRegistration::create([
+            'academic_period_id' => $period->id,
+            'student_id' => $student->id,
+            'supervisor_id' => $p1->id,
+            'supervisor2_id' => $mitra->id,
+            'mitra_user_id' => $mitra->id,
+            'program_type' => 'magang',
+            'partner_name' => 'PT Uji Reset',
+            'activity_title' => 'Magang Reset Nilai',
+            'start_date' => now()->subMonth()->toDateString(),
+            'end_date' => now()->addMonth()->toDateString(),
+            'status' => MbkmRegistration::STATUS_APPROVED,
+            'supervisor_score' => 90,
+            'mitra_score' => 80,
+            'mitra_evaluation_criteria' => ['integritas' => 80, 'kedisiplinan' => 80, 'kerjasama' => 80, 'analisis_masalah' => 80, 'penyelesaian_ti' => 80],
+            'mitra_suggestion' => 'Sangat baik',
+            'examiner_score' => 70,
+            'evaluation_notes' => 'Catatan awal',
+        ]);
+        $registration->recalculateFinalScore();
+        $registration->save();
+
+        $conv = MbkmCourseConversion::create([
+            'mbkm_registration_id' => $registration->id,
+            'course_code' => 'MK101',
+            'course_name' => 'Praktik Industri',
+            'sks' => 4,
+            'supervisor1_score' => 90,
+            'examiner_score' => 70,
+        ]);
+        $conv->recalculateScore($registration);
+        $conv->save();
+
+        $uas = MbkmSeminar::create([
+            'mbkm_registration_id' => $registration->id,
+            'student_id' => $student->id,
+            'stage' => MbkmSeminar::STAGE_UAS,
+            'seminar_date' => now()->toDateString(),
+            'delivery_mode' => 'luring',
+            'examiner_id' => $examiner->id,
+            'status' => MbkmSeminar::STATUS_COMPLETED,
+        ]);
+        $registration->syncScoresToUasSeminar(true);
+
+        // Non-managers are forbidden
+        foreach ([$p1, $mitra, $student] as $unauthorized) {
+            $this->actingAs($unauthorized)
+                ->post(route('mbkm.registrations.reset-evaluation', $registration), ['scope' => 'all'])
+                ->assertForbidden();
+        }
+
+        // Kaprodi resets examiner score only
+        $this->actingAs($kaprodi)
+            ->post(route('mbkm.registrations.reset-evaluation', $registration), ['scope' => 'examiner'])
+            ->assertRedirect(route('mbkm.registrations.show', ['registration' => $registration, 'tab' => 'evaluation']));
+
+        $freshReg = $registration->fresh();
+        $freshConv = $conv->fresh();
+        $freshUas = $uas->fresh();
+
+        $this->assertEqualsWithDelta(90.00, (float) $freshReg->supervisor_score, 0.01);
+        $this->assertEqualsWithDelta(80.00, (float) $freshReg->mitra_score, 0.01);
+        $this->assertNull($freshReg->examiner_score);
+        $this->assertNotNull($freshReg->final_score);
+        $this->assertNull($freshConv->examiner_score);
+        $this->assertEqualsWithDelta(90.00, (float) $freshConv->supervisor1_score, 0.01);
+        $this->assertNull($freshUas->examiner_score);
+        $this->assertEqualsWithDelta(90.00, (float) $freshUas->supervisor1_score, 0.01);
+        $this->assertEqualsWithDelta(80.00, (float) $freshUas->supervisor2_score, 0.01);
+
+        // Admin resets all scores
+        $this->actingAs($admin)
+            ->post(route('mbkm.registrations.reset-evaluation', $registration), ['scope' => 'all'])
+            ->assertRedirect(route('mbkm.registrations.show', ['registration' => $registration, 'tab' => 'evaluation']));
+
+        $freshReg = $registration->fresh();
+        $freshConv = $conv->fresh();
+        $freshUas = $uas->fresh();
+
+        $this->assertNull($freshReg->supervisor_score);
+        $this->assertNull($freshReg->mitra_score);
+        $this->assertNull($freshReg->mitra_evaluation_criteria);
+        $this->assertNull($freshReg->mitra_suggestion);
+        $this->assertNull($freshReg->examiner_score);
+        $this->assertNull($freshReg->evaluation_notes);
+        $this->assertNull($freshReg->final_score);
+        $this->assertNull($freshReg->final_grade);
+
+        $this->assertNull($freshConv->supervisor1_score);
+        $this->assertNull($freshConv->supervisor2_score);
+        $this->assertNull($freshConv->examiner_score);
+        $this->assertNull($freshConv->numeric_score);
+        $this->assertNull($freshConv->grade_letter);
+
+        $this->assertNull($freshUas->supervisor1_score);
+        $this->assertNull($freshUas->supervisor2_score);
+        $this->assertNull($freshUas->examiner_score);
+        $this->assertNull($freshUas->final_score);
+        $this->assertNull($freshUas->final_grade);
+    }
 }

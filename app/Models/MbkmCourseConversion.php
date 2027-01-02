@@ -38,7 +38,7 @@ class MbkmCourseConversion extends Model
         return $this->belongsTo(User::class, 'approved_by');
     }
 
-    public function recalculateScore(MbkmRegistration $registration): void
+    public function recalculateScore(MbkmRegistration $registration, bool $clearWhenEmpty = false): void
     {
         $p1 = $this->supervisor1_score;
         $p2 = $registration->isSupervisor2Mitra() ? $registration->mitra_score : $this->supervisor2_score;
@@ -46,6 +46,10 @@ class MbkmCourseConversion extends Model
 
         $final = MbkmRegistration::computeWeightedScore($p1, $p2, $examiner);
         if ($final === null) {
+            if ($clearWhenEmpty) {
+                $this->numeric_score = null;
+                $this->grade_letter = null;
+            }
             return;
         }
 

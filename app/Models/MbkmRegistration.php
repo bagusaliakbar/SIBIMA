@@ -248,7 +248,7 @@ class MbkmRegistration extends Model
      * Mirror average P1, P2/Mitra, and Penguji 1 scores to the latest UAS seminar record
      * so Berita Acara Seminar UAS (PDF) stays automatically in sync without double-entry.
      */
-    public function syncScoresToUasSeminar(): void
+    public function syncScoresToUasSeminar(bool $syncNulls = false): void
     {
         $uas = $this->seminars()
             ->where('stage', MbkmSeminar::STAGE_UAS)
@@ -260,17 +260,26 @@ class MbkmRegistration extends Model
         }
 
         $changed = false;
-        if ($this->supervisor_score !== null && (float) ($uas->supervisor1_score ?? -1) !== (float) $this->supervisor_score) {
-            $uas->supervisor1_score = round((float) $this->supervisor_score, 2);
-            $changed = true;
+        if ($syncNulls || $this->supervisor_score !== null) {
+            $nextP1 = $this->supervisor_score !== null ? round((float) $this->supervisor_score, 2) : null;
+            if ($uas->supervisor1_score !== $nextP1 && ($nextP1 === null || $uas->supervisor1_score === null || (float) $uas->supervisor1_score !== $nextP1)) {
+                $uas->supervisor1_score = $nextP1;
+                $changed = true;
+            }
         }
-        if ($this->mitra_score !== null && (float) ($uas->supervisor2_score ?? -1) !== (float) $this->mitra_score) {
-            $uas->supervisor2_score = round((float) $this->mitra_score, 2);
-            $changed = true;
+        if ($syncNulls || $this->mitra_score !== null) {
+            $nextP2 = $this->mitra_score !== null ? round((float) $this->mitra_score, 2) : null;
+            if ($uas->supervisor2_score !== $nextP2 && ($nextP2 === null || $uas->supervisor2_score === null || (float) $uas->supervisor2_score !== $nextP2)) {
+                $uas->supervisor2_score = $nextP2;
+                $changed = true;
+            }
         }
-        if ($this->examiner_score !== null && (float) ($uas->examiner_score ?? -1) !== (float) $this->examiner_score) {
-            $uas->examiner_score = round((float) $this->examiner_score, 2);
-            $changed = true;
+        if ($syncNulls || $this->examiner_score !== null) {
+            $nextEx = $this->examiner_score !== null ? round((float) $this->examiner_score, 2) : null;
+            if ($uas->examiner_score !== $nextEx && ($nextEx === null || $uas->examiner_score === null || (float) $uas->examiner_score !== $nextEx)) {
+                $uas->examiner_score = $nextEx;
+                $changed = true;
+            }
         }
 
         if ($changed) {
