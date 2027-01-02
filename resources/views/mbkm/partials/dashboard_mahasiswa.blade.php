@@ -589,10 +589,10 @@
         </section>
     @endif
 
-    {{-- Connected 4-Metric Horizontal Strip --}}
+    {{-- Connected 3-Metric Horizontal Strip --}}
     <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-5 lg:divide-x lg:divide-slate-200 dark:lg:divide-slate-800">
-            <div class="flex items-start gap-3 lg:pr-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 sm:divide-x sm:divide-slate-200 dark:sm:divide-slate-800">
+            <div class="flex items-start gap-3 sm:pr-4">
                 <span class="w-9 h-9 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 flex items-center justify-center shrink-0">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                 </span>
@@ -602,7 +602,7 @@
                 </div>
             </div>
 
-            <div class="flex items-start gap-3 lg:px-4">
+            <div class="flex items-start gap-3 sm:px-4">
                 <span class="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                 </span>
@@ -612,30 +612,13 @@
                 </div>
             </div>
 
-            <div class="flex items-start gap-3 lg:px-4">
+            <div class="flex items-start gap-3 sm:pl-4">
                 <span class="w-9 h-9 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 flex items-center justify-center shrink-0">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
                 </span>
                 <div>
                     <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Konversi SKS</p>
                     <p class="text-xl font-bold text-slate-800 dark:text-slate-100 tabular-nums mt-0.5">{{ (int) ($primary->total_sks ?? 0) }} <span class="text-xs font-normal text-slate-500">SKS diakui</span></p>
-                </div>
-            </div>
-
-            <div class="flex items-start gap-3 lg:pl-4">
-                <span class="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" /></svg>
-                </span>
-                <div>
-                    <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Nilai Akhir</p>
-                    <p class="text-xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums mt-0.5">
-                        @if($primary->final_score !== null)
-                            {{ number_format($primary->final_score, 1) }} ({{ $primary->final_grade }})
-                        @else
-                            -
-                        @endif
-                    </p>
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">P1: {{ $primary->supervisor_score ?? '-' }} &middot; P2: {{ $primary->mitra_score ?? '-' }}</p>
                 </div>
             </div>
         </div>
