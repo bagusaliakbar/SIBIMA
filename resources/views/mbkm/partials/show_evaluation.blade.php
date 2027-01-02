@@ -391,10 +391,6 @@
                             @endif
                         @endif
 
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Catatan Evaluasi</label>
-                            <textarea name="evaluation_notes" rows="2" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs p-3">{{ old('evaluation_notes', $registration->evaluation_notes) }}</textarea>
-                        </div>
                         @if($isManager)
                             <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
                                 <input type="checkbox" name="mark_completed" value="1" @checked($registration->status === \App\Models\MbkmRegistration::STATUS_COMPLETED) class="rounded border-slate-300 text-orange-600 focus:ring-orange-500">
