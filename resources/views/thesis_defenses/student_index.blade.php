@@ -41,7 +41,7 @@
                                 <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-100 dark:bg-blue-900/60 text-blue-800 dark:text-blue-200">4 Berkas Fisik</span>
                             </div>
                             <p x-show="!openBaak" class="text-xs text-blue-800/90 dark:text-blue-300/90 mt-0.5 truncate">
-                                Klik untuk melihat rincian berkas fisik ke BAAK (Formulir PDF + Materai 10.000, Pas Photo, Map &amp; Naskah Skripsi).
+                                Klik untuk melihat rincian berkas fisik ke BAAK (Formulir PDF + Materai 10.000, Pas Photo, Map &amp; Sumbangan 4 Buku).
                             </p>
                         </div>
                     </div>
@@ -54,10 +54,6 @@
                 <div x-show="openBaak" x-cloak class="px-5 pb-5 pt-1 border-t border-blue-200/70 dark:border-blue-800/50">
                     <p class="text-xs text-blue-800 dark:text-blue-300 mb-3 mt-2">Selain melengkapi formulir digital dan 19 tautan berkas di bawah ini, Anda wajib menyerahkan berkas fisik berikut langsung ke kantor BAAK:</p>
                     <ul class="space-y-2.5">
-                        <li class="flex items-start text-xs text-blue-800 dark:text-blue-300 leading-relaxed">
-                            <span class="w-1.5 h-1.5 rounded-full bg-blue-500 mt-1.5 mr-2.5 shrink-0"></span>
-                            <span><strong>Dokumen Skripsi:</strong> Cetak rangkap 3 (khusus jika pelaksanaan Sidang dilakukan secara Offline).</span>
-                        </li>
                         <li class="flex items-start text-xs text-blue-800 dark:text-blue-300 leading-relaxed">
                             <span class="w-1.5 h-1.5 rounded-full bg-blue-500 mt-1.5 mr-2.5 shrink-0"></span>
                             <span><strong>Formulir Pendaftaran Sidang (Cetak dari SIBIMA):</strong> Setelah mengirim pengajuan di bawah ini, klik tombol <strong>Cetak Formulir (PDF)</strong>, tempel <strong>Materai 10.000</strong>, bubuhkan tanda tangan Anda, lalu serahkan ke BAAK.</span>
@@ -75,6 +71,10 @@
                         <li class="flex items-start text-xs text-blue-800 dark:text-blue-300 leading-relaxed">
                             <span class="w-1.5 h-1.5 rounded-full bg-blue-500 mt-1.5 mr-2.5 shrink-0"></span>
                             <span><strong>Map:</strong> Map Plastik warna Biru (2 buah) dan Map Kertas (2 buah).</span>
+                        </li>
+                        <li class="flex items-start text-xs text-blue-800 dark:text-blue-300 leading-relaxed">
+                            <span class="w-1.5 h-1.5 rounded-full bg-blue-500 mt-1.5 mr-2.5 shrink-0"></span>
+                            <span><strong>Sumbangan Buku:</strong> Mengumpulkan buku yang berkaitan dengan bidang ilmu komputer sebanyak 4 (empat) buku, dengan rincian 2 (dua) buku diserahkan ke Perpustakaan Fakultas dan 2 (dua) buku diserahkan ke Perpustakaan Universitas.</span>
                         </li>
                     </ul>
                 </div>
